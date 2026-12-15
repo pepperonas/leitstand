@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.4.3] - 2026-12-15
+
+### Behoben
+
+- Dem Codex-Zeichen fehlte auf Android die halbe Wolke: Sein Pfad schrieb SVG-Bögen in Kurzform, die Androids Pfad-Leser falsch liest. Alle Markenzeichen nutzen jetzt eindeutige Trennzeichen, ein Render-Test prüft die Codex-Wolke.
+
 ## [0.4.2] - 2026-12-15
 
 ### Geändert

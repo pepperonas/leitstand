@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.3] - 2026-12-15
+
+### Fixed
+
+- The Codex mark was drawn with half its cloud missing on Android: its path used compact SVG arc flags that Android's path parser misreads. All brand marks now use explicit separators, and a render test checks the Codex cloud.
+
 ## [0.4.2] - 2026-12-15
 
 ### Changed
