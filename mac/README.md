@@ -26,10 +26,26 @@ can hang or need an Automation permission nobody can click. So the work is split
 
 ## Install
 
-```sh
-mac/install.sh              # install or update, (re)load the LaunchAgent
-mac/install.sh --uninstall  # stop the agent, remove launcher, plist and venv (log is kept)
+The easiest way is to hand this to a coding agent (Claude Code, Codex or another) in the Mac's
+terminal, for example:
+
+```text
+Install the Leitstand helper on this Mac. Clone https://github.com/pepperonas/leitstand to
+~/leitstand (or update the clone with git pull if it is already there), read mac/README.md and
+run mac/install.sh. Then check that the LaunchAgent io.celox.leitstand-iterm is running and the
+log ~/Library/Logs/leitstand-iterm.log ends with "connected to iTerm2". If iTerm2's Python API
+is still off or macOS asks for a permission, tell me what to click.
 ```
+
+By hand:
+
+```sh
+git clone https://github.com/pepperonas/leitstand.git ~/leitstand
+~/leitstand/mac/install.sh              # install or update, (re)load the LaunchAgent
+~/leitstand/mac/install.sh --uninstall  # stop the agent, remove launcher, plist and venv (log is kept)
+```
+
+To update: `git -C ~/leitstand pull`, then run `mac/install.sh` again.
 
 Creates `~/.local/share/leitstand/venv`, the launcher `~/.local/bin/leitstand-iterm` and
 `~/Library/LaunchAgents/io.celox.leitstand-iterm.plist`, then reloads the agent

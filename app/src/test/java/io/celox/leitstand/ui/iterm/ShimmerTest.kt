@@ -46,4 +46,12 @@ class ShimmerTest {
         assertEquals(base, spans[4].item.color)
         assertTrue(spans[1].item.color != base && spans[1].item.color != peak)
     }
+
+    @Test
+    fun badgeWordsWithoutDescendersAreShiftedDown() {
+        assertTrue(hasDescender("fertig"))
+        assertTrue(!hasDescender("läuft…"))
+        assertTrue(!hasDescender("wartet"))
+        assertTrue(!hasDescender("done"))
+    }
 }

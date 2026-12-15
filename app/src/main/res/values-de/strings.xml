@@ -99,7 +99,7 @@
         <item quantity="other">%d warten</item>
     </plurals>
     <string name="iterm_status_waiting">wartet</string>
-    <string name="iterm_status_running">läuft</string>
+    <string name="iterm_status_running">läuft…</string>
     <string name="iterm_status_done">fertig</string>
     <string name="iterm_no_tabs">Keine iTerm2-Tabs offen.</string>
     <string name="iterm_not_installed">Das Leitstand-Hilfsprogramm ist auf diesem Mac nicht installiert. Dort ausführen: %1$s</string>

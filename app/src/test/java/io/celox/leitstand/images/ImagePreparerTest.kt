@@ -225,9 +225,12 @@ class ImagePreparerTest {
 
     @Test fun clearStaleRemovesOnlyOldFiles() {
         dir.mkdirs()
+        // The app's own start-up cleanup (LeitstandApp, clearStale(startedAt)) may run on this
+        // directory at any moment; dating "fresh" in the future keeps it out of that sweep too.
+        val now = System.currentTimeMillis()
         val old = File(dir, "old.jpg").apply { writeBytes(byteArrayOf(1)); setLastModified(1_000) }
-        val fresh = File(dir, "fresh.jpg").apply { writeBytes(byteArrayOf(1)); setLastModified(5_000) }
-        ImagePreparer(context).clearStale(olderThanMs = 3_000)
+        val fresh = File(dir, "fresh.jpg").apply { writeBytes(byteArrayOf(1)); setLastModified(now + 3_600_000) }
+        ImagePreparer(context).clearStale(olderThanMs = now)
         assertFalse(old.exists())
         assertTrue(fresh.exists())
     }

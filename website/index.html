@@ -140,13 +140,13 @@
     "@type": "HowToStep",
     "position": 2,
     "name": "Add a key and a host",
-    "text": "Create a key in the app and add its public line to ~/.ssh/authorized_keys on your machine. Add the host via the top-bar menu or Settings → Hosts and confirm its fingerprint on the first connection."
+    "text": "Create a key in the app and add its public line to ~/.ssh/authorized_keys on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection."
    },
    {
     "@type": "HowToStep",
     "position": 3,
     "name": "Set up the Mac helper",
-    "text": "Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic), then run mac/install.sh from a checkout of the repository. The terminal works without it."
+    "text": "Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running. By hand: git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh. The terminal works without it."
    }
   ]
  },
@@ -470,12 +470,12 @@
         <li class="card">
           <span class="num">2</span>
           <h3 data-i18n="i2.t">Add a key and a host</h3>
-          <p data-i18n="i2.p">Create a key in the app and add its public line to <code>~/.ssh/authorized_keys</code> on your machine. Add the host via the top-bar menu or Settings → Hosts and confirm its fingerprint on the first connection.</p>
+          <p data-i18n="i2.p">Create a key in the app and add its public line to <code>~/.ssh/authorized_keys</code> on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.</p>
         </li>
         <li class="card">
           <span class="num">3</span>
           <h3 data-i18n="i3.t">Set up the Mac helper</h3>
-          <p data-i18n="i3.p">Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic), then run <code>mac/install.sh</code> from a checkout of the repository. The terminal works without it.</p>
+          <p data-i18n="i3.p">Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: <code>Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.</code> By hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. The terminal works without it.</p>
         </li>
       </ol>
 

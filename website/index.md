@@ -44,8 +44,8 @@ Counted from the source code, updated with every change:
 ## Install
 
 1. **Install the app** — Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.
-2. **Add a key and a host** — Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host via the top-bar menu or Settings → Hosts and confirm its fingerprint on the first connection.
-3. **Set up the Mac helper** — Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic), then run `mac/install.sh` from a checkout of the repository. The terminal works without it.
+2. **Add a key and a host** — Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.
+3. **Set up the Mac helper** — Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.` By hand: `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh`. The terminal works without it.
 
 ## Verify
 

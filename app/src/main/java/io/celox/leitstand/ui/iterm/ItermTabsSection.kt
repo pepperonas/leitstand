@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -285,10 +286,18 @@ internal fun TabRow(
     }
 }
 
+/** How far a badge word without descenders moves down to look centred (measured on the S24). */
+internal val BADGE_OPTICAL_SHIFT = 2.dp
+
+/** True if [text] has a letter that reaches below the baseline (g, j, p, q, y). */
+internal fun hasDescender(text: String): Boolean = text.any { it in "gjpqyGJPQY" && it.isLowerCase() }
+
 @Composable
 private fun StatusBadge(text: String, container: Color, content: Color, shimmer: Boolean = false) {
     Surface(color = container, shape = MaterialTheme.shapes.small) {
+        // The line box keeps room below the baseline for descenders; a word without any sits high.
         val padding = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            .offset(y = if (hasDescender(text)) 0.dp else BADGE_OPTICAL_SHIFT)
         if (shimmer) {
             ShimmerText(text, content, MaterialTheme.typography.labelMedium, padding)
         } else {

@@ -4,6 +4,14 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.5] - 2026-12-15
+
+### Changed
+
+- The running badge reads "running…" and sits centred: words without descenders are set a little lower, so they look centred in the badge.
+- The setup instructions (README, Mac helper README, website) recommend letting a coding agent such as Claude Code or Codex install the Mac helper from the repository, with an example prompt, and show the two commands for a manual install.
+- New screenshots on the website and in the README.
+
 ## [0.4.4] - 2026-12-15
 
 ### Changed

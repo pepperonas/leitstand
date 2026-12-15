@@ -135,7 +135,7 @@ class ItermTabsSectionTest {
             )
         }
         compose.onNodeWithText("2 warten").assertIsDisplayed()
-        compose.onNodeWithText("läuft").assertIsDisplayed()
+        compose.onNodeWithText("läuft…").assertIsDisplayed()
         compose.onNodeWithText("fertig").assertIsDisplayed()
     }
 

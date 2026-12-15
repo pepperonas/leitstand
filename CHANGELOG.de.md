@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.4.5] - 2026-12-15
+
+### Geändert
+
+- Das Badge einer laufenden Sitzung heißt jetzt „läuft…“ und sitzt mittig: Wörter ohne Unterlängen werden ein Stück tiefer gesetzt, damit sie im Badge zentriert wirken.
+- Die Einrichtungsanleitung (README, README des Mac-Hilfsdienstes, Website) empfiehlt, den Hilfsdienst von einem KI-Agenten wie Claude Code oder Codex aus dem Repo installieren zu lassen, mit Beispiel-Prompt, und nennt die zwei Befehle für die Installation von Hand.
+- Neue Screenshots auf der Website und im README.
+
 ## [0.4.4] - 2026-12-15
 
 ### Geändert

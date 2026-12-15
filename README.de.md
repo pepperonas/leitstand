@@ -15,8 +15,8 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.4.4-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-721-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.4.5-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-722-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-13.9k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-11.0k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
@@ -181,19 +181,42 @@ Grenzen:
 
 ## Einrichten
 
-**1. Schlüssel.** In der App: Schlüssel → Schlüssel erzeugen. Die öffentliche Zeile kopieren und
+**1. Schlüssel.** In der App: Einstellungen → Schlüssel verwalten → Schlüssel erzeugen. Die öffentliche Zeile kopieren und
 auf dem Rechner in `~/.ssh/authorized_keys` eintragen.
 
-**2. Host.** Über das Menü oben rechts (oder *Einstellungen → Hosts*) „Host hinzufügen“ wählen:
+**2. Host.** In den *Einstellungen* „Host hinzufügen“ wählen:
 Name, Adresse, Port, Benutzer und Schlüssel. Den Host antippen, um zu verbinden, und beim ersten
 Mal den Fingerabdruck des Hosts bestätigen.
 
-**3. Hilfsdienst am Mac** (nur für die iTerm2-Tabs). In iTerm2 *Settings → General → Magic →
-Enable Python API* einschalten, dann `mac/install.sh` aus einem Checkout dieses Repos ausführen. Es
-legt eine Python-Umgebung, den Befehl `leitstand-iterm` und den LaunchAgent
-`io.celox.leitstand-iterm` an. `mac/install.sh --uninstall` entfernt alles wieder. Details:
-[`mac/README.md`](mac/README.md). In der App auf der Host-Karte das Tab-Symbol antippen
-(„iTerm2-Tabs suchen“); ab dann öffnet die App die Brücke von selbst.
+**3. Hilfsdienst am Mac** (nur für die iTerm2-Tabs). Zuerst in iTerm2 *Settings → General → Magic →
+Enable Python API* einschalten.
+
+Am einfachsten lässt du die Installation von einem KI-Agenten erledigen, etwa Claude Code, Codex
+oder einem anderen Agenten im Terminal des Macs. Er holt das Repo, liest die Anleitung, führt das
+Installationsskript aus und prüft das Ergebnis. Zum Beispiel mit diesem Prompt:
+
+```text
+Installiere den Leitstand-Hilfsdienst auf diesem Mac. Klone
+https://github.com/pepperonas/leitstand nach ~/leitstand (oder aktualisiere den Klon mit
+git pull, falls er schon da ist), lies mac/README.md und führe mac/install.sh aus. Prüfe danach,
+dass der LaunchAgent io.celox.leitstand-iterm läuft und das Log
+~/Library/Logs/leitstand-iterm.log mit "connected to iTerm2" endet. Wenn die Python-API von
+iTerm2 noch aus ist oder macOS eine Erlaubnis verlangt, sag mir, was ich anklicken muss.
+```
+
+Von Hand geht es mit zwei Befehlen:
+
+```sh
+git clone https://github.com/pepperonas/leitstand.git ~/leitstand
+~/leitstand/mac/install.sh
+```
+
+Das Skript legt eine Python-Umgebung, den Befehl `leitstand-iterm` und den LaunchAgent
+`io.celox.leitstand-iterm` an. Zum Aktualisieren `git -C ~/leitstand pull` und das Skript erneut
+ausführen; `~/leitstand/mac/install.sh --uninstall` entfernt alles wieder. Details:
+[`mac/README.md`](mac/README.md). Fragt macOS, ob Python iTerm2 steuern darf, einmal erlauben.
+In der App auf der Host-Karte das Tab-Symbol antippen („iTerm2-Tabs suchen“); ab dann öffnet die
+App die Brücke von selbst.
 
 **4. Unterwegs (optional).** Leitstand braucht nur SSH zum Rechner. Ein Mesh-VPN wie Tailscale
 passt gut: Handy und Mac im selben Tailnet, als Host die Tailnet-Adresse des Macs. Derselbe
