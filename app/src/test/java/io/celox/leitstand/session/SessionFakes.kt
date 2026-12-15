@@ -4,6 +4,8 @@ import io.celox.leitstand.ssh.CommandChannel
 import io.celox.leitstand.ssh.Connection
 import io.celox.leitstand.ssh.ExecResult
 import io.celox.leitstand.ssh.HostKeyDecision
+import io.celox.leitstand.ssh.RemoteFileError
+import io.celox.leitstand.ssh.RemoteFiles
 import io.celox.leitstand.ssh.ShellChannel
 import io.celox.leitstand.ssh.SshClient
 import io.celox.leitstand.ssh.Target
@@ -133,6 +135,8 @@ class FakeConnection(
     private val failOpenCommand: Boolean = false,
     /** When set, every [openCommand] gets the channel this returns (it may throw, e.g. an SshError). */
     private val commandFactory: ((String) -> FakeCommandChannel)? = null,
+    /** What [openFiles] returns; null means the server has no SFTP. */
+    private val files: RemoteFiles? = null,
 ) : Connection {
     /** Every command passed to [openCommand], in order. */
     val commands = CopyOnWriteArrayList<String>()
@@ -153,6 +157,7 @@ class FakeConnection(
         if (failOpenCommand) throw IOException("exec request refused")
         return commandFactory?.invoke(command) ?: this.command
     }
+    override suspend fun openFiles(): RemoteFiles = files ?: throw RemoteFileError.Unsupported()
     override val isConnected get() = !isClosed
     override fun close() { closedOnThread = Thread.currentThread(); isClosed = true }
 }

@@ -1,0 +1,344 @@
+package io.celox.leitstand.ui.files
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.celox.leitstand.R
+import io.celox.leitstand.files.FileKind
+import io.celox.leitstand.files.FileKinds
+import io.celox.leitstand.files.RemotePaths
+import io.celox.leitstand.iterm.NoKeyException
+import io.celox.leitstand.ssh.RemoteEntry
+import io.celox.leitstand.ssh.RemoteFileError
+import io.celox.leitstand.ui.UiText
+import io.celox.leitstand.ui.connect.HostKeyDialog
+import io.celox.leitstand.ui.connect.connectErrorText
+import kotlinx.coroutines.launch
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
+
+fun fileEntryTag(path: String) = "file-entry:$path"
+const val FILES_LIST_TAG = "files-list"
+
+/** What went wrong, in words, for a folder or file at [path] on [host]. */
+fun filesErrorText(e: Throwable, path: String, host: String): UiText = when (e) {
+    is RemoteFileError.NoAccess -> UiText(R.string.files_error_no_access, RemotePaths.name(path))
+    is RemoteFileError.NotFound -> UiText(R.string.files_error_not_found, RemotePaths.name(path))
+    is RemoteFileError.Unsupported -> UiText(R.string.files_error_sftp)
+    is RemoteFileError.Other -> UiText(R.string.files_error_other, e.reason)
+    is NoKeyException -> UiText(R.string.files_no_key)
+    else -> connectErrorText(e, host)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val prompt by vm.prompt.collectAsStateWithLifecycle()
+    val viewer = ui.viewer
+
+    BackHandler(enabled = viewer != null) { vm.closeViewer() }
+    BackHandler(enabled = viewer == null && ui.path != null && ui.path != ui.home && ui.connectError == null) {
+        if (!vm.up()) onBack()
+    }
+
+    if (viewer != null) {
+        FileViewerScreen(vm, viewer, ui.exporting)
+    } else {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(stringResource(R.string.files_title), maxLines = 1)
+                            if (ui.hostLabel.isNotEmpty()) {
+                                Text(ui.hostLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.files_close_cd))
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = vm::toggleHidden) {
+                            Icon(
+                                if (ui.showHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = stringResource(if (ui.showHidden) R.string.files_hidden_hide else R.string.files_hidden_show),
+                            )
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            Column(Modifier.padding(padding).fillMaxSize()) {
+                val connectError = ui.connectError
+                val path = ui.path
+                if (connectError != null) {
+                    ErrorBlock(filesErrorText(connectError, path ?: "/", ui.hostLabel).resolve(), vm::retry)
+                } else {
+                    if (path != null) Breadcrumbs(path, ui.home, vm::navigate)
+                    when (val dir = ui.dir) {
+                        DirState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                LoadingIndicator()
+                                if (path == null) Text(stringResource(R.string.files_connecting), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        is DirState.Failed -> ErrorBlock(filesErrorText(dir.error, path ?: "/", ui.hostLabel).resolve(), vm::refresh)
+                        is DirState.Ready -> PullToRefreshBox(isRefreshing = false, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+                            val entries = FilesViewModel.visible(dir.entries, ui.showHidden)
+                            if (entries.isEmpty()) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(stringResource(R.string.files_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            } else {
+                                LazyColumn(Modifier.fillMaxSize().testTag(FILES_LIST_TAG)) {
+                                    items(entries, key = { it.path }) { e -> EntryRow(e) { vm.open(e) } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    prompt?.let { p ->
+        HostKeyDialog(
+            prompt = p,
+            onTrust = { vm.answerPrompt(true) },
+            onCancel = { vm.answerPrompt(false) },
+            onClose = vm::dismissPrompt,
+        )
+    }
+}
+
+@Composable
+private fun Breadcrumbs(path: String, home: String?, onOpen: (String) -> Unit) {
+    val crumbs = RemotePaths.crumbs(path, home)
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        crumbs.forEachIndexed { i, c ->
+            if (i > 0) Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { onOpen(c.path) }, enabled = i < crumbs.lastIndex) {
+                Text(c.label, maxLines = 1)
+            }
+        }
+    }
+}
+
+private fun kindIcon(e: RemoteEntry): ImageVector = if (e.isDir) Icons.Filled.Folder else when (FileKinds.byName(e.name)) {
+    FileKind.IMAGE -> Icons.Filled.Image
+    FileKind.PDF -> Icons.Filled.PictureAsPdf
+    FileKind.MARKDOWN -> Icons.Filled.Article
+    FileKind.TEXT -> Icons.Filled.Code
+    FileKind.OTHER -> Icons.Filled.InsertDriveFile
+}
+
+@Composable
+private fun EntryRow(e: RemoteEntry, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp).testTag(fileEntryTag(e.path)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            kindIcon(e), contentDescription = null,
+            tint = if (e.isDir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(e.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            val details = listOfNotNull(
+                if (e.isDir) null else FileKinds.formatSize(e.size),
+                if (e.mtime > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(e.mtime * 1000)) else null,
+            ).joinToString(" · ")
+            if (details.isNotEmpty()) {
+                Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorBlock(text: String, onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.size(16.dp))
+        Button(onClick = onRetry) { Text(stringResource(R.string.files_retry)) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting: RemoteEntry?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val entry = viewer.entry
+    var pendingSave by remember { mutableStateOf<File?>(null) }
+    val savedText = stringResource(R.string.files_saved, entry.name)
+    val saveFailedText = stringResource(R.string.files_save_failed)
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(FileKinds.mimeType(entry.name))) { uri ->
+        val file = pendingSave
+        pendingSave = null
+        if (uri != null && file != null) {
+            scope.launch {
+                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FileIntents.copyTo(context, file, uri) }
+                Toast.makeText(context, if (ok) savedText else saveFailedText, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    fun withCopy(action: (File) -> Unit) {
+        scope.launch { vm.localCopy(entry)?.let(action) }
+    }
+    val noApp = stringResource(R.string.files_no_app)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(entry.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
+                navigationIcon = {
+                    IconButton(onClick = vm::closeViewer) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.files_close_cd))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { withCopy { FileIntents.start(context, FileIntents.share(context, it)) } }, enabled = exporting == null) {
+                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.files_share))
+                    }
+                    IconButton(onClick = { withCopy { pendingSave = it; saveLauncher.launch(entry.name) } }, enabled = exporting == null) {
+                        Icon(Icons.Filled.SaveAlt, contentDescription = stringResource(R.string.files_save))
+                    }
+                    IconButton(onClick = {
+                        withCopy { if (!FileIntents.start(context, FileIntents.view(context, it))) Toast.makeText(context, noApp, Toast.LENGTH_SHORT).show() }
+                    }, enabled = exporting == null) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.files_open_with))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            if (exporting != null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            when (viewer) {
+                is ViewerState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        LoadingIndicator()
+                        val progress = if (viewer.entry.size > 0) "${FileKinds.formatSize(viewer.bytes)} / ${FileKinds.formatSize(viewer.entry.size)}" else ""
+                        Text(stringResource(R.string.files_loading, progress), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                is ViewerState.Failed -> ErrorBlock(filesErrorText(viewer.error, viewer.entry.path, "").resolve()) { vm.view(viewer.entry) }
+                is ViewerState.NoPreview -> NoPreview(viewer) { withCopy { FileIntents.start(context, FileIntents.share(context, it)) } }
+                is ViewerState.Ready -> when (viewer.kind) {
+                    FileKind.IMAGE -> ImageFileView(viewer.file)
+                    FileKind.PDF -> PdfFileView(viewer.file)
+                    FileKind.MARKDOWN -> MarkdownFileView(
+                        viewer.file, entry.path,
+                        onLink = { link ->
+                            val target = RemotePaths.resolveRelative(entry.path, link)
+                            if (target != null) vm.openPath(target)
+                            else if (!link.startsWith("#")) runCatching { uriHandler.openUri(link) }
+                        },
+                        loadImage = vm::fetchImage,
+                    )
+                    FileKind.TEXT -> TextFileView(viewer.file)
+                    FileKind.OTHER -> NoPreview(ViewerState.NoPreview(entry, FileKind.OTHER)) {}
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoPreview(state: ViewerState.NoPreview, onShare: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.size(12.dp))
+        Text(state.entry.name, style = MaterialTheme.typography.titleMedium)
+        Text(FileKinds.formatSize(state.entry.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.size(12.dp))
+        Text(
+            if (state.kind != FileKind.OTHER) stringResource(R.string.files_too_large, FileKinds.formatSize(state.entry.size))
+            else stringResource(R.string.files_no_preview),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.size(16.dp))
+        AssistChip(onClick = onShare, label = { Text(stringResource(R.string.files_share)) }, leadingIcon = { Icon(Icons.Filled.Share, null) })
+    }
+}

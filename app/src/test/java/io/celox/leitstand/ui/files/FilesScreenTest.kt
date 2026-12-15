@@ -1,0 +1,125 @@
+package io.celox.leitstand.ui.files
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.core.content.IntentCompat
+import androidx.test.core.app.ApplicationProvider
+import io.celox.leitstand.data.HostEntity
+import io.celox.leitstand.files.FakeRemoteFiles
+import io.celox.leitstand.files.FileCache
+import io.celox.leitstand.files.FilesOpener
+import io.celox.leitstand.files.OpenedFiles
+import io.celox.leitstand.ssh.RemoteEntry
+import io.celox.leitstand.ui.theme.LeitstandTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+class FilesScreenTest {
+    @get:Rule val compose = createComposeRule()
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val home = "/Users/alex"
+    private val md = """
+        # Projekt Leitstand
+
+        Ein Absatz mit **fett**.
+
+        | Spalte | Wert |
+        |---|---|
+        | Tests | grün |
+
+        ```
+        ./gradlew test
+        ```
+    """.trimIndent().toByteArray()
+
+    private val fake = FakeRemoteFiles(
+        contents = mapOf("$home/p/README.md" to md),
+        dirs = mapOf(
+            home to listOf(
+                RemoteEntry("p", "$home/p", true, 0, 0),
+                RemoteEntry(".zshrc", "$home/.zshrc", false, 10, 0),
+            ),
+            "$home/p" to listOf(RemoteEntry("README.md", "$home/p/README.md", false, md.size.toLong(), 1_700_000_000)),
+        ),
+    )
+    private val host = HostEntity(id = 1, label = "studio", hostname = "mac.local", port = 22, username = "alex", keyId = 1)
+
+    /**
+     * FileProvider keeps its path strategy in a static map, built from the first context's cache
+     * dir; every Robolectric test gets a fresh data dir, so a strategy from an earlier test would
+     * point elsewhere. On a device there is one cache dir for the process.
+     */
+    @org.junit.Before
+    fun forgetFileProviderStrategies() {
+        val f = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache")
+        f.isAccessible = true
+        synchronized(f.get(null)!!) { (f.get(null) as HashMap<*, *>).clear() }
+    }
+
+    private fun show(): FilesViewModel {
+        val vm = FilesViewModel(1, FilesOpener { _, _ -> OpenedFiles(host, fake, null) }, FileCache(tmp.newFolder("remote-files")))
+        compose.setContent { LeitstandTheme(darkTheme = true) { FilesScreen(vm, onBack = {}) } }
+        return vm
+    }
+
+    @Test
+    fun browsesIntoAFolderAndRendersMarkdown() {
+        show()
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("p")).fetchSemanticsNodes().isNotEmpty() }
+        // Hidden files stay hidden until asked for.
+        compose.onNodeWithText(".zshrc").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show hidden files").performClick()
+        compose.onNodeWithText(".zshrc").assertIsDisplayed()
+
+        compose.onNodeWithTag(fileEntryTag("$home/p")).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(fileEntryTag("$home/p/README.md"))).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(fileEntryTag("$home/p/README.md")).performClick()
+
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(MARKDOWN_VIEW_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Projekt Leitstand").assertIsDisplayed()
+        compose.onNodeWithText("grün").assertIsDisplayed()
+        compose.onNodeWithText("./gradlew test").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Share").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Save").assertIsDisplayed()
+    }
+
+    @Test
+    fun shareIntentGrantsReadOnAProviderUriWithTheFilesMimeType() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = File(context.cacheDir, "${FileCache.DIR}/1/k/Rechnung.pdf").apply { parentFile!!.mkdirs(); writeText("%PDF") }
+        val chooser = FileIntents.share(context, file)
+        val send = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)!!
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("application/pdf", send.type)
+        val uri = IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java)!!
+        assertEquals("content", uri.scheme)
+        assertEquals("io.celox.leitstand.files", uri.authority)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+    @Test
+    fun filesOutsideTheFetchedFolderCannotBeShared() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val secret = File(context.filesDir, "vault.bin").apply { writeText("x") }
+        try {
+            FileIntents.uriFor(context, secret)
+            org.junit.Assert.fail("FileProvider handed out a URI outside remote-files")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+}

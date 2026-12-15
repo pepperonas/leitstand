@@ -28,7 +28,8 @@ object AboutLinks {
 
     /**
      * Licences as each component's own metadata states them (checked 2026-12-15): POMs of termlib
-     * 0.4.0, sshj 0.41.2 (and its asn-one), Bouncy Castle 1.84, SLF4J 2.0.x, Material Components
+     * 0.4.0, sshj 0.41.2 (and its asn-one), Bouncy Castle 1.84, SLF4J 2.0.x, commonmark-java 0.33.0
+     * (BSD-2-Clause, LICENSE.txt of the tag commonmark-parent-0.33.0), Material Components
      * 1.14.0, AndroidX/Compose, Kotlin; libvterm (inside termlib's native library) from
      * termlib's lib/src/main/cpp/libvterm/LICENSE. MIT-style licences require the notice to ship:
      * their texts are bundled under assets/licenses/ and shown when the row is tapped.
@@ -42,6 +43,7 @@ object AboutLinks {
             "licenses/bouncycastle.txt",
         ),
         OpenSourceNotice("SLF4J", "MIT", "https://www.slf4j.org/license.html", "licenses/slf4j.txt"),
+        OpenSourceNotice("commonmark-java", "BSD-2-Clause", "https://github.com/commonmark/commonmark-java", "licenses/commonmark.txt"),
         OpenSourceNotice("AndroidX, Jetpack Compose", "Apache-2.0", "https://developer.android.com/jetpack/androidx"),
         OpenSourceNotice("Material Components for Android", "Apache-2.0", "https://github.com/material-components/material-components-android"),
         OpenSourceNotice("Kotlin, kotlinx.coroutines", "Apache-2.0", "https://github.com/JetBrains/kotlin"),

@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.5.0] - 2026-12-15
+
+### Hinzugefügt
+
+- Dateien: Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP, auf einer eigenen SSH-Verbindung und nur lesend. Ordner zuerst, versteckte Dateien auf Wunsch, Brotkrumen ab dem Home-Ordner. Markdown (Überschriften, Listen, Code, Tabellen, Zitate, Bilder vom Rechner), PDF, Bilder und Text öffnet die App selbst, mit Zoom per zwei Fingern; jede Datei lässt sich teilen, über den Speichern-Dialog von Android ablegen oder mit einer anderen App öffnen. Der Mac-Hilfsdienst braucht dafür kein Update.
+- commonmark-java (BSD-2-Clause) rendert das Markdown; die Lizenz steht unter Einstellungen → Über.
+
+### Behoben
+
+- Ein Test des Bild-Aufräumens schlägt nicht mehr gelegentlich fehl, wenn das Aufräumen beim App-Start gleichzeitig läuft.
+
 ## [0.4.5] - 2026-12-15
 
 ### Geändert

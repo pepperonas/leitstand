@@ -18,7 +18,10 @@ class LeitstandApp : Application() {
         val startedAt = System.currentTimeMillis()
         installBouncyCastle()
         // Only leftovers of an earlier process: an image prepared during start-up must survive.
-        container.processScope.launch(Dispatchers.IO) { container.imagePreparer.clearStale(startedAt) }
+        container.processScope.launch(Dispatchers.IO) {
+            container.imagePreparer.clearStale(startedAt)
+            container.fileCache.clearStale(startedAt)
+        }
         // Keeps the daily update check alive (unless switched off: then nothing is enqueued). Only
         // enqueues work; a WorkManager problem must never stop the app from starting.
         runCatching { UpdateScheduler.ensureScheduled(this) }

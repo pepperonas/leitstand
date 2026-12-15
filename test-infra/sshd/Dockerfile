@@ -1,5 +1,5 @@
 FROM alpine:3.20
-RUN apk add --no-cache openssh-server tmux bash
+RUN apk add --no-cache openssh-server openssh-sftp-server tmux bash
 # Key auth only. A locked account (no password hash) is refused by sshd, so set a random unusable password.
 RUN adduser -D -s /bin/bash leitstand \
  && echo "leitstand:$(head -c 32 /dev/urandom | base64)" | chpasswd \

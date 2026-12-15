@@ -4,6 +4,17 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-15
+
+### Added
+
+- Files: the folder icon on the host card opens the machine's files over SFTP, on its own SSH connection and read-only. Folders first, hidden files on request, a breadcrumb from the home folder. Markdown (headings, lists, code, tables, quotes, images from the machine), PDF, images and text open in the app with pinch zoom; any file can be shared, saved with Android's save dialog, or opened in another app. No update of the Mac helper is needed.
+- commonmark-java (BSD-2-Clause) renders the Markdown; its licence is listed under Settings → About.
+
+### Fixed
+
+- A test of the image cleanup no longer fails now and then when the app's start-up cleanup runs at the same time.
+
 ## [0.4.5] - 2026-12-15
 
 ### Changed

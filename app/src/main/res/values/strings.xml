@@ -329,4 +329,31 @@
     <string name="tab_manage_gone">This tab no longer exists.</string>
     <string name="tab_manage_unavailable">No connection to iTerm2 on the Mac.</string>
     <string name="tab_manage_too_old">Update the helper on the Mac: %1$s</string>
+    <!-- Files (read-only SFTP browser) -->
+    <string name="files_open_cd">Files on %1$s</string>
+    <string name="files_title">Files</string>
+    <string name="files_hidden_show">Show hidden files</string>
+    <string name="files_hidden_hide">Hide hidden files</string>
+    <string name="files_empty">This folder is empty.</string>
+    <string name="files_connecting">Connecting…</string>
+    <string name="files_retry">Try again</string>
+    <string name="files_error_no_access">No access to %1$s. macOS protects folders such as Documents, Desktop and Downloads from remote logins: on the Mac, open System Settings → General → Sharing → Remote Login → ⓘ and allow full disk access for remote users.</string>
+    <string name="files_error_not_found">%1$s no longer exists.</string>
+    <string name="files_error_sftp">This host offers no SFTP. Its SSH server needs the sftp subsystem.</string>
+    <string name="files_error_other">The file could not be read: %1$s</string>
+    <string name="files_no_key">This host has no key. Choose a key for it in the host settings.</string>
+    <string name="files_loading">Loading… %1$s</string>
+    <string name="files_too_large">Too large to show here (%1$s). Share or save it instead.</string>
+    <string name="files_no_preview">No preview for this kind of file.</string>
+    <string name="files_share">Share</string>
+    <string name="files_save">Save</string>
+    <string name="files_open_with">Open with…</string>
+    <string name="files_no_app">No app on this phone can open this file.</string>
+    <string name="files_saved">Saved: %1$s</string>
+    <string name="files_save_failed">Could not save the file.</string>
+    <string name="files_pdf_page">Page %1$d of %2$d</string>
+    <string name="files_pdf_failed">This PDF cannot be shown (damaged or password-protected).</string>
+    <string name="files_image_failed">This image cannot be shown.</string>
+    <string name="files_md_image_missing">Image: %1$s</string>
+    <string name="files_close_cd">Close</string>
 </resources>

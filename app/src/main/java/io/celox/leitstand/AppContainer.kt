@@ -1,5 +1,8 @@
 package io.celox.leitstand
 
+import io.celox.leitstand.files.FileCache
+import io.celox.leitstand.files.FilesOpener
+import io.celox.leitstand.files.SshFilesOpener
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.celox.leitstand.agents.AgentCommands
@@ -67,6 +70,12 @@ class AppContainer(context: Context) {
     val imagePreparer: ImagePreparer by lazy { ImagePreparer(appContext) }
 
     val imageUploader: ImageUploader by lazy { ImageUploader() }
+
+    /** Read-only SFTP browsing: its own connection per screen. */
+    val filesOpener: FilesOpener by lazy { SshFilesOpener(hosts, keys, sshClient) }
+
+    /** Fetched remote files; the FileProvider exposes only this folder (res/xml/file_paths.xml). */
+    val fileCache: FileCache by lazy { FileCache(java.io.File(appContext.cacheDir, FileCache.DIR)) }
 
     @VisibleForTesting internal var pendingShareOverride: PendingShare? = null
 

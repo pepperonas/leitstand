@@ -35,6 +35,9 @@ interface Connection : Closeable {
      */
     suspend fun openCommand(command: String): CommandChannel
 
+    /** Read-only SFTP access over this connection; close it when done (on an IO thread). */
+    suspend fun openFiles(): RemoteFiles
+
     val isConnected: Boolean
 }
 

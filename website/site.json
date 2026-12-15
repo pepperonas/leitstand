@@ -324,6 +324,22 @@
    },
    {
     "t": {
+     "en": "Look at files",
+     "de": "Dateien ansehen",
+     "es": "Mira archivos",
+     "it": "Guarda i file",
+     "fr": "Consulter des fichiers"
+    },
+    "p": {
+     "en": "Browse the machine's folders over SFTP, read-only. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened in another app.",
+     "de": "Blättere über SFTP durch die Ordner des Rechners, nur lesend. Markdown, PDF, Bilder und Text öffnet die App selbst; jede Datei lässt sich teilen, speichern oder mit einer anderen App öffnen.",
+     "es": "Recorre las carpetas de la máquina por SFTP, solo lectura. Markdown, PDF, imágenes y texto se abren en la app; cualquier archivo se puede compartir, guardar o abrir en otra app.",
+     "it": "Sfoglia le cartelle della macchina via SFTP, in sola lettura. Markdown, PDF, immagini e testo si aprono nell'app; ogni file si può condividere, salvare o aprire in un'altra app.",
+     "fr": "Parcourez les dossiers de la machine par SFTP, en lecture seule. Markdown, PDF, images et texte s'ouvrent dans l'app ; tout fichier peut être partagé, enregistré ou ouvert dans une autre app."
+    }
+   },
+   {
+    "t": {
      "en": "A real SSH terminal",
      "de": "Ein echtes SSH-Terminal",
      "es": "Un terminal SSH de verdad",
@@ -446,6 +462,40 @@
      "es": "Claude Code, Codex o Antigravity en una carpeta de proyecto del Mac, o una pestaña vacía.",
      "it": "Claude Code, Codex o Antigravity in una cartella di progetto sul Mac, oppure una scheda vuota.",
      "fr": "Claude Code, Codex ou Antigravity dans un dossier de projet du Mac, ou un onglet vide."
+    }
+   },
+   {
+    "id": "files",
+    "t": {
+     "en": "The Mac's files",
+     "de": "Die Dateien des Macs",
+     "es": "Los archivos del Mac",
+     "it": "I file del Mac",
+     "fr": "Les fichiers du Mac"
+    },
+    "p": {
+     "en": "A project folder over SFTP: folders first, then files with size and date.",
+     "de": "Ein Projektordner über SFTP: erst die Ordner, dann die Dateien mit Größe und Datum.",
+     "es": "Una carpeta de proyecto por SFTP: primero las carpetas, luego los archivos con tamaño y fecha.",
+     "it": "Una cartella di progetto via SFTP: prima le cartelle, poi i file con dimensione e data.",
+     "fr": "Un dossier de projet par SFTP : d'abord les dossiers, puis les fichiers avec taille et date."
+    }
+   },
+   {
+    "id": "markdown",
+    "t": {
+     "en": "Markdown, rendered",
+     "de": "Markdown, gerendert",
+     "es": "Markdown, renderizado",
+     "it": "Markdown, renderizzato",
+     "fr": "Markdown, rendu"
+    },
+    "p": {
+     "en": "A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser.",
+     "de": "Eine README im eingebauten Viewer: Überschriften, Listen, Code und Tabellen, gezeichnet von der App ohne Browser.",
+     "es": "Un README en el visor integrado: títulos, listas, código y tablas, dibujados por la app sin navegador.",
+     "it": "Un README nel visualizzatore integrato: titoli, elenchi, codice e tabelle, disegnati dall'app senza browser.",
+     "fr": "Un README dans la visionneuse intégrée : titres, listes, code et tableaux, dessinés par l'app sans navigateur."
     }
    },
    {

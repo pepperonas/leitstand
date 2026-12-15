@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.4.5-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-722-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-13.9k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-11.0k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.5.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-762-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-15.6k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-11.8k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -50,6 +50,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
     <td><img src="docs/screenshots/de-mirror.webp" alt="Spiegelansicht eines Claude-Code-Tabs mit zwei Bildern und einem Prompt" width="200"></td>
     <td><img src="docs/screenshots/de-history.webp" alt="Verlauf des Tabs, eingefroren, mit Zurück zu live" width="200"></td>
     <td><img src="docs/screenshots/de-launch.webp" alt="Agent starten: Claude Code, Codex oder Antigravity in einem Ordner" width="200"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/de-files.webp" alt="Dateien: ein Projektordner am Mac mit Ordnern, Markdown, PDF und Bild" width="200"></td>
+    <td><img src="docs/screenshots/de-markdown.webp" alt="Eine README im eingebauten Markdown-Viewer mit Liste, Code und Tabelle" width="200"></td>
     <td><img src="docs/screenshots/de-settings.webp" alt="Einstellungen mit der Karte Über" width="200"></td>
   </tr>
 </table>
@@ -108,6 +112,9 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   einen Tab öffnen.
 - **Bilder senden.** Fotos oder Screenshots an einen Prompt hängen oder aus einer anderen App an
   Leitstand teilen. Sie gehen über die SSH-Verbindung der Session, und der Agent bekommt ihre Pfade.
+- **Dateien.** Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP
+  (dieselbe SSH-Verbindung, nur lesen). Markdown, PDF, Bilder und Text zeigt die App selbst an;
+  jede Datei lässt sich teilen, speichern oder mit einer anderen App öffnen.
 - **Updates.** Eine tägliche Prüfung gegen die Produktseite, eine SHA-256-Prüfung, bevor der
   Android-Installer übernimmt. Abschaltbar.
 - **Deutsch und Englisch**, dunkles Design, Material 3.
@@ -161,7 +168,8 @@ ausprobiert:
 - Bilder senden (der Upload selbst ist gegen einen echten sshd in Docker getestet),
 - Agenten aus der App starten,
 - der Verlauf und das Zoomen mit zwei Fingern in der Spiegelansicht,
-- ein Update über den Android-Installer installieren.
+- ein Update über den Android-Installer installieren,
+- der Dateibrowser (SFTP selbst ist gegen einen echten sshd in Docker getestet).
 
 Die Prüfschritte stehen in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
 
@@ -178,6 +186,10 @@ Grenzen:
   als Befehl laufen.
 - Bilder brauchen eine POSIX-Shell auf dem Rechner; Windows-Hosts gehen nicht.
 - Wer den SSH-Schlüssel hat, kann in jeden Tab tippen, dieselbe Vertrauensstufe wie eine Shell.
+- Der Dateibrowser liest nur: Hochladen, Umbenennen und Löschen gibt es nicht. Vorschau bis
+  50 MB (Text und Markdown bis 2 MB); Bilder im Markdown lädt er nur vom Rechner, nicht aus dem
+  Netz. macOS schützt Dokumente, Schreibtisch und Downloads vor entfernten Anmeldungen, bis man
+  in den Einstellungen der entfernten Anmeldung den vollen Festplattenzugriff erlaubt.
 
 ## Einrichten
 
@@ -319,7 +331,8 @@ sind der passende Abschnitt aus `CHANGELOG.md`. Es braucht die Secrets `KEYSTORE
 
 Leitstand baut auf [termlib](https://github.com/connectbot/termlib) vom ConnectBot-Projekt,
 [libvterm](https://www.leonerd.org.uk/code/libvterm/) von Paul Evans,
-[sshj](https://github.com/hierynomus/sshj), [Bouncy Castle](https://www.bouncycastle.org/) und der
+[sshj](https://github.com/hierynomus/sshj), [Bouncy Castle](https://www.bouncycastle.org/),
+[commonmark-java](https://github.com/commonmark/commonmark-java) und der
 [Python-API von iTerm2](https://iterm2.com/python-api/). Einstellungen → Über →
 Open-Source-Lizenzen nennt jede Bibliothek mit ihrer Lizenz.
 

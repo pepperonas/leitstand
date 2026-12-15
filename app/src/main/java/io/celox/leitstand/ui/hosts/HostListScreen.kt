@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material3.AlertDialog
@@ -108,6 +109,7 @@ fun HostListScreen(
     onOpenTerminal: (String) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenMirror: (hostId: Long, tabId: String) -> Unit = { _, _ -> },
+    onOpenFiles: (hostId: Long) -> Unit = {},
     addHostSignal: Int = 0,
 ) {
     val rows by vm.rows.collectAsStateWithLifecycle()
@@ -291,6 +293,7 @@ fun HostListScreen(
                                         onEdit = { vm.startEdit(row.host) },
                                         onFindTabs = if (hasGroup) null else ({ vm.findItermTabs(row.host) }),
                                         onToggleTelemetry = { vm.toggleTelemetry(row.host) },
+                                        onOpenFiles = { onOpenFiles(row.host.id) },
                                     )
                                     if (hasGroup) {
                                         ItermTabsSection(
@@ -441,6 +444,8 @@ private fun ShareBanner(count: Int, preparing: Boolean, onDiscard: () -> Unit) {
     }
 }
 
+fun hostFilesTag(hostId: Long) = "host-files:$hostId"
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HostCard(
@@ -451,6 +456,7 @@ private fun HostCard(
     onEdit: () -> Unit,
     onFindTabs: (() -> Unit)?,
     onToggleTelemetry: () -> Unit,
+    onOpenFiles: () -> Unit = {},
 ) {
     val connected = row.sessionState is TerminalSession.State.Open
     val ended = row.sessionState as? TerminalSession.State.Closed
@@ -516,6 +522,12 @@ private fun HostCard(
                             Icons.Filled.Speed,
                             contentDescription = stringResource(R.string.resources_toggle_cd, row.host.label.ifBlank { row.host.hostname }),
                             tint = if (telemetryExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = onOpenFiles, modifier = Modifier.testTag(hostFilesTag(row.host.id))) {
+                        Icon(
+                            Icons.Filled.Folder,
+                            contentDescription = stringResource(R.string.files_open_cd, row.host.label.ifBlank { row.host.hostname }),
                         )
                     }
                     if (onFindTabs != null) IconButton(onClick = onFindTabs) {

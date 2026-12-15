@@ -16,6 +16,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.celox.leitstand.container
+import io.celox.leitstand.ui.files.FilesScreen
+import io.celox.leitstand.ui.files.FilesViewModel
 import io.celox.leitstand.ui.hosts.HostListScreen
 import io.celox.leitstand.ui.hosts.HostsViewModel
 import io.celox.leitstand.ui.iterm.MirrorScreen
@@ -35,6 +37,8 @@ object Routes {
     const val MIRROR = "iterm/{${MirrorViewModel.ARG_HOST}}/{${MirrorViewModel.ARG_TAB}}"
     /** iTerm2 session ids contain ':' — encoded into the path, Navigation decodes the argument. */
     fun mirror(hostId: Long, tabId: String) = "iterm/$hostId/${Uri.encode(tabId)}"
+    const val FILES = "files/{${FilesViewModel.ARG_HOST}}"
+    fun files(hostId: Long) = "files/$hostId"
 }
 
 /**
@@ -62,6 +66,7 @@ fun AppNav(
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onOpenTerminal = { id -> nav.navigate(Routes.terminal(id)) { launchSingleTop = true } },
                 onOpenMirror = { hostId, tabId -> nav.navigate(Routes.mirror(hostId, tabId)) { launchSingleTop = true } },
+                onOpenFiles = { hostId -> nav.navigate(Routes.files(hostId)) { launchSingleTop = true } },
                 addHostSignal = addHostSignal,
             )
         }
@@ -89,6 +94,9 @@ fun AppNav(
                 // Back always lands on the host list, whatever opened the terminal.
                 onBack = { if (!nav.popBackStack(Routes.HOSTS, inclusive = false)) nav.navigate(Routes.HOSTS) },
             )
+        }
+        composable(Routes.FILES, arguments = listOf(navArgument(FilesViewModel.ARG_HOST) { type = NavType.LongType })) {
+            FilesScreen(vm = viewModel(factory = FilesViewModel.factory(container)), onBack = { nav.popBackStack() })
         }
         composable(
             Routes.MIRROR,

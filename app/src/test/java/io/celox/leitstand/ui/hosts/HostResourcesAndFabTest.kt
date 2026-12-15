@@ -108,9 +108,10 @@ class HostResourcesAndFabTest {
             cpuHistory = listOf(14f, 22f, 35f, 28f),
         )
 
+        var openedFiles: Long? = null
         compose.setContent {
             LeitstandTheme(darkTheme = true) {
-                HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {})
+                HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {}, onOpenFiles = { openedFiles = it })
             }
         }
 
@@ -120,6 +121,10 @@ class HostResourcesAndFabTest {
         compose.onNodeWithTag(hostTelemetryDeckTag(hostId)).assertIsDisplayed()
         compose.onNodeWithText("10 cores").assertIsDisplayed()
         compose.onNodeWithText("Top processes").assertIsDisplayed()
+
+        // The folder icon on the host card opens that host's files.
+        compose.onNodeWithTag(hostFilesTag(hostId)).performClick()
+        assertEquals(hostId, openedFiles)
 
         // 2. The top bar holds only the settings: keys and "add host" live there.
         compose.onNodeWithContentDescription("Settings").assertIsDisplayed()

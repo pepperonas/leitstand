@@ -42,6 +42,7 @@ class AboutLinksTest {
         assertEquals("Apache-2.0", byName["termlib"])
         assertEquals("Apache-2.0", byName["sshj"])
         assertEquals("Bouncy Castle Licence (MIT-style)", byName["Bouncy Castle"])
+        assertEquals("BSD-2-Clause", byName["commonmark-java"])
         assertEquals("MIT", byName["SLF4J"])
         assertEquals("Apache-2.0", byName["AndroidX, Jetpack Compose"])
         assertEquals("Apache-2.0", byName["Kotlin, kotlinx.coroutines"])

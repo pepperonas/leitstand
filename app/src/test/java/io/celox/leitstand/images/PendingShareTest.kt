@@ -152,6 +152,11 @@ class PendingShareTest {
         assertTrue(shareUris(Intent(Intent.ACTION_SEND_MULTIPLE).putStringArrayListExtra(Intent.EXTRA_STREAM, arrayListOf("content://p/x")), own).uris.isEmpty())
     }
 
+    /** A file fetched from a host and shared back into the app must not be uploaded from our own provider. */
+    @Test fun ownFileProviderUrisAreDropped() {
+        assertTrue(shareUris(send(Uri.parse("content://io.celox.leitstand.files/remote/1/k/a.png")), own).uris.isEmpty())
+    }
+
     @Test fun fileUrisAreDropped() {
         assertTrue(shareUris(send(Uri.parse("file:///data/data/io.celox.leitstand/databases/leitstand.db")), own).uris.isEmpty())
         assertTrue(shareUris(send(Uri.parse("android.resource://io.celox.leitstand/1")), own).uris.isEmpty())

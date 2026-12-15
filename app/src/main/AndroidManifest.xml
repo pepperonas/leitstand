@@ -65,6 +65,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- Shares and opens files fetched from a host (Files screen). Exposes only
+             cache/remote-files (res/xml/file_paths.xml); shareUris() refuses this authority, so a
+             share back into the app cannot upload anything from it. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Keeps user-opened SSH sessions and running agent supervision alive in background;
              stops immediately once no session or running agent remains. -->
         <service

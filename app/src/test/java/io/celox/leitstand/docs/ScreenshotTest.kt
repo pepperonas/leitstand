@@ -1,5 +1,11 @@
 package io.celox.leitstand.docs
 
+import io.celox.leitstand.files.FakeRemoteFiles
+import io.celox.leitstand.files.FileCache
+import io.celox.leitstand.files.OpenedFiles
+import io.celox.leitstand.ssh.RemoteEntry
+import io.celox.leitstand.ui.files.FilesScreen
+import io.celox.leitstand.ui.files.FilesViewModel
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -50,6 +56,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -447,6 +454,102 @@ abstract class ScreenshotTest {
         waitForTabs()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("claude --dangerously-skip-permissions")).fetchSemanticsNodes().isNotEmpty() }
         shot("launch")
+    }
+
+    /** Invented project on the Mac for the file browser shots. */
+    private fun filesViewModel(): FilesViewModel {
+        val home = "/Users/dev"
+        val p = "$home/projects/webshop"
+        val readme = if (de) """
+            # Webshop
+
+            Der Shop für die **Winter-Kollektion**: Katalog, Warenkorb und Kasse.
+
+            ## Loslegen
+
+            1. Abhängigkeiten installieren
+            2. Datenbank starten
+            3. Tests laufen lassen
+
+            ```sh
+            npm install
+            npm test -- checkout
+            ```
+
+            ## Stand
+
+            | Bereich | Tests | Status |
+            |---|---|---|
+            | Katalog | 42 | grün |
+            | Warenkorb | 14 | grün |
+            | Kasse | 9 | in Arbeit |
+
+            > Gutscheine gelten nur bis Ende Februar.
+        """.trimIndent() else """
+            # Webshop
+
+            The shop for the **winter collection**: catalogue, cart and checkout.
+
+            ## Getting started
+
+            1. Install the dependencies
+            2. Start the database
+            3. Run the tests
+
+            ```sh
+            npm install
+            npm test -- checkout
+            ```
+
+            ## Status
+
+            | Area | Tests | State |
+            |---|---|---|
+            | Catalogue | 42 | green |
+            | Cart | 14 | green |
+            | Checkout | 9 | in progress |
+
+            > Coupons are valid until the end of February.
+        """.trimIndent()
+        val bytes = readme.toByteArray()
+        val t = 1_765_000_000L
+        fun f(name: String, size: Long, days: Int) = RemoteEntry(name, "$p/$name", false, size, t - days * 86_400L)
+        fun d(name: String, days: Int) = RemoteEntry(name, "$p/$name", true, 0, t - days * 86_400L)
+        val entries = listOf(
+            d("docs", 2), d("src", 0), d("tests", 0), d(".git", 0),
+            f("README.md", bytes.size.toLong(), 1), f("CHANGELOG.md", 8_412, 3), f("checkout-flow.pdf", 1_284_000, 6),
+            f("cart-mobile.png", 412_000, 1), f("package.json", 1_942, 4),
+        )
+        val files = FakeRemoteFiles(
+            contents = mapOf("$p/README.md" to bytes),
+            dirs = mapOf(home to listOf(d("projects", 0)), p to entries),
+            home = home,
+        )
+        val hostEntity = host.copy(id = 1, keyId = 1)
+        val cacheDir = java.io.File(context.cacheDir, "shots-" + System.nanoTime())
+        return FilesViewModel(
+            1, { _, _ -> OpenedFiles(hostEntity, files, null) }, FileCache(cacheDir),
+        ).also { vm ->
+            vm.navigate(p)
+        }
+    }
+
+    @Test
+    fun files() {
+        val vm = filesViewModel()
+        compose.setContent { LeitstandTheme(darkTheme = true) { FilesScreen(vm, onBack = {}) } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("checkout-flow.pdf")).fetchSemanticsNodes().isNotEmpty() }
+        shot("files")
+    }
+
+    @Test
+    fun markdown() {
+        val vm = filesViewModel()
+        compose.setContent { LeitstandTheme(darkTheme = true) { FilesScreen(vm, onBack = {}) } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("README.md")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("README.md").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("npm install\nnpm test -- checkout")).fetchSemanticsNodes().isNotEmpty() }
+        shot("markdown")
     }
 
     @Test

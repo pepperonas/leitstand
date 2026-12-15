@@ -191,6 +191,29 @@ während des Starts das Handy drehen → die App öffnet den neuen Tab genau ein
 7. Alter Hilfsdienst (ohne `caps`): das Blatt meldet „Hilfsdienst aktualisieren“ mit dem Befehl.
 8. Farben: Tab-Liste und Kopfleiste der Spiegelansicht im hellen und im dunklen Design.
 
+## 7c. Dateien (Mac + Handy)
+
+Kein Update des Hilfsdienstes nötig: Der Dateibrowser nutzt SFTP über eine eigene SSH-Verbindung.
+Automatisch geprüft sind Logik, Ansicht und SFTP gegen den Docker-sshd (`SftpIntegrationTest`).
+Ungetestet gegen einen echten Mac sind: Pfade mit Umlauten, macOS-Schutz von Dokumente/
+Schreibtisch/Downloads, große PDFs auf dem Handy, Teilen und Speichern über Android.
+
+1. Host-Karte → Ordner-Symbol → der Home-Ordner erscheint, Ordner zuerst, versteckte Dateien aus;
+   Auge-Symbol zeigt sie. Brotkrumen `~ › claude › …` springen zurück, die Zurück-Taste geht einen
+   Ordner nach oben und verlässt die Ansicht im Home-Ordner.
+2. Eine README mit Bildern, Tabelle und Codeblock öffnen: Markdown gerendert, relative Bilder
+   geladen, Web-Bilder nur als Text; ein relativer Link auf eine andere `.md` öffnet sie.
+3. Eine PDF mit mehreren Seiten, ein großes Foto (HEIC und JPEG) und eine Quelltextdatei öffnen;
+   zoomen mit zwei Fingern, Doppeltippen setzt zurück.
+4. Teilen an einen Messenger; Speichern in Downloads (Dateiname bleibt); „Öffnen mit…“ für eine
+   ZIP- oder Office-Datei.
+5. `~/Documents` ohne Festplattenzugriff für entfernte Benutzer → verständliche Meldung; nach dem
+   Erlauben in den Einstellungen der entfernten Anmeldung → Inhalt sichtbar.
+6. Eine Datei über 50 MB → „Zu groß für die Anzeige“, Teilen geht trotzdem. Mitten im Laden
+   Flugmodus → Fehlermeldung mit „Erneut versuchen“, kein Absturz.
+7. Unbekannter Host-Schlüssel (Host neu angelegt) → derselbe Fingerabdruck-Dialog wie beim
+   Verbinden.
+
 ## 8. Handy (manuell, nicht automatisieren)
 
 Der Weg zum Mac über ein Overlay-Netz (z. B. Tailscale) wird auf einem echten Handy geprüft; nichts davon automatisiert installieren.

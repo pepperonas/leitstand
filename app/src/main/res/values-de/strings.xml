@@ -316,4 +316,31 @@
     <string name="tab_manage_gone">Diesen Tab gibt es nicht mehr.</string>
     <string name="tab_manage_unavailable">Keine Verbindung zu iTerm2 auf dem Mac.</string>
     <string name="tab_manage_too_old">Helfer auf dem Mac aktualisieren: %1$s</string>
+    <!-- Dateien (SFTP-Browser, nur lesen) -->
+    <string name="files_open_cd">Dateien auf %1$s</string>
+    <string name="files_title">Dateien</string>
+    <string name="files_hidden_show">Versteckte Dateien zeigen</string>
+    <string name="files_hidden_hide">Versteckte Dateien ausblenden</string>
+    <string name="files_empty">Dieser Ordner ist leer.</string>
+    <string name="files_connecting">Verbinde…</string>
+    <string name="files_retry">Erneut versuchen</string>
+    <string name="files_error_no_access">Kein Zugriff auf %1$s. macOS schützt Ordner wie Dokumente, Schreibtisch und Downloads vor entfernten Anmeldungen: Am Mac in den Systemeinstellungen → Allgemein → Teilen → Entfernte Anmeldung → ⓘ den vollständigen Festplattenzugriff für entfernte Benutzer erlauben.</string>
+    <string name="files_error_not_found">%1$s gibt es nicht mehr.</string>
+    <string name="files_error_sftp">Dieser Host bietet kein SFTP an. Sein SSH-Server braucht das sftp-Subsystem.</string>
+    <string name="files_error_other">Die Datei ließ sich nicht lesen: %1$s</string>
+    <string name="files_no_key">Dieser Host hat keinen Schlüssel. Wähle in den Host-Einstellungen einen aus.</string>
+    <string name="files_loading">Lade… %1$s</string>
+    <string name="files_too_large">Zu groß für die Anzeige (%1$s). Du kannst sie teilen oder speichern.</string>
+    <string name="files_no_preview">Für diese Art Datei gibt es keine Vorschau.</string>
+    <string name="files_share">Teilen</string>
+    <string name="files_save">Speichern</string>
+    <string name="files_open_with">Öffnen mit…</string>
+    <string name="files_no_app">Keine App auf diesem Handy kann diese Datei öffnen.</string>
+    <string name="files_saved">Gespeichert: %1$s</string>
+    <string name="files_save_failed">Die Datei ließ sich nicht speichern.</string>
+    <string name="files_pdf_page">Seite %1$d von %2$d</string>
+    <string name="files_pdf_failed">Diese PDF lässt sich nicht anzeigen (beschädigt oder mit Passwort geschützt).</string>
+    <string name="files_image_failed">Dieses Bild lässt sich nicht anzeigen.</string>
+    <string name="files_md_image_missing">Bild: %1$s</string>
+    <string name="files_close_cd">Schließen</string>
 </resources>

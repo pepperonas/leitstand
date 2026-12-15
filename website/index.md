@@ -22,6 +22,7 @@ Files in the current release:
 - **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send.
 - **Start agents** — Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.
 - **Send images** — Attach photos or screenshots to a prompt, or share them into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.
+- **Look at files** — Browse the machine's folders over SFTP, read-only. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened in another app.
 - **A real SSH terminal** — A full terminal (termlib on libvterm) over SSH to any machine with an SSH server. Keys made in the app or imported; a changed host key is refused with both fingerprints.
 - **Nothing in between** — No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port.
 
@@ -39,6 +40,8 @@ Counted from the source code, updated with every change:
 - **Answer with text and images** — The mirror of a Claude Code tab: the key bar, two attached screenshots and the prompt. ([image](https://leitstand.celox.io/assets/gallery/mirror.jpg))
 - **Scroll back** — The tab's last 1000 lines, held still while you read. One tap brings you back to live. ([image](https://leitstand.celox.io/assets/gallery/history.jpg))
 - **Start an agent** — Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab. ([image](https://leitstand.celox.io/assets/gallery/launch.jpg))
+- **The Mac's files** — A project folder over SFTP: folders first, then files with size and date. ([image](https://leitstand.celox.io/assets/gallery/files.jpg))
+- **Markdown, rendered** — A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser. ([image](https://leitstand.celox.io/assets/gallery/markdown.jpg))
 - **Settings and About** — Updates, notifications, the agent commands, and the About card with the version, the source and the licence. ([image](https://leitstand.celox.io/assets/gallery/settings.jpg))
 
 ## Install

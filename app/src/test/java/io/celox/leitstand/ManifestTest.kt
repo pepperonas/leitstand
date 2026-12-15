@@ -126,7 +126,25 @@ class ManifestTest {
         assertTrue(service.contains("""android:name=".session.SessionService""""))
         assertTrue(service.contains("""android:exported="false""""))
         assertTrue(service.contains("""android:foregroundServiceType="specialUse""""))
-        assertTrue("no content providers", Regex("""<provider\b""").findAll(manifest).none())
+        val providers = Regex("""<provider\b[\s\S]*?(?:/>|</provider>)""").findAll(manifest).map { it.value }.toList()
+        assertEquals("only the FileProvider for fetched files", 1, providers.size)
+    }
+
+    /**
+     * The one provider shares files fetched by the Files screen: unexported, readable only through
+     * a per-intent grant, and limited to cache/remote-files — never the database or the vault.
+     */
+    @Test
+    fun fileProviderExposesOnlyFetchedFiles() {
+        val provider = Regex("""<provider\b[\s\S]*?</provider>""").find(manifest)!!.value
+        assertTrue(provider.contains("""android:name="androidx.core.content.FileProvider""""))
+        assertTrue(provider.contains("""android:authorities="${'$'}{applicationId}.files""""))
+        assertTrue(provider.contains("""android:exported="false""""))
+        assertTrue(provider.contains("""android:grantUriPermissions="true""""))
+        assertTrue(provider.contains("""android:resource="@xml/file_paths""""))
+        val paths = File(main, "res/xml/file_paths.xml").readText()
+        val entries = Regex("""<([a-z-]+-path)\s+name="[^"]+"\s+path="([^"]*)"""").findAll(paths).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        assertEquals(listOf("cache-path" to "${io.celox.leitstand.files.FileCache.DIR}/"), entries)
     }
 
     /** In the built APK too: our receivers stay unexported after merging. */

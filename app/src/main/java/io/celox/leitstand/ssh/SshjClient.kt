@@ -311,6 +311,18 @@ private class SshjConnection(private val client: SSHClient) : Connection {
         }
     }
 
+    override suspend fun openFiles(): RemoteFiles = withContext(Dispatchers.IO) {
+        val sftp = try {
+            client.newSFTPClient()
+        } catch (e: net.schmizz.sshj.connection.ConnectionException) {
+            // sshd answers the subsystem request with failure when it has no sftp server.
+            if (client.isConnected) throw RemoteFileError.Unsupported() else throw e.toSshError(client.remoteHostname)
+        } catch (e: Exception) {
+            throw e.toSshError(client.remoteHostname)
+        }
+        SshjFiles(sftp, client.remoteHostname)
+    }
+
     private inline fun <T> wrap(block: () -> T): T =
         try { block() } catch (e: SshError) { throw e } catch (e: Exception) { throw e.toSshError(client.remoteHostname) }
 
