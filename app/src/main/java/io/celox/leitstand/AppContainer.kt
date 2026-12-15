@@ -1,0 +1,157 @@
+package io.celox.leitstand
+
+import android.content.Context
+import androidx.annotation.VisibleForTesting
+import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.agents.LaunchPrefs
+import io.celox.leitstand.data.HostPrefs
+import io.celox.leitstand.data.HostRepository
+import io.celox.leitstand.data.LeitstandDatabase
+import io.celox.leitstand.images.ImagePreparer
+import io.celox.leitstand.images.ImageUploader
+import io.celox.leitstand.images.PendingShare
+import io.celox.leitstand.iterm.BackgroundCloser
+import io.celox.leitstand.iterm.BridgeHosts
+import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.ItermBridges
+import io.celox.leitstand.iterm.NetworkReconnect
+import io.celox.leitstand.keys.AndroidKeyVault
+import io.celox.leitstand.keys.KeyFactory
+import io.celox.leitstand.keys.KeyVault
+import io.celox.leitstand.session.BackgroundSupervisor
+import io.celox.leitstand.session.NotificationPrefs
+import io.celox.leitstand.session.SessionManager
+import io.celox.leitstand.session.SessionService
+import io.celox.leitstand.session.TerminalBackendFactory
+import io.celox.leitstand.session.TermlibBackendFactory
+import io.celox.leitstand.ssh.HostKeyPolicy
+import io.celox.leitstand.ssh.SshClient
+import io.celox.leitstand.ssh.SshjClient
+import io.celox.leitstand.update.AndroidInstallGateway
+import io.celox.leitstand.update.ReleaseSource
+import io.celox.leitstand.update.UpdateCheckStore
+import io.celox.leitstand.update.UpdateControls
+import io.celox.leitstand.update.WorkManagerUpdateControls
+import io.celox.leitstand.update.UpdateInstaller
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import java.io.File
+
+/** Hand-wired dependencies (no DI framework), reached via `context.container`. */
+class AppContainer(context: Context) {
+    val appContext: Context = context.applicationContext
+
+    val database: LeitstandDatabase by lazy { LeitstandDatabase.open(appContext) }
+    val hosts: HostRepository by lazy { HostRepository(database) }
+    val keyVault: KeyVault by lazy { AndroidKeyVault() }
+    val keys: KeyFactory by lazy { KeyFactory(keyVault) }
+
+    /** Lives as long as the process: open shells must survive activities and ViewModels. */
+    val processScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Set before the first use of [sshClient] / [sessions] to run the UI against fakes. */
+    @VisibleForTesting internal var sshClientOverride: SshClient? = null
+    @VisibleForTesting internal var terminalBackendOverride: TerminalBackendFactory? = null
+
+    val sshClient: SshClient by lazy {
+        sshClientOverride ?: SshjClient(HostKeyPolicy(hosts, System::currentTimeMillis))
+    }
+    val terminalBackends: TerminalBackendFactory get() = terminalBackendOverride ?: TermlibBackendFactory
+
+    val sessions: SessionManager by lazy {
+        SessionManager(sshClient, processScope, terminalBackends, uploader = imageUploader)
+    }
+
+    /** Prepares picked images in the app cache; the cache is cleared on every app start. */
+    val imagePreparer: ImagePreparer by lazy { ImagePreparer(appContext) }
+
+    val imageUploader: ImageUploader by lazy { ImageUploader() }
+
+    @VisibleForTesting internal var pendingShareOverride: PendingShare? = null
+
+    /** Images shared from other apps, waiting for the session the user opens next. */
+    val pendingShare: PendingShare by lazy {
+        pendingShareOverride ?: PendingShare(imagePreparer::prepare, imagePreparer::discard, processScope)
+    }
+
+    /** Hosts on which the iTerm2 helper answered (plain ids, not secret). */
+    val bridgeHosts: BridgeHosts by lazy { BridgeHosts(appContext) }
+
+    /** Opens iTerm2 bridges with the same connect path (keys, host key policy) as sessions. */
+    val bridges: ItermBridges by lazy { ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader) }
+
+    private val registryLazy: Lazy<BridgeRegistry> = lazy {
+        BridgeRegistry({ host, onHostKey -> bridges.open(host, onHostKey) }).also {
+            if (supervisorLazy.isInitialized()) backgroundSupervisor.attachRegistry(it)
+        }
+    }
+
+    /** The one bridge per host shared by the start screen and the mirror view. */
+    val bridgeRegistry: BridgeRegistry by registryLazy
+
+    /** App in the background: end all bridges (resized windows get their size back on EOF). */
+    fun closeBridges() {
+        if (registryLazy.isInitialized()) bridgeRegistry.closeAll()
+    }
+
+    /** Closes the bridges once the app stayed in the background for 30 s. */
+    val backgroundCloser: BackgroundCloser by lazy {
+        BackgroundCloser(processScope, BackgroundCloser.DELAY_MS) { closeBridges() }
+    }
+
+    /** Preferences for background agent notifications (waiting / finished). */
+    val notificationPrefs: NotificationPrefs by lazy { NotificationPrefs(appContext) }
+
+    private val supervisorLazy: Lazy<BackgroundSupervisor> = lazy {
+        BackgroundSupervisor(
+            scope = processScope,
+            sessions = sessions,
+            registryProvider = { if (registryLazy.isInitialized()) bridgeRegistry else null },
+            onServiceState = { banner -> SessionService.sync(appContext, banner) },
+            onAgentWaiting = { hostId, tab ->
+                if (notificationPrefs.agentWaiting.value) SessionService.notifyAgentWaiting(appContext, hostId, tab)
+            },
+            onAgentDone = { hostId, tab ->
+                if (notificationPrefs.agentDone.value) SessionService.notifyAgentDone(appContext, hostId, tab)
+            },
+        ).also { sup ->
+            if (registryLazy.isInitialized()) sup.attachRegistry(bridgeRegistry)
+        }
+    }
+
+    /** Keeps open SSH sessions and background running-agent checks alive via [SessionService]. */
+    val backgroundSupervisor: BackgroundSupervisor by supervisorLazy
+
+    /** Reconnects unreachable bridges automatically when Wi-Fi / cellular / VPN changes in foreground. */
+    val networkReconnect: NetworkReconnect by lazy {
+        NetworkReconnect(appContext) {
+            if (registryLazy.isInitialized()) bridgeRegistry.onNetworkChanged()
+        }
+    }
+
+    /** The command each agent is started with (Settings → „Agenten-Befehle“). */
+    val agentCommands: AgentCommands by lazy { AgentCommands(appContext) }
+
+    /** Per host: base folder, recent folders and the read warning of the agent sheet. */
+    val launchPrefs: LaunchPrefs by lazy { LaunchPrefs(appContext) }
+
+    /** Per host: non-secret terminal preferences such as resuming tmux on connect. */
+    val hostPrefs: HostPrefs by lazy { HostPrefs(appContext) }
+
+    /** The update switch and what the last check found. */
+    val updateStore: UpdateCheckStore by lazy { UpdateCheckStore(appContext) }
+
+    /** In-app update: download into the cache ("update/", apart from the attachments), verify, install. */
+    val updateInstaller: UpdateInstaller by lazy {
+        UpdateInstaller(ReleaseSource(), installGateway, File(appContext.cacheDir, "update"), processScope, Dispatchers.IO)
+    }
+
+    /** Android's installer; holds the session and its confirmation screen until the result. */
+    val installGateway: AndroidInstallGateway by lazy { AndroidInstallGateway(appContext) }
+
+    @VisibleForTesting internal var updateControlsOverride: UpdateControls? = null
+
+    /** Switch and "Check now" of the settings screen (WorkManager behind it). */
+    val updateControls: UpdateControls by lazy { updateControlsOverride ?: WorkManagerUpdateControls(appContext) }
+}

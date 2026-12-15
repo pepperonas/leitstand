@@ -1,0 +1,150 @@
+package io.celox.leitstand.session
+
+import io.celox.leitstand.data.HostEntity
+import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.BridgeState
+import io.celox.leitstand.iterm.ItermBridge
+import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.keys.FakeKeyVault
+import io.celox.leitstand.keys.KeyFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BackgroundSupervisorTest {
+    private val host = HostEntity(id = 7, label = "mac", hostname = "mac", username = "m", keyId = 1)
+    private val key = KeyFactory(FakeKeyVault()).run { testKeyPair() }
+
+    @Test
+    fun openSshSessionDrivesServiceBannerAndStopsWhenClosed() = runTest {
+        val client = FakeSshClient()
+        val sessions = SessionManager(client, backgroundScope, FakeBackendFactory(), releaseOnMain = { it.run() })
+        val banners = mutableListOf<ServiceBanner>()
+        val sup = BackgroundSupervisor(
+            scope = backgroundScope,
+            sessions = sessions,
+            registryProvider = { null },
+            onServiceState = { banners += it },
+            onAgentWaiting = { _, _ -> },
+        )
+        runCurrent()
+        assertEquals(ServiceBanner(0, null, false), banners.last())
+
+        val s1 = sessions.open(host, key) { true }
+        runCurrent()
+        assertEquals(ServiceBanner(1, s1.id, false), banners.last())
+        assertTrue(banners.last().needed)
+
+        val s2 = sessions.open(host, key) { true }
+        runCurrent()
+        assertEquals(ServiceBanner(2, null, false), banners.last())
+
+        sessions.close(s1.id)
+        runCurrent()
+        assertEquals(ServiceBanner(1, s2.id, false), banners.last())
+
+        sessions.close(s2.id)
+        runCurrent()
+        assertEquals(ServiceBanner(0, null, false), banners.last())
+        assertFalse(banners.last().needed)
+        sup.onStart()
+    }
+
+    @Test
+    fun runningAgentStaysSupervisedInBackgroundNotifiesOnWaitingAndClosesOnceDone() {
+        val dispatcher = StandardTestDispatcher()
+        val testScope = TestScope(dispatcher)
+        val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val helpers = mutableListOf<FakeCommandChannel>()
+        val registry = BridgeRegistry({ h, _ ->
+            val ch = FakeCommandChannel().also { helpers += it }
+            ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = ch) }, ioScope)
+        })
+        try {
+            val sessions = SessionManager(FakeSshClient(), testScope.backgroundScope, FakeBackendFactory(), releaseOnMain = { it.run() })
+            val banners = mutableListOf<ServiceBanner>()
+            val waitingNotified = mutableListOf<Pair<Long, String>>()
+            val doneNotified = mutableListOf<Pair<Long, String>>()
+            val sup = BackgroundSupervisor(
+                scope = testScope.backgroundScope,
+                sessions = sessions,
+                registryProvider = { registry },
+                closeDelayMs = 30_000L,
+                maxAgentWatchMs = 600_000L,
+                onServiceState = { banners += it },
+                onAgentWaiting = { hId, tab -> waitingNotified += hId to tab.id },
+                onAgentDone = { hId, tab -> doneNotified += hId to tab.id },
+            )
+            sup.attachRegistry(registry)
+            val bridge = registry.ensure(host)!!
+            val helper = helpers.single()
+            fun remote(line: String) {
+                helper.remote.write((line + "\n").toByteArray(Charsets.UTF_8))
+                helper.remote.flush()
+            }
+            remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
+            // t1 was ALREADY waiting before backgrounding; t2 and t3 are running.
+            remote(
+                """{"op":"tabs","tabs":[
+                    {"id":"t1","window":0,"tab":0,"title":"already","cwd":null,"tool":"claude","status":"waiting","cols":80,"rows":24},
+                    {"id":"t2","window":0,"tab":1,"title":"worker","cwd":null,"tool":"codex","status":"running","cols":80,"rows":24},
+                    {"id":"t3","window":0,"tab":2,"title":"yolo","cwd":null,"tool":"agy","status":"running","cols":80,"rows":24}
+                ]}""".replace("\n", ""),
+            )
+            val deadline = System.currentTimeMillis() + 5_000
+            while (bridge.state.value !is BridgeState.Ready && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10)
+            }
+            assertTrue(bridge.state.value is BridgeState.Ready)
+            testScope.runCurrent()
+
+            // App goes to background: running agent keeps service watching even past 30 s grace.
+            sup.onStop()
+            testScope.runCurrent()
+            assertTrue(banners.last().watchingAgents)
+            assertTrue(waitingNotified.isEmpty())
+            assertTrue(doneNotified.isEmpty())
+
+            testScope.advanceTimeBy(31_000L)
+            testScope.runCurrent()
+            assertTrue("bridge kept alive while t2/t3 are running", registry.bridges.value.isNotEmpty())
+
+            // t2 transitions Running -> Waiting, t3 transitions Running -> Done: both notify once,
+            // and since no agent is Running any more, the background bridge closes and service stops!
+            remote(
+                """{"op":"tabs","tabs":[
+                    {"id":"t1","window":0,"tab":0,"title":"already","cwd":null,"tool":"claude","status":"waiting","cols":80,"rows":24},
+                    {"id":"t2","window":0,"tab":1,"title":"worker","cwd":null,"tool":"codex","status":"waiting","cols":80,"rows":24},
+                    {"id":"t3","window":0,"tab":2,"title":"yolo","cwd":null,"tool":"agy","status":"done","cols":80,"rows":24}
+                ]}""".replace("\n", ""),
+            )
+            val waitDeadline = System.currentTimeMillis() + 5_000
+            while ((bridge.state.value as? BridgeState.Ready)?.tabs?.none { it.status.wire == "running" } != true &&
+                System.currentTimeMillis() < waitDeadline
+            ) {
+                Thread.sleep(10)
+            }
+            testScope.runCurrent()
+            assertEquals(listOf(host.id to "t2"), waitingNotified)
+            assertEquals(listOf(host.id to "t3"), doneNotified)
+            assertTrue("no agent running any more: bridge closed", registry.bridges.value.isEmpty())
+            assertFalse(banners.last().needed)
+        } finally {
+            registry.closeAll()
+            helpers.forEach { runCatching { it.remote.close() } }
+            ioScope.cancel()
+        }
+    }
+}

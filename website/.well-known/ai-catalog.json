@@ -1,0 +1,33 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Leitstand",
+    "identifier": "did:web:leitstand.celox.io",
+    "documentationUrl": "https://leitstand.celox.io/llms.txt"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:leitstand.celox.io:skills:get-leitstand",
+      "displayName": "Get Leitstand",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://leitstand.celox.io/skills/get-leitstand/SKILL.md",
+      "description": "Leitstand is a free, open-source (MIT) SSH terminal for Android 8 and later. It connects to your own machines over SSH, with Ed25519 or RSA keys sealed under a key in the Android Keystore, and displays live host resources (CPU, RAM, disk, sparkline chart and top processes) right on each host card. With a small helper on the Mac it mirrors the iTerm2 tabs there: each tab with its official tool logo (Claude Code, Codex, Antigravity, shell) and its state (waiting, running, done), with optional notifications when an agent waits or finishes while the app is in the background. You can watch a tab, type into it, send a long prompt or images, scroll back through its last 1000 lines and start a new agent from the floating action button. There is no server of ours in between: the phone speaks SSH directly to your machine. No account, no ads, no tracking; the optional daily update check asks leitstand.celox.io/latest.json without any device identifier.",
+      "tags": [
+        "android",
+        "ssh",
+        "terminal",
+        "iterm2",
+        "coding-agents",
+        "claude-code",
+        "open-source",
+        "apk"
+      ],
+      "representativeQueries": [
+        "Download the latest Leitstand APK",
+        "How can I see from my phone which Claude Code session on my Mac is waiting?",
+        "Android SSH app that mirrors iTerm2 tabs",
+        "How do I verify the Leitstand APK signature?"
+      ]
+    }
+  ]
+}

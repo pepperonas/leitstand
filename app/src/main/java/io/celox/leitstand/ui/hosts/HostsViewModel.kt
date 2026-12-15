@@ -1,0 +1,491 @@
+package io.celox.leitstand.ui.hosts
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import io.celox.leitstand.AppContainer
+import io.celox.leitstand.R
+import io.celox.leitstand.data.HostEntity
+import io.celox.leitstand.data.HostPrefs
+import io.celox.leitstand.data.HostRepository
+import io.celox.leitstand.data.SshKeyEntity
+import io.celox.leitstand.images.PendingShare
+import io.celox.leitstand.images.ShareReport
+import io.celox.leitstand.ui.images.imageErrorText
+import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.agents.LaunchPrefs
+import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.ItermBridge
+import io.celox.leitstand.iterm.BridgeState
+import io.celox.leitstand.keys.KeyFactory
+import io.celox.leitstand.session.SessionManager
+import io.celox.leitstand.session.TerminalSession
+import io.celox.leitstand.ssh.Connection
+import io.celox.leitstand.ssh.HostKeyDecision
+import io.celox.leitstand.ssh.HostResourceSnapshot
+import io.celox.leitstand.ssh.HostResources
+import io.celox.leitstand.ssh.HostTelemetryState
+import io.celox.leitstand.ssh.SshClient
+import io.celox.leitstand.ssh.SshError
+import io.celox.leitstand.ssh.Target
+import io.celox.leitstand.ui.UiText
+import io.celox.leitstand.ui.connect.HostKeyPrompt
+import io.celox.leitstand.ui.connect.connectErrorText
+import io.celox.leitstand.iterm.TabManageResult
+import io.celox.leitstand.ui.iterm.tabManageFailure
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** [sessionId]/[sessionState]: the host's newest listed session (open or ended), if any. */
+data class HostRow(
+    val host: HostEntity,
+    val sessionId: String?,
+    val sessionState: TerminalSession.State?,
+    val connecting: Boolean,
+)
+
+data class SessionInfo(val id: String, val hostId: Long, val state: TerminalSession.State)
+
+/** Pure: joins hosts with their newest session (the manager lists sessions in open order). */
+fun hostRows(hosts: List<HostEntity>, sessions: List<SessionInfo>, connecting: Long?): List<HostRow> {
+    val newest = sessions.associateBy { it.hostId } // later entries win
+    return hosts.map { h -> newest[h.id].let { HostRow(h, it?.id, it?.state, h.id == connecting) } }
+}
+
+class HostsViewModel(
+    private val repo: HostRepository,
+    private val keys: KeyFactory,
+    private val sessions: SessionManager,
+    /** Drops the host's "iTerm2 bridge answered here" mark ([io.celox.leitstand.iterm.BridgeHosts.forget]). */
+    private val forgetBridgeHost: (Long) -> Unit = {},
+    /** Opens/keeps the iTerm2 bridges; null = no iTerm2 groups (tests that do not need them). */
+    private val bridgeRegistry: BridgeRegistry? = null,
+    /** Hosts on which the helper answered before ([io.celox.leitstand.iterm.BridgeHosts.ids]). */
+    private val bridgeHostIds: StateFlow<Set<Long>> = MutableStateFlow(emptySet()),
+    /** Images shared from other apps, waiting for the session the user opens next. */
+    private val pendingShare: PendingShare? = null,
+    /** Per host: base folder, recent folders and read warning of the agent sheet; null = no agent button. */
+    val launchPrefs: LaunchPrefs? = null,
+    /** The command each agent is started with. */
+    val agentCommands: AgentCommands? = null,
+    /** Per host: non-secret options such as resuming tmux on connect. */
+    private val hostPrefs: HostPrefs? = null,
+    /** Optional SSH client for on-demand live resource telemetry when no bridge or shell is open. */
+    private val sshClient: SshClient? = null,
+) : ViewModel() {
+
+    private val connectingHostId = MutableStateFlow<Long?>(null)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val sessionInfos: Flow<List<SessionInfo>> = sessions.sessions.flatMapLatest { list ->
+        if (list.isEmpty()) flowOf(emptyList())
+        else combine(list.map { s -> s.state.map { st -> SessionInfo(s.id, s.hostId, st) } }) { it.toList() }
+    }
+
+    val rows: StateFlow<List<HostRow>?> = combine(repo.hosts, sessionInfos, connectingHostId, ::hostRows)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val keyList: StateFlow<List<SshKeyEntity>> =
+        repo.keys.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * The iTerm2 group per host: hosts the helper answered on before and hosts with a bridge
+     * (also a failed probe, so its message shows). A null state = not opened yet.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val bridgeGroups: StateFlow<Map<Long, BridgeState?>> = combine(
+        (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptyMap())
+            else combine(map.map { (id, b) -> b.state.map { id to it } }) { it.toMap() }
+        },
+        bridgeHostIds,
+    ) { states, remembered -> (remembered + states.keys).associateWith { states[it] } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Requests each host's helper offers beyond v1 (`rename`, `close` …); missing: none. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val bridgeCaps: StateFlow<Map<Long, Set<String>>> =
+        (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptyMap())
+            else combine(map.map { (id, b) -> b.caps.map { id to it } }) { it.toMap() }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    private val _prompt = MutableStateFlow<HostKeyPrompt?>(null)
+    val prompt: StateFlow<HostKeyPrompt?> = _prompt.asStateFlow()
+
+    private val _editing = MutableStateFlow<HostForm?>(null)
+    val editing: StateFlow<HostForm?> = _editing.asStateFlow()
+
+    private val _messages = Channel<UiText>(Channel.BUFFERED)
+    val messages: Flow<UiText> = _messages.receiveAsFlow()
+
+    /** Session ids to navigate to after a successful connect. */
+    private val _openTerminal = Channel<String>(Channel.BUFFERED)
+    val openTerminal: Flow<String> = _openTerminal.receiveAsFlow()
+
+    private var connectJob: Job? = null
+
+    private val _telemetry = MutableStateFlow<Map<Long, HostTelemetryState>>(emptyMap())
+    val telemetry: StateFlow<Map<Long, HostTelemetryState>> = _telemetry.asStateFlow()
+
+    private val _expandedTelemetry = MutableStateFlow<Set<Long>>(emptySet())
+    val expandedTelemetry: StateFlow<Set<Long>> = _expandedTelemetry.asStateFlow()
+
+    private val telemetryJobs = HashMap<Long, Job>()
+    private val dedicatedTelemetryConnections = HashMap<Long, Connection>()
+    private var screenActive = false
+
+    /** How many shared images wait for a session (0: no banner). */
+    val shareCount: StateFlow<Int> = (pendingShare?.images?.map { it.size } ?: flowOf(0))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, pendingShare?.images?.value?.size ?: 0)
+
+    /** True while a share's images are being prepared. */
+    val sharePreparing: StateFlow<Boolean> = pendingShare?.preparing ?: MutableStateFlow(false)
+
+    /** The banner's „Verwerfen“: drops the shared images and deletes their files. */
+    fun discardShare() { pendingShare?.discard() }
+
+    /** What came of the last share; held until a visible screen called [consumeReport]. */
+    val shareReport: StateFlow<ShareReport?> = pendingShare?.report ?: MutableStateFlow(null)
+
+    /**
+     * The host list in front shows the report: one message per cause for refused images, one more if
+     * the list was cut. Marks it shown first, so a second (hidden) activity instance does not repeat it.
+     */
+    fun consumeReport() {
+        val share = pendingShare ?: return
+        val report = share.report.value ?: return
+        share.reportShown()
+        report.rejected.map(::imageErrorText).distinctBy { it.id }.forEach { _messages.trySend(it) }
+        if (report.truncated) _messages.trySend(UiText(R.string.image_limit_reached))
+    }
+
+    fun startEdit(host: HostEntity?) {
+        _editing.value = host?.let { HostForm.from(it, tmux = hostPrefs?.tmux(it.id) == true) }
+            ?: HostForm(keyId = keyList.value.singleOrNull()?.id)
+    }
+
+    fun updateEdit(form: HostForm) { _editing.value = form }
+    fun cancelEdit() { _editing.value = null }
+
+    /** Returns the validation; saves and closes the editor only when it is ok. */
+    fun saveEdit(): HostForm.Validation? {
+        val form = _editing.value ?: return null
+        val v = form.validate()
+        _editing.value = v.form
+        if (!v.ok) return v
+        viewModelScope.launch {
+            try {
+                val savedId = repo.save(v.form.toEntity())
+                val id = if (v.form.id != 0L) v.form.id else savedId
+                hostPrefs?.setTmux(id, v.form.tmux)
+                _editing.value = null
+            } catch (e: IllegalArgumentException) {
+                _messages.send(UiText(R.string.host_save_failed))
+            }
+        }
+        return v
+    }
+
+    /** Ends the host's sessions (and a connect in flight) first, so none outlives its host. */
+    fun delete(host: HostEntity) {
+        _editing.value = null
+        if (connectingHostId.value == host.id) connectJob?.cancel()
+        sessions.closeHost(host.id)
+        forgetBridgeHost(host.id)
+        launchPrefs?.forget(host.id)
+        hostPrefs?.forget(host.id)
+        stopTelemetry(host.id)
+        _telemetry.update { it - host.id }
+        _expandedTelemetry.update { it - host.id }
+        bridgeRegistry?.close(host.id)
+        viewModelScope.launch { repo.delete(host.id) }
+    }
+
+    /** Opens the host's session (running, or ended with its last screen), or connects. */
+    fun onHostClick(row: HostRow) {
+        row.sessionId?.let { _openTerminal.trySend(it); return }
+        connect(row.host)
+    }
+
+    fun connect(host: HostEntity) {
+        if (connectJob?.isActive == true) return
+        connectJob = viewModelScope.launch {
+            connectingHostId.value = host.id
+            sessions.closeEnded(host.id)
+            val where = "${host.hostname}:${host.port}"
+            try {
+                val keyEntity = host.keyId?.let { id -> repo.keys.first().firstOrNull { it.id == id } }
+                if (keyEntity == null) {
+                    _messages.send(UiText(R.string.error_no_key))
+                    return@launch
+                }
+                // BiometricPrompt for keys that need user auth is a follow-up; for now a locked key
+                // is reported (connectErrorText recognises UserNotAuthenticatedException).
+                val pair = withContext(Dispatchers.Default) { keys.loadKeyPair(keyEntity) }
+                val useTmux = hostPrefs?.tmux(host.id) == true
+                val session = sessions.open(host, pair, tmux = useTmux) { decision -> askHostKey(where, decision) }
+                _openTerminal.send(session.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SshError.HostKeyRejected) {
+                // The dialog already tells the user (Refused) or the user said no (Confirm).
+            } catch (e: Exception) {
+                _messages.send(connectErrorText(e, where))
+            } finally {
+                connectingHostId.value = null
+                // A Refused dialog stays until the user closes it.
+                if (_prompt.value is HostKeyPrompt.Confirm) _prompt.value = null
+            }
+        }
+    }
+
+    private suspend fun askHostKey(where: String, decision: HostKeyDecision): Boolean = when (decision) {
+        is HostKeyDecision.Unknown -> {
+            val answer = CompletableDeferred<Boolean>()
+            _prompt.value = HostKeyPrompt.Confirm(where, decision, answer)
+            try { answer.await() } finally {
+                if (_prompt.value is HostKeyPrompt.Confirm) _prompt.value = null
+            }
+        }
+        // Shown until the user closes it; the connection is refused regardless.
+        is HostKeyDecision.Mismatch, is HostKeyDecision.OtherKeyType -> {
+            _prompt.value = HostKeyPrompt.Refused(where, decision)
+            false
+        }
+        HostKeyDecision.Trusted -> true
+    }
+
+    /**
+     * Start screen visible (again): opens the bridges of remembered hosts. A bridge that failed is
+     * retried only after its backoff ([BridgeRegistry]), so coming back often never hammers a Mac.
+     */
+    fun onScreenVisible() {
+        setScreenActive(true)
+        val reg = bridgeRegistry ?: return
+        viewModelScope.launch {
+            val ids = bridgeHostIds.value
+            repo.hosts.first().filter { it.id in ids }.forEach { reg.ensure(it) }
+        }
+    }
+
+    fun onScreenHidden() {
+        setScreenActive(false)
+    }
+
+    private var telemetryWatchJob: Job? = null
+
+    private fun setScreenActive(active: Boolean) {
+        if (screenActive == active) return
+        screenActive = active
+        if (!active) {
+            telemetryWatchJob?.cancel()
+            telemetryWatchJob = null
+            telemetryJobs.keys.toList().forEach(::stopTelemetry)
+            return
+        }
+        telemetryWatchJob = viewModelScope.launch {
+            combine(repo.hosts, bridgeGroups, sessionInfos, _expandedTelemetry) { hosts, groups, sess, expanded ->
+                hosts.filter { h ->
+                    h.id in expanded ||
+                        groups[h.id] is BridgeState.Ready ||
+                        sess.any { it.hostId == h.id && it.state is TerminalSession.State.Open }
+                }
+            }.collect { activeHosts ->
+                val wanted = activeHosts.associateBy { it.id }
+                (telemetryJobs.keys - wanted.keys).toList().forEach(::stopTelemetry)
+                wanted.values.forEach(::ensureTelemetryLoop)
+            }
+        }
+    }
+
+    fun toggleTelemetry(host: HostEntity) {
+        val nowExpanded = host.id !in _expandedTelemetry.value
+        _expandedTelemetry.update { if (nowExpanded) it + host.id else it - host.id }
+        if (nowExpanded && _telemetry.value[host.id] !is HostTelemetryState.Live) {
+            _telemetry.update { it + (host.id to HostTelemetryState.Loading) }
+        }
+        if (screenActive) {
+            // Restart loop so expanded polling interval (or closing dedicated connection) applies immediately.
+            stopTelemetry(host.id)
+            val keepCompact = bridge(host.id)?.activeConnection() != null || sessions.activeConnection(host.id) != null
+            if (nowExpanded || keepCompact) ensureTelemetryLoop(host)
+        }
+    }
+
+    /** Seeds static telemetry for deterministic Compose previews / screenshot tests. */
+    internal fun seedTelemetry(hostId: Long, snapshot: HostResourceSnapshot, cpuHistory: List<Float> = listOf(snapshot.cpuPercent)) {
+        _telemetry.update {
+            it + (hostId to HostTelemetryState.Live(snapshot, cpuHistory, cpuHistory.map { _ -> snapshot.ramPercent }))
+        }
+    }
+
+    private fun ensureTelemetryLoop(host: HostEntity) {
+        if (telemetryJobs[host.id]?.isActive == true) return
+        telemetryJobs[host.id] = viewModelScope.launch {
+            while (isActive && screenActive) {
+                val expanded = host.id in _expandedTelemetry.value
+                val sharedConn = bridge(host.id)?.activeConnection() ?: sessions.activeConnection(host.id)
+                val conn = sharedConn ?: if (expanded) getOrOpenTelemetryConnection(host) else null
+                if (sharedConn != null) closeDedicatedConnection(host.id)
+                if (conn != null) {
+                    probeOnce(host.id, conn, expanded)
+                }
+                val interval = if (host.id in _expandedTelemetry.value) {
+                    HostResources.EXPANDED_POLL_MS
+                } else {
+                    HostResources.COLLAPSED_POLL_MS
+                }
+                delay(interval)
+            }
+        }
+    }
+
+    private suspend fun getOrOpenTelemetryConnection(host: HostEntity): Connection? {
+        dedicatedTelemetryConnections[host.id]?.takeIf { it.isConnected }?.let { return it }
+        val client = sshClient ?: return null
+        val where = "${host.hostname}:${host.port}"
+        return try {
+            val keyEntity = host.keyId?.let { id -> repo.keys.first().firstOrNull { it.id == id } }
+            if (keyEntity == null) {
+                _telemetry.update { it + (host.id to HostTelemetryState.Error( io.celox.leitstand.iterm.NoKeyException() )) }
+                return null
+            }
+            val pair = withContext(Dispatchers.Default) { keys.loadKeyPair(keyEntity) }
+            client.connect(Target(host.hostname, host.port, host.username, pair)) { decision -> askHostKey(where, decision) }
+                .also { dedicatedTelemetryConnections[host.id] = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            _telemetry.update { prev ->
+                if (prev[host.id] is HostTelemetryState.Live) prev else prev + (host.id to HostTelemetryState.Error(e))
+            }
+            null
+        }
+    }
+
+    private suspend fun probeOnce(hostId: Long, conn: Connection, expanded: Boolean) {
+        try {
+            val prevLive = _telemetry.value[hostId] as? HostTelemetryState.Live
+            val res = conn.exec(HostResources.PROBE_COMMAND, HostResources.TIMEOUT_MS)
+            val snap = HostResources.parse(res.stdout, prevLive?.latest?.linuxTicks)
+            if (snap != null) {
+                _telemetry.update { it + (hostId to HostResources.advance(prevLive, snap)) }
+            } else if (expanded && prevLive == null && res.stdout.isNotBlank()) {
+                _telemetry.update { it + (hostId to HostTelemetryState.Error(null)) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (expanded && _telemetry.value[hostId] !is HostTelemetryState.Live) {
+                _telemetry.update { it + (hostId to HostTelemetryState.Error(e)) }
+            }
+        }
+    }
+
+    private fun stopTelemetry(hostId: Long) {
+        telemetryJobs.remove(hostId)?.cancel()
+        closeDedicatedConnection(hostId)
+    }
+
+    private fun closeDedicatedConnection(hostId: Long) {
+        val dedicated = dedicatedTelemetryConnections.remove(hostId) ?: return
+        viewModelScope.launch(NonCancellable + Dispatchers.IO) { runCatching { dedicated.close() } }
+    }
+
+    /** Pull-to-refresh: retries every shown bridge that ended (at most every few seconds). */
+    fun refreshBridges() {
+        val reg = bridgeRegistry ?: return
+        if (_refreshing.value) return
+        _refreshing.value = true
+        viewModelScope.launch {
+            try {
+                val ids = bridgeHostIds.value + reg.bridges.value.keys
+                repo.hosts.first().filter { it.id in ids }.forEach { reg.ensure(it, force = true) }
+                withTimeoutOrNull(REFRESH_SPINNER_MS) {
+                    bridgeGroups.first { g -> g.filterKeys { it in ids }.values.none { it == null || it == BridgeState.Connecting } }
+                }
+            } finally {
+                _refreshing.value = false
+            }
+        }
+    }
+
+    /** The host's current bridge (looked up at each call: a retry replaces it). */
+    fun bridge(hostId: Long): ItermBridge? = bridgeRegistry?.bridge(hostId)
+
+    /** Renames iTerm2 session [tabId] on [hostId]; the new title comes back through the tab list. */
+    fun renameTab(hostId: Long, tabId: String, name: String) {
+        viewModelScope.launch {
+            val r = bridge(hostId)?.rename(tabId, name) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, rename = true)?.let { _messages.send(it) }
+        }
+    }
+
+    /** Closes iTerm2 session [tabId] on [hostId]; it then leaves the tab list. */
+    fun closeTab(hostId: Long, tabId: String) {
+        viewModelScope.launch {
+            val r = bridge(hostId)?.closeTab(tabId) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, rename = false)?.let { _messages.send(it) }
+        }
+    }
+
+    /** „iTerm2-Tabs suchen“ / retry: probes the helper, asking about an unknown host key. */
+    fun findItermTabs(host: HostEntity) {
+        val reg = bridgeRegistry ?: return
+        val where = "${host.hostname}:${host.port}"
+        reg.ensure(host, force = true) { decision -> askHostKey(where, decision) }
+    }
+
+    fun answerPrompt(trust: Boolean) {
+        (_prompt.value as? HostKeyPrompt.Confirm)?.answer?.complete(trust)
+    }
+
+    fun closeRefused() {
+        if (_prompt.value is HostKeyPrompt.Refused) _prompt.value = null
+    }
+
+    override fun onCleared() {
+        setScreenActive(false)
+        (_prompt.value as? HostKeyPrompt.Confirm)?.answer?.complete(false)
+    }
+
+    companion object {
+        const val REFRESH_SPINNER_MS = 10_000L
+
+        fun factory(c: AppContainer) = viewModelFactory {
+            initializer {
+                HostsViewModel(
+                    c.hosts, c.keys, c.sessions, c.bridgeHosts::forget, c.bridgeRegistry, c.bridgeHosts.ids, c.pendingShare,
+                    c.launchPrefs, c.agentCommands, c.hostPrefs, c.sshClient,
+                )
+            }
+        }
+    }
+}

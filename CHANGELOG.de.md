@@ -1,0 +1,207 @@
+# Änderungen
+
+Alle nennenswerten Änderungen an Leitstand. Das Format folgt
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
+[Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
+
+## [0.4.0] - 2026-12-15
+
+### Hinzugefügt
+
+- Agenten aus der App starten: Der schwebende Aktionsknopf „Agent starten“ auf der Hostliste öffnet ein Blatt
+  mit den Projektordnern am Mac (je Host, Vorgabe `~`; frei in beliebige Unterordner und wieder
+  aufwärts navigieren, neue Ordner direkt aus der App anlegen, Suche, die letzten 8
+  oben, versteckte Ordner ausgelassen, höchstens 500). Danach Claude Code, Codex oder Antigravity,
+  jeweils ohne Rückfragen in einem NEUEN iTerm2-Tab in diesem Ordner gestartet, oder „Nur Tab
+  öffnen“. Die App öffnet dann die Spiegelansicht des neuen Tabs. Der erste Agenten-Start auf einem
+  Host erklärt, was „ohne Rückfragen“ heißt. Die Befehle sind vollständige Befehle, keine
+  Shell-Aliase, und unter Einstellungen → Agenten-Befehle änderbar (leer = Vorgabe, Zurücksetzen).
+  Braucht den aktualisierten Mac-Hilfsdienst (Protokoll v1 mit `caps`, Anfragen `dirs`, `mkdir` und
+  `launch`); ein älterer meldet stattdessen „Hilfsdienst aktualisieren“. Der Hilfsdienst listet und
+  betritt nur Ordner im Home-Verzeichnis des Nutzers (auch über Symlinks nicht hinaus); der neue Tab
+  startet im Ordner (sein Startverzeichnis), getippt wird nur der Befehl. Ordner mit Steuer- oder
+  Formatzeichen oder einem Backslash fehlen und werden abgelehnt; Steuer- und Formatzeichen im
+  Befehl werden abgelehnt. Ein Start übersteht das Drehen, das Blatt bleibt offen, solange er
+  läuft, und ein Start ohne rechtzeitige Antwort meldet „Start unklar“. Kommt die Antwort binnen
+  60 s doch noch, öffnet sich der Tab.
+- Jeder iTerm2-Tab zeigt das originale Markenlogo seines Werkzeugs in dessen Farbe (Claude orange,
+  Codex grün, Antigravity blau, Shell neutral); die Kopfleiste der Spiegelansicht zeigt es neben
+  dem schnellen Tab-Umschalter, und die Statuserkennung behandelt NUL-Zellen von iTerm2, eigene
+  Claude-Statuszeilen / Spinner über dem Eingabefeld sowie mehrzeilige Codex-Fußzeilen zuverlässig.
+- iTerm2-Tabs vom Handy aus umbenennen und schließen: Langes Drücken auf einen Tab in der
+  Hostliste oder im Tab-Umschalter der Spiegelansicht bietet „Umbenennen“ (ein Dialog mit dem Titel
+  vorbelegt; leere Namen werden abgelehnt, Steuer- und Formatzeichen entfallen, höchstens 80
+  Zeichen) und „Schließen“ (nach einer Rückfrage, die den Tab nennt, weil ein laufender Agent
+  beendet wird). Beides wirkt in iTerm2 selbst: Der Hilfsdienst setzt den Namen der Session oder
+  schließt sie, die Änderung kommt über die normale Tab-Liste zurück; wird der Tab geschlossen, der
+  gerade gespiegelt wird, geht es zurück zur Hostliste. Beides gibt es auch als
+  Bedienungshilfen-Aktion. Braucht den aktualisierten Mac-Hilfsdienst (caps `rename` und `close`);
+  bei einem älteren fehlen die Einträge. Der Hilfsdienst fasst nur Sessions an, die in seiner
+  aktuellen Tab-Liste stehen.
+- Live-Ressourcen direkt auf jeder Host-Karte: kompakte Live-Balken für CPU, RAM und Speicher auf
+  einen Blick, per Tipp aufklappbar zu Radial-Anzeigen, einem Live-Verlaufsdiagramm (30 Messpunkte
+  für CPU und RAM), Systemlast, Laufzeit und Top-Prozessen über SSH für macOS und Linux; zudem hebt
+  sich `Tab` in der Spiegelansicht hervor, sobald Shell oder Agent einen Prompt vorschlagen, und
+  übernimmt ihn zum Ergänzen oder Abschicken direkt ins Eingabefeld.
+- Bilder in Sessions senden. Spiegelansicht: Eine Büroklammer neben dem Prompt-Feld öffnet die
+  Fotoauswahl; die Bilder stehen als Vorschau über dem Feld, jedes mit einem Entfernen-Knopf. Senden
+  geht mit Text, mit Bildern oder mit beidem. Zuerst laden die Bilder hoch, dann geht jeder Pfad als
+  eigenes Einfügen in den Tab, danach der Text, und Enter folgt 300 ms später als eigener Schritt.
+  So hängen Claude Code und Codex die Bilder an, statt nachzufragen, ob sie eine Datei lesen dürfen.
+  Kommt nur das Enter nicht an, sagt die App das, und du drückst im Tab selbst Enter. Der Versand
+  läuft weiter, wenn das Handy gedreht wird; das Feld leert sich, sobald der Prompt raus ist.
+  Scheitert ein Bild, das beim Tippen auf Senden noch vorbereitet wurde, geht nichts raus, und Text
+  und übrige Bilder bleiben stehen.
+- SSH-Terminal: ein Bild-Knopf in der Kopfleiste. Der Upload startet sofort, mit Fortschritt und
+  Abbrechen; die Pfade landen ohne Enter an der Cursorposition, als Einfügen, wenn das laufende
+  Programm Bracketed Paste eingeschaltet hat (Agenten tun das), sonst getippt. Immer nur ein Stapel
+  gleichzeitig.
+- Aus anderen Apps teilen: Leitstand steht im Teilen-Dialog für Bilder. Die Startseite zeigt ein
+  Hinweisband zur Wahl einer Session; ist schon eine Session offen, bietet eine Snackbar „Hier
+  anhängen“ an. Angenommen werden nur `content://`-URIs anderer Apps, nie Daten der App selbst.
+- Bilder gehen über die bestehende SSH-Verbindung der Session (kein SFTP, nichts zu installieren)
+  nach `~/.leitstand/images/` auf dem Rechner (700/600); Dateien namens `leitstand-*`, die älter als
+  7 Tage sind, werden bei jedem Upload gelöscht. Höchstens 10 Bilder je Prompt; PNG bis 8 MB geht
+  unverändert raus, alles andere wird JPEG (Qualität 85, lange Kante 2000 px); ein Ergebnis über
+  10 MB wird abgelehnt, eine Quelle über 64 MB schon beim Kopieren. Eine Datei bekommt ihren
+  endgültigen Namen erst, wenn die Byte-Zahl auf dem Rechner zum Gesendeten passt, ein abgebrochener
+  oder gestörter Upload hinterlässt also nichts. Ein Upload bricht nach 30 s ohne Fortschritt oder
+  120 s ohne Antwort ab, und Abbrechen wirkt sofort, auch bei einer toten Verbindung. Bilder brauchen
+  keine eigene Berechtigung.
+
+- Spiegelansicht: Verlauf. Wischt man mit einem Finger nach unten, während die Ansicht oben steht,
+  lädt die App die letzten 1000 Zeilen des Tabs (der sichtbare Bildschirm eingeschlossen) und zeigt
+  sie eingefroren, in Schrift und Farben des Terminals, beginnend bei der letzten Zeile; sie lassen
+  sich frei scrollen, auch seitlich. „Zurück zu live“, weiter nach oben ziehen nach der letzten
+  Zeile, die Zurück-Taste oder jede Eingabe (Tastenleiste, Tastatur, Prompt) führen zum Live-Bild
+  zurück. Ein Punkt auf dem Knopf zeigt einen neueren Bildschirm an, „Agent wartet“ einen Agenten,
+  der etwas fragt. Kommt binnen 5 s nichts an: „Verlauf nicht geladen“, die Ansicht bleibt live.
+  Zeilen lassen sich per langem Druck zusammenhängend markieren und kopieren; keine Suche, nichts älter als die 1000 Zeilen.
+- Einstellungen (Zahnrad in der Kopfleiste der Hostliste) mit Hosts, Updates, Benachrichtigungen, Agenten-Befehlen und Über. Neue Hosts werden über das Menü oben rechts oder unter Einstellungen → Hosts angelegt. Updates: „Automatisch
+  nach Updates suchen“ (Standard an; einmal täglich mit Netz und beim Öffnen der App), der Stand
+  („Aktuell“, „Version x ist verfügbar“, letzte Prüfung) und „Jetzt prüfen“. Ist eine neuere
+  Version bekannt, bietet eine Karte auf der Hostliste (und in den Einstellungen) „Installieren“ an:
+  Laden in den Cache mit Fortschritt, Prüfung von SHA-256 und Größe, dann der Android-Installer (der
+  zusätzlich die Signatur gegen die installierte App prüft). Fehlt „Unbekannte Apps installieren“,
+  führt die Karte in die Systemeinstellung und macht danach weiter; Fehler sagen, was passiert ist,
+  und bieten die Download-Seite an. „Abbrechen“ während des Kopierens in den Installer verwirft die
+  Sitzung vor ihrem Commit (es erscheint keine Bestätigung); ein spätes Ergebnis oder Verwerfen einer
+  früheren Sitzung berührt nie die aktuelle. Angenommen werden nur stabile SemVer-Versionen von
+  `leitstand-vX.Y.Z.apk` aus `leitstand.celox.io/files/` oder den GitHub-Releases dieses Repos;
+  Anfragen tragen keine Kennung des Geräts. Ausgeschaltet fragt die App nie nach Updates.
+  Benachrichtigungen: Hinweise im Hintergrund, wenn ein Agent auf Eingabe wartet oder fertig wird
+  (einzeln schaltbar; Antippen öffnet die Spiegelansicht des Tabs), gestützt durch einen
+  Vordergrunddienst, solange SSH-Shells oder überwachte iTerm2-Brücken aktiv sind.
+  Über: Version, was die App ist, Autor, Verweise (Produktseite, Quelltext, Änderungen, Lizenz,
+  celox.io), Open-Source-Lizenzen der Bibliotheken, Spenden-Knopf. Lizenz: MIT (`LICENSE`).
+- Versionen folgen streng SemVer 2.0.0: versionName und jede Überschrift im Changelog müssen sich
+  parsen lassen, und das Release-Workflow bricht ab, wenn der Tag nicht `v` + versionName ist.
+- Neue Berechtigungen: `REQUEST_INSTALL_PACKAGES`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_SPECIAL_USE`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`; WorkManager bringt
+  `RECEIVE_BOOT_COMPLETED` mit.
+- Doku auf Englisch und Deutsch (README, Changelog), Anleitung für Beiträge, Sicherheitsrichtlinie
+  mit dem Fingerabdruck der Releases, Verhaltenskodex.
+
+### Geändert
+
+- Das App-Icon ist das `>_`-Prompt-Zeichen (adaptiv, mit einfarbiger Fassung für Themen-Icons und
+  24-dp-Statusleisten-Silhouette); „Über“, das README-Banner und die Produktseite zeigen das neu
+  gestaltete Leitstand-Erdmännchen im dunklen Leitstand. Alles davon zeichnet `scripts/art.py`.
+
+### Entfernt
+
+- Spiegelansicht: die Tasten 1, 2 und 3 in der Tastenleiste. Menüs beantwortest du mit den Pfeilen
+  und Enter.
+
+## [0.2.1] - 2026-12-14
+
+### Geändert
+
+- Spiegelansicht, „Handy-Format“: Die Schrift hat eine eigene lesbare Größe (11, etwa 58 Spalten
+  auf einem 1080 px breiten Handy; die System-Schriftgröße schrumpft das Raster nicht mehr auf etwa
+  30 Spalten), und der Tab bekommt genau die Zellen, die passen, gemessen wie termlib misst: keine
+  abgeschnittene rechte Spalte, keine halbe Zeile unten. Zoomen mit zwei Fingern ändert die Größe,
+  stellt den Tab um, wenn die Finger loslassen, und wird gemerkt.
+- Spiegelansicht in Mac-Größe: Alle Zeilen füllen die Höhe in lesbarer Größe, statt die ganze
+  Breite auf den Bildschirm zu quetschen; die Ansicht verschiebt sich mit einem Finger und folgt dem
+  Cursor (5 s Pause nach eigenem Verschieben). Auch der Zoom wird gemerkt.
+- Der grüne Rahmen, den termlib um ein Terminal fester Größe zeichnete, ist weg.
+- ANSI-Palette mit lesbaren Farben auf dem dunklen Hintergrund (jede Farbe außer Schwarz ≥ 4,5:1);
+  blaue Links lagen bei 2,2:1. Gilt auch für das SSH-Terminal; 256-Farben- und Truecolor-Werte
+  werden gezeichnet, wie sie kommen.
+- Agent-Leiste: blendet mit einem Pfeil an einem Rand aus, hinter dem es weitere Tasten gibt, so
+  liest sich eine angeschnittene Taste als „hier geht es weiter“.
+- iTerm2-Tabliste: Das Status-Abzeichen hält Abstand zu langen Ordnerpfaden; der Knopf „Host
+  hinzufügen“ schrumpft auf sein Symbol, sobald die Liste gescrollt ist, und die Liste endet weiter
+  oberhalb davon.
+
+## [0.2.0] - 2026-12-13
+
+### Hinzugefügt
+
+- iTerm2-Brücke: Der Mac-Hilfsdienst `leitstand-iterm` (`mac/`, installiert mit `mac/install.sh`)
+  listet und spiegelt iTerm2-Tabs über einen SSH-Kanal ohne PTY und ohne offenen Port.
+- Aktion „iTerm2-Tabs suchen“ auf der Host-Karte; Hosts, auf denen der Hilfsdienst geantwortet hat,
+  merkt sich die App und öffnet ihre Brücke mit der Startseite von selbst. Die Gruppe „iTerm2“ zeigt
+  je Tab Werkzeug, Titel, Ordner und Status (wartet / läuft / fertig), wartende Tabs zuerst, mit
+  Zähler. Herunterziehen oder „Erneut versuchen“ verbindet sofort neu (höchstens alle 2 s);
+  automatische Versuche, wenn die Startseite wiederkommt, warten zunehmend von 5 s bis zu einer
+  Minute.
+- Spiegelansicht: der Bildschirm des Tabs, gezeichnet von termlib, auf die Breite eingepasst,
+  Zoomen und Verschieben mit zwei Fingern; Tastatur, Agent-Leiste (1, 2, 3, Enter, Esc, ⇧Tab,
+  Strg+C, Pfeile) und ein Prompt-Feld (gesendet als Bracketed Paste mit Enter) tippen in den Tab.
+- „Handy-Format“ stellt das Fenster des Tabs auf das Handy um (die eingeblendete Tastatur
+  verkleinert es nicht, Größenwechsel entprellt); Ausschalten, Verlassen der Ansicht oder 30 s im
+  Hintergrund geben dem Fenster seine Größe zurück, und nach einem Neuverbinden wird es wieder
+  angewendet. Ein Handy, das nur verstummt (Flugmodus), deckt der Hilfsdienst ab: Die App meldet sich
+  alle 15 s, der Hilfsdienst stellt nach 45 s ohne Anfrage wieder her, also binnen etwa einer Minute.
+- Eingaben, die nicht ankommen, melden eine Snackbar; ein Prompt bleibt im Feld stehen.
+- Klare Meldungen statt endlosem Laden: Hilfsdienst nicht installiert (mit dem Installationsbefehl),
+  iTerm2 läuft nicht, Mac nicht erreichbar, Tab am Mac geschlossen. „iTerm2 läuft nicht“ nennt den
+  Hilfsdienst und `mac/install.sh` und zeigt den Grund des Mac; kommt binnen 20 s keine Tab-Liste,
+  gibt die App mit dieser Meldung auf.
+- Der Mac-Hilfsdienst läuft als LaunchAgent (`io.celox.leitstand-iterm`) in der grafischen Sitzung
+  des Nutzers, wo die AppleScript-Anmeldung bei iTerm2 funktioniert; `leitstand-iterm serve` über
+  SSH reicht nur an seinen Unix-Socket weiter (`~/.local/share/leitstand/iterm.sock`, 0600). Jede
+  Verbindung stellt beim Ende die Größe ihrer umgestellten Fenster wieder her, auch wenn die
+  SSH-Seite getötet wird. `serve --direct` behält den alten Betrieb im eigenen Prozess.
+  `mac/install.sh` installiert den Dienst und lädt ihn neu; `--uninstall` entfernt ihn.
+- Der Hilfsdienst blockiert nie an einer vollen SSH-Leitung (Handy nicht im Netz, Tab voller
+  Ausgabe): Die Ausgabe ist nicht blockierend, Bildschirme pausieren ab 1 MB Rückstand, und die
+  Wiederherstellung im Leerlauf findet trotzdem statt. Danach wendet die App das Handy-Format wieder
+  an, sobald sie zurück ist.
+
+### Hinweise
+
+- Noch nicht auf einem Gerät oder gegen einen echten Mac über SSH geprüft; die Schritte stehen in
+  `docs/e2e-checkliste.md`. Der Weg über den Dienst wurde am Mac aus einem Prozess außerhalb von
+  iTerm2 (launchd) geprüft, noch nicht aus einer echten SSH-Anmeldung.
+- Der Hilfsdienst beantwortet `history` (Verlauf), die App zeigt ihn aber noch nicht.
+
+## [0.1.0] - 2026-12-06
+
+### Hinzugefügt
+
+- Projektgerüst: Android-App `io.celox.leitstand` (Kotlin, Compose, Material 3 Expressive),
+  Texte auf Englisch und Deutsch.
+- Sicherungen enthalten nie die Datenbank oder den Schlüsseltresor.
+- Der vollständige Bouncy-Castle-Provider wird beim App-Start installiert (die SSH-Bibliothek
+  braucht ihn).
+- CI: Unit-Tests und Lint bei jedem Push auf `main`; signierte Release-APK bei einem `v*`-Tag.
+- Hostliste, Host-Editor, Schlüsselverwaltung (erzeugen, importieren, öffentlichen Schlüssel kopieren
+  und teilen) und ein Terminal-Bildschirm (termlib). Offene Shells laufen weiter, wenn das Handy
+  gedreht wird oder du zur Hostliste zurückgehst; ein geänderter Host-Schlüssel wird mit beiden
+  Fingerabdrücken abgelehnt.
+- Hosts und Schlüssel: Private Schlüssel liegen in der App-Datenbank, versiegelt mit AES-256-GCM
+  unter einem nicht exportierbaren Schlüssel im Android Keystore (AndroidKeyVault); der
+  unverschlüsselte Schlüssel berührt nie den Speicher.
+- „Trennen“ schließt SSH-Kanal und Verbindung abseits des Haupt-Threads, die Shell auf dem Rechner
+  endet also wirklich; das Löschen eines Hosts schließt auch seine Sitzungen.
+- Trust on first use: Der Fingerabdruck des Host-Schlüssels wird einmal gezeigt und gespeichert; ein
+  geänderter Schlüssel, auch ein anderer Schlüsseltyp, wird mit beiden Fingerabdrücken abgelehnt.
+- SSH-Shell über sshj mit der Terminal-Ansicht von termlib.
+
+### Hinweise
+
+- Die Prüfung auf einem Gerät steht aus: Noch nichts lief auf einem Emulator oder Handy. Die
+  Checkliste steht in `docs/e2e-checkliste.md`.

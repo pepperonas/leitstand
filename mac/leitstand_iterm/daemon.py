@@ -1,0 +1,192 @@
+"""``leitstand-iterm daemon``: runs as a user LaunchAgent in the GUI session.
+
+The iterm2 library authenticates through AppleScript (osascript). From an SSH login,
+outside the user's GUI session, that may hang or need an Automation permission nobody
+can click. The daemon therefore holds the iTerm2 connection itself (reconnecting when
+iTerm2 restarts) and serves every client on a Unix socket with its own ``Server``, so
+window sizes are restored per client when its connection ends. ``serve`` (what the app
+runs over SSH) is only a byte pipe to this socket (see ``proxy.py``).
+
+Diagnostics go to stderr (the LaunchAgent sends it to ~/Library/Logs) and never
+include screen contents.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import socket
+import sys
+from pathlib import Path
+from typing import Any, Awaitable, Callable
+
+from . import protocol
+from .iterm_api import ItermUnavailable
+from .output import TransportOutput
+from .server import EXIT_ITERM_UNAVAILABLE, Server, WindowRegistry
+
+SOCKET_ENV = "LEITSTAND_ITERM_SOCKET"
+READ_LIMIT = 4 * 1024 * 1024  # longest accepted request line
+CONNECT_WAIT = 12.0  # a client waits this long for iTerm2 (the app gives up after 20 s)
+
+
+def socket_path() -> Path:
+    env = os.environ.get(SOCKET_ENV)
+    if env:
+        return Path(env)
+    return Path.home() / ".local" / "share" / "leitstand" / "iterm.sock"
+
+
+def _log(msg: str) -> None:
+    print(f"leitstand-iterm daemon: {msg}", file=sys.stderr, flush=True)
+
+
+class DaemonRunning(Exception):
+    """Another daemon is already listening on the socket."""
+
+
+def prepare_socket(path: Path) -> None:
+    """Directory 0700; a stale socket file is removed, a live one is not touched."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(path.parent, 0o700)
+    if os.path.lexists(path):
+        probe = socket.socket(socket.AF_UNIX)
+        try:
+            probe.connect(str(path))
+        except OSError:
+            os.unlink(path)  # nobody listens: left over from a crash
+        else:
+            raise DaemonRunning(str(path))
+        finally:
+            probe.close()
+
+
+def _alive(backend: Any) -> bool:
+    alive = getattr(backend, "alive", None)
+    return alive() if alive is not None else True
+
+
+class Daemon:
+    def __init__(self, connect: Callable[[], Awaitable[Any]], *,
+                 connect_wait: float = CONNECT_WAIT, retry_min: float = 2.0,
+                 retry_max: float = 30.0, check_interval: float = 2.0) -> None:
+        self._connect = connect
+        self.connect_wait = connect_wait
+        self.retry_min = retry_min
+        self.retry_max = retry_max
+        self.check_interval = check_interval
+        self._backend: Any = None
+        self._ready = asyncio.Event()
+        self._wake = asyncio.Event()
+        self._last_error = "connecting to iTerm2"
+        self._clients: set[asyncio.Task] = set()
+        # One record of resized windows for all clients: two sessions on one window must
+        # not take each other's size for the original.
+        self._windows = WindowRegistry()
+        self._stop = asyncio.Event()
+        self._ready_to_serve = False  # socket bound with its final permissions (tests)
+
+    # --- iTerm2 connection --------------------------------------------
+    def _drop(self, backend: Any) -> None:
+        if self._backend is backend and backend is not None:
+            _log("iTerm2 connection lost")
+            self._backend = None
+            self._ready.clear()
+            self._wake.set()
+
+    async def _keep_connected(self) -> None:
+        delay = self.retry_min
+        logged: str | None = None
+        while True:
+            if self._backend is not None and not _alive(self._backend):
+                self._drop(self._backend)
+            if self._backend is None:
+                try:
+                    backend = await self._connect()
+                except ItermUnavailable as e:
+                    self._last_error = str(e)
+                except Exception as e:  # noqa: BLE001
+                    self._last_error = f"cannot reach iTerm2: {type(e).__name__}"
+                else:
+                    self._backend = backend
+                    self._ready.set()
+                    delay = self.retry_min
+                    logged = None
+                    _log("connected to iTerm2")
+                    continue
+                if self._last_error != logged:  # same failure again: log it once
+                    _log(f"{self._last_error} (retrying)")
+                    logged = self._last_error
+                wait = delay
+                delay = min(delay * 2, self.retry_max)
+            else:
+                wait = self.check_interval
+            self._wake.clear()
+            try:
+                await asyncio.wait_for(self._wake.wait(), wait)
+            except asyncio.TimeoutError:
+                pass
+
+    async def _wait_backend(self) -> Any:
+        if self._backend is not None and _alive(self._backend):
+            return self._backend
+        self._wake.set()  # a client is waiting: try now, not after the backoff
+        try:
+            await asyncio.wait_for(self._ready.wait(), self.connect_wait)
+        except asyncio.TimeoutError:
+            return None
+        return self._backend
+
+    # --- clients --------------------------------------------------------
+    async def _client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        task = asyncio.current_task()
+        self._clients.add(task)
+        out = TransportOutput(writer.transport)
+        try:
+            backend = await self._wait_backend()
+            if backend is None:
+                out.send(protocol.error("iterm_unavailable", self._last_error))
+                return
+            server = Server(backend, out.send, backlog=out.backlog, registry=self._windows)
+            rc = await server.run(reader)  # restores this client's windows when it ends
+            if rc == EXIT_ITERM_UNAVAILABLE:
+                self._drop(backend)
+        except Exception as e:  # noqa: BLE001 — one client must not take the daemon down
+            _log(f"client failed: {type(e).__name__}")
+        finally:
+            self._clients.discard(task)
+            try:
+                await out.aclose()
+            except Exception:  # noqa: BLE001
+                writer.transport.abort()
+
+    # --- lifecycle --------------------------------------------------------
+    def shutdown(self) -> None:
+        self._stop.set()
+
+    async def serve(self, path: Path) -> None:
+        prepare_socket(path)
+        old = os.umask(0o077)
+        try:
+            server = await asyncio.start_unix_server(self._client, str(path), limit=READ_LIMIT)
+        finally:
+            os.umask(old)
+        os.chmod(path, 0o600)
+        self._ready_to_serve = True
+        _log(f"listening on {path}")
+        keeper = asyncio.ensure_future(self._keep_connected())
+        try:
+            await self._stop.wait()
+        finally:
+            keeper.cancel()
+            server.close()
+            # Every client restores its windows on cancellation (Server.run's finally).
+            clients = list(self._clients)
+            for c in clients:
+                c.cancel()
+            if clients:
+                await asyncio.gather(*clients, return_exceptions=True)
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+            _log("stopped")

@@ -1,0 +1,333 @@
+<resources>
+    <string name="app_name" translatable="false">Leitstand</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+
+    <!-- Host list -->
+    <string name="empty_state">No hosts yet.</string>
+    <string name="empty_state_hint">First create an SSH key under Keys (key icon at the top), add its public key to ~/.ssh/authorized_keys on your server, then add the host via the menu at the top or in Settings.</string>
+    <string name="empty_state_hint_with_key">Add the machine you want to reach via the menu at the top or in Settings. Its ~/.ssh/authorized_keys must contain your key\'s public line.</string>
+    <string name="host_add">Add host</string>
+    <string name="more_options">More options</string>
+    <string name="host_edit">Edit host</string>
+    <string name="host_edit_cd">Edit %1$s</string>
+    <string name="host_connected">connected</string>
+    <string name="host_connecting">Connecting…</string>
+    <string name="host_hostname">Host name or address</string>
+    <string name="host_hostname_hint">You can paste user@host:port.</string>
+    <string name="host_username">User</string>
+    <string name="host_port">Port</string>
+    <string name="host_label">Name (optional)</string>
+    <string name="host_tmux_title">Resume tmux session</string>
+    <string name="host_tmux_hint">Attaches to tmux session „leitstand“ (falls back to a normal shell without tmux)</string>
+    <string name="host_key">SSH key</string>
+    <string name="host_no_keys">No SSH key yet. Create or import one first.</string>
+    <string name="keys_manage">Manage keys</string>
+    <string name="host_error_hostname_empty">Enter a host name or address.</string>
+    <string name="host_error_hostname_invalid">No spaces, @ or / in the host name.</string>
+    <string name="host_error_port">1–65535</string>
+    <string name="host_error_username_empty">Enter a user.</string>
+    <string name="host_save_failed">The host could not be saved.</string>
+    <string name="host_delete_title">Delete host?</string>
+    <string name="host_delete_body">„%1$s“ will be removed from the list. Its trusted host key stays stored.</string>
+
+    <!-- Connect errors -->
+    <string name="error_timeout">%1$s does not answer (timeout). Is the machine awake and the network (e.g. Tailscale) on?</string>
+    <string name="error_unreachable">Cannot reach %1$s. Check the address and the network.</string>
+    <string name="error_auth_failed">The server refused the key. Is its public line in ~/.ssh/authorized_keys?</string>
+    <string name="error_host_key_rejected">The host key was rejected.</string>
+    <string name="error_disconnected">Connection lost: %1$s</string>
+    <string name="error_no_key">This host has no SSH key. Edit it and pick one.</string>
+    <string name="error_key_locked">Key is locked — confirm your screen lock and try again.</string>
+    <string name="error_key_invalidated">The key can no longer be used because the screen lock was changed. Create a new key.</string>
+
+    <!-- Host key -->
+    <string name="hostkey_unknown_title">New host</string>
+    <string name="hostkey_unknown_body">First connection to %1$s. Compare the fingerprint with the server (ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub) before you trust it.</string>
+    <string name="hostkey_type">Key type</string>
+    <string name="hostkey_fingerprint">Fingerprint</string>
+    <string name="hostkey_trust">Trust</string>
+    <string name="hostkey_changed_title">Host key changed — connection refused</string>
+    <string name="hostkey_mismatch_body">%1$s presents a different key than the one you trusted. Someone may be intercepting the connection, or the server was reinstalled.</string>
+    <string name="hostkey_othertype_body">%1$s presents a key type it never used before. This can be an attack that downgrades the key exchange, so the connection was refused.</string>
+    <string name="hostkey_expected">Expected (trusted)</string>
+    <string name="hostkey_actual">Presented now</string>
+    <string name="hostkey_known_types">Known key types</string>
+    <string name="hostkey_presented_type">Presented key type</string>
+    <string name="hostkey_refused_hint">Leitstand never replaces a trusted host key on its own.</string>
+
+    <!-- Keys -->
+    <string name="keys_title">Keys</string>
+    <string name="keys_empty">No SSH keys yet.</string>
+    <string name="keys_empty_hint">Generate a new Ed25519 key, or import an existing OpenSSH private key.</string>
+    <string name="key_generate">Generate key</string>
+    <string name="key_generate_action">Generate</string>
+    <string name="key_generate_body">An Ed25519 key is created on this phone. The private key never leaves the device.</string>
+    <string name="key_generated">Key created. Copy its public line to the server.</string>
+    <string name="key_name">Name</string>
+    <string name="key_needs_unlock">needs unlock</string>
+    <string name="key_import">Import key</string>
+    <string name="key_import_action">Import</string>
+    <string name="key_import_paste">Paste the private key (OpenSSH format)</string>
+    <string name="key_import_file">Choose file</string>
+    <string name="key_import_file_error">The file could not be read (max. 64 KB).</string>
+    <string name="key_passphrase">Passphrase (if any)</string>
+    <string name="key_imported">Key imported.</string>
+    <string name="key_error_passphrase">Wrong passphrase.</string>
+    <string name="key_error_unsupported">This key type is not supported (Ed25519 and RSA ≥ 2048 bit only).</string>
+    <string name="key_error_malformed">This is not a readable OpenSSH private key.</string>
+    <string name="key_error_generic">The key could not be saved.</string>
+    <string name="key_copy_cd">Copy public key</string>
+    <string name="key_copied">Public key copied.</string>
+    <string name="key_share_cd">Share public key</string>
+    <string name="key_delete_cd">Delete key</string>
+    <string name="key_delete_title">Delete key?</string>
+    <string name="key_delete_body">„%1$s“ will be deleted from this phone for good.</string>
+    <string name="key_in_use">The key is still used by a host. Change that host first.</string>
+
+    <!-- Terminal -->
+    <string name="terminal_title">Terminal</string>
+    <string name="terminal_send_image">Send image</string>
+    <string name="terminal_disconnect">Disconnect</string>
+    <string name="terminal_missing">This session no longer exists.</string>
+    <string name="terminal_closed_title">Session ended</string>
+    <string name="terminal_closed_remote">The remote shell has ended.</string>
+    <string name="host_disconnected">disconnected</string>
+    <string name="key_clipboard_label">SSH public key</string>
+
+    <!-- iTerm2 bridge -->
+    <string name="iterm_section_title" translatable="false">iTerm2</string>
+    <string name="iterm_tool_claude" translatable="false">Claude Code</string>
+    <string name="iterm_tool_codex" translatable="false">Codex</string>
+    <string name="iterm_tool_agy" translatable="false">Antigravity</string>
+    <string name="iterm_tool_shell" translatable="false">Shell</string>
+    <string name="iterm_find">Find iTerm2 tabs</string>
+    <string name="iterm_connecting">Connecting to iTerm2…</string>
+    <plurals name="iterm_waiting_count">
+        <item quantity="one">%d waiting</item>
+        <item quantity="other">%d waiting</item>
+    </plurals>
+    <string name="iterm_status_waiting">waiting</string>
+    <string name="iterm_status_running">running</string>
+    <string name="iterm_status_done">done</string>
+    <string name="iterm_no_tabs">No iTerm2 tabs open.</string>
+    <string name="iterm_not_installed">The Leitstand helper is not installed on this Mac. Run it there: %1$s</string>
+    <string name="iterm_not_running">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s</string>
+    <string name="iterm_not_running_reason">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s\nThe Mac says: %2$s</string>
+    <string name="iterm_unreachable">Mac not reachable. Is it awake and on the network?</string>
+    <string name="iterm_failed">The iTerm2 bridge failed.</string>
+    <string name="iterm_retry">Retry</string>
+    <string name="iterm_copy_install">Copy command</string>
+    <string name="iterm_command_copied">Command copied.</string>
+    <string name="mirror_phone_format">Phone format</string>
+    <string name="mirror_switch_tab">Switch tab</string>
+    <plurals name="mirror_other_waiting">
+        <item quantity="one">%d other tab waiting</item>
+        <item quantity="other">%d other tabs waiting</item>
+    </plurals>
+    <string name="mirror_tab_gone">Tab closed</string>
+    <string name="mirror_tab_gone_body">The tab was closed on the Mac.</string>
+    <string name="mirror_disconnected">Disconnected</string>
+    <string name="mirror_send_failed">Not sent — the connection to the Mac is gone. Your text is kept.</string>
+    <string name="history_load_failed">History not loaded</string>
+    <string name="history_back_to_live">Back to live</string>
+    <string name="history_agent_waiting">Agent is waiting</string>
+    <string name="history_start">Start of the loaded history</string>
+    <string name="history_new_below">New output below</string>
+    <string name="history_copy">Copy (%1$d)</string>
+    <string name="history_copied">Copied to clipboard.</string>
+    <string name="history_clear_selection">Clear selection</string>
+    <string name="mirror_reconnecting">Reconnecting…</string>
+    <string name="agent_key_enter">Enter</string>
+    <string name="agent_key_esc">Esc</string>
+    <string name="agent_key_tab">Tab</string>
+    <string name="agent_key_shift_tab">⇧Tab</string>
+    <string name="agent_key_ctrl_c">Ctrl+C</string>
+    <string name="agent_key_up">Arrow up</string>
+    <string name="agent_key_down">Arrow down</string>
+    <string name="agent_key_left">Arrow left</string>
+    <string name="agent_key_right">Arrow right</string>
+    <string name="terminal_key_ctrl">Ctrl</string>
+    <string name="session_channel_name">Active sessions</string>
+    <plurals name="session_notification_title">
+        <item quantity="one">%d open SSH session</item>
+        <item quantity="other">%d open SSH sessions</item>
+    </plurals>
+    <string name="session_notification_watching">Watching running agents</string>
+    <string name="session_notification_body">Tap to open Leitstand.</string>
+    <string name="session_notification_disconnect">Disconnect all</string>
+    <string name="agent_wait_channel_name">Waiting agents</string>
+    <string name="agent_wait_notification_title">%1$s is waiting</string>
+    <string name="agent_done_channel_name">Finished agents</string>
+    <string name="agent_done_notification_title">%1$s is done</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="notifications_waiting_title">When an agent is waiting</string>
+    <string name="notifications_waiting_hint">Notifies in the background when a running agent asks for confirmation or input.</string>
+    <string name="notifications_done_title">When an agent finishes</string>
+    <string name="notifications_done_hint">Notifies in the background when a running agent completes its turn.</string>
+    <string name="notifications_blocked_hint">Notifications are turned off for Leitstand in Android.</string>
+    <string name="notifications_allow">Allow notifications</string>
+    <string name="prompt_hint">Prompt (dictate with the keyboard\'s microphone)</string>
+    <string name="prompt_send">Send prompt</string>
+    <string name="prompt_attach">Attach image</string>
+    <string name="attachment_image">Image %1$d</string>
+    <string name="attachment_remove">Remove image %1$d</string>
+    <string name="attachment_preparing">Preparing images</string>
+    <string name="upload_progress">Image %1$d of %2$d</string>
+    <string name="upload_cancel">Cancel upload</string>
+    <string name="image_upload_failed_stalled">Upload made no progress and was stopped</string>
+    <string name="image_upload_failed_connection">Upload failed: connection lost</string>
+    <string name="image_upload_failed_remote">Upload failed: the machine did not accept the file</string>
+    <string name="image_upload_failed_local">The image could not be read on the phone</string>
+    <string name="image_rejected_not_image">That is not an image</string>
+    <string name="image_rejected_too_large">Image is too large</string>
+    <string name="image_rejected_unreadable">The image could not be opened</string>
+    <plurals name="share_banner">
+        <item quantity="one">%d image: pick a session</item>
+        <item quantity="other">%d images: pick a session</item>
+    </plurals>
+    <plurals name="share_arrived">
+        <item quantity="one">%d image shared</item>
+        <item quantity="other">%d images shared</item>
+    </plurals>
+    <string name="share_attach_here">Attach here</string>
+    <string name="share_discard">Discard</string>
+    <string name="image_limit_reached">At most 10 images per prompt</string>
+    <string name="image_prompt_enter_failed">Prompt pasted, Enter did not arrive: press Enter in the tab</string>
+    <string name="image_upload_failed_unknown">Upload failed</string>
+
+    <!-- Updates: notifications -->
+    <string name="update_channel_name">App updates</string>
+    <string name="update_notification_title">Leitstand %1$s is here</string>
+    <string name="update_notification_body">Tap to open Leitstand and install it.</string>
+    <string name="update_done_title">Leitstand was updated to %1$s</string>
+    <string name="update_done_body">Tap to open.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_about">About</string>
+    <string name="open_link_failed">No app on this phone can open the link.</string>
+
+    <!-- Updates: settings card -->
+    <string name="update_check_title">Check for updates automatically</string>
+    <string name="update_check_hint">Once a day when online, and when the app opens, Leitstand asks leitstand.celox.io (GitHub as fallback) for the latest version – no identifier, nothing about you or your hosts. Switched off, it never asks.</string>
+    <string name="update_status_available">Version %1$s is available.</string>
+    <string name="update_status_current">Up to date (%1$s).</string>
+    <string name="update_status_none">No check completed yet.</string>
+    <string name="update_status_checked">Last checked %1$s</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_waiting_for_network">Waiting for a connection…</string>
+
+    <!-- Updates: install card -->
+    <string name="update_card_title">Leitstand %1$s is available</string>
+    <string name="update_card_title_plain">Update</string>
+    <string name="update_card_body">Leitstand downloads the new version, checks its checksum and hands it to Android to install. Hosts, keys and settings stay; open sessions end.</string>
+    <string name="update_action_install">Install</string>
+    <string name="update_action_allow">Allow</string>
+    <string name="update_action_retry">Try again</string>
+    <string name="update_action_browser">Download page</string>
+    <string name="update_action_dismiss">Close</string>
+    <string name="update_state_downloading">Downloading… %1$d %%</string>
+    <string name="update_state_downloading_unknown">Downloading…</string>
+    <string name="update_state_verifying">Checking the file…</string>
+    <string name="update_state_permission">The file is ready and verified. Android asks once for permission before Leitstand may install its own update – allow it, come back, and the installation continues.</string>
+    <string name="update_state_installing">Handing over to Android – confirm the installation there.</string>
+    <string name="update_failed_network">The download did not finish. Check the connection and try again – it continues where it stopped.</string>
+    <string name="update_failed_checksum">The file did not match its checksum and was deleted. Nothing was installed.</string>
+    <string name="update_failed_install">Android did not install the update.</string>
+    <string name="update_failed_no_release">No installable version found right now.</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_description">An SSH terminal for keeping an eye on the coding agents on your own machines.</string>
+    <string name="about_made_by">by %1$s</string>
+    <string name="about_link_source">Source code</string>
+    <string name="about_link_changelog">Changelog</string>
+    <string name="about_license">Free software under the MIT License.</string>
+    <string name="about_open_source">Open-source licences</string>
+    <string name="about_open_source_intro">Leitstand is built on these libraries. Tap one to read its licence.</string>
+    <string name="about_donate">Donate with PayPal</string>
+    <string name="about_donate_hint">Leitstand is free and has no ads. If it saves you a walk to the desk, I\'d be glad about a coffee.</string>
+    <string name="about_open_website">Website</string>
+    <!-- Starting agents in a new iTerm2 tab -->
+    <string name="iterm_start_agent">Start agent</string>
+    <string name="agent_sheet_title">Start agent</string>
+    <string name="agent_search">Search folders</string>
+    <string name="agent_base">Base folder: %1$s</string>
+    <string name="agent_base_change">Change base folder</string>
+    <string name="agent_base_apply">Apply</string>
+    <string name="agent_recent">Recent</string>
+    <string name="agent_all_folders">Folders</string>
+    <string name="agent_no_folders">No folders in %1$s.</string>
+    <string name="agent_no_match">No folder matches „%1$s“.</string>
+    <string name="agent_other_folder">Other folder</string>
+    <string name="agent_open_tab_only">Open tab only</string>
+    <string name="agent_open_tab_only_hint">A shell in this folder</string>
+    <string name="agent_starting">Starting …</string>
+    <string name="agent_warning_title">Agent without confirmations</string>
+    <string name="agent_warning_text">The agent changes files and runs commands in this folder without asking you first. Only start it in projects where that is fine.</string>
+    <string name="agent_warning_confirm">Understood, start</string>
+    <string name="agent_error_no_such_dir">This folder no longer exists.</string>
+    <string name="agent_error_outside_home">This folder is outside your home folder on the Mac.</string>
+    <string name="agent_error_bad_request">The helper refused the request. Check the command in Settings → Agent commands.</string>
+    <string name="agent_error_internal">The helper on the Mac hit an error.</string>
+    <string name="agent_error_unavailable">No connection to the helper on the Mac.</string>
+    <string name="agent_error_timeout">The helper on the Mac does not answer.</string>
+    <string name="agent_helper_too_old">The helper on this Mac cannot start agents yet. Update it there: %1$s</string>
+    <string name="settings_agents">Agent commands</string>
+    <string name="settings_agents_intro">The app starts each agent with this full command in a new iTerm2 tab, without confirmations. Empty means the default.</string>
+    <string name="settings_agents_reset">Reset</string>
+    <string name="settings_agents_default">Default: %1$s</string>
+    <string name="agent_launch_unclear">Start unclear: check the tab list before trying again.</string>
+    <string name="agent_truncated">Only the first 500 folders — pick a narrower base folder.</string>
+    <string name="agent_pick_mac_title">Choose Mac</string>
+    <string name="agent_no_host_yet">Add a Mac host with iTerm2 first.</string>
+    <string name="agent_connecting_iterm">Connecting to iTerm2 on %1$s…</string>
+    <string name="agent_parent_folder">Parent folder</string>
+    <string name="agent_open_subfolders">Browse subfolders</string>
+    <string name="agent_open_subfolders_cd">Open subfolders of %1$s</string>
+    <string name="agent_use_current_folder">Start here</string>
+    <string name="agent_new_folder">New folder</string>
+    <string name="agent_new_folder_here">New folder here</string>
+    <string name="agent_new_folder_title">Create folder</string>
+    <string name="agent_new_folder_in">Inside %1$s</string>
+    <string name="agent_new_folder_label">Folder name</string>
+    <string name="agent_new_folder_create">Create</string>
+    <string name="agent_error_already_exists">A file with that name already exists.</string>
+    <string name="agent_error_invalid_folder_name">Enter a valid folder name (not starting with a dot or slash).</string>
+    <string name="agent_mkdir_too_old">Update the Mac helper to create folders from the app: %1$s</string>
+    <string name="settings_hosts">Hosts</string>
+    <string name="settings_hosts_intro">Add a new SSH server or Mac host, or manage your existing SSH keys.</string>
+    <!-- Live host resources -->
+    <string name="resources_toggle_cd">Live resources for %1$s</string>
+    <string name="resources_expand">Expand resource details</string>
+    <string name="resources_collapse">Collapse resource details</string>
+    <string name="resources_loading">Reading live host resources…</string>
+    <string name="resources_unavailable">Could not read host resources.</string>
+    <string name="resources_disk">Disk</string>
+    <string name="resources_disk_short">SSD</string>
+    <string name="resources_cores">%1$d cores</string>
+    <string name="resources_live_chart">Live utilization</string>
+    <string name="resources_load">Load %1$s</string>
+    <string name="resources_uptime">Up %1$s</string>
+    <string name="resources_top_processes">Top processes</string>
+    <string name="tab_actions">Rename or close</string>
+    <string name="tab_rename">Rename</string>
+    <string name="tab_close">Close</string>
+    <string name="tab_rename_title">Rename tab</string>
+    <string name="tab_rename_label">Name</string>
+    <string name="tab_close_title">Close tab?</string>
+    <string name="tab_close_confirm">Close tab “%1$s”? A running agent is stopped.</string>
+    <string name="tab_rename_failed">The tab could not be renamed.</string>
+    <string name="tab_close_failed">The tab could not be closed.</string>
+    <string name="tab_manage_gone">This tab no longer exists.</string>
+    <string name="tab_manage_unavailable">No connection to iTerm2 on the Mac.</string>
+    <string name="tab_manage_too_old">Update the helper on the Mac: %1$s</string>
+</resources>

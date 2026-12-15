@@ -1,0 +1,407 @@
+"""The iTerm2 side, behind the ``Backend`` protocol.
+
+``server.py`` only talks to ``Backend``; tests use an in-memory fake. The real
+implementation (``ItermBackend``) wraps the ``iterm2`` Python library.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import plistlib
+import unicodedata
+from dataclasses import dataclass
+from typing import Any, Callable, Protocol
+
+from . import protocol
+from .protocol import Line, Style
+
+
+class TabGone(Exception):
+    """The session no longer exists."""
+
+    def __init__(self, sid: str) -> None:
+        super().__init__(sid)
+        self.sid = sid
+
+
+class ItermUnavailable(Exception):
+    """iTerm2 cannot be reached (not running, API off, connection lost)."""
+
+
+@dataclass(frozen=True)
+class TabInfo:
+    id: str            # iTerm2 session id
+    window: int        # index of the window in iTerm2's window list
+    window_key: str    # iTerm2 window id, used to remember/restore frames
+    tab: int           # index of the tab in its window
+    title: str
+    cwd: str | None
+    job_name: str | None
+    command_line: str | None
+    cols: int
+    rows: int
+
+
+@dataclass(frozen=True)
+class Screen:
+    cols: int
+    rows: int
+    cursor: tuple[int, int]
+    lines: list[Line]   # styled runs, see protocol.line
+    text: list[str]     # plain text, for classification only
+
+
+class Backend(Protocol):
+    async def version(self) -> str: ...
+    async def list_tabs(self) -> list[TabInfo]: ...
+    async def screen(self, sid: str) -> Screen: ...
+    async def watch_screen(self, sid: str, on_change: Callable[[], None]) -> None:
+        """Call ``on_change`` once as soon as the subscription is in place
+        (covers changes between the first frame and subscribing), then on
+        every screen change, until cancelled."""
+    async def send_text(self, sid: str, text: str) -> None: ...
+    async def history(self, sid: str, n: int) -> list[Line]: ...
+    async def window_key(self, sid: str) -> str: ...
+    async def get_frame(self, window_key: str) -> Any: ...
+    async def set_frame(self, window_key: str, frame: Any) -> None: ...
+    async def set_grid_size(self, sid: str, cols: int, rows: int) -> None: ...
+    async def new_tab(self, cwd: str, text: str) -> str:
+        """Opens a new tab (in the front window, or a new window if there is none) whose session
+        starts in ``cwd``, types ``text`` into it (nothing if empty) and returns that session's
+        id. Never an existing session."""
+    async def rename_session(self, sid: str, name: str) -> None:
+        """Sets the session's name (as Edit Session does); the tab title follows it."""
+    async def close_session(self, sid: str) -> None:
+        """Closes the session without iTerm2's confirmation (a running program ends)."""
+
+
+# --- real implementation ------------------------------------------------
+
+def iterm_app_version(path: str = "/Applications/iTerm.app/Contents/Info.plist") -> str:
+    try:
+        with open(path, "rb") as f:
+            return str(plistlib.load(f).get("CFBundleShortVersionString", "unknown"))
+    except OSError:
+        return "unknown"
+
+
+def _color(c: Any) -> protocol.Color:
+    if c is None:
+        return None
+    try:
+        if c.is_rgb:
+            rgb = c.rgb
+            return "#%02x%02x%02x" % (rgb.red, rgb.green, rgb.blue)
+        if c.is_standard:
+            return int(c.standard)
+    except (ValueError, AttributeError):
+        pass
+    return None  # alternate (default / reversed default) → terminal default
+
+
+def _style(cs: Any) -> Style:
+    if cs is None:
+        return protocol.DEFAULT_STYLE
+    return Style(fg=_color(cs.fg_color), bg=_color(cs.bg_color), b=bool(cs.bold),
+                 i=bool(cs.italic), u=bool(cs.underline), r=bool(cs.inverse))
+
+
+def is_wide(cell: str) -> bool:
+    """True if the cell holds a character drawn two columns wide."""
+    if not cell:
+        return False
+    if "\ufe0f" in cell:  # emoji presentation selector
+        return True
+    return unicodedata.east_asian_width(cell[0]) in ("W", "F")
+
+
+def cell_strings(lc: Any) -> list[str]:
+    """The string of every cell of an iterm2 LineContents.
+
+    iTerm2 counts ``num_code_points`` in UTF-16 code units (measured: a
+    non-BMP emoji counts 2), while the library's ``string_at`` slices Python
+    characters, so it shifts every cell after such a character. Slice the
+    UTF-16 text ourselves; fall back to ``string_at`` if the protobuf is not
+    reachable."""
+    proto = getattr(lc, "_LineContents__proto", None)
+    if proto is None:
+        out = []
+        for x in range(10_000):
+            try:
+                out.append(lc.string_at(x))
+            except IndexError:
+                break
+        return out
+    units = proto.text.encode("utf-16-le")
+    out = []
+    pos = 0
+    for cppc in proto.code_points_per_cell:
+        for _ in range(cppc.repeats):
+            end = pos + 2 * cppc.num_code_points
+            out.append(units[pos:end].decode("utf-16-le", errors="replace"))
+            pos = end
+    return out
+
+
+def convert_line(lc: Any) -> Line:
+    """iterm2 LineContents → protocol Line.
+
+    A cell without code points is the right half of a wide character only if
+    the cell before it holds a wide character; then it is skipped. Never-written
+    cells (empty, or NUL as iTerm2 reports gaps left by cursor positioning)
+    become spaces, so later text keeps its column."""
+    cells: list[tuple[str, Style]] = []
+    prev = ""
+    for x, ch in enumerate(cell_strings(lc)):
+        if ch == "" and is_wide(prev):
+            prev = ""
+            continue
+        prev = ch
+        if ch == "" or ch == "\x00":
+            ch = " "
+        cells.append((ch, _style(lc.style_at(x))))
+    return protocol.line(cells)
+
+
+AUTH_TIMEOUT = 10.0  # seconds for the AppleScript cookie request
+_auth_state = {"fresh": False}
+
+
+def _install_auth_patch(iterm2: Any) -> None:
+    """``Connection.async_create`` calls the blocking ``authenticate`` on the event loop.
+    Replace it with a non-blocking stand-in that reports what ``_authenticate`` (run on
+    a worker thread beforehand) found; a forced re-auth is done by the caller instead."""
+    conn_cls = iterm2.connection.Connection
+    if getattr(conn_cls.authenticate, "_leitstand", False):
+        return
+
+    def authenticate(self, force: bool) -> bool:
+        if force:
+            for var in ("ITERM2_COOKIE", "ITERM2_KEY"):
+                os.environ.pop(var, None)
+            return False  # makes async_create give up; _create_connection retries
+        return _auth_state["fresh"]
+
+    authenticate._leitstand = True  # type: ignore[attr-defined]
+    conn_cls.authenticate = authenticate
+
+
+def _authenticate(iterm2: Any, force: bool) -> bool:
+    """Blocking: asks iTerm2 for a cookie via AppleScript (worker thread only)."""
+    if force:
+        for var in ("ITERM2_COOKIE", "ITERM2_KEY"):
+            os.environ.pop(var, None)
+    try:
+        return bool(iterm2.auth.authenticate(False, "leitstand-iterm"))
+    except iterm2.auth.AuthenticationException as e:
+        raise ItermUnavailable(f"iTerm2 refused the Python API: {e}") from e
+
+
+async def _auth_off_loop(iterm2: Any, force: bool, timeout: float) -> bool:
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_authenticate, iterm2, force), timeout)
+    except asyncio.TimeoutError:
+        raise ItermUnavailable(
+            "authentication with iTerm2 timed out (no GUI session, or an Automation "
+            "permission is waiting to be allowed)") from None
+
+
+async def _create_connection(iterm2: Any, timeout: float, auth_timeout: float) -> Any:
+    _install_auth_patch(iterm2)
+    _auth_state["fresh"] = await _auth_off_loop(iterm2, False, auth_timeout)
+    try:
+        return await asyncio.wait_for(iterm2.Connection.async_create(), timeout)
+    except Exception as e:  # noqa: BLE001
+        if getattr(e, "status_code", None) != 401 or _auth_state["fresh"]:
+            raise
+    # The cookie in the environment was stale: get a fresh one (off the loop) once.
+    _auth_state["fresh"] = await _auth_off_loop(iterm2, True, auth_timeout)
+    return await asyncio.wait_for(iterm2.Connection.async_create(), timeout)
+
+
+class ItermBackend:
+    def __init__(self, connection: Any, app: Any, iterm2_module: Any = None) -> None:
+        self._conn = connection
+        self._app = app
+        self._iterm2 = iterm2_module
+
+    @classmethod
+    async def connect(cls, timeout: float = 10.0, auth_timeout: float = AUTH_TIMEOUT,
+                      iterm2_module: Any = None) -> "ItermBackend":
+        """Connects to iTerm2. The library's AppleScript authentication blocks, so it runs
+        on a worker thread with ``auth_timeout``; a hang becomes ``ItermUnavailable``."""
+        try:
+            if iterm2_module is None:
+                import iterm2 as iterm2_module  # noqa: PLC0415
+            conn = await _create_connection(iterm2_module, timeout, auth_timeout)
+            app = await asyncio.wait_for(iterm2_module.async_get_app(conn), timeout)
+        except ItermUnavailable:
+            raise
+        except Exception as e:  # noqa: BLE001 — any failure means "not reachable"
+            raise ItermUnavailable(f"cannot reach the iTerm2 Python API: {type(e).__name__}: {e}") from e
+        if app is None:
+            raise ItermUnavailable("iTerm2 returned no app")
+        return cls(conn, app, iterm2_module)
+
+    def alive(self) -> bool:
+        """False once the websocket to iTerm2 is closed (iTerm2 quit or restarted)."""
+        ws = getattr(self._conn, "websocket", None)
+        if ws is None:
+            return True
+        closed = getattr(ws, "closed", None)
+        return not closed if isinstance(closed, bool) else True
+
+    async def _call(self, coro):
+        import websockets  # noqa: PLC0415
+        try:
+            return await coro
+        except (websockets.exceptions.ConnectionClosed, ConnectionError, EOFError) as e:
+            raise ItermUnavailable(f"connection to iTerm2 lost: {type(e).__name__}") from e
+
+    def _session(self, sid: str):
+        s = self._app.get_session_by_id(sid)
+        if s is None:
+            raise TabGone(sid)
+        return s
+
+    async def version(self) -> str:
+        return iterm_app_version()
+
+    async def list_tabs(self) -> list[TabInfo]:
+        await self._call(self._app.async_refresh())
+        out: list[TabInfo] = []
+        for wi, w in enumerate(self._app.terminal_windows):
+            for ti, t in enumerate(w.tabs):
+                title = await self._call(t.async_get_variable("title"))
+                for s in t.sessions:
+                    job = await self._call(s.async_get_variable("jobName"))
+                    cmd = await self._call(s.async_get_variable("commandLine"))
+                    cwd = await self._call(s.async_get_variable("path"))
+                    size = s.grid_size
+                    out.append(TabInfo(id=s.session_id, window=wi, window_key=w.window_id,
+                                       tab=ti, title=title or "", cwd=cwd or None,
+                                       job_name=job, command_line=cmd,
+                                       cols=size.width if size else 0,
+                                       rows=size.height if size else 0))
+        return out
+
+    async def screen(self, sid: str) -> Screen:
+        s = self._session(sid)
+        try:
+            contents = await self._call(s.async_get_screen_contents())
+        except ItermUnavailable:
+            raise
+        except Exception as e:  # RPCException when the session just closed
+            if self._app.get_session_by_id(sid) is None:
+                raise TabGone(sid) from e
+            raise
+        lines: list[Line] = []
+        text: list[str] = []
+        for i in range(contents.number_of_lines):
+            lc = contents.line(i)
+            lines.append(convert_line(lc))
+            text.append(lc.string.replace("\x00", " "))
+        size = s.grid_size
+        cur = contents.cursor_coord
+        return Screen(cols=size.width if size else 0, rows=size.height if size else 0,
+                      cursor=(cur.x, cur.y), lines=lines, text=text)
+
+    async def watch_screen(self, sid: str, on_change: Callable[[], None]) -> None:
+        s = self._session(sid)
+        iterm2 = self._iterm2
+        notifications = getattr(iterm2, "notifications", None) if iterm2 is not None else None
+        subscribe = getattr(notifications, "async_subscribe_to_screen_update_notification", None)
+        unsubscribe = getattr(notifications, "async_unsubscribe", None)
+        if subscribe is not None and unsubscribe is not None:
+            # Direct callback subscription avoids ScreenStreamer's drop window between async_get()
+            # calls (where self.future is None and the final running->done frame could be missed).
+            async def _on_update(_conn: Any, _msg: Any) -> None:
+                on_change()
+
+            token = await self._call(subscribe(self._conn, _on_update, sid))
+            try:
+                on_change()
+                await asyncio.get_running_loop().create_future()
+            finally:
+                try:
+                    await unsubscribe(self._conn, token)
+                except Exception:  # noqa: BLE001 — connection or tab may already be gone
+                    pass
+            return
+        async with s.get_screen_streamer(want_contents=False) as streamer:
+            on_change()
+            while True:
+                await self._call(streamer.async_get())
+                on_change()
+
+    async def send_text(self, sid: str, text: str) -> None:
+        await self._call(self._session(sid).async_send_text(text))
+
+    async def history(self, sid: str, n: int) -> list[Line]:
+        import iterm2  # noqa: PLC0415
+        s = self._session(sid)
+        async with iterm2.Transaction(self._conn):
+            li = await self._call(s.async_get_line_info())
+            end = li.overflow + li.scrollback_buffer_height + li.mutable_area_height
+            first = max(li.overflow, end - n)
+            got = await self._call(s.async_get_contents(first, end - first))
+        return [convert_line(lc) for lc in got]
+
+    async def window_key(self, sid: str) -> str:
+        s = self._session(sid)
+        w = self._app.get_window_and_tab_for_session(s)[0]
+        if w is None:
+            raise TabGone(sid)
+        return w.window_id
+
+    async def get_frame(self, window_key: str) -> Any:
+        w = self._app.get_window_by_id(window_key)
+        if w is None:
+            raise LookupError(window_key)
+        return await self._call(w.async_get_frame())
+
+    async def set_frame(self, window_key: str, frame: Any) -> None:
+        w = self._app.get_window_by_id(window_key)
+        if w is None:
+            return  # window gone, nothing to restore
+        await self._call(w.async_set_frame(frame))
+
+    async def set_grid_size(self, sid: str, cols: int, rows: int) -> None:
+        import iterm2  # noqa: PLC0415
+        await self._call(self._session(sid).async_set_grid_size(iterm2.Size(cols, rows)))
+
+    async def new_tab(self, cwd: str, text: str) -> str:
+        iterm2 = self._iterm2
+        if iterm2 is None:
+            import iterm2  # noqa: PLC0415
+        # The folder is the session's initial working directory (a profile customization of this
+        # one session only), so it is never typed and never goes through a shell's quoting.
+        profile = iterm2.LocalWriteOnlyProfile()
+        profile.set_initial_directory_mode(iterm2.InitialWorkingDirectory.INITIAL_WORKING_DIRECTORY_CUSTOM)
+        profile.set_custom_directory(cwd)
+        await self._call(self._app.async_refresh())
+        window = getattr(self._app, "current_window", None)
+        if window is None:
+            windows = list(getattr(self._app, "windows", None) or [])
+            window = windows[0] if windows else None
+        if window is None:
+            window = await self._call(iterm2.Window.async_create(self._conn, profile_customizations=profile))
+            tab = window.current_tab if window is not None else None
+        else:
+            tab = await self._call(window.async_create_tab(profile_customizations=profile))
+        if tab is None or tab.current_session is None:
+            raise RuntimeError("the new tab closed right away")
+        if len(tab.sessions) != 1:
+            # Not the plain new tab we asked for (a profile that splits): type into nothing.
+            raise RuntimeError("the new tab has more than one session")
+        session = tab.current_session
+        if text:
+            await self._call(session.async_send_text(text))
+        return session.session_id
+
+    async def rename_session(self, sid: str, name: str) -> None:
+        await self._call(self._session(sid).async_set_name(name))
+
+    async def close_session(self, sid: str) -> None:
+        # force=True: no confirmation dialog on the Mac; the phone already asked.
+        await self._call(self._session(sid).async_close(force=True))

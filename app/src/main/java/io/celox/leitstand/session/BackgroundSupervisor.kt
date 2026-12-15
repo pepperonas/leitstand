@@ -1,0 +1,178 @@
+package io.celox.leitstand.session
+
+import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.BridgeState
+import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.iterm.Status
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/** What the foreground service displays while keeping connections alive. */
+data class ServiceBanner(
+    val openSshCount: Int,
+    /** Non-null when exactly one SSH session is open (tapping the notification opens it directly). */
+    val singleSessionId: String?,
+    val watchingAgents: Boolean,
+) {
+    val needed: Boolean get() = openSshCount > 0 || watchingAgents
+}
+
+/**
+ * Coordinates background lifetime without extra servers:
+ * - While at least one SSH shell is [TerminalSession.State.Open], keeps [SessionService] up.
+ * - When the app goes to the background (`onStop`):
+ *   - After [closeDelayMs] (30 s), always restores resized iTerm2 windows so the Mac is never left
+ *     in phone format, and closes the bridges unless an agent is currently [Status.Running].
+ *   - While an agent is [Status.Running] in the background (up to [maxAgentWatchMs], 30 min), keeps
+ *     the bridge open via [SessionService], fires [onAgentWaiting] if any tab transitions into
+ *     [Status.Waiting], and closes the bridges + stops the service as soon as no agent runs any more.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class BackgroundSupervisor(
+    private val scope: CoroutineScope,
+    private val sessions: SessionManager,
+    private val registryProvider: () -> BridgeRegistry?,
+    private val closeDelayMs: Long = CLOSE_DELAY_MS,
+    private val maxAgentWatchMs: Long = MAX_AGENT_WATCH_MS,
+    private val onServiceState: (ServiceBanner) -> Unit,
+    private val onAgentWaiting: (hostId: Long, tab: ItermTab) -> Unit,
+    private val onAgentDone: (hostId: Long, tab: ItermTab) -> Unit = { _, _ -> },
+) {
+    private val inBackground = MutableStateFlow(false)
+    private val backgroundCapReached = MutableStateFlow(false)
+    private var gracePassed = false
+    private var stopTimerJob: Job? = null
+    private var maxWatchJob: Job? = null
+    private var lastServiceBanner: ServiceBanner? = null
+    /** `(hostId to tabId) -> Status` seen so far; transitions into [Status.Waiting] while backgrounded notify once. */
+    private val seenStatuses = HashMap<Pair<Long, String>, Status>()
+
+    init {
+        val openSessions: Flow<List<TerminalSession>> = sessions.sessions.flatMapLatest { list ->
+            if (list.isEmpty()) flowOf(emptyList())
+            else combine(list.map { s -> s.state.map { st -> s to st } }) { pairs ->
+                pairs.filter { it.second is TerminalSession.State.Open }.map { it.first }
+            }
+        }
+
+        val bridgeTabs: Flow<Map<Long, List<ItermTab>>> = MutableStateFlow(Unit).flatMapLatest {
+            // Re-evaluated lazily once a registry exists; before that, empty.
+            registryFlow()
+        }
+
+        scope.launch {
+            combine(openSessions, bridgeTabs, inBackground, backgroundCapReached) { ssh, tabsByHost, bg, capped ->
+                updateTabTransitions(tabsByHost, notify = bg)
+                val anyRunning = tabsByHost.values.any { tabs -> tabs.any { it.status == Status.Running } }
+                if (bg && gracePassed && (!anyRunning || capped)) {
+                    registryProvider()?.closeAll()
+                }
+                val watching = bg && !capped && anyRunning
+                ServiceBanner(
+                    openSshCount = ssh.size,
+                    singleSessionId = ssh.singleOrNull()?.id,
+                    watchingAgents = watching,
+                )
+            }.distinctUntilChanged().collect { banner ->
+                if (banner != lastServiceBanner) {
+                    lastServiceBanner = banner
+                    onServiceState(banner)
+                }
+            }
+        }
+    }
+
+    /** Triggered once [BridgeRegistry] is touched so its flows join supervision. */
+    private val registryReady = MutableStateFlow<BridgeRegistry?>(null)
+
+    fun attachRegistry(registry: BridgeRegistry) {
+        if (registryReady.value === registry) return
+        registryReady.value = registry
+    }
+
+    private fun registryFlow(): Flow<Map<Long, List<ItermTab>>> = registryReady.flatMapLatest { reg ->
+        reg?.bridges?.flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptyMap())
+            else combine(map.map { (hostId, b) ->
+                b.state.map { st -> hostId to ((st as? BridgeState.Ready)?.tabs ?: emptyList()) }
+            }) { it.toMap() }
+        } ?: flowOf(emptyMap())
+    }
+
+    private fun updateTabTransitions(tabsByHost: Map<Long, List<ItermTab>>, notify: Boolean) {
+        val activeKeys = HashSet<Pair<Long, String>>()
+        for ((hostId, tabs) in tabsByHost) {
+            for (tab in tabs) {
+                val key = hostId to tab.id
+                activeKeys += key
+                val prev = seenStatuses.put(key, tab.status)
+                // Notify only on real transitions while backgrounded: into Waiting (needs input),
+                // or from Running into Done (a running task completed its turn).
+                if (notify && prev != null) {
+                    if (prev != Status.Waiting && tab.status == Status.Waiting) {
+                        onAgentWaiting(hostId, tab)
+                    } else if (prev == Status.Running && tab.status == Status.Done) {
+                        onAgentDone(hostId, tab)
+                    }
+                }
+            }
+        }
+        seenStatuses.keys.retainAll(activeKeys)
+    }
+
+    fun onStart() {
+        stopTimerJob?.cancel()
+        stopTimerJob = null
+        maxWatchJob?.cancel()
+        maxWatchJob = null
+        gracePassed = false
+        backgroundCapReached.value = false
+        inBackground.value = false
+    }
+
+    fun onStop() {
+        registryProvider()?.let(::attachRegistry)
+        gracePassed = false
+        backgroundCapReached.value = false
+        inBackground.value = true
+
+        stopTimerJob?.cancel()
+        stopTimerJob = scope.launch {
+            delay(closeDelayMs)
+            gracePassed = true
+            val reg = registryProvider() ?: return@launch
+            val bridges = reg.bridges.value.values.toList()
+            val anyRunning = bridges.any { b ->
+                (b.state.value as? BridgeState.Ready)?.tabs?.any { it.status == Status.Running } == true
+            }
+            if (!anyRunning || backgroundCapReached.value) {
+                reg.closeAll()
+            } else {
+                // Keep watching the tab list, but give resized Mac windows their desktop size back.
+                bridges.forEach { b -> scope.launch { b.restore() } }
+            }
+        }
+
+        maxWatchJob?.cancel()
+        maxWatchJob = scope.launch {
+            delay(maxAgentWatchMs)
+            backgroundCapReached.value = true
+            registryProvider()?.closeAll()
+        }
+    }
+
+    companion object {
+        const val CLOSE_DELAY_MS = 30_000L
+        const val MAX_AGENT_WATCH_MS = 30 * 60_000L
+    }
+}

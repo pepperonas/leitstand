@@ -1,0 +1,40 @@
+
+      ▄▀▀▄        Antigravity CLI 1.5.25
+     ▀▀▀▀▀▀       user@example.com (Google AI Ultra)
+    ▀▀▀▀▀▀▀▀      Gemini 4 Neon (Medium)
+   ▄▀▀    ▀▀▄     ~/leitstand-probe/agy
+  ▄▀▀      ▀▀▄
+
+────────────────────────────────────────────────────────────
+> create a file hello.txt containing hi
+
+● Edited 1 file (hello.txt) (ctrl+o to expand)
+
+Create file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+~/leitstand-probe/agy/hello.txt  +1
+  1  +  hi
+
+Allow creation of this file?
+> 1. Yes, allow creation
+  2. No, deny creation
+
+  ↑/↓ Navigate · f full diff
+esc to cancel                                                                                     Gemini 4 Neon · medium
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,78 @@
+# Security policy
+
+Leitstand holds SSH keys and can type into terminals on your machines, so security reports matter.
+Thank you for sending them.
+
+## Supported versions
+
+Only the latest release receives fixes. Please check that you are on it before reporting.
+
+| Version | Supported |
+|---|---|
+| Latest release | yes |
+| Older releases | no |
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for a vulnerability.** Report it privately through GitHub's
+[private security advisory](https://github.com/pepperonas/leitstand/security/advisories/new) for
+this repository.
+
+Please include:
+
+- what is affected and what an attacker could do,
+- steps to reproduce or a proof of concept,
+- app version, Android version, and, for the iTerm2 bridge, the macOS and iTerm2 versions,
+- logs or screenshots, with host names, addresses and keys removed.
+
+You get an answer within a week. Once a fix is released, you are credited in the changelog unless
+you prefer not to be.
+
+## Verifying a release
+
+Leitstand is installed as an APK from outside the Play Store, so the signature is what ties a file
+to this project. Every release is signed with the same key:
+
+```
+Signing certificate SHA-256
+360105720de2a02073da97d35ce9bb6b03cd0ca04b7060d984275cbcc90eab1c
+```
+
+Check a downloaded APK with `apksigner` from the Android SDK build tools:
+
+```bash
+apksigner verify --print-certs leitstand-vX.Y.Z.apk | grep SHA-256
+```
+
+A different value means the file was not built by this project's release workflow. Do not install
+it. Each release also carries a `SHA256SUMS.txt` for the file itself, and the release workflow
+refuses to publish an APK whose certificate differs from the value above. Android itself refuses
+an update signed with a different key, and the in-app updater checks the published SHA-256 before
+it hands a file to the installer.
+
+## What Leitstand does to stay safe
+
+- **Keys.** Private keys are stored in the app database, sealed with AES-256-GCM under a key in the
+  Android Keystore that cannot be exported. They are never written unencrypted. Backups exclude the
+  database and the key vault.
+- **Host keys.** Trust on first use: the fingerprint is shown once and stored; a changed key or key
+  type is refused with both fingerprints.
+- **Mac helper.** It listens on a Unix socket in the user's folder (mode 0600), never on a network
+  port, and is reached only through an SSH session you authenticated. It lists and enters folders
+  only inside the user's home, also through symlinks, and refuses folder names and commands with
+  control or format characters.
+- **Images.** Only `content://` URIs from other apps are accepted from share intents, never files of
+  the app itself. Uploads land in `~/.leitstand/images/` (folder 700, files 600).
+- **Updates.** Only stable versions from `leitstand.celox.io/files/` or this repository's GitHub
+  Releases, checked against size and SHA-256, then handed to Android's installer, which checks the
+  signature against the installed app. The request carries no device identifier.
+- **No telemetry.** No analytics, no crash reporting, no account.
+
+## Out of scope
+
+- Agents started with their confirmation flags (`--dangerously-skip-permissions` and the like)
+  change files and run commands without asking. That is what these flags do; the app says so on the
+  first start and lets you change the commands.
+- Anyone who has the SSH key can type into every terminal and iTerm2 tab, the same trust as a
+  shell on that machine. Protect the phone with a screen lock.
+- Problems in iTerm2, macOS, OpenSSH or in the agents themselves; please report those upstream.

@@ -1,0 +1,37 @@
+  and your Wi-Fi drops. Without tmux, the shell dies and the migration may die with it. Inside tmux, the session keeps
+  running on the server. You reconnect, type tmux attach, and everything is where you left it: cursor position,
+  scrollback and running processes. For remote work this changes everything. A fragile connection stops being a risk to
+  the work itself.
+
+  Tmux also helps you work faster. Its commands sit behind a "prefix" key, Ctrl-b by default, which many users rebind to
+  Ctrl-a. After the prefix, single keystrokes split panes, switch windows, resize layouts or enter copy mode. In copy
+  mode you can scroll back through output and select text with vim- or emacs-style keys, all without touching the mouse.
+
+  You can shape tmux to fit your habits. A ~/.tmux.conf file can change key bindings, colors and the status bar, which
+  shows things like the time, battery level or the current git branch. Plugin managers such as TPM add extras like
+  saving sessions across reboots (tmux-resurrect) or smarter clipboard handling. Tmux can also be scripted, so one
+  command can rebuild a whole development workspace with an editor, server, test watcher and logs, each in its own pane.
+
+  Tmux has drawbacks. Its key bindings take time to learn, and it can clash with terminal emulators that offer their own
+  tabs and splits. Still, it is light, stable and available almost everywhere Unix runs, which keeps it relevant. It
+  quietly turns a fragile terminal into a lasting workspace.
+
+✻ Worked for 10s · done 6:01
+
+❯ clear
+
+⏺ I can't clear the conversation myself. Type /clear (with the slash) to start a fresh session, or keep going here if
+  you meant something else.
+
+✻ Churned for 2s · done 6:01
+
+❯ what is 2+2, answer only
+
+⏺ 4
+
+✻ Cooked for 1s · done 6:01
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on · ? for shortcuts

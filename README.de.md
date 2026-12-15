@@ -1,0 +1,312 @@
+<div align="center">
+
+<a href="https://leitstand.celox.io"><img src="docs/banner.webp" alt="Leitstand: die Coding-Agenten vom Handy aus im Blick" width="100%"></a>
+
+# Leitstand
+
+**Deine Coding-Agenten in der Hosentasche.** Ein SSH-Terminal für Android, das die iTerm2-Tabs
+deines Macs spiegelt. Du siehst, welcher Agent wartet, antwortest ihm, startest einen neuen und
+schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
+
+<p>
+  <a href="https://leitstand.celox.io"><img alt="Download von leitstand.celox.io" height="56" src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_Download-leitstand.celox.io-2C6E6A?style=for-the-badge&logo=android&logoColor=white"></a>
+  &nbsp;
+  <a href="https://www.paypal.com/donate/?business=martin.pfeffer@celox.io&currency_code=EUR&item_name=Leitstand"><img alt="Mit PayPal spenden" height="56" src="https://img.shields.io/badge/%E2%9D%A4%EF%B8%8F_Donate-PayPal-F5BF48?style=for-the-badge&logo=paypal&logoColor=white"></a>
+</p>
+
+<!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
+[![version](https://img.shields.io/badge/version-0.4.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-714-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-13.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-10.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+
+<p>
+  <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white">
+  <img alt="minSdk" src="https://img.shields.io/badge/minSdk-26%20(Android%208)-3DDC84?logo=android&logoColor=white">
+  <img alt="targetSdk" src="https://img.shields.io/badge/targetSdk-35-3DDC84?logo=android&logoColor=white">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white">
+</p>
+<p>
+  <img alt="Keine Werbung" src="https://img.shields.io/badge/ads-none-2E9E5B">
+  <img alt="Kein Tracking" src="https://img.shields.io/badge/tracking-none-2E9E5B">
+  <img alt="Kein Konto" src="https://img.shields.io/badge/account-none-2E9E5B">
+  <a href="https://keepachangelog.com/de/1.1.0/"><img alt="Keep a Changelog" src="https://img.shields.io/badge/changelog-Keep%20a%20Changelog-E05735"></a>
+  <a href="https://semver.org/lang/de/"><img alt="Semantic Versioning" src="https://img.shields.io/badge/versioning-SemVer%202.0.0-3F4551"></a>
+</p>
+
+[English](README.md) · **Deutsch**
+
+</div>
+
+## Bilder
+
+<p align="center"><img src="docs/screenshots/de-overview.webp" alt="Hostliste mit iTerm2-Tabs, Spiegelansicht eines wartenden Agenten und das Blatt zum Agenten-Start" width="100%"></p>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/de-hosts.webp" alt="Hostliste: ein Mac mit vier iTerm2-Tabs, einer wartet" width="200"></td>
+    <td><img src="docs/screenshots/de-mirror.webp" alt="Spiegelansicht eines Claude-Code-Tabs mit zwei Bildern und einem Prompt" width="200"></td>
+    <td><img src="docs/screenshots/de-history.webp" alt="Verlauf des Tabs, eingefroren, mit Zurück zu live" width="200"></td>
+    <td><img src="docs/screenshots/de-launch.webp" alt="Agent starten: Claude Code, Codex oder Antigravity in einem Ordner" width="200"></td>
+    <td><img src="docs/screenshots/de-settings.webp" alt="Einstellungen mit der Karte Über" width="200"></td>
+  </tr>
+</table>
+
+Die Bilder zeichnen die echten Bildschirme der App in einem Unit-Test (`ScreenshotTest`), mit
+erfundenen Hosts, Ordnern und Terminal-Texten. Den Terminal-Bereich der Spiegelansicht zeichnet
+der Test aus denselben Zeilen in Schrift und Farben des Terminals, weil die echte Terminal-Ansicht
+ihre native Bibliothek braucht.
+
+## Download
+
+Leitstand steht nicht im Play Store. Jedes Release ist eine signierte APK:
+
+- **[leitstand.celox.io](https://leitstand.celox.io)**: die Produktseite mit der neuesten APK.
+- **[GitHub Releases](https://github.com/pepperonas/leitstand/releases)**: jede Version mit ihrer
+  APK und einer `SHA256SUMS.txt`.
+
+Erlaube deinem Browser oder Dateimanager einmal, unbekannte Apps zu installieren. Danach kann die
+App selbst nach Updates suchen (Einstellungen → Updates). Jedes Release ist mit demselben Schlüssel
+signiert; der SHA-256 des Zertifikats lautet
+
+```
+360105720de2a02073da97d35ce9bb6b03cd0ca04b7060d984275cbcc90eab1c
+```
+
+Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
+
+## Funktionen
+
+- **Hosts und Schlüssel.** Ed25519-Schlüssel in der App erzeugt, oder Ed25519- und RSA-Schlüssel
+  importiert, versiegelt mit einem Schlüssel im Android Keystore. Trust on first use für
+  Host-Schlüssel: Ein geänderter Schlüssel wird mit beiden Fingerabdrücken abgelehnt.
+- **Live-Ressourcen.** Kompakte Live-Balken für CPU, RAM und Speicher direkt auf jeder Host-Karte;
+  Antippen klappt Radial-Anzeigen, ein Live-Verlaufsdiagramm (CPU/RAM), Systemlast, Laufzeit und
+  die aktivsten Prozesse auf (läuft per SSH auf macOS und Linux ohne Zusatzprogramme).
+- **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
+  (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen
+  weiter, wenn du das Handy drehst oder zur Hostliste zurückgehst.
+- **iTerm2-Tabs.** Jeder Tab am Mac mit dem originalen Logo seines Werkzeugs (Claude Code, Codex,
+  Antigravity, Shell), Titel, Ordner und Zustand: wartet, läuft oder fertig. Wartende Tabs stehen
+  oben, mit Zähler. Langes Drücken auf einen Tab benennt ihn in iTerm2 um oder schließt ihn.
+- **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
+  Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange
+  Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
+  Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
+  oder Abschicken. „Handy-Format“ stellt das iTerm2-Fenster auf das Handy um und gibt ihm danach
+  seine Größe zurück.
+- **Benachrichtigungen.** Hinweise im Hintergrund, wenn ein Agent auf Eingabe wartet oder einen
+  Lauf beendet (unter Einstellungen → Benachrichtigungen einstellbar); Antippen öffnet die
+  Spiegelansicht des Tabs.
+- **Verlauf.** Oben in der Spiegelansicht nach unten wischen zeigt die letzten 1000 Zeilen des Tabs;
+  Zeilen lassen sich per langem Druck kopieren.
+- **Agenten starten.** Über den schwebenden Aktionsknopf „Agent starten“ frei durch beliebige
+  Ordner und Unterordner am Mac navigieren (oder direkt einen neuen Projektordner anlegen) und
+  Claude Code, Codex oder Antigravity in einem neuen iTerm2-Tab starten, ohne Rückfragen, oder nur
+  einen Tab öffnen.
+- **Bilder senden.** Fotos oder Screenshots an einen Prompt hängen oder aus einer anderen App an
+  Leitstand teilen. Sie gehen über die SSH-Verbindung der Session, und der Agent bekommt ihre Pfade.
+- **Updates.** Eine tägliche Prüfung gegen die Produktseite, eine SHA-256-Prüfung, bevor der
+  Android-Installer übernimmt. Abschaltbar.
+- **Deutsch und Englisch**, dunkles Design, Material 3.
+
+## So funktioniert es
+
+**Terminal.** Die App spricht SSH selbst (sshj mit Bouncy Castle); der Bildschirm ist die
+Terminal-Ansicht von termlib auf libvterm. Auf dem Rechner wird dafür nichts installiert.
+
+**iTerm2-Brücke.** Für die Tabs startet die App über SSH `leitstand-iterm serve` am Mac, in einem
+Kanal ohne PTY und ohne offenen Port. Der Befehl reicht die Verbindung an einen Hilfsdienst weiter:
+einen LaunchAgent in der grafischen Sitzung des Nutzers, der iTerm2 über dessen Python-API liest und
+steuert. Nur dort funktioniert die Anmeldung bei iTerm2; aus einer SSH-Sitzung heraus kann sie
+hängen oder auf eine Freigabe warten, die niemand anklicken kann. Der Hilfsdienst schickt
+höchstens zehn Bildschirme pro Sekunde und gibt jedem umgestellten Fenster seine Größe zurück, wenn
+die Verbindung endet, auch wenn das Handy nur verstummt: Die App meldet sich alle 15 s, der
+Hilfsdienst stellt nach 45 s ohne Anfrage wieder her.
+
+**Agenten starten.** Der Hilfsdienst listet die Ordner unter einem Basisordner im Home-Verzeichnis
+des Nutzers (nie außerhalb, auch nicht über Symlinks), öffnet einen neuen Tab, der im gewählten
+Ordner startet, und tippt nur den Befehl. Die Vorgaben, änderbar unter Einstellungen →
+Agenten-Befehle:
+
+| Werkzeug | Befehl |
+|---|---|
+| Claude Code | `claude --dangerously-skip-permissions` |
+| Codex | `codex --dangerously-bypass-approvals-and-sandbox` |
+| Antigravity | `agy --mode=accept-edits --dangerously-skip-permissions` |
+
+Damit startet der Agent ohne Rückfragen: Er ändert Dateien und führt Befehle selbst aus. Der erste
+Start auf einem Host sagt das.
+
+**Bilder.** Höchstens 10 Bilder je Prompt. Ein PNG bis 8 MB geht unverändert raus, Screenshots
+bleiben also scharf; alles andere wird JPEG mit Qualität 85 und höchstens 2000 px an der langen
+Kante. Ein Ergebnis über 10 MB wird abgelehnt, eine Quelle über 64 MB schon beim Kopieren. Der
+Upload ist ein kleines `sh`-Skript auf derselben SSH-Verbindung und schreibt nach
+`~/.leitstand/images/` (Ordner 700, Dateien 600). Eine Datei bekommt ihren endgültigen Namen erst,
+wenn die Byte-Zahl auf dem Rechner zum Gesendeten passt; Dateien namens `leitstand-*`, die älter
+als 7 Tage sind, löscht jeder Upload. In der Spiegelansicht geht jeder Pfad als eigenes Bracketed
+Paste in den Tab, danach der Text, und Enter folgt 300 ms später als eigener Schritt. So hängen
+Claude Code und Codex die Bilder an, statt nachzufragen, ob sie eine Datei lesen dürfen.
+
+## Was geht und was nicht
+
+Terminal und iTerm2-Brücke (Tabliste, Spiegelansicht, Handy-Format, Prompts) sind auf einem echten
+Handy im Alltag im Einsatz, im WLAN und über Mobilfunk per Tailscale; das war Version 0.2.1.
+
+Durch Unit-Tests abgedeckt, aber noch nicht auf einem Handy oder gegen ein echtes iTerm2
+ausprobiert:
+
+- Bilder senden (der Upload selbst ist gegen einen echten sshd in Docker getestet),
+- Agenten aus der App starten,
+- der Verlauf und das Zoomen mit zwei Fingern in der Spiegelansicht,
+- ein Update über den Android-Installer installieren.
+
+Die Prüfschritte stehen in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
+
+Grenzen:
+
+- Der Mac muss wach sein, iTerm2 und der Hilfsdienst müssen laufen.
+- Die Spiegelansicht spiegelt, sie ist kein PTY: Der Tab behält seine Mac-Größe, außer im
+  Handy-Format, und das stellt das ganze Fenster mit allen seinen Tabs um.
+- Der Verlauf zeigt die letzten 1000 Zeilen, ohne Suche; Zeilen lassen sich per langem Druck kopieren.
+- Ein Bildpfad gilt auf dem Rechner, auf dem die SSH-Verbindung endet. Läuft im Tab selbst ein
+  `ssh` auf einen dritten Rechner, findet der Agent die Datei dort nicht, und die App merkt das
+  nicht.
+- In der Spiegelansicht drückt Senden Enter: In einem Tab mit gewöhnlicher Shell würde ein Pfad
+  als Befehl laufen.
+- Bilder brauchen eine POSIX-Shell auf dem Rechner; Windows-Hosts gehen nicht.
+- Wer den SSH-Schlüssel hat, kann in jeden Tab tippen, dieselbe Vertrauensstufe wie eine Shell.
+
+## Einrichten
+
+**1. Schlüssel.** In der App: Schlüssel → Schlüssel erzeugen. Die öffentliche Zeile kopieren und
+auf dem Rechner in `~/.ssh/authorized_keys` eintragen.
+
+**2. Host.** Über das Menü oben rechts (oder *Einstellungen → Hosts*) „Host hinzufügen“ wählen:
+Name, Adresse, Port, Benutzer und Schlüssel. Den Host antippen, um zu verbinden, und beim ersten
+Mal den Fingerabdruck des Hosts bestätigen.
+
+**3. Hilfsdienst am Mac** (nur für die iTerm2-Tabs). In iTerm2 *Settings → General → Magic →
+Enable Python API* einschalten, dann `mac/install.sh` aus einem Checkout dieses Repos ausführen. Es
+legt eine Python-Umgebung, den Befehl `leitstand-iterm` und den LaunchAgent
+`io.celox.leitstand-iterm` an. `mac/install.sh --uninstall` entfernt alles wieder. Details:
+[`mac/README.md`](mac/README.md). In der App auf der Host-Karte das Tab-Symbol antippen
+(„iTerm2-Tabs suchen“); ab dann öffnet die App die Brücke von selbst.
+
+**4. Unterwegs (optional).** Leitstand braucht nur SSH zum Rechner. Ein Mesh-VPN wie Tailscale
+passt gut: Handy und Mac im selben Tailnet, als Host die Tailnet-Adresse des Macs. Derselbe
+Host-Eintrag geht dann im WLAN und über Mobilfunk, ohne offenen Port am Router. Damit der Mac den
+Schlüssel der App nur über das Tailnet annimmt, setz
+`from="100.64.0.0/10,fd7a:115c:a1e0::/48"` vor seine Zeile in `authorized_keys`. Android lässt nur
+ein VPN gleichzeitig zu, und im Tailscale-Admin solltest du den Ablauf des Geräteschlüssels für den
+Mac abschalten.
+
+## Berechtigungen
+
+| Berechtigung | Wozu |
+|---|---|
+| `INTERNET` | SSH zu deinen Rechnern; Update-Prüfung und Download |
+| `REQUEST_INSTALL_PACKAGES` | ein geprüftes Update an den Android-Installer übergeben |
+| `POST_NOTIFICATIONS` | „Version x ist verfügbar“, „Agent wartet“ sowie „Agent ist fertig“ im Hintergrund |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | offene SSH-Shells und laufende Agenten-Überwachung im Hintergrund verbunden halten |
+| `ACCESS_NETWORK_STATE`, `WAKE_LOCK` | Neuverbinden bei Netzwechsel; tägliche Update-Prüfung über WorkManager |
+| `RECEIVE_BOOT_COMPLETED` | von WorkManager mitgebracht, nicht im eigenen Manifest der App |
+
+Bilder brauchen keine Berechtigung: Die Fotoauswahl von Android und der Teilen-Dialog geben einzelne
+Dateien heraus. `ManifestTest` und `ReadmeSyncTest` halten diese Tabelle gleich mit der gebauten App.
+
+## Datenschutz und Sicherheit
+
+- Kein Konto, keine Werbung, keine Analyse, keine Absturzberichte, keine Google Play Services, kein
+  Firebase.
+- Netzverkehr: SSH zu den Hosts, die du anlegst, und, wenn eingeschaltet, die Update-Prüfung unter
+  `leitstand.celox.io/latest.json` (ersatzweise die GitHub-API dieses Repos). Die Update-Anfrage
+  enthält keine Kennung des Geräts.
+- Private Schlüssel liegen in der App-Datenbank, versiegelt mit AES-256-GCM unter einem nicht
+  exportierbaren Schlüssel im Android Keystore. Sicherungen enthalten nie die Datenbank oder den
+  Schlüsseltresor.
+- Der Hilfsdienst am Mac lauscht nur auf einem Unix-Socket (0600), nie auf einem Netzwerk-Port.
+- Eine Sicherheitslücke melden: [SECURITY.md](SECURITY.md).
+
+## Bauen und testen
+
+Voraussetzungen: JDK 17 und das Android SDK mit Plattform 37.
+
+```bash
+./gradlew :app:testDebugUnitTest      # Unit- und Robolectric-Tests auf der JVM, kein Gerät
+./gradlew :app:lintDebug
+./gradlew :app:assembleDebug
+```
+
+Führ sie nacheinander aus; Lint neben den Tests kann am Metaspace scheitern. Die
+SSH-Integrationstests brauchen einen Test-sshd in Docker:
+
+```bash
+AUTHORIZED_KEY="$(cat app/src/test/resources/fixtures/keys/ed25519.pub)" test-infra/sshd/run.sh
+LEITSTAND_SSHD=localhost:2222 ./gradlew :app:testDebugUnitTest --tests '*SshjClientIntegrationTest'
+```
+
+Ohne `LEITSTAND_SSHD` werden sie übersprungen. Der Hilfsdienst am Mac hat eigene Tests:
+`cd mac && python3 -m pytest`.
+
+Erzeugte Dateien:
+
+- `python3 scripts/art.py` zeichnet Icon, Banner, Maskottchen und die Launcher-Vektoren;
+  `--check` sagt, ob sie aktuell sind.
+- `LEITSTAND_SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*Screenshot*Test'`, danach
+  `python3 scripts/art.py --screens`, erzeugt die Screenshots.
+- `python3 scripts/update-badges.py` aktualisiert die vier Zahlen oben.
+
+## Aufbau des Projekts
+
+```
+app/src/main/java/io/celox/leitstand/
+  data/       Room-Datenbank: Hosts, Schlüssel, bekannte Hosts
+  ssh/        SSH-Client (sshj), Host-Schlüssel, Trust on first use
+  keys/       Schlüsseltresor im Android Keystore
+  session/    Terminal-Sitzungen und ihre Lebensdauer
+  iterm/      das Protokoll der Brücke zum Hilfsdienst am Mac
+  agents/     Agenten-Befehle und -Start
+  images/     Bilder vorbereiten und hochladen, Teilen-Intents
+  update/     Update-Prüfung, Download, Installation
+  ui/         Compose-Bildschirme: Hosts, Terminal, Spiegelansicht, Schlüssel, Einstellungen
+mac/          der Hilfsdienst am Mac (Python, iTerm2-API), install.sh
+scripts/      art.py, update-badges.py, Release-Skripte
+test-infra/   der Test-sshd in Docker
+docs/         Entscheidungen, Prüfliste fürs Gerät, Bilder
+```
+
+## Ein Release erstellen
+
+1. `versionName` und `versionCode` in `app/build.gradle.kts` erhöhen.
+2. Oben in `CHANGELOG.md` und `CHANGELOG.de.md` einen datierten Abschnitt
+   `## [x.y.z] - YYYY-MM-DD` anlegen. Ohne ihn schlägt `ChangelogTest` fehl.
+3. `python3 scripts/update-badges.py` ausführen, dann die Tests.
+4. Den Tag `vX.Y.Z` setzen und pushen.
+
+Der Release-Workflow prüft, dass der Tag `v` + versionName ist (`scripts/check-version-tag.sh`),
+führt Tests und Lint aus, baut und signiert die APK, lehnt jedes andere Zertifikat als das oben
+genannte ab und veröffentlicht `leitstand-vX.Y.Z.apk` mit `SHA256SUMS.txt`. Die Release-Notizen
+sind der passende Abschnitt aus `CHANGELOG.md`. Es braucht die Secrets `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` und die Repository-Variable `SIGNING_CERT_SHA256`.
+
+## Dank
+
+Leitstand baut auf [termlib](https://github.com/connectbot/termlib) vom ConnectBot-Projekt,
+[libvterm](https://www.leonerd.org.uk/code/libvterm/) von Paul Evans,
+[sshj](https://github.com/hierynomus/sshj), [Bouncy Castle](https://www.bouncycastle.org/) und der
+[Python-API von iTerm2](https://iterm2.com/python-api/). Einstellungen → Über →
+Open-Source-Lizenzen nennt jede Bibliothek mit ihrer Lizenz.
+
+## Lizenz und Spenden
+
+MIT, siehe [LICENSE](LICENSE). Beiträge sind willkommen: [CONTRIBUTING.md](CONTRIBUTING.md) und der
+[Verhaltenskodex](CODE_OF_CONDUCT.md).
+
+Leitstand ist kostenlos und ohne Werbung. Wenn dir die App den Weg zum Schreibtisch spart,
+freue ich mich über
+[einen Kaffee per PayPal](https://www.paypal.com/donate/?business=martin.pfeffer@celox.io&currency_code=EUR&item_name=Leitstand).
+
+Von Martin Pfeffer · [celox.io](https://celox.io)

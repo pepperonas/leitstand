@@ -1,0 +1,40 @@
+
+      ▄▀▀▄        Antigravity CLI 1.5.25
+     ▀▀▀▀▀▀       user@example.com (Google AI Ultra)
+    ▀▀▀▀▀▀▀▀      Gemini 4 Neon (Medium)
+   ▄▀▀    ▀▀▄     ~/leitstand-probe/agy
+  ▄▀▀      ▀▀▄
+
+────────────────────────────────────────────────────────────
+> create a file hello.txt containing hi
+
+● Edited 1 file (hello.txt) (ctrl+o to expand)
+
+Create file
+  ⎿  User declined the tool call
+
+────────────────────────────────────────────────────────────
+> write a 400 word essay about tmux, answer in chat only
+⣽  Generating...
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+esc to cancel                                                                                     Gemini 4 Neon · medium
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

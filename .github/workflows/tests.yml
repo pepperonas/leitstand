@@ -1,0 +1,44 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      # SshjClientIntegrationTest runs against this sshd; the fixture key is TEST ONLY
+      # (app/src/test/resources/fixtures/keys/README.md). Without LEITSTAND_SSHD it is skipped.
+      - name: Start test sshd
+        run: AUTHORIZED_KEY="$(cat app/src/test/resources/fixtures/keys/ed25519.pub)" test-infra/sshd/run.sh
+
+      - name: Unit tests
+        env:
+          LEITSTAND_SSHD: localhost:2222
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Lint
+        run: ./gradlew :app:lintDebug
+
+      - name: Upload test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/

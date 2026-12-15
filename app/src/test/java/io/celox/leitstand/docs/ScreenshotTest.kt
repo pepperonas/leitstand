@@ -1,0 +1,467 @@
+package io.celox.leitstand.docs
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.sp
+import io.celox.leitstand.ui.iterm.historyLineText
+import io.celox.leitstand.ui.iterm.monospaceCell
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.celox.leitstand.R
+import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.agents.LaunchPrefs
+import io.celox.leitstand.data.HostEntity
+import io.celox.leitstand.data.HostRepository
+import io.celox.leitstand.data.LeitstandDatabase
+import io.celox.leitstand.data.SshKeyEntity
+import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.BridgeState
+import io.celox.leitstand.iterm.DirEntry
+import io.celox.leitstand.iterm.DirsResult
+import io.celox.leitstand.iterm.ItermBridge
+import io.celox.leitstand.iterm.LaunchResult
+import io.celox.leitstand.iterm.Run
+import io.celox.leitstand.iterm.Tool
+import io.celox.leitstand.keys.FakeKeyVault
+import io.celox.leitstand.keys.KeyFactory
+import io.celox.leitstand.session.FakeBackendFactory
+import io.celox.leitstand.session.FakeCommandChannel
+import io.celox.leitstand.session.FakeConnection
+import io.celox.leitstand.session.FakeShellChannel
+import io.celox.leitstand.session.FakeSshClient
+import io.celox.leitstand.session.SessionManager
+import io.celox.leitstand.session.TermlibBackendFactory
+import io.celox.leitstand.ssh.HostResourceSnapshot
+import io.celox.leitstand.ssh.TopProcess
+import io.celox.leitstand.ui.hosts.HostListScreen
+import io.celox.leitstand.ui.hosts.HostsViewModel
+import io.celox.leitstand.ui.images.AttachmentRow
+import io.celox.leitstand.ui.iterm.AgentBar
+import io.celox.leitstand.ui.iterm.AgentLaunchContent
+import io.celox.leitstand.ui.iterm.AgentLaunchModel
+import io.celox.leitstand.ui.iterm.HistoryOverlay
+import io.celox.leitstand.ui.iterm.HistoryView
+import io.celox.leitstand.ui.iterm.MirrorHistory
+import io.celox.leitstand.ui.iterm.MirrorTitle
+import io.celox.leitstand.ui.iterm.PromptEditor
+import io.celox.leitstand.ui.settings.ABOUT_MASCOT_TAG
+import io.celox.leitstand.ui.settings.SettingsScreen
+import io.celox.leitstand.ui.theme.LeitstandTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.Locale
+import io.celox.leitstand.iterm.Color as TermColor
+
+/**
+ * The README's screenshots, rendered from the app's real Compose screens with invented data (no
+ * real host, folder or person). A normal test run only checks that every screen composes; with
+ * LEITSTAND_SCREENSHOTS=1 it also writes PNGs to app/build/screenshots, and
+ * `python3 scripts/art.py --screens` turns them into the WebP files under docs/screenshots.
+ *
+ * The host list and Settings are the real screens. The mirror is rebuilt from its real parts (top
+ * bar title, agent bar, attachment row, prompt editor, history overlay) because termlib's terminal
+ * view needs its native emulator, which cannot run on the JVM: the terminal area shows invented
+ * lines in the terminal's own font and colours (the history shot uses the real [HistoryView]). The launch
+ * sheet is the real sheet content on a surface: the modal sheet itself opens in its own window,
+ * which a capture of the screen does not include.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+abstract class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val lang get() = context.resources.configuration.locales[0].language
+    private val de get() = lang == Locale.GERMAN.language
+    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val db = Room.inMemoryDatabaseBuilder(context, LeitstandDatabase::class.java).allowMainThreadQueries().build()
+    private val helpers = mutableListOf<FakeCommandChannel>()
+    private val registry = BridgeRegistry({ h, _ ->
+        val helper = FakeCommandChannel().also { helpers += it }
+        ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = helper) }, io)
+    })
+
+    @After fun tearDown() {
+        registry.closeAll()
+        helpers.forEach { runCatching { it.remote.close() } }
+        main.cancel()
+        io.cancel()
+        db.close()
+    }
+
+    private fun shot(name: String, node: SemanticsNodeInteraction = compose.onRoot()) {
+        compose.waitForIdle()
+        val bitmap = node.captureToImage().asAndroidBitmap()
+        if (System.getenv("LEITSTAND_SCREENSHOTS") != "1") return
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$lang-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun waitFor(what: String, timeoutMs: Long = 5_000, cond: () -> Boolean) =
+        compose.waitUntil(timeoutMs) { cond() }.also { check(cond()) { what } }
+
+    // --- invented data ---------------------------------------------------------------------------
+
+    private val host = HostEntity(label = "studio-mac", hostname = "studio-mac.local", username = "dev", keyId = null)
+
+    private fun tab(id: String, n: Int, title: String, cwd: String, tool: String, status: String) =
+        """{"id":"$id","window":0,"tab":$n,"title":"$title","cwd":"$cwd","tool":"$tool","status":"$status","cols":120,"rows":40}"""
+
+    private val tabs = listOf(
+        tab("t1", 0, "fix flaky test", "~/projects/webshop", "claude", "waiting"),
+        tab("t2", 1, "docs: release notes", "~/projects/webshop", "codex", "running"),
+        tab("t3", 2, "ui: dark mode toggle", "~/projects/dashboard", "agy", "done"),
+        tab("t4", 3, "logs", "~/projects/infra", "shell", "unknown"),
+    )
+
+    private fun hostsViewModel(): HostsViewModel {
+        val keyId = runBlocking {
+            HostRepository(db).saveKey(SshKeyEntity(name = "phone", type = "ssh-ed25519", publicKey = "ssh-ed25519 AAAA phone",
+                encryptedPrivateKey = byteArrayOf(1), iv = byteArrayOf(2), requiresUserAuth = false, createdAt = 1L))
+        }
+        val hostId = runBlocking { HostRepository(db).save(host.copy(keyId = keyId)) }
+        val saved = host.copy(id = hostId, keyId = keyId)
+        registry.ensure(saved)
+        val helper = helpers.last()
+        fun remote(line: String) { helper.remote.write((line + "\n").toByteArray(Charsets.UTF_8)); helper.remote.flush() }
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch"]}""")
+        remote("""{"op":"tabs","tabs":[${tabs.joinToString(",")}]}""")
+        val sessions = SessionManager(FakeSshClient(), main, FakeBackendFactory())
+        return HostsViewModel(
+            HostRepository(db), KeyFactory(FakeKeyVault()), sessions,
+            bridgeRegistry = registry,
+            bridgeHostIds = kotlinx.coroutines.flow.MutableStateFlow(setOf(hostId)),
+            launchPrefs = LaunchPrefs(context), agentCommands = AgentCommands(context),
+        ).also { vm ->
+            vm.seedTelemetry(
+                hostId = hostId,
+                snapshot = HostResourceSnapshot(
+                    os = "Darwin", arch = "arm64", cores = 12, cpuPercent = 28f,
+                    ramUsedBytes = 19L shl 30, ramTotalBytes = 32L shl 30,
+                    diskUsedBytes = 210L shl 30, diskTotalBytes = 500L shl 30,
+                    loadAvg = Triple(2.8f, 2.3f, 1.9f), uptimeSeconds = 194_400L,
+                    topProcesses = listOf(TopProcess("claude", 16.4f), TopProcess("codex", 7.8f), TopProcess("agy", 3.8f)),
+                ),
+                cpuHistory = listOf(14f, 18f, 25f, 32f, 29f, 21f, 24f, 38f, 34f, 28f),
+            )
+        }
+    }
+
+    private fun waitForTabs() = waitFor("tab list") {
+        registry.bridges.value.values.any { (it.state.value as? BridgeState.Ready)?.tabs?.size == tabs.size }
+    }
+
+    private fun r(text: String, rgb: Int? = null, bold: Boolean = false) =
+        Run(text, fg = rgb?.let { TermColor.Rgb(it) }, bold = bold)
+
+    private val orange = 0xFF9E64
+    private val green = 0x7DD87D
+    private val dim = 0x8A8F98
+    private val cyan = 0x6FD3E8
+
+    /** A coding agent's session in the tab: invented, language-neutral where it is program output. */
+    private fun terminalLines(): List<List<Run>> {
+        val said = if (de) "Der Test wartet fest 200 ms auf den Warenkorb." else "The test waits a fixed 200 ms for the cart."
+        val fix = if (de) "Ich warte stattdessen auf das Ereignis cart:ready." else "I'll wait for the cart:ready event instead."
+        val ask = if (de) "Soll ich die Änderung übernehmen?" else "Do you want to apply this edit?"
+        return listOf(
+            listOf(r("> ", orange, true), r("fix the flaky checkout test")),
+            listOf(),
+            listOf(r("● "), r("Read", bold = true), r("(tests/checkout.test.ts)")),
+            listOf(r("  ⎿  ", dim), r("Read 84 lines", dim)),
+            listOf(r("● "), r(said)),
+            listOf(r("  "), r(fix)),
+            listOf(),
+            listOf(r("● "), r("Bash", bold = true), r("(npm test -- checkout)")),
+            listOf(r("  ⎿  ", dim), r("✗ adds coupon to cart (1 failed)", 0xF07178)),
+            listOf(r("     ", dim), r("✓ 13 passed", green)),
+            listOf(),
+            listOf(r("● "), r("Update", bold = true), r("(tests/checkout.test.ts)")),
+            listOf(r("  ⎿  ", dim), r("Updated with 3 additions and 1 removal", dim)),
+            listOf(r("    41 ", dim), r("-  await sleep(200)", 0xF07178)),
+            listOf(r("    41 ", dim), r("+  await cart.once('ready')", green)),
+            listOf(r("    42 ", dim), r("+  expect(cart.items).toHaveLength(2)", green)),
+            listOf(r("    43 ", dim), r("+  expect(cart.coupon).toBe('WINTER')", green)),
+            listOf(),
+            listOf(r("● "), r("Bash", bold = true), r("(npm test -- checkout)")),
+            listOf(r("  ⎿  ", dim), r("✓ 14 passed", green), r(" (2.1 s)", dim)),
+            listOf(),
+            listOf(r("● "), r(ask)),
+            listOf(r("  ❯ 1. ", cyan, true), r(if (de) "Ja" else "Yes", cyan, true)),
+            listOf(r("    2. ", dim), r(if (de) "Ja, für diese Sitzung" else "Yes, for this session")),
+            listOf(r("    3. ", dim), r(if (de) "Nein, anders machen" else "No, do it differently")),
+            listOf(),
+            listOf(r("────────────────────────────────────────────────", dim)),
+            listOf(r("> ", orange, true)),
+            listOf(r("────────────────────────────────────────────────", dim)),
+        )
+    }
+
+    /** Older lines above the visible screen. */
+    private fun scrollback(): List<List<Run>> = listOf(
+        listOf(r("~/projects/webshop $ ", green), r("git pull")),
+        listOf(r("Updating 0c9e5aa..a41c2e9")),
+        listOf(r("Fast-forward")),
+        listOf(r(" src/cart/coupon.ts        | 18 ", dim), r("++++++", green), r("---", 0xF07178)),
+        listOf(r(" src/checkout/summary.tsx  |  9 ", dim), r("+++++", green), r("--", 0xF07178)),
+        listOf(r(" tests/checkout.test.ts    |  4 ", dim), r("++", green), r("--", 0xF07178)),
+        listOf(r(" 3 files changed, 21 insertions(+), 10 deletions(-)")),
+        listOf(r("~/projects/webshop $ ", green), r("npm test -- checkout")),
+        listOf(r(" FAIL ", 0xF07178, true), r(" tests/checkout.test.ts")),
+        listOf(r("  ✗ adds coupon to cart", 0xF07178)),
+        listOf(r("Tests: 1 failed, 13 passed, 14 total", dim)),
+        listOf(r("~/projects/webshop $ ", green), r("git log --oneline -3")),
+        listOf(r("a41c2e9 ", 0xFFCB6B), r("Cart: apply coupons before tax")),
+        listOf(r("77b03d1 ", 0xFFCB6B), r("Checkout: show delivery date")),
+        listOf(r("0c9e5aa ", 0xFFCB6B), r("Tests: seed products per test")),
+        listOf(r("~/projects/webshop $ ", green), r("claude --dangerously-skip-permissions")),
+        listOf(),
+        listOf(r(" ✻ ", orange), r("Welcome!", bold = true)),
+        listOf(r("   cwd: ~/projects/webshop", dim)),
+        listOf(),
+    )
+
+    /** Two images the user picked: a phone screenshot of a shop page and a chart. */
+    private fun thumbnails(): List<PreparedImage> {
+        fun bitmap(draw: Canvas.(Paint) -> Unit) = Bitmap.createBitmap(168, 168, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).draw(Paint(Paint.ANTI_ALIAS_FLAG))
+        }
+        val page = bitmap { p ->
+            drawColor(0xFFF4F1EC.toInt())
+            p.color = 0xFF2E5E4E.toInt(); drawRect(0f, 0f, 168f, 30f, p)
+            p.color = 0xFFD9D3C7.toInt(); drawRoundRect(RectF(14f, 44f, 154f, 96f), 8f, 8f, p)
+            p.color = 0xFF8C857A.toInt(); drawRect(14f, 106f, 120f, 114f, p); drawRect(14f, 120f, 96f, 128f, p)
+            p.color = 0xFFE0613B.toInt(); drawRoundRect(RectF(30f, 132f, 150f, 160f), 14f, 14f, p)
+            p.color = 0xFF3C3A36.toInt(); drawRect(0f, 146f, 168f, 168f, p)
+        }
+        val chart = bitmap { p ->
+            drawColor(0xFF1B1D24.toInt())
+            listOf(60, 92, 74, 120, 104, 138).forEachIndexed { i, h ->
+                p.color = if (i == 5) 0xFFFFB547.toInt() else 0xFF5BA3F5.toInt()
+                drawRoundRect(RectF(16f + i * 24f, 150f - h, 32f + i * 24f, 150f), 4f, 4f, p)
+            }
+        }
+        return listOf("page" to page, "chart" to chart).map { (id, bmp) ->
+            PreparedImage(id, File.createTempFile("shot", ".jpg").also { it.deleteOnExit() }, ImageExt.Jpg, 48_000, bmp)
+        }
+    }
+
+    // --- the mirror, rebuilt from its parts (see the class comment) ------------------------------
+
+    /**
+     * The live terminal stand-in: as many whole lines as fit, from the top, in the terminal's font
+     * and colours (the lines go through the history's own styling, [historyLineText]).
+     */
+    @Composable
+    private fun LiveLines(lines: List<List<Run>>, fontSp: Float) {
+        val density = LocalDensity.current.density
+        val cell = monospaceCell(fontSp * density)
+        val style = TextStyle(
+            fontFamily = FontFamily.Monospace, fontSize = fontSp.sp, lineHeight = (cell.height / density).sp,
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+            color = TermlibBackendFactory.Foreground,
+        )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val fit = (constraints.maxHeight / cell.height).toInt()
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                lines.takeLast(fit).forEach { line ->
+                    Text(historyLineText(line), style = style, softWrap = false, maxLines = 1,
+                        modifier = Modifier.height((cell.height / density).dp))
+                }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun Mirror(lines: List<List<Run>>, history: MirrorHistory, images: List<PreparedImage>) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { MirrorTitle("fix flaky test", Tool.Claude) },
+                    navigationIcon = {
+                        IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                    },
+                    actions = {
+                        FilterChip(
+                            selected = true, onClick = {},
+                            label = { Text(stringResource(R.string.mirror_phone_format)) },
+                            leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null, Modifier.size(18.dp)) },
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                    },
+                )
+            },
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                Box(Modifier.weight(1f).fillMaxWidth().background(TermlibBackendFactory.Background)) {
+                    if (history is MirrorHistory.Shown) HistoryView(lines, fontSp = 11f, modifier = Modifier.fillMaxSize())
+                    else LiveLines(lines, fontSp = 11f)
+                    HistoryOverlay(history, onClose = {})
+                }
+                AgentBar(onSend = {}, modifier = Modifier.padding(top = 4.dp))
+                AttachmentRow(images = images, upload = null, onRemove = {}, onCancel = {}, modifier = Modifier.padding(top = 4.dp))
+                PromptEditor(
+                    onSend = {}, sentCount = 0, onAttach = {}, hasAttachments = images.isNotEmpty(), busy = false,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
+        }
+    }
+
+    // --- the shots -------------------------------------------------------------------------------
+
+    @Test
+    fun hosts() {
+        val vm = hostsViewModel()
+        compose.setContent { LeitstandTheme(darkTheme = true) { HostListScreen(vm, onOpenKeys = {}, onOpenTerminal = {}) } }
+        waitForTabs()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("fix flaky test")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(context.getString(R.string.iterm_start_agent), useUnmergedTree = true).assertExists()
+        shot("hosts")
+    }
+
+    @Test
+    fun mirror() {
+        val images = thumbnails()
+        compose.setContent { LeitstandTheme(darkTheme = true) { Mirror(scrollback() + terminalLines(), MirrorHistory.Off, images) } }
+        compose.onNode(hasSetTextAction()).performTextInput(
+            if (de) "Der Bezahlen-Knopf verdeckt auf kleinen Bildschirmen die Fußzeile, siehe Bilder."
+            else "The pay button hides the footer on small screens, see the images.",
+        )
+        shot("mirror")
+    }
+
+    @Test
+    fun history() {
+        val lines = scrollback() + terminalLines().take(12)
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Mirror(lines, MirrorHistory.Shown(lines, newBelow = true, agentWaiting = false), emptyList())
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.history_back_to_live), useUnmergedTree = true).assertExists()
+        shot("history")
+    }
+
+    @Test
+    fun launch() {
+        val vm = hostsViewModel()
+        val prefs = LaunchPrefs(context)
+        val hostId = 1L
+        listOf("~/projects/infra", "~/projects/dashboard", "~/projects/webshop").forEach { prefs.addRecent(hostId, it) }
+        val model = AgentLaunchModel(
+            hostId = hostId, prefs = prefs, commands = AgentCommands(context),
+            loadDirs = {
+                DirsResult.Ok("~/projects", listOf("api-gateway", "dashboard", "infra", "mobile-app", "webshop")
+                    .map { DirEntry(it, "~/projects/$it") })
+            },
+            launch = { _, _ -> LaunchResult.Ok("t5") },
+            scope = main,
+        )
+        model.open(1)
+        model.pick("~/projects/webshop")
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Box(Modifier.fillMaxSize()) {
+                    HostListScreen(vm, onOpenKeys = {}, onOpenTerminal = {})
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                    Surface(
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    ) {
+                        Column {
+                            Box(
+                                Modifier.padding(vertical = 22.dp).size(32.dp, 4.dp).align(Alignment.CenterHorizontally)
+                                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape),
+                            )
+                            AgentLaunchContent(model, Modifier.padding(bottom = 24.dp))
+                        }
+                    }
+                }
+            }
+        }
+        waitForTabs()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("claude --dangerously-skip-permissions")).fetchSemanticsNodes().isNotEmpty() }
+        shot("launch")
+    }
+
+    @Test
+    fun settings() {
+        compose.setContent { LeitstandTheme(darkTheme = true) { SettingsScreen(onBack = {}) } }
+        compose.onNodeWithTag(ABOUT_MASCOT_TAG).assertExists()
+        // The whole About card, the end of the list: the Updates card sits above it.
+        compose.onNodeWithText(context.getString(R.string.about_donate_hint)).performScrollTo()
+        shot("settings")
+    }
+}
+
+/** A phone of 393 x 852 dp (a common size), rendered at 2x. */
+@Config(qualifiers = "en-w393dp-h852dp-xhdpi")
+class ScreenshotEnTest : ScreenshotTest()
+
+@Config(qualifiers = "de-w393dp-h852dp-xhdpi")
+class ScreenshotDeTest : ScreenshotTest()

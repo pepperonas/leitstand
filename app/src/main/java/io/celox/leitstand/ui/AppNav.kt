@@ -1,0 +1,140 @@
+package io.celox.leitstand.ui
+
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import io.celox.leitstand.container
+import io.celox.leitstand.ui.hosts.HostListScreen
+import io.celox.leitstand.ui.hosts.HostsViewModel
+import io.celox.leitstand.ui.iterm.MirrorScreen
+import io.celox.leitstand.ui.iterm.MirrorViewModel
+import io.celox.leitstand.ui.keys.KeysScreen
+import io.celox.leitstand.ui.keys.KeysViewModel
+import io.celox.leitstand.ui.settings.SettingsScreen
+import io.celox.leitstand.ui.terminal.TerminalScreen
+import io.celox.leitstand.ui.terminal.TerminalViewModel
+
+object Routes {
+    const val HOSTS = "hosts"
+    const val KEYS = "keys"
+    const val SETTINGS = "settings"
+    const val TERMINAL = "terminal/{sessionId}"
+    fun terminal(sessionId: String) = "terminal/$sessionId"
+    const val MIRROR = "iterm/{${MirrorViewModel.ARG_HOST}}/{${MirrorViewModel.ARG_TAB}}"
+    /** iTerm2 session ids contain ':' — encoded into the path, Navigation decodes the argument. */
+    fun mirror(hostId: Long, tabId: String) = "iterm/$hostId/${Uri.encode(tabId)}"
+}
+
+/**
+ * [initialSessionId]: open this session's terminal once (e.g. from an intent); survives recreation.
+ * [shareSignal]: each increase (images were shared in) leaves the keys or settings screen for the host list, where they wait.
+ */
+@Composable
+fun AppNav(
+    initialSessionId: String? = null,
+    initialMirror: Pair<Long, String>? = null,
+    navSignal: Int = 0,
+    shareSignal: Int = 0,
+) {
+    val container = LocalContext.current.container
+    val nav = rememberNavController()
+    var initialHandled by rememberSaveable { mutableStateOf(false) }
+    var seenNavSignal by rememberSaveable { mutableIntStateOf(0) }
+    var addHostSignal by rememberSaveable { mutableIntStateOf(0) }
+
+    NavHost(nav, startDestination = Routes.HOSTS) {
+        composable(Routes.HOSTS) {
+            HostListScreen(
+                vm = viewModel(factory = HostsViewModel.factory(container)),
+                onOpenKeys = { nav.navigate(Routes.KEYS) { launchSingleTop = true } },
+                onOpenSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                onOpenTerminal = { id -> nav.navigate(Routes.terminal(id)) { launchSingleTop = true } },
+                onOpenMirror = { hostId, tabId -> nav.navigate(Routes.mirror(hostId, tabId)) { launchSingleTop = true } },
+                addHostSignal = addHostSignal,
+            )
+        }
+        composable(Routes.KEYS) {
+            KeysScreen(vm = viewModel(factory = KeysViewModel.factory(container)), onBack = { nav.popBackStack() })
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onAddHost = {
+                    addHostSignal++
+                    if (!nav.popBackStack(Routes.HOSTS, inclusive = false)) nav.navigate(Routes.HOSTS)
+                },
+                onOpenKeys = {
+                    nav.navigate(Routes.KEYS) {
+                        popUpTo(Routes.HOSTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable(Routes.TERMINAL, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) {
+            TerminalScreen(
+                vm = viewModel(factory = TerminalViewModel.factory(container)),
+                // Back always lands on the host list, whatever opened the terminal.
+                onBack = { if (!nav.popBackStack(Routes.HOSTS, inclusive = false)) nav.navigate(Routes.HOSTS) },
+            )
+        }
+        composable(
+            Routes.MIRROR,
+            arguments = listOf(
+                navArgument(MirrorViewModel.ARG_HOST) { type = NavType.LongType },
+                navArgument(MirrorViewModel.ARG_TAB) { type = NavType.StringType },
+            ),
+        ) {
+            val mirrorVm: MirrorViewModel = viewModel(factory = MirrorViewModel.factory(container))
+            MirrorScreen(
+                vm = mirrorVm,
+                onBack = { nav.popBackStack() },
+                onSwitchTab = { newTabId ->
+                    nav.navigate(Routes.mirror(mirrorVm.hostId, newTabId)) {
+                        popUpTo(Routes.HOSTS) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+    }
+
+    LaunchedEffect(shareSignal) {
+        // Only the keys and settings screens give way: popping a session screen would cancel its
+        // upload or drop its draft. Those screens offer „attach here“ themselves; the banner waits
+        // on the host list.
+        if (shareSignal > 0 && nav.currentDestination?.route in setOf(Routes.KEYS, Routes.SETTINGS)) {
+            nav.popBackStack(Routes.HOSTS, inclusive = false)
+        }
+    }
+
+    LaunchedEffect(initialSessionId, initialMirror, navSignal) {
+        val freshIntent = navSignal > seenNavSignal
+        if (!initialHandled || freshIntent) {
+            initialHandled = true
+            seenNavSignal = navSignal
+            when {
+                initialMirror != null -> nav.navigate(Routes.mirror(initialMirror.first, initialMirror.second)) {
+                    popUpTo(Routes.HOSTS) { inclusive = false }
+                    launchSingleTop = true
+                }
+                initialSessionId != null -> nav.navigate(Routes.terminal(initialSessionId)) {
+                    popUpTo(Routes.HOSTS) { inclusive = false }
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
+}

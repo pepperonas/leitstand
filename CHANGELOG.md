@@ -1,0 +1,191 @@
+# Changelog
+
+All notable changes to Leitstand. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.4.0] - 2026-12-15
+
+### Added
+
+- Start agents from the app: the floating action button „Start agent“ on the host list opens a sheet with the
+  project folders on the Mac (per host, default `~`; browse freely into subfolders and back up, create
+  new folders directly from the app, search, the last 8 used on
+  top, hidden folders left out, at most 500), then Claude Code, Codex or Antigravity — each
+  started without confirmations in a NEW iTerm2 tab in that folder — or „Open tab only“. The app
+  then opens the new tab's mirror. The first agent start on a host explains what „without
+  confirmations“ means. The commands are full commands, not shell aliases, editable under
+  Settings → Agent commands (empty = default, Reset). Needs the updated Mac helper (protocol v1
+  with `caps`, requests `dirs`, `mkdir` and `launch`); an older helper gets „update the helper“ instead.
+  The helper only lists and enters folders inside the user's home (also through symlinks); the new
+  tab starts in the folder (its initial working directory), only the command is typed. Folders
+  with control or format characters or a backslash are left out and refused; control and format
+  characters are refused in the command. A start survives rotation, the sheet stays open while
+  it runs, and a start without an answer in time says „Start unclear“ — a reply within 60 s
+  still opens the tab.
+- Each iTerm2 tab shows its tool's official brand logo in the tool's colour (Claude orange, Codex
+  green, Antigravity blue, shell neutral); the mirror view's top bar shows it next to the tappable
+  tab switcher, and status detection handles iTerm2 NUL-padded cells, custom Claude status lines /
+  spinners above the prompt box and multi-line Codex footers reliably.
+- Rename and close iTerm2 tabs from the phone: a long press on a tab in the host list or in the
+  mirror's tab switcher offers „Rename“ (a dialog prefilled with the title; empty names are refused,
+  control and format characters are dropped, at most 80 characters) and „Close“ (after a
+  confirmation that names the tab, because a running agent is stopped). Both act on iTerm2 itself:
+  the helper sets the session's name or closes the session, and the change comes back through the
+  normal tab list; closing the tab that is open in the mirror returns to the host list. Both are
+  also accessibility actions. Needs the updated Mac helper (caps `rename` and `close`); with an
+  older helper the items are absent. The helper only touches a session that is in its current
+  tab list.
+- Live host resources on each host card: compact live CPU, RAM and disk bars at a glance, expandable
+  inline to radial arc gauges, a 30-sample live CPU/RAM sparkline chart, load average, uptime and
+  top CPU processes over SSH for macOS and Linux hosts, plus `Tab` in the mirror's key bar lighting
+  up to copy suggested shell or agent prompts directly into the prompt field for editing or sending.
+- Send images into sessions. Mirror view: a paperclip next to the prompt field opens the photo
+  picker; the images show as a preview row above the field, each with a remove button. Send works
+  with text, images or both. The images upload first, then every path goes into the tab as its own
+  paste, then the text, and Enter follows 300 ms later as a separate write, so Claude Code and
+  Codex attach the images instead of asking to read a file. If only Enter does not arrive, the
+  app says so and the user presses Enter in the tab. The send runs on when the phone is rotated;
+  the field empties once the prompt went out. If an image that was still being prepared when Send
+  was tapped then fails, nothing is sent and text and the remaining images stay.
+- SSH terminal: an image button in the top bar. The upload starts at once with progress and a
+  cancel button; the paths are inserted at the cursor without Enter, as pastes when the running
+  program has bracketed paste on (agents do), otherwise typed. One batch at a time.
+- Share from other apps: Leitstand appears in the share sheet for images. The start page shows a
+  banner to pick a session; with a session screen already open, a snackbar offers „Hier anhängen“.
+  Only `content://` URIs of other apps are accepted, never the app's own data.
+- Images go over the session's existing SSH connection (no SFTP, nothing to install) to
+  `~/.leitstand/images/` on the machine (700/600); files named `leitstand-*` older than 7 days are
+  removed at each upload. At most 10 images per prompt; PNG up to 8 MB is sent unchanged, anything
+  else becomes JPEG (quality 85, long edge 2000 px); a result over 10 MB is rejected; a source over
+  64 MB is rejected while copying. A file gets its final name only once the remote byte count
+  matches what was sent, so a cancelled or broken upload leaves nothing behind. An upload stops
+  after 30 s without progress or 120 s without an answer, and Cancel returns at once, also on a
+  dead connection. Images need no permission of their own.
+
+- Mirror view: scrollback history. Swiping down with one finger while the view is at its top
+  loads the tab's last 1000 lines (the visible screen included) and shows them frozen, in the
+  terminal's font and colours, opening at the last line; they scroll freely, sideways too. „Back
+  to live“, pulling up past the last line, system back or any input (key bar, keyboard, prompt)
+  returns to the live picture. A dot on the button marks a newer screen, „Agent is waiting“ an
+  agent that asks something. Nothing arrives within 5 s: „History not loaded“, the view stays live.
+  Long-press lines to select and copy a contiguous range; no search, nothing older than the 1000 lines.
+- Settings (gear in the host list's top bar) with Hosts, Updates, Notifications, Agent commands and About. Adding a new host lives in the top bar's menu and under Settings → Hosts. Updates: „Check for updates
+  automatically“ (on by default; once a day when online and when the app opens), the state („Up to
+  date“, „Version x is available“, last check) and „Check now“. When a newer version is known, a card
+  on the host list (and in Settings) offers „Install“: download into the cache with progress,
+  SHA-256 and size check, then Android's installer (which also checks the signature against the
+  installed app). Missing „Install unknown apps“ leads to the system setting and continues on return;
+  failures say what happened and offer the download page. „Cancel“ during the copy into the
+  installer abandons the session before its commit (no confirmation appears); a late result or
+  abandon of an earlier session never touches the current one. Only stable SemVer versions of
+  `leitstand-vX.Y.Z.apk` from `leitstand.celox.io/files/` or this repo's GitHub releases are
+  accepted; requests carry no device identifier. Switched off, the app never asks for updates.
+  Notifications: alerts while in the background when an agent waits for input or finishes a run
+  (each switchable; tapping opens the tab's mirror), backed by a foreground service while SSH
+  shells or supervised iTerm2 bridges are active.
+  About: version, what the app is, author, links (product page, source, changelog, licence,
+  celox.io), open-source licences of the libraries, donate button. Licence: MIT (`LICENSE`).
+- Versions follow SemVer 2.0.0 strictly: versionName and every changelog heading must parse, and the
+  release workflow fails unless the tag is `v` + versionName.
+- New permissions: `REQUEST_INSTALL_PACKAGES`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_SPECIAL_USE`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`; WorkManager adds
+  `RECEIVE_BOOT_COMPLETED`.
+- Documentation in English and German (README, changelog), contribution guide, security policy
+  with the release fingerprint, code of conduct.
+
+### Changed
+
+- The launcher icon is the `>_` shell prompt mark (adaptive, with a monochrome themed layer and a
+  24 dp status-bar silhouette); About, the README banner and the product page show the redesigned
+  Leitstand meerkat sentinel in a dark control room. All of it is drawn by `scripts/art.py`.
+
+### Removed
+
+- Mirror view: the 1, 2 and 3 keys in the key bar. Menus are answered with the arrows and Enter.
+
+## [0.2.1] - 2026-12-14
+
+### Changed
+
+- Mirror, „Phone format“: the font is a readable size of its own (11, about 58 columns on a
+  1080 px phone; the system font scale no longer shrinks the grid to ~30 columns), and the tab
+  gets exactly the cells that fit, measured the way termlib measures — no cut-off right column,
+  no half row at the bottom. Pinch to zoom changes the size, resizes the tab when the fingers lift
+  and is remembered.
+- Mirror at Mac size: all rows fill the height at a readable size instead of squeezing the whole
+  width onto the screen; the view pans with one finger and follows the cursor (5 s pause after
+  moving it by hand). Pinch zoom is remembered as well.
+- The green frame termlib drew around a fixed-size terminal is gone.
+- ANSI palette with readable colours on the dark background (every colour but black ≥ 4.5:1);
+  blue links were 2.2:1. Applies to the SSH terminal too; 256-colour and truecolor values are
+  drawn as sent.
+- Agent bar: fades with a chevron at an edge that has more keys, so a cut-off key reads as
+  „scroll for more“.
+- iTerm2 tab list: the status badge keeps a gap to long folder paths; the „Add host“ button
+  shrinks to its icon once the list is scrolled, and the list ends further above it.
+
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- iTerm2 bridge: the Mac helper `leitstand-iterm` (`mac/`, installed with `mac/install.sh`) lists
+  and mirrors iTerm2 tabs over one SSH channel without a PTY or an open port.
+- Host card action „Find iTerm2 tabs“; hosts where the helper answered are remembered and their
+  bridge opens automatically with the start screen. The „iTerm2“ group shows each tab's tool,
+  title, folder and status (waiting / running / done), waiting tabs first, with a counter.
+  Pull to refresh or „Retry“ reconnects at once (at most every 2 s); automatic retries when the
+  screen comes back back off from 5 s up to one minute.
+- Mirror view: the tab's screen drawn by termlib, fitted to the width, two-finger zoom and move;
+  keyboard, agent bar (1, 2, 3, Enter, Esc, ⇧Tab, Ctrl+C, arrows) and a prompt field (sent as a
+  bracketed paste plus Enter) type into the tab.
+- „Phone format“ resizes the tab's window to the phone (not shrunk by the soft keyboard, resizes
+  debounced); switching it off, leaving the view or 30 s in the background give the window its
+  size back, and it is applied again after a reconnect. A phone that just goes silent (airplane
+  mode) is covered by the helper: the app pings every 15 s, the helper restores after 45 s
+  without a request — so within about a minute.
+- Input that cannot be sent shows a snackbar; a prompt stays in its field.
+- Clear messages instead of endless loading: helper not installed (with the install command),
+  iTerm2 not running, Mac not reachable, tab closed on the Mac. „iTerm2 not running“ names the
+  helper daemon and `mac/install.sh` and shows the Mac's own reason; without a tab list within
+  20 s the app gives up with that message.
+- The Mac helper runs as a LaunchAgent (`io.celox.leitstand-iterm`) in the user's GUI session,
+  where iTerm2's AppleScript authentication works; `leitstand-iterm serve` over SSH only pipes to
+  its Unix socket (`~/.local/share/leitstand/iterm.sock`, 0600). Each connection restores its own
+  resized windows when it ends, also when the SSH side is killed. `serve --direct` keeps the old
+  in-process mode. `mac/install.sh` installs and reloads the agent; `--uninstall` removes it.
+- The helper never blocks on a full SSH pipe (phone off the network, busy tab): output is
+  non-blocking, screen frames pause above 1 MB of backlog, and the idle restore still happens.
+  After an idle restore the app applies the phone format again as soon as it is back.
+
+### Notes
+
+- Not verified on a device or against a real Mac over SSH yet; the steps are in
+  `docs/e2e-checkliste.md`. The daemon path was checked on the Mac from a process outside iTerm2
+  (launchd), not yet from a real SSH login.
+- The helper answers `history` (scrollback), but the app does not show it yet.
+
+## [0.1.0] - 2026-12-06
+
+### Added
+
+- Project scaffold: Android app `io.celox.leitstand` (Kotlin, Compose, Material 3 Expressive),
+  English and German strings.
+- Backups never contain the database or the key vault.
+- The full BouncyCastle provider is installed at app start (needed by the SSH library).
+- CI: unit tests and lint on every push to `main`; signed release APK on a `v*` tag.
+- Host list, host editor, key management (generate, import, copy and share the public key) and
+  a terminal screen (termlib). Open shells keep running when the phone rotates or you go back
+  to the host list; a changed host key is refused with both fingerprints shown.
+- Hosts and keys: private keys are stored in the app database, sealed with AES-256-GCM under a
+  non-exportable key in the Android Keystore (AndroidKeyVault); the plain key never touches disk.
+- „Disconnect“ closes the SSH channel and connection off the main thread, so the remote shell
+  really ends; deleting a host also closes its sessions.
+- Trust on first use: the host-key fingerprint is shown once and stored; a changed key, including
+  a change of key type, is refused with both fingerprints.
+- SSH shell over sshj with the termlib terminal view.
+
+### Notes
+
+- Device verification is pending: nothing has been run on an emulator or phone yet. The checklist
+  is in `docs/e2e-checkliste.md`.

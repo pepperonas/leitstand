@@ -1,0 +1,40 @@
+  part of the OpenBSD ecosystem, tmux has grown into an indispensable utility for software engineers, system
+  administrators, and anyone who spends significant time inside a terminal. At its core, tmux allows users to run,
+  organize, and persist multiple terminal sessions within a single window, transforming a basic shell into a
+  structured, resilient workspace.
+
+  To understand tmux’s power, it helps to look at its three-tiered hierarchy: sessions, windows, and panes. A session
+  represents a distinct workspace, often dedicated to a specific project or server task. Within each session, users
+  can open multiple windows, which behave much like tabs in a web browser. Each window can then be subdivided into
+  panes—tiled splits that display several shells simultaneously. A developer might keep a code editor in one pane, a
+  live test runner in another, and server logs in a third, navigating between them seamlessly using keyboard
+  shortcuts without ever reaching for a mouse.
+
+  Beyond layout management, tmux’s most celebrated feature is session persistence. Because tmux operates on a client-
+  server architecture, processes inside a tmux session continue running in the background even when the user detaches
+  from the session or loses network connectivity. For engineers working on remote machines over SSH, this is
+  transformative. A dropped Wi-Fi connection or a closed laptop lid no longer terminates a long-running build,
+  database migration, or deployment script. Reconnecting is as simple as logging back in and running tmux attach,
+  restoring the exact state of every window and pane as if nothing happened. This same architecture also enables
+  real-time collaboration: multiple users can attach to the same session simultaneously to debug an issue or pair-
+  program directly in the terminal.
+
+  Equally compelling is tmux’s customizability and scriptability. Through a simple ~/.tmux.conf file, users can remap
+  the default prefix key, style the status bar to display system metrics, enable mouse support, or integrate plugins
+  via tools like the Tmux Plugin Manager. Because nearly every tmux action can be triggered from the command line,
+  entire project environments can be spun up automatically with a single shell script.
+
+  Despite the rise of feature-rich graphical IDEs and modern terminal emulators with built-in tabs and splits, tmux
+  remains uniquely valuable. Lightweight, ubiquitous across Unix-like systems, and deeply composable, it turns the
+  humble terminal into a durable, portable command center that adapts effortlessly to the demands of modern technical
+  work.
+
+────────────────────────────────────────────────────────────
+> what is 2+2, answer only
+
+  4
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+? for shortcuts                                                                                   Gemini 4 Neon · medium

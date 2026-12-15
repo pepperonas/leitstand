@@ -1,0 +1,152 @@
+package io.celox.leitstand.iterm
+
+import io.celox.leitstand.session.FakeCommandChannel
+import io.celox.leitstand.session.FakeConnection
+import io.celox.leitstand.session.FakeShellChannel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** `rename` / `close`: renaming and closing an iTerm2 session from the phone. */
+@RunWith(RobolectricTestRunner::class)
+class ItermBridgeManageTest {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val cmd = FakeCommandChannel()
+    private val conn = FakeConnection(FakeShellChannel(), command = cmd)
+
+    @After fun tearDown() { runCatching { cmd.remote.close() }; scope.cancel() }
+
+    private fun bridge() = ItermBridge(7L, { conn }, scope)
+
+    private fun remote(line: String) { cmd.remote.write((line + "\n").toByteArray(Charsets.UTF_8)); cmd.remote.flush() }
+
+    private fun requests(): List<JSONObject> =
+        String(cmd.sent, Charsets.UTF_8).split('\n').filter { it.isNotBlank() }.map { JSONObject(it) }
+
+    private suspend fun awaitRequests(op: String, n: Int = 1): List<JSONObject> = withTimeout(5_000) {
+        while (true) {
+            val got = requests().filter { it.getString("op") == op }
+            if (got.size >= n) return@withTimeout got
+            delay(10)
+        }
+        @Suppress("UNREACHABLE_CODE") error("unreachable")
+    }
+
+    private suspend fun ready(b: ItermBridge, caps: String = ""","caps":["dirs","launch","mkdir","rename","close"]""") {
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4"$caps}""")
+        awaitRequests("list")
+        remote("""{"op":"tabs","tabs":[{"id":"S1","window":0,"tab":0,"title":"claude","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24}]}""")
+        withTimeout(5_000) { b.state.first { it is BridgeState.Ready } }
+    }
+
+    // --- protocol ---------------------------------------------------------------
+
+    @Test fun parsesRenamedAndClosed() {
+        assertEquals(BridgeEvent.Renamed("r1", "S1", "Build"), BridgeProtocol.parse("""{"op":"renamed","req":"r1","id":"S1","name":"Build"}"""))
+        assertEquals(BridgeEvent.Closed("r2", "S1"), BridgeProtocol.parse("""{"op":"closed","req":"r2","id":"S1"}"""))
+        assertEquals(BridgeEvent.Unknown("renamed"), BridgeProtocol.parse("""{"op":"renamed","id":"S1"}"""))
+        assertEquals(BridgeEvent.Unknown("closed"), BridgeProtocol.parse("""{"op":"closed","req":5,"id":"S1"}"""))
+    }
+
+    @Test fun encodesRenameAndClose() {
+        val r = JSONObject(BridgeProtocol.encode(BridgeRequest.Rename("S1", "Build", "r1")))
+        assertEquals("rename", r.getString("op"))
+        assertEquals("S1", r.getString("id"))
+        assertEquals("Build", r.getString("name"))
+        assertEquals("r1", r.getString("req"))
+        val c = JSONObject(BridgeProtocol.encode(BridgeRequest.Close("S1", "r2")))
+        assertEquals(mapOf("op" to "close", "id" to "S1", "req" to "r2"), c.keys().asSequence().associateWith { c.getString(it) })
+    }
+
+    @Test fun namesAreCleanedLikeTheHelperDoes() {
+        assertEquals("Build", TabName.clean("  Build  "))
+        assertEquals("a[31mbc", TabName.clean("a\u001b[31mb\u0007c"))
+        assertEquals("xyz", TabName.clean("x​y‮z﻿"))
+        assertEquals("linebreaktab", TabName.clean("line\nbreak\ttab"))
+        assertEquals("Ünïcødé 🚀 ok", TabName.clean("Ünïcødé 🚀 ok"))
+        assertEquals("x".repeat(80), TabName.clean("x".repeat(200)))
+        // 80 code points, a surrogate pair is never split.
+        assertEquals("🚀".repeat(80), TabName.clean("🚀".repeat(90)))
+        assertEquals("", TabName.clean(" \u001b​ "))
+    }
+
+    // --- bridge -----------------------------------------------------------------
+
+    @Test fun renameSendsTheCleanedNameAndWaitsForTheReply() = runBlocking {
+        val b = bridge()
+        ready(b)
+        val r = async { b.rename("S1", " Build\u0007 ") }
+        val req = awaitRequests("rename").single()
+        assertEquals("S1", req.getString("id"))
+        assertEquals("Build", req.getString("name"))
+        remote("""{"op":"renamed","req":"${req.getString("req")}","id":"S1","name":"Build"}""")
+        assertEquals(TabManageResult.Ok, withTimeout(5_000) { r.await() })
+        b.close()
+    }
+
+    @Test fun closeSendsCloseAndWaitsForTheReply() = runBlocking {
+        val b = bridge()
+        ready(b)
+        val r = async { b.closeTab("S1") }
+        val req = awaitRequests("close").single()
+        assertEquals("S1", req.getString("id"))
+        remote("""{"op":"closed","req":"${req.getString("req")}","id":"S1"}""")
+        assertEquals(TabManageResult.Ok, withTimeout(5_000) { r.await() })
+        b.close()
+    }
+
+    @Test fun anUnknownSessionFailsOnlyThatRequestAndKeepsTheWatch() = runBlocking {
+        val b = bridge()
+        ready(b)
+        val updates = mutableListOf<WatchUpdate>()
+        val w = scope.async { b.watch("S1").collect { updates += it } }
+        awaitRequests("watch")
+        val r = async { b.closeTab("S1") }
+        val req = awaitRequests("close").single().getString("req")
+        remote("""{"op":"error","code":"no_such_tab","message":"no such tab","id":"S1","req":"$req"}""")
+        assertEquals(TabManageResult.Failed("no_such_tab"), withTimeout(5_000) { r.await() })
+        delay(100)
+        assertTrue(updates.none { it is WatchUpdate.Ended })
+        w.cancel()
+        b.close()
+    }
+
+    @Test fun anOldHelperIsNeverAsked() = runBlocking {
+        val b = bridge()
+        ready(b, caps = ""","caps":["dirs","launch"]""")
+        assertEquals(TabManageResult.HelperTooOld, b.rename("S1", "x"))
+        assertEquals(TabManageResult.HelperTooOld, b.closeTab("S1"))
+        delay(100)
+        assertTrue(requests().none { it.getString("op") in setOf("rename", "close") })
+        b.close()
+    }
+
+    @Test fun anEmptyNameIsRefusedWithoutAsking() = runBlocking {
+        val b = bridge()
+        ready(b)
+        assertEquals(TabManageResult.Failed("bad_request"), b.rename("S1", " ​ "))
+        delay(100)
+        assertTrue(requests().none { it.getString("op") == "rename" })
+        b.close()
+    }
+
+    @Test fun noReplyTimesOut() = runBlocking {
+        val b = bridge()
+        ready(b)
+        assertEquals(TabManageResult.Timeout, b.closeTab("S1", timeoutMs = 200))
+        b.close()
+    }
+}

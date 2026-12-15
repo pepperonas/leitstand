@@ -1,0 +1,167 @@
+package io.celox.leitstand.ui.iterm
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.celox.leitstand.iterm.BridgeState
+import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.iterm.Status
+import io.celox.leitstand.iterm.Tool
+import io.celox.leitstand.iterm.UnavailableReason
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+class ItermTabsSectionTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun tab(id: String, window: Int, tab: Int, status: Status, tool: Tool = Tool.Claude) =
+        ItermTab(id, window, tab, "title $id", "/Users/m/claude/$id", tool, status, 80, 24)
+
+    private fun tabTagsInOrder(): List<String> =
+        compose.onAllNodes(SemanticsMatcher("iterm tab") { n ->
+            n.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("iterm-tab-") == true
+        }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
+
+    @Test fun waitingTabsStandOnTopAndAreCounted() {
+        // Unsorted on purpose: the section must not rely on the bridge's order.
+        val tabs = listOf(
+            tab("A", 0, 0, Status.Running), tab("B", 0, 1, Status.Done),
+            tab("C", 1, 0, Status.Waiting), tab("D", 1, 1, Status.Unknown, Tool.Shell),
+            tab("E", 2, 0, Status.Waiting, Tool.Codex),
+        )
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            ItermTabsSection(BridgeState.Ready(tabs), host = "mac", onOpenTab = { opened += it.id }, onRetry = {})
+        }
+        val order = tabTagsInOrder()
+        assertEquals(setOf("iterm-tab-C", "iterm-tab-E"), order.take(2).toSet())
+        assertEquals(5, order.size)
+        compose.onNodeWithText("2 waiting").assertIsDisplayed()
+        compose.onNodeWithTag(itermTabTag("A")).performClick()
+        assertEquals(listOf("A"), opened)
+    }
+
+    @Test fun everyRowShowsItsToolGlyphWithTheToolsName() {
+        val tabs = listOf(
+            tab("A", 0, 0, Status.Done, Tool.Claude), tab("B", 0, 1, Status.Done, Tool.Codex),
+            tab("C", 0, 2, Status.Done, Tool.Agy), tab("D", 0, 3, Status.Unknown, Tool.Shell),
+        )
+        compose.setContent { ItermTabsSection(BridgeState.Ready(tabs), host = "mac", onOpenTab = {}, onRetry = {}) }
+        listOf("A" to "Claude Code", "B" to "Codex", "C" to "Antigravity", "D" to "Shell").forEach { (id, name) ->
+            compose.onNode(
+                androidx.compose.ui.test.hasContentDescription(name) and
+                    androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(itermTabTag(id))),
+                useUnmergedTree = true,
+            ).assertExists()
+            compose.onNode(
+                androidx.compose.ui.test.hasTestTag(toolGlyphTag(id)),
+                useUnmergedTree = true,
+            ).assertExists()
+        }
+    }
+
+    @Test fun startAgentButtonOnlyWhenReady() {
+        var state by mutableStateOf<BridgeState?>(BridgeState.Ready(emptyList()))
+        var starts = 0
+        compose.setContent { ItermTabsSection(state, host = "mac", onOpenTab = {}, onRetry = {}, onStartAgent = { starts++ }) }
+        compose.onNodeWithText("Start agent").performClick()
+        assertEquals(1, starts)
+        state = BridgeState.Connecting
+        compose.onNodeWithText("Start agent").assertDoesNotExist()
+    }
+
+    @Test fun notInstalledShowsTheInstallCommandAndCopiesIt() {
+        var retried = 0
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        compose.setContent {
+            ItermTabsSection(BridgeState.Unavailable(UnavailableReason.NotInstalled), host = "mac", onOpenTab = {}, onRetry = { retried++ })
+        }
+        compose.onNodeWithText("~/claude/leitstand/mac/install.sh", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag(ITERM_COPY_INSTALL_TAG).performClick()
+        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        assertEquals(INSTALL_COMMAND, cm.primaryClip?.getItemAt(0)?.text?.toString())
+        compose.onNodeWithText("Retry").performClick()
+        assertEquals(1, retried)
+    }
+
+    @Test @Config(qualifiers = "de")
+    fun itermNotRunningIsSaidPlainly() {
+        compose.setContent {
+            ItermTabsSection(BridgeState.Unavailable(UnavailableReason.ItermNotRunning), host = "mac", onOpenTab = {}, onRetry = {})
+        }
+        compose.onNodeWithText("iTerm2 läuft nicht", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Leitstand-Hilfsdienst", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("mac/install.sh", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Erneut versuchen").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "de")
+    fun itermNotRunningShowsTheHelpersReason() {
+        compose.setContent {
+            ItermTabsSection(BridgeState.Unavailable(UnavailableReason.ItermNotRunning, message = "daemon not running"),
+                host = "mac", onOpenTab = {}, onRetry = {})
+        }
+        compose.onNodeWithText("daemon not running", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun itermNotRunningEnglishMentionsTheDaemonAndInstallScript() {
+        val text = unavailableText(BridgeState.Unavailable(UnavailableReason.ItermNotRunning), "mac")
+        val s = text.resolve(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+        assertTrue(s, s.contains("helper daemon") && s.contains("Python API") && s.contains("mac/install.sh"))
+    }
+
+    @Test @Config(qualifiers = "de")
+    fun germanWaitingCounterAndStatusBadges() {
+        compose.setContent {
+            ItermTabsSection(
+                BridgeState.Ready(listOf(tab("A", 0, 0, Status.Waiting), tab("B", 0, 1, Status.Waiting), tab("C", 0, 2, Status.Running), tab("D", 0, 3, Status.Done))),
+                host = "mac", onOpenTab = {}, onRetry = {},
+            )
+        }
+        compose.onNodeWithText("2 warten").assertIsDisplayed()
+        compose.onNodeWithText("läuft").assertIsDisplayed()
+        compose.onNodeWithText("fertig").assertIsDisplayed()
+    }
+
+    @Test fun unreachableAndEmptyAndConnecting() {
+        var state by mutableStateOf<BridgeState?>(BridgeState.Unavailable(UnavailableReason.Unreachable))
+        compose.setContent { ItermTabsSection(state, host = "mac", onOpenTab = {}, onRetry = {}) }
+        compose.onNodeWithText("Mac not reachable", substring = true).assertIsDisplayed()
+        state = BridgeState.Ready(emptyList())
+        compose.onNodeWithText("No iTerm2 tabs open.").assertIsDisplayed()
+        state = null
+        compose.onNodeWithText("Connecting to iTerm2…").assertIsDisplayed()
+        assertTrue(tabTagsInOrder().isEmpty())
+    }
+
+    @Test fun theStatusBadgeNeverCoversALongFolder() {
+        val long = "/Users/alex/projects" + "/a-very-long-project-folder-name".repeat(40)
+        val t = ItermTab("L", 0, 0, "lgp", long, Tool.Claude, Status.Done, 80, 24)
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(360.dp)) {
+                ItermTabsSection(BridgeState.Ready(listOf(t)), host = "mac", onOpenTab = {}, onRetry = {})
+            }
+        }
+        val path = compose.onNodeWithText(long, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val badge = compose.onNodeWithText("done", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gap = with(compose.density) { (badge.left - path.right).toDp() }
+        // Text to text: the spacer (8 dp) plus the badge's inner padding (8 dp).
+        assertTrue("gap $gap", gap >= 16.dp)
+    }
+}

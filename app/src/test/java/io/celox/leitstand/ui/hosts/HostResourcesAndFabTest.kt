@@ -1,0 +1,146 @@
+package io.celox.leitstand.ui.hosts
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.agents.LaunchPrefs
+import io.celox.leitstand.data.HostEntity
+import io.celox.leitstand.data.HostRepository
+import io.celox.leitstand.data.LeitstandDatabase
+import io.celox.leitstand.data.SshKeyEntity
+import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.ItermBridge
+import io.celox.leitstand.keys.FakeKeyVault
+import io.celox.leitstand.keys.KeyFactory
+import io.celox.leitstand.session.FakeBackendFactory
+import io.celox.leitstand.session.FakeCommandChannel
+import io.celox.leitstand.session.FakeConnection
+import io.celox.leitstand.session.FakeShellChannel
+import io.celox.leitstand.session.FakeSshClient
+import io.celox.leitstand.session.SessionManager
+import io.celox.leitstand.ssh.HostResourceSnapshot
+import io.celox.leitstand.ssh.TopProcess
+import io.celox.leitstand.ui.settings.SETTINGS_ADD_HOST_TAG
+import io.celox.leitstand.ui.settings.SettingsScreen
+import io.celox.leitstand.ui.theme.LeitstandTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w393dp-h852dp")
+class HostResourcesAndFabTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val db = Room.inMemoryDatabaseBuilder(context, LeitstandDatabase::class.java).allowMainThreadQueries().build()
+    private val repo = HostRepository(db)
+    private val helpers = mutableListOf<FakeCommandChannel>()
+    private val registry = BridgeRegistry({ h, _ ->
+        val helper = FakeCommandChannel().also { helpers += it }
+        ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = helper) }, io)
+    })
+
+    @After
+    fun tearDown() {
+        registry.closeAll()
+        helpers.forEach { runCatching { it.remote.close() } }
+        scope.cancel()
+        io.cancel()
+        db.close()
+    }
+
+    @Test
+    fun fabStartsAgentAndTopMenuOpensAddHostAndTelemetryExpands() {
+        val keyId = runBlocking {
+            repo.saveKey(
+                SshKeyEntity(
+                    name = "k", type = "ssh-ed25519", publicKey = "ssh-ed25519 AAAA k",
+                    encryptedPrivateKey = byteArrayOf(1), iv = byteArrayOf(2), requiresUserAuth = false, createdAt = 1L,
+                ),
+            )
+        }
+        val host = HostEntity(label = "studio-mac", hostname = "mac.local", username = "dev", keyId = keyId)
+        val hostId = runBlocking { repo.save(host) }
+        registry.ensure(host.copy(id = hostId))
+        val helper = helpers.last()
+        helper.remote.write("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch"]}""".toByteArray() + '\n'.code.toByte())
+        helper.remote.write("""{"op":"tabs","tabs":[]}""".toByteArray() + '\n'.code.toByte())
+        helper.remote.flush()
+
+        val vm = HostsViewModel(
+            repo = repo,
+            keys = KeyFactory(FakeKeyVault()),
+            sessions = SessionManager(FakeSshClient(), scope, FakeBackendFactory()),
+            bridgeRegistry = registry,
+            bridgeHostIds = MutableStateFlow(setOf(hostId)),
+            launchPrefs = LaunchPrefs(context),
+            agentCommands = AgentCommands(context),
+        )
+        vm.seedTelemetry(
+            hostId,
+            HostResourceSnapshot(
+                os = "Darwin", arch = "arm64", cores = 10, cpuPercent = 28f,
+                ramUsedBytes = 18L shl 30, ramTotalBytes = 32L shl 30,
+                diskUsedBytes = 210L shl 30, diskTotalBytes = 500L shl 30,
+                loadAvg = Triple(2.4f, 2.1f, 1.8f), uptimeSeconds = 90_000L,
+                topProcesses = listOf(TopProcess("claude", 18.5f), TopProcess("codex", 6.2f)),
+            ),
+            cpuHistory = listOf(14f, 22f, 35f, 28f),
+        )
+
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {})
+            }
+        }
+
+        // 1. Compact live telemetry strip is visible; tapping expands the graphical telemetry deck.
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(hostTelemetryStripTag(hostId))).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(hostTelemetryStripTag(hostId)).performClick()
+        compose.onNodeWithTag(hostTelemetryDeckTag(hostId)).assertIsDisplayed()
+        compose.onNodeWithText("10 cores").assertIsDisplayed()
+        compose.onNodeWithText("Top processes").assertIsDisplayed()
+
+        // 2. Nav-bar overflow menu offers "Add host" and opens HostEditSheet.
+        compose.onNodeWithTag(TOP_MENU_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(MENU_ADD_HOST_TAG).performClick()
+        assertNotNull(vm.editing.value)
+        vm.cancelEdit()
+
+        // 3. FAB is "Start agent" and opens the AgentLaunchSheet.
+        compose.onNodeWithTag(START_AGENT_FAB_TAG).performClick()
+        compose.onNodeWithText("Search folders").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsScreenOffersAddHostButton() {
+        var added = 0
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                SettingsScreen(onBack = {}, onAddHost = { added++ })
+            }
+        }
+        compose.onNodeWithTag(SETTINGS_ADD_HOST_TAG).performClick()
+        assertEquals(1, added)
+    }
+}

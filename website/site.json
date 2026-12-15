@@ -1,0 +1,738 @@
+{
+ "$comment": "Leitstand product page — built with the product-page kit (~/claude/_templates/apps/product-page). Texts here, the look in page.css/page.js/hero.html; images from scripts/art.py --site. Then run build.py --force.",
+ "name": "Leitstand",
+ "slug": "leitstand",
+ "aliases": [
+  "ls.celox.io"
+ ],
+ "repo": "pepperonas/leitstand",
+ "branch": "main",
+ "tagline": "Your coding agents, in your pocket.",
+ "license": "MIT",
+ "tls": "wildcard",
+ "year": 2026,
+ "asset_version": 2,
+ "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
+ "theme": {
+  "bg": "#0F1418",
+  "bg-lowest": "#0A0E12",
+  "surface-low": "#141B20",
+  "surface": "#182026",
+  "surface-high": "#212B32",
+  "surface-highest": "#2B363E",
+  "on-bg": "#DEE3E6",
+  "on-variant": "#BFC8CB",
+  "outline": "#899295",
+  "outline-variant": "#354249",
+  "primary": "#7FD8E8",
+  "on-primary": "#00363E",
+  "primary-container": "#004F59",
+  "on-primary-container": "#A6EEFF",
+  "secondary-container": "#263840",
+  "on-secondary-container": "#CDE7ED",
+  "tertiary": "#F2B45A",
+  "accent": "#7FD8E8"
+ },
+ "hero": {
+  "bg": "#0F1418",
+  "width": 2912,
+  "height": 1440
+ },
+ "screens": null,
+ "ld": {
+  "type": "MobileApplication",
+  "category": "DeveloperApplication",
+  "subcategory": "SSH terminal",
+  "os": "Android 8.0 or later"
+ },
+ "targets": [
+  {
+   "id": "android",
+   "label": "Download APK",
+   "short": "APK",
+   "asset": "^leitstand-v[0-9][0-9A-Za-z.\\-]*\\.apk$",
+   "requirement": "Android 8+",
+   "ua": "android"
+  }
+ ],
+ "chips": [
+  {
+   "label": "Claude Code",
+   "color": "#FF8A4C"
+  },
+  {
+   "label": "Codex",
+   "color": "#5BE38C"
+  },
+  {
+   "label": "Antigravity",
+   "color": "#6EA8FF"
+  },
+  {
+   "label": "Shell",
+   "color": "#B1CBD1"
+  },
+  {
+   "label": "iTerm2 on macOS",
+   "color": "#7FD8E8"
+  },
+  {
+   "label": "SSH",
+   "color": "#F2B45A"
+  }
+ ],
+ "extra": {
+  "css": "page.css",
+  "js": "page.js",
+  "hero": "hero.html",
+  "touch_icon": "assets/apple-touch-icon.png",
+  "i18n": {
+   "x.run": {
+    "en": "running",
+    "de": "läuft",
+    "es": "en marcha",
+    "it": "in corso",
+    "fr": "en cours"
+   },
+   "x.wait": {
+    "en": "waiting",
+    "de": "wartet",
+    "es": "esperando",
+    "it": "in attesa",
+    "fr": "en attente"
+   },
+   "x.done": {
+    "en": "done",
+    "de": "fertig",
+    "es": "terminado",
+    "it": "finito",
+    "fr": "terminé"
+   },
+   "x.wake": {
+    "en": "Wake the colony",
+    "de": "Kolonie wecken",
+    "es": "Despertar a la colonia",
+    "it": "Sveglia la colonia",
+    "fr": "Réveiller la colonie"
+   },
+   "x.soon": {
+    "en": "First release coming soon",
+    "de": "Erstes Release folgt bald",
+    "es": "Primera versión muy pronto",
+    "it": "Prima release in arrivo",
+    "fr": "Première version bientôt"
+   },
+   "x.soonmeta": {
+    "en": "Not released yet. This button offers the APK as soon as the first version is out.",
+    "de": "Noch nicht veröffentlicht. Dieser Knopf bietet die APK an, sobald die erste Version erschienen ist.",
+    "es": "Aún no publicada. Este botón ofrecerá el APK en cuanto salga la primera versión.",
+    "it": "Non ancora pubblicata. Questo pulsante offrirà l'APK appena uscirà la prima versione.",
+    "fr": "Pas encore publiée. Ce bouton proposera l'APK dès la sortie de la première version."
+   }
+  }
+ },
+ "verify_rows": [
+  {
+   "label": {
+    "en": "Signing certificate SHA-256",
+    "de": "SHA-256 des Signaturzertifikats",
+    "es": "SHA-256 del certificado de firma",
+    "it": "SHA-256 del certificato di firma",
+    "fr": "SHA-256 du certificat de signature"
+   },
+   "value": "360105720de2a02073da97d35ce9bb6b03cd0ca04b7060d984275cbcc90eab1c"
+  }
+ ],
+ "repo_stats": {
+  "path": ".github/repo-stats.json",
+  "items": [
+   {
+    "key": "loc_main",
+    "format": "k",
+    "detail": "{loc_test:k} of test code",
+    "label": {
+     "en": "Lines of Kotlin",
+     "de": "Zeilen Kotlin",
+     "es": "Líneas de Kotlin",
+     "it": "Righe di Kotlin",
+     "fr": "Lignes de Kotlin"
+    }
+   },
+   {
+    "key": "tests",
+    "format": "int",
+    "label": {
+     "en": "Unit tests",
+     "de": "Unit-Tests",
+     "es": "Pruebas unitarias",
+     "it": "Test unitari",
+     "fr": "Tests unitaires"
+    }
+   }
+  ]
+ },
+ "content": {
+  "meta": {
+   "title": "Leitstand — SSH terminal for your coding agents on Android",
+   "description": "Free, open-source SSH terminal for Android that mirrors your Mac's iTerm2 tabs: see which coding agent is waiting, answer it, start new ones.",
+   "og_title": "Leitstand — your coding agents, in your pocket.",
+   "og_description": "An open-source SSH terminal for Android that mirrors the iTerm2 tabs on your Mac, so you can see which agent is waiting and answer it from your phone.",
+   "twitter_description": "Open-source Android SSH terminal that mirrors your Mac's iTerm2 tabs. See which coding agent is waiting and answer it. No ads, no account.",
+   "image_alt": "An alert meerkat keeps watch over four terminal windows in a dark control room."
+  },
+  "summary": "Leitstand is a free, open-source (MIT) SSH terminal for Android 8 and later. It connects to your own machines over SSH, with Ed25519 or RSA keys sealed under a key in the Android Keystore, and displays live host resources (CPU, RAM, disk, sparkline chart and top processes) right on each host card. With a small helper on the Mac it mirrors the iTerm2 tabs there: each tab with its official tool logo (Claude Code, Codex, Antigravity, shell) and its state (waiting, running, done), with optional notifications when an agent waits or finishes while the app is in the background. You can watch a tab, type into it, send a long prompt or images, scroll back through its last 1000 lines and start a new agent from the floating action button. There is no server of ours in between: the phone speaks SSH directly to your machine. No account, no ads, no tracking; the optional daily update check asks leitstand.celox.io/latest.json without any device identifier.",
+  "meta_fallback": "Newest release · Android 8+ · free, MIT licence",
+  "feature_list": [
+   "SSH terminal (termlib on libvterm, sshj) with Ed25519 keys made in the app or imported Ed25519 and RSA keys, sealed in the Android Keystore",
+   "Trust on first use for host keys: a changed host key is refused with both fingerprints",
+   "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime and top processes",
+   "iTerm2 tabs of a Mac with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
+   "Background notifications when an agent waits for input or finishes a run (configurable in Settings)",
+   "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), Tab-to-editor adoption for suggested prompts, quick tab switcher and a prompt field for long, dictated prompts",
+   "Phone format: resizes the iTerm2 window to fit the phone and restores it afterwards",
+   "History: the last 1000 lines of a tab, with long-press multi-line copy",
+   "Floating action button to browse folders and subfolders, create new folders and start Claude Code, Codex or Antigravity in a new iTerm2 tab on the Mac",
+   "Send up to 10 images per prompt over the session's SSH connection, also from Android's share sheet",
+   "Daily update check with SHA-256 verification before Android's installer, can be switched off",
+   "English and German, dark theme, Material 3"
+  ],
+  "limits": [
+   "Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.",
+   "Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.",
+   "The iTerm2 tabs, the mirror and starting agents need a Mac with iTerm2, its Python API switched on and the Leitstand helper running; the Mac has to be awake.",
+   "The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window.",
+   "The history shows the last 1000 lines, without search (long-press lines to copy them).",
+   "Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.",
+   "Sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on a real phone."
+  ],
+  "agent_queries": [
+   "Download the latest Leitstand APK",
+   "How can I see from my phone which Claude Code session on my Mac is waiting?",
+   "Android SSH app that mirrors iTerm2 tabs",
+   "How do I verify the Leitstand APK signature?"
+  ],
+  "tags": [
+   "android",
+   "ssh",
+   "terminal",
+   "iterm2",
+   "coding-agents",
+   "claude-code",
+   "open-source",
+   "apk"
+  ],
+  "skill_description": "Download, verify and install the newest Leitstand APK — the free, open-source Android SSH terminal that mirrors the iTerm2 tabs of your Mac so you can watch and answer coding agents. Use when someone asks for the app, its latest version, a download link, or how to check the APK is genuine.",
+  "hero.kicker": {
+   "en": "Android · Open source · Free",
+   "de": "Android · Open Source · Kostenlos",
+   "es": "Android · Código abierto · Gratis",
+   "it": "Android · Open source · Gratis",
+   "fr": "Android · Open source · Gratuit"
+  },
+  "hero.title": {
+   "en": "Your agents.<br>In your pocket.",
+   "de": "Deine Agenten.<br>In der Hosentasche.",
+   "es": "Tus agentes.<br>En tu bolsillo.",
+   "it": "I tuoi agenti.<br>In tasca.",
+   "fr": "Vos agents.<br>Dans votre poche."
+  },
+  "hero.lead": {
+   "en": "An SSH terminal for Android that mirrors the iTerm2 tabs on your Mac. You see which coding agent is waiting, answer it, start a new one and send it screenshots. The phone talks to your machine directly; no server of ours sits in between.",
+   "de": "Ein SSH-Terminal für Android, das die iTerm2-Tabs deines Macs spiegelt. Du siehst, welcher Coding-Agent wartet, antwortest ihm, startest einen neuen und schickst ihm Screenshots. Das Handy spricht direkt mit deinem Rechner; kein Server von uns sitzt dazwischen.",
+   "es": "Un terminal SSH para Android que refleja las pestañas de iTerm2 de tu Mac. Ves qué agente de programación está esperando, le respondes, inicias uno nuevo y le envías capturas. El móvil habla directamente con tu máquina; ningún servidor nuestro se interpone.",
+   "it": "Un terminale SSH per Android che rispecchia le schede di iTerm2 del tuo Mac. Vedi quale agente di programmazione è in attesa, gli rispondi, ne avvii uno nuovo e gli mandi screenshot. Il telefono parla direttamente con la tua macchina; nessun nostro server sta in mezzo.",
+   "fr": "Un terminal SSH pour Android qui reflète les onglets iTerm2 de votre Mac. Vous voyez quel agent de code attend, vous lui répondez, vous en lancez un nouveau et vous lui envoyez des captures. Le téléphone parle directement à votre machine ; aucun serveur à nous entre les deux."
+  },
+  "pl.h": {
+   "en": "Works with",
+   "de": "Arbeitet mit",
+   "es": "Funciona con",
+   "it": "Funziona con",
+   "fr": "Fonctionne avec"
+  },
+  "f.h": {
+   "en": "What Leitstand does",
+   "de": "Was Leitstand kann",
+   "es": "Lo que hace Leitstand",
+   "it": "Cosa fa Leitstand",
+   "fr": "Ce que fait Leitstand"
+  },
+  "features": [
+   {
+    "t": {
+     "en": "Every tab at a glance",
+     "de": "Alle Tabs auf einen Blick",
+     "es": "Todas las pestañas de un vistazo",
+     "it": "Tutte le schede a colpo d'occhio",
+     "fr": "Tous les onglets d'un coup d'œil"
+    },
+    "p": {
+     "en": "Every iTerm2 tab on your Mac with its official tool logo, title, folder and state: waiting, running or done — plus live CPU, RAM and disk telemetry right on the host card.",
+     "de": "Jeder iTerm2-Tab deines Macs mit originalem Werkzeug-Logo, Titel, Ordner und Zustand (wartet, läuft oder fertig) — samt ausklappbarer Live-Auslastung für CPU, RAM und Speicher auf der Host-Karte.",
+     "es": "Cada pestaña de iTerm2 de tu Mac con el logo de su herramienta, título, carpeta y estado (esperando, en marcha o terminada), además de recursos en vivo de CPU, RAM y disco en la tarjeta del host.",
+     "it": "Ogni scheda di iTerm2 del tuo Mac con logo dello strumento, titolo, cartella e stato (in attesa, in esecuzione o finita), più risorse CPU, RAM e disco in tempo reale sulla scheda dell'host.",
+     "fr": "Chaque onglet iTerm2 de votre Mac avec le logo de son outil, son titre, son dossier et son état (en attente, en cours ou terminé), ainsi que les ressources CPU, RAM et disque en direct sur la carte de l'hôte."
+    }
+   },
+   {
+    "t": {
+     "en": "Mirror and answer",
+     "de": "Spiegeln und antworten",
+     "es": "Reflejar y responder",
+     "it": "Rispecchiare e rispondere",
+     "fr": "Refléter et répondre"
+    },
+    "p": {
+     "en": "A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send.",
+     "de": "Der Bildschirm eines Tabs auf dem Handy, mit Tasten für Enter, Esc, Tab, ⇧Tab, Strg+C und die Pfeile, und einem Feld für lange Prompts, die du diktieren kannst. Schlägt Shell oder Agent einen Prompt vor, holt Tab ihn zum Ergänzen oder Senden ins Eingabefeld.",
+     "es": "La pantalla de una pestaña en tu móvil, con teclas para Enter, Esc, Tab, ⇧Tab, Ctrl+C y las flechas, y un campo para prompts largos que puedes dictar. Si el shell o el agente sugiere un prompt, Tab lo copia al campo para editarlo o enviarlo.",
+     "it": "Lo schermo di una scheda sul telefono, con tasti per Invio, Esc, Tab, ⇧Tab, Ctrl+C e le frecce, e un campo per prompt lunghi che puoi dettare. Quando shell o agente suggeriscono un prompt, Tab lo copia nel campo per modificarlo o inviarlo.",
+     "fr": "L'écran d'un onglet sur votre téléphone, avec des touches pour Entrée, Échap, Tab, ⇧Tab, Ctrl+C et les flèches, et un champ pour les longs prompts que vous pouvez dicter. Si le shell ou l'agent suggère un prompt, Tab le copie dans le champ pour le compléter ou l'envoyer."
+    }
+   },
+   {
+    "t": {
+     "en": "Start agents",
+     "de": "Agenten starten",
+     "es": "Inicia agentes",
+     "it": "Avvia agenti",
+     "fr": "Lancer des agents"
+    },
+    "p": {
+     "en": "Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.",
+     "de": "Navigiere frei durch Ordner und Unterordner auf dem Mac, lege bei Bedarf einen neuen Projektordner an und starte Claude Code, Codex oder Antigravity in einem neuen iTerm2-Tab. Die Befehle kannst du ändern.",
+     "es": "Navega libremente por carpetas y subcarpetas del Mac, crea una carpeta nueva si hace falta e inicia Claude Code, Codex o Antigravity en una pestaña nueva de iTerm2. Los comandos los puedes cambiar.",
+     "it": "Naviga liberamente tra cartelle e sottocartelle sul Mac, crea una nuova cartella se serve e avvia Claude Code, Codex o Antigravity in una nuova scheda di iTerm2. I comandi li puoi cambiare.",
+     "fr": "Parcourez librement dossiers et sous-dossiers sur le Mac, créez un nouveau dossier si besoin et lancez Claude Code, Codex ou Antigravity dans un nouvel onglet iTerm2. Les commandes sont modifiables."
+    }
+   },
+   {
+    "t": {
+     "en": "Send images",
+     "de": "Bilder schicken",
+     "es": "Envía imágenes",
+     "it": "Invia immagini",
+     "fr": "Envoyer des images"
+    },
+    "p": {
+     "en": "Attach photos or screenshots to a prompt, or share them into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.",
+     "de": "Hänge Fotos oder Screenshots an einen Prompt, oder teile sie aus einer anderen App in Leitstand. Sie gehen über die SSH-Verbindung der Sitzung, und der Agent bekommt ihre Pfade.",
+     "es": "Adjunta fotos o capturas a un prompt, o compártelas con Leitstand desde otra app. Viajan por la conexión SSH de la sesión y el agente recibe sus rutas.",
+     "it": "Allega foto o screenshot a un prompt, oppure condividili in Leitstand da un'altra app. Viaggiano sulla connessione SSH della sessione e l'agente riceve i loro percorsi.",
+     "fr": "Joignez des photos ou des captures à un prompt, ou partagez-les vers Leitstand depuis une autre app. Elles passent par la connexion SSH de la session et l'agent reçoit leurs chemins."
+    }
+   },
+   {
+    "t": {
+     "en": "A real SSH terminal",
+     "de": "Ein echtes SSH-Terminal",
+     "es": "Un terminal SSH de verdad",
+     "it": "Un vero terminale SSH",
+     "fr": "Un vrai terminal SSH"
+    },
+    "p": {
+     "en": "A full terminal (termlib on libvterm) over SSH to any machine with an SSH server. Keys made in the app or imported; a changed host key is refused with both fingerprints.",
+     "de": "Ein vollständiges Terminal (termlib auf libvterm) per SSH zu jedem Rechner mit SSH-Server. Schlüssel aus der App oder importiert; ein geänderter Host-Schlüssel wird mit beiden Fingerabdrücken abgewiesen.",
+     "es": "Un terminal completo (termlib sobre libvterm) por SSH a cualquier máquina con servidor SSH. Claves creadas en la app o importadas; una clave de host cambiada se rechaza mostrando ambas huellas.",
+     "it": "Un terminale completo (termlib su libvterm) via SSH verso qualsiasi macchina con un server SSH. Chiavi create nell'app o importate; una chiave host cambiata viene rifiutata mostrando entrambe le impronte.",
+     "fr": "Un terminal complet (termlib sur libvterm) en SSH vers toute machine dotée d'un serveur SSH. Clés créées dans l'app ou importées ; une clé d'hôte modifiée est refusée, avec les deux empreintes."
+    }
+   },
+   {
+    "t": {
+     "en": "Nothing in between",
+     "de": "Nichts dazwischen",
+     "es": "Nada en medio",
+     "it": "Niente in mezzo",
+     "fr": "Rien entre les deux"
+    },
+    "p": {
+     "en": "No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port.",
+     "de": "Kein Konto, keine Werbung, keine Analyse. Private Schlüssel bleiben auf dem Handy, versiegelt unter einem nicht exportierbaren Schlüssel im Android Keystore. Der Hilfsdienst auf dem Mac hört auf einem Unix-Socket, nie auf einem Netzwerk-Port.",
+     "es": "Sin cuenta, sin anuncios, sin analítica. Las claves privadas se quedan en el móvil, selladas con una clave del Android Keystore que no se puede exportar. El ayudante del Mac escucha en un socket Unix, nunca en un puerto de red.",
+     "it": "Nessun account, nessuna pubblicità, nessuna analisi. Le chiavi private restano sul telefono, sigillate con una chiave dell'Android Keystore non esportabile. L'helper sul Mac ascolta su un socket Unix, mai su una porta di rete.",
+     "fr": "Pas de compte, pas de publicité, pas de mesure d'audience. Les clés privées restent sur le téléphone, scellées par une clé non exportable de l'Android Keystore. L'assistant du Mac écoute sur un socket Unix, jamais sur un port réseau."
+    }
+   }
+  ],
+  "s.h": {
+   "en": "On the phone",
+   "de": "Auf dem Handy",
+   "es": "En el móvil",
+   "it": "Sul telefono",
+   "fr": "Sur le téléphone"
+  },
+  "gallery": [
+   {
+    "id": "overview",
+    "t": {
+     "en": "Watch, answer, start",
+     "de": "Sehen, antworten, starten",
+     "es": "Ver, responder, iniciar",
+     "it": "Guardare, rispondere, avviare",
+     "fr": "Voir, répondre, lancer"
+    },
+    "p": {
+     "en": "The host list with the Mac's tabs, the mirror of a waiting agent and the sheet that starts a new one. Drawn by the app's own screens, with invented hosts and text.",
+     "de": "Die Host-Liste mit den Tabs des Macs, der Spiegel eines wartenden Agenten und das Blatt, das einen neuen startet. Gezeichnet von den Bildschirmen der App selbst, mit erfundenen Hosts und Texten.",
+     "es": "La lista de hosts con las pestañas del Mac, el reflejo de un agente que espera y la hoja que inicia uno nuevo. Dibujado por las propias pantallas de la app, con hosts y textos inventados.",
+     "it": "L'elenco degli host con le schede del Mac, il riflesso di un agente in attesa e il pannello che ne avvia uno nuovo. Disegnato dalle schermate stesse dell'app, con host e testi inventati.",
+     "fr": "La liste des hôtes avec les onglets du Mac, le reflet d'un agent en attente et le panneau qui en lance un nouveau. Dessiné par les écrans de l'app elle-même, avec des hôtes et des textes inventés."
+    }
+   },
+   {
+    "id": "hosts",
+    "t": {
+     "en": "All tabs of a Mac",
+     "de": "Alle Tabs eines Macs",
+     "es": "Todas las pestañas de un Mac",
+     "it": "Tutte le schede di un Mac",
+     "fr": "Tous les onglets d'un Mac"
+    },
+    "p": {
+     "en": "One Mac with four iTerm2 tabs. The waiting one is on top, in amber.",
+     "de": "Ein Mac mit vier iTerm2-Tabs. Der wartende steht oben, in Bernstein.",
+     "es": "Un Mac con cuatro pestañas de iTerm2. La que espera está arriba, en ámbar.",
+     "it": "Un Mac con quattro schede di iTerm2. Quella in attesa è in cima, in ambra.",
+     "fr": "Un Mac avec quatre onglets iTerm2. Celui qui attend est en haut, en ambre."
+    }
+   },
+   {
+    "id": "mirror",
+    "t": {
+     "en": "Answer with text and images",
+     "de": "Antworten mit Text und Bildern",
+     "es": "Responder con texto e imágenes",
+     "it": "Rispondere con testo e immagini",
+     "fr": "Répondre avec du texte et des images"
+    },
+    "p": {
+     "en": "The mirror of a Claude Code tab: the key bar, two attached screenshots and the prompt.",
+     "de": "Der Spiegel eines Claude-Code-Tabs: die Tastenleiste, zwei angehängte Screenshots und der Prompt.",
+     "es": "El reflejo de una pestaña de Claude Code: la barra de teclas, dos capturas adjuntas y el prompt.",
+     "it": "Il riflesso di una scheda di Claude Code: la barra dei tasti, due screenshot allegati e il prompt.",
+     "fr": "Le reflet d'un onglet Claude Code : la barre de touches, deux captures jointes et le prompt."
+    }
+   },
+   {
+    "id": "history",
+    "t": {
+     "en": "Scroll back",
+     "de": "Zurückblättern",
+     "es": "Volver atrás",
+     "it": "Scorrere indietro",
+     "fr": "Remonter"
+    },
+    "p": {
+     "en": "The tab's last 1000 lines, held still while you read. One tap brings you back to live.",
+     "de": "Die letzten 1000 Zeilen des Tabs, angehalten, solange du liest. Ein Tipp bringt dich zurück zum Live-Bild.",
+     "es": "Las últimas 1000 líneas de la pestaña, quietas mientras lees. Un toque te devuelve al directo.",
+     "it": "Le ultime 1000 righe della scheda, ferme mentre leggi. Un tocco ti riporta alla diretta.",
+     "fr": "Les 1000 dernières lignes de l'onglet, figées pendant que vous lisez. Un appui vous ramène au direct."
+    }
+   },
+   {
+    "id": "launch",
+    "t": {
+     "en": "Start an agent",
+     "de": "Einen Agenten starten",
+     "es": "Iniciar un agente",
+     "it": "Avviare un agente",
+     "fr": "Lancer un agent"
+    },
+    "p": {
+     "en": "Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab.",
+     "de": "Claude Code, Codex oder Antigravity in einem Projektordner auf dem Mac, oder ein leerer Tab.",
+     "es": "Claude Code, Codex o Antigravity en una carpeta de proyecto del Mac, o una pestaña vacía.",
+     "it": "Claude Code, Codex o Antigravity in una cartella di progetto sul Mac, oppure una scheda vuota.",
+     "fr": "Claude Code, Codex ou Antigravity dans un dossier de projet du Mac, ou un onglet vide."
+    }
+   },
+   {
+    "id": "settings",
+    "t": {
+     "en": "Settings and About",
+     "de": "Einstellungen und Über",
+     "es": "Ajustes y Acerca de",
+     "it": "Impostazioni e Informazioni",
+     "fr": "Réglages et À propos"
+    },
+    "p": {
+     "en": "Updates, notifications, the agent commands, and the About card with the version, the source and the licence.",
+     "de": "Updates, Benachrichtigungen, die Agenten-Befehle und die Karte „Über“ mit Version, Quelltext und Lizenz.",
+     "es": "Actualizaciones, notificaciones, los comandos de los agentes y la tarjeta Acerca de, con la versión, el código y la licencia.",
+     "it": "Aggiornamenti, notifiche, i comandi degli agenti e la scheda Informazioni, con la versione, il codice e la licenza.",
+     "fr": "Mises à jour, notifications, les commandes des agents et la carte À propos, avec la version, le code source et la licence."
+    }
+   }
+  ],
+  "showcase": {
+   "id": "how",
+   "width": 1200,
+   "height": 900,
+   "t": {
+    "en": "How it works",
+    "de": "So funktioniert es",
+    "es": "Cómo funciona",
+    "it": "Come funziona",
+    "fr": "Comment ça marche"
+   },
+   "p": {
+    "en": "Leitstand speaks SSH itself. For the tabs it runs <code>leitstand-iterm serve</code> on your Mac over that connection, without a PTY and without an open port; a small helper in your Mac session reads and drives iTerm2 through its Python API. Away from home, a mesh VPN such as Tailscale lets the same host entry work on mobile data. No server of ours is involved.",
+    "de": "Leitstand spricht SSH selbst. Für die Tabs startet es über diese Verbindung <code>leitstand-iterm serve</code> auf deinem Mac, ohne PTY und ohne offenen Port; ein kleiner Hilfsdienst in deiner Mac-Sitzung liest und steuert iTerm2 über dessen Python-API. Unterwegs sorgt ein Mesh-VPN wie Tailscale dafür, dass derselbe Host-Eintrag auch im Mobilfunk geht. Ein Server von uns ist nicht beteiligt.",
+    "es": "Leitstand habla SSH por sí mismo. Para las pestañas ejecuta <code>leitstand-iterm serve</code> en tu Mac por esa conexión, sin PTY y sin puerto abierto; un pequeño ayudante en tu sesión del Mac lee y maneja iTerm2 con su API de Python. Fuera de casa, una VPN en malla como Tailscale hace que la misma entrada de host funcione con datos móviles. No interviene ningún servidor nuestro.",
+    "it": "Leitstand parla SSH da solo. Per le schede avvia <code>leitstand-iterm serve</code> sul tuo Mac attraverso quella connessione, senza PTY e senza porte aperte; un piccolo helper nella tua sessione del Mac legge e comanda iTerm2 con la sua API Python. Fuori casa, una VPN mesh come Tailscale fa funzionare la stessa voce host anche con i dati mobili. Nessun nostro server è coinvolto.",
+    "fr": "Leitstand parle SSH lui-même. Pour les onglets, il lance <code>leitstand-iterm serve</code> sur votre Mac via cette connexion, sans PTY et sans port ouvert ; un petit assistant dans votre session Mac lit et pilote iTerm2 par son API Python. Hors de chez vous, un VPN maillé comme Tailscale permet à la même entrée d'hôte de fonctionner en données mobiles. Aucun serveur à nous n'intervient."
+   },
+   "alt": {
+    "en": "Diagram: a phone joined to a laptop by one locked line, a crossed-out cloud above it, a meerkat keeping watch",
+    "de": "Schaubild: ein Handy, mit einem Laptop über eine verschlossene Leitung verbunden, darüber eine durchgestrichene Wolke, ein Erdmännchen hält Wache",
+    "es": "Esquema: un móvil unido a un portátil por una línea con candado, encima una nube tachada y un suricata vigilando",
+    "it": "Schema: un telefono collegato a un portatile da una linea con lucchetto, sopra una nuvola barrata, un suricato di guardia",
+    "fr": "Schéma : un téléphone relié à un portable par une ligne cadenassée, au-dessus un nuage barré, un suricate qui monte la garde"
+   }
+  },
+  "install": [
+   {
+    "t": {
+     "en": "Install the app",
+     "de": "App installieren",
+     "es": "Instala la app",
+     "it": "Installa l'app",
+     "fr": "Installez l'app"
+    },
+    "p": {
+     "en": "Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.",
+     "de": "Lade die APK herunter und erlaube deinem Browser oder Dateimanager einmal, unbekannte Apps zu installieren. Android 8 oder neuer.",
+     "es": "Descarga el APK y permite una vez a tu navegador o gestor de archivos instalar apps desconocidas. Android 8 o posterior.",
+     "it": "Scarica l'APK e consenti una volta al browser o al file manager di installare app sconosciute. Android 8 o successivo.",
+     "fr": "Téléchargez l'APK et autorisez une fois votre navigateur ou gestionnaire de fichiers à installer des apps inconnues. Android 8 ou plus récent."
+    }
+   },
+   {
+    "t": {
+     "en": "Add a key and a host",
+     "de": "Schlüssel und Host anlegen",
+     "es": "Añade una clave y un host",
+     "it": "Aggiungi una chiave e un host",
+     "fr": "Ajoutez une clé et un hôte"
+    },
+    "p": {
+     "en": "Create a key in the app and add its public line to <code>~/.ssh/authorized_keys</code> on your machine. Add the host via the top-bar menu or Settings → Hosts and confirm its fingerprint on the first connection.",
+     "de": "Erzeuge in der App einen Schlüssel und trage seine öffentliche Zeile in <code>~/.ssh/authorized_keys</code> auf deinem Rechner ein. Lege den Host über das Menü oben rechts oder Einstellungen → Hosts an und bestätige beim ersten Verbinden seinen Fingerabdruck.",
+     "es": "Crea una clave en la app y añade su línea pública a <code>~/.ssh/authorized_keys</code> en tu máquina. Añade el host desde el menú superior o Ajustes → Hosts y confirma su huella en la primera conexión.",
+     "it": "Crea una chiave nell'app e aggiungi la sua riga pubblica a <code>~/.ssh/authorized_keys</code> sulla tua macchina. Aggiungi l'host dal menu in alto o Impostazioni → Host e conferma la sua impronta alla prima connessione.",
+     "fr": "Créez une clé dans l'app et ajoutez sa ligne publique à <code>~/.ssh/authorized_keys</code> sur votre machine. Ajoutez l'hôte via le menu supérieur ou Réglages → Hôtes et confirmez son empreinte à la première connexion."
+    }
+   },
+   {
+    "t": {
+     "en": "Set up the Mac helper",
+     "de": "Hilfsdienst auf dem Mac einrichten",
+     "es": "Configura el ayudante del Mac",
+     "it": "Configura l'helper sul Mac",
+     "fr": "Installez l'assistant sur le Mac"
+    },
+    "p": {
+     "en": "Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic), then run <code>mac/install.sh</code> from a checkout of the repository. The terminal works without it.",
+     "de": "Nur für die iTerm2-Tabs: Schalte in iTerm2 die Python-API ein (Settings → General → Magic) und führe dann <code>mac/install.sh</code> aus einem Checkout des Repos aus. Das Terminal geht auch ohne.",
+     "es": "Solo para las pestañas de iTerm2: activa la API de Python de iTerm2 (Settings → General → Magic) y ejecuta <code>mac/install.sh</code> desde una copia del repositorio. El terminal funciona sin él.",
+     "it": "Solo per le schede di iTerm2: attiva l'API Python di iTerm2 (Settings → General → Magic), poi esegui <code>mac/install.sh</code> da una copia del repository. Il terminale funziona anche senza.",
+     "fr": "Seulement pour les onglets iTerm2 : activez l'API Python d'iTerm2 (Settings → General → Magic), puis lancez <code>mac/install.sh</code> depuis une copie du dépôt. Le terminal fonctionne sans."
+    }
+   }
+  ],
+  "v.p": {
+   "en": "Every release is signed with the same key. Compare with <code>apksigner verify --print-certs</code>.",
+   "de": "Jedes Release ist mit demselben Schlüssel signiert. Vergleiche mit <code>apksigner verify --print-certs</code>.",
+   "es": "Cada versión está firmada con la misma clave. Compárala con <code>apksigner verify --print-certs</code>.",
+   "it": "Ogni release è firmata con la stessa chiave. Confronta con <code>apksigner verify --print-certs</code>.",
+   "fr": "Chaque version est signée avec la même clé. Comparez avec <code>apksigner verify --print-certs</code>."
+  },
+  "i.note": {
+   "en": "Leitstand is not in the Play Store. Each release is built and signed by GitHub Actions from the public source and published on GitHub Releases; this page serves the same file. Once installed, the app can update itself: under Settings → Updates it checks this page once a day, without any device identifier, and verifies the SHA-256 before Android's installer takes over.",
+   "de": "Leitstand ist nicht im Play Store. Jedes Release baut und signiert GitHub Actions aus dem öffentlichen Quelltext und veröffentlicht es auf GitHub Releases; diese Seite liefert dieselbe Datei aus. Einmal installiert, hält sich die App selbst aktuell: Unter Einstellungen → Updates fragt sie einmal am Tag bei dieser Seite nach, ohne Gerätekennung, und prüft die SHA-256, bevor der Android-Installer übernimmt.",
+   "es": "Leitstand no está en Play Store. Cada versión la compila y firma GitHub Actions desde el código público y se publica en GitHub Releases; esta página sirve el mismo archivo. Una vez instalada, la app se actualiza sola: en Ajustes → Actualizaciones consulta esta página una vez al día, sin identificador del dispositivo, y comprueba el SHA-256 antes de que actúe el instalador de Android.",
+   "it": "Leitstand non è sul Play Store. Ogni release viene compilata e firmata da GitHub Actions a partire dal codice pubblico e pubblicata su GitHub Releases; questa pagina serve lo stesso file. Una volta installata, l'app si aggiorna da sola: in Impostazioni → Aggiornamenti interroga questa pagina una volta al giorno, senza identificativi del dispositivo, e verifica lo SHA-256 prima che subentri il programma di installazione di Android.",
+   "fr": "Leitstand n'est pas sur le Play Store. Chaque version est compilée et signée par GitHub Actions à partir du code public et publiée sur GitHub Releases ; cette page sert le même fichier. Une fois installée, l'app se met à jour elle-même : dans Réglages → Mises à jour, elle interroge cette page une fois par jour, sans identifiant d'appareil, et vérifie le SHA-256 avant que l'installateur d'Android prenne le relais."
+  },
+  "faq": [
+   {
+    "q": {
+     "en": "Is Leitstand free?",
+     "de": "Ist Leitstand kostenlos?",
+     "es": "¿Leitstand es gratis?",
+     "it": "Leitstand è gratuito?",
+     "fr": "Leitstand est-il gratuit ?"
+    },
+    "a": {
+     "en": "Yes. It is open source under the MIT licence, with no ads, no account and no in-app purchases. The source code is on GitHub.",
+     "de": "Ja. Es ist Open Source unter der MIT-Lizenz, ohne Werbung, ohne Konto und ohne In-App-Käufe. Der Quelltext liegt auf GitHub.",
+     "es": "Sí. Es de código abierto con licencia MIT, sin anuncios, sin cuenta y sin compras dentro de la app. El código está en GitHub.",
+     "it": "Sì. È open source con licenza MIT, senza pubblicità, senza account e senza acquisti in-app. Il codice sorgente è su GitHub.",
+     "fr": "Oui. Il est open source sous licence MIT, sans publicité, sans compte et sans achat intégré. Le code source est sur GitHub."
+    }
+   },
+   {
+    "q": {
+     "en": "What do I need?",
+     "de": "Was brauche ich?",
+     "es": "¿Qué necesito?",
+     "it": "Di cosa ho bisogno?",
+     "fr": "De quoi ai-je besoin ?"
+    },
+    "a": {
+     "en": "An Android phone with Android 8 or later and a machine you can reach over SSH. For the iTerm2 tabs: a Mac with iTerm2, its Python API switched on and the Leitstand helper installed. Away from home you need a way in, for example a mesh VPN such as Tailscale.",
+     "de": "Ein Android-Handy mit Android 8 oder neuer und einen Rechner, den du per SSH erreichst. Für die iTerm2-Tabs: einen Mac mit iTerm2, eingeschalteter Python-API und dem Leitstand-Hilfsdienst. Unterwegs brauchst du einen Weg hinein, zum Beispiel ein Mesh-VPN wie Tailscale.",
+     "es": "Un móvil con Android 8 o posterior y una máquina a la que llegues por SSH. Para las pestañas de iTerm2: un Mac con iTerm2, su API de Python activada y el ayudante de Leitstand instalado. Fuera de casa necesitas una forma de entrar, por ejemplo una VPN en malla como Tailscale.",
+     "it": "Un telefono con Android 8 o successivo e una macchina raggiungibile via SSH. Per le schede di iTerm2: un Mac con iTerm2, la sua API Python attiva e l'helper di Leitstand installato. Fuori casa ti serve un modo per entrare, per esempio una VPN mesh come Tailscale.",
+     "fr": "Un téléphone sous Android 8 ou plus récent et une machine joignable en SSH. Pour les onglets iTerm2 : un Mac avec iTerm2, son API Python activée et l'assistant Leitstand installé. Hors de chez vous, il vous faut un accès, par exemple un VPN maillé comme Tailscale."
+    }
+   },
+   {
+    "q": {
+     "en": "Does it work without a Mac?",
+     "de": "Geht es ohne Mac?",
+     "es": "¿Funciona sin Mac?",
+     "it": "Funziona senza Mac?",
+     "fr": "Ça marche sans Mac ?"
+    },
+    "a": {
+     "en": "The SSH terminal works with any machine that runs an SSH server. The tab list, the mirror and starting agents need iTerm2 on a Mac. Sending images needs a POSIX shell on the remote machine, so Windows hosts do not work.",
+     "de": "Das SSH-Terminal geht mit jedem Rechner, auf dem ein SSH-Server läuft. Tab-Liste, Spiegel und Agentenstart brauchen iTerm2 auf einem Mac. Bilder schicken braucht eine POSIX-Shell auf dem Rechner, Windows-Hosts gehen deshalb nicht.",
+     "es": "El terminal SSH funciona con cualquier máquina que tenga un servidor SSH. La lista de pestañas, el reflejo y el inicio de agentes necesitan iTerm2 en un Mac. Enviar imágenes necesita un shell POSIX en la máquina remota, así que los hosts Windows no funcionan.",
+     "it": "Il terminale SSH funziona con qualsiasi macchina che esegua un server SSH. L'elenco delle schede, il riflesso e l'avvio degli agenti richiedono iTerm2 su un Mac. L'invio di immagini richiede una shell POSIX sulla macchina remota, quindi gli host Windows non funzionano.",
+     "fr": "Le terminal SSH fonctionne avec toute machine qui fait tourner un serveur SSH. La liste des onglets, le reflet et le lancement d'agents demandent iTerm2 sur un Mac. L'envoi d'images demande un shell POSIX sur la machine distante, donc les hôtes Windows ne fonctionnent pas."
+    }
+   },
+   {
+    "q": {
+     "en": "What leaves my phone?",
+     "de": "Was verlässt mein Handy?",
+     "es": "¿Qué sale de mi móvil?",
+     "it": "Cosa esce dal mio telefono?",
+     "fr": "Qu'est-ce qui quitte mon téléphone ?"
+    },
+    "a": {
+     "en": "SSH to the hosts you add, and, if you leave it on, one update check a day at <code>leitstand.celox.io/latest.json</code> (fallback: GitHub's API). That request carries no device identifier; the server sees your IP address, as with any request. No analytics, no crash reports, no Google Play Services, no Firebase.",
+     "de": "SSH zu den Hosts, die du anlegst, und, wenn du es eingeschaltet lässt, eine Update-Prüfung am Tag bei <code>leitstand.celox.io/latest.json</code> (sonst die GitHub-API). Diese Anfrage trägt keine Gerätekennung; der Server sieht wie bei jedem Abruf deine IP-Adresse. Keine Analyse, keine Absturzberichte, keine Google Play Services, kein Firebase.",
+     "es": "SSH hacia los hosts que añades y, si lo dejas activado, una comprobación de actualizaciones al día en <code>leitstand.celox.io/latest.json</code> (alternativa: la API de GitHub). Esa petición no lleva identificador del dispositivo; el servidor ve tu dirección IP, como en cualquier petición. Sin analítica, sin informes de fallos, sin Google Play Services, sin Firebase.",
+     "it": "SSH verso gli host che aggiungi e, se lo lasci attivo, un controllo degli aggiornamenti al giorno su <code>leitstand.celox.io/latest.json</code> (in alternativa l'API di GitHub). Quella richiesta non porta identificativi del dispositivo; il server vede il tuo indirizzo IP, come per ogni richiesta. Niente analisi, niente report di crash, niente Google Play Services, niente Firebase.",
+     "fr": "Du SSH vers les hôtes que vous ajoutez et, si vous le laissez activé, une vérification de mise à jour par jour sur <code>leitstand.celox.io/latest.json</code> (sinon l'API de GitHub). Cette requête ne porte aucun identifiant d'appareil ; le serveur voit votre adresse IP, comme pour toute requête. Pas de mesure d'audience, pas de rapports de plantage, pas de Google Play Services, pas de Firebase."
+    }
+   },
+   {
+    "q": {
+     "en": "How do updates work?",
+     "de": "Wie funktionieren Updates?",
+     "es": "¿Cómo funcionan las actualizaciones?",
+     "it": "Come funzionano gli aggiornamenti?",
+     "fr": "Comment fonctionnent les mises à jour ?"
+    },
+    "a": {
+     "en": "Under Settings → Updates the app checks once a day when there is a network, or when you tap Check now. It downloads the new APK, checks its SHA-256 and hands it to Android's installer, which also checks that the signature matches the installed app. You can switch the check off.",
+     "de": "Unter Einstellungen → Updates prüft die App einmal am Tag, wenn Netz da ist, oder wenn du auf „Jetzt prüfen“ tippst. Sie lädt die neue APK, prüft ihre SHA-256 und übergibt sie dem Android-Installer, der zusätzlich prüft, ob die Signatur zur installierten App passt. Die Prüfung lässt sich ausschalten.",
+     "es": "En Ajustes → Actualizaciones la app comprueba una vez al día cuando hay red, o cuando pulsas Comprobar ahora. Descarga el APK nuevo, comprueba su SHA-256 y lo pasa al instalador de Android, que además comprueba que la firma coincide con la app instalada. Puedes desactivar la comprobación.",
+     "it": "In Impostazioni → Aggiornamenti l'app controlla una volta al giorno quando c'è rete, o quando tocchi Controlla ora. Scarica il nuovo APK, ne verifica lo SHA-256 e lo passa al programma di installazione di Android, che controlla anche che la firma corrisponda all'app installata. Puoi disattivare il controllo.",
+     "fr": "Dans Réglages → Mises à jour, l'app vérifie une fois par jour quand le réseau est là, ou quand vous touchez Vérifier maintenant. Elle télécharge le nouvel APK, contrôle son SHA-256 et le passe à l'installateur d'Android, qui vérifie aussi que la signature correspond à l'app installée. La vérification peut être désactivée."
+    }
+   },
+   {
+    "q": {
+     "en": "Why is it not in the Play Store?",
+     "de": "Warum ist es nicht im Play Store?",
+     "es": "¿Por qué no está en Play Store?",
+     "it": "Perché non è sul Play Store?",
+     "fr": "Pourquoi n'est-il pas sur le Play Store ?"
+    },
+    "a": {
+     "en": "Leitstand is published as a signed APK, here and on GitHub Releases, and keeps itself up to date from this page. A Play Store or F-Droid listing is not planned.",
+     "de": "Leitstand erscheint als signierte APK, hier und auf GitHub Releases, und hält sich über diese Seite selbst aktuell. Ein Eintrag im Play Store oder bei F-Droid ist nicht geplant.",
+     "es": "Leitstand se publica como APK firmado, aquí y en GitHub Releases, y se mantiene al día desde esta página. No está previsto publicarlo en Play Store ni en F-Droid.",
+     "it": "Leitstand è pubblicato come APK firmato, qui e su GitHub Releases, e si tiene aggiornato da questa pagina. Non è prevista una pubblicazione sul Play Store o su F-Droid.",
+     "fr": "Leitstand est publié sous forme d'APK signé, ici et sur GitHub Releases, et se tient à jour depuis cette page. Une publication sur le Play Store ou F-Droid n'est pas prévue."
+    }
+   },
+   {
+    "q": {
+     "en": "Do the agents run without confirmations?",
+     "de": "Laufen die Agenten ohne Rückfragen?",
+     "es": "¿Los agentes funcionan sin confirmaciones?",
+     "it": "Gli agenti girano senza conferme?",
+     "fr": "Les agents tournent-ils sans confirmation ?"
+    },
+    "a": {
+     "en": "The default commands start Claude Code, Codex and Antigravity without confirmations, so they change files and run commands on their own; the first start on a host says so. You can change the commands under Settings → Agent commands. Whoever holds the SSH key can type into every tab, the same trust as a shell.",
+     "de": "Die Standardbefehle starten Claude Code, Codex und Antigravity ohne Rückfragen; sie ändern also Dateien und führen Befehle selbstständig aus. Der erste Start auf einem Host sagt das. Unter Einstellungen → Agenten-Befehle kannst du die Befehle ändern. Wer den SSH-Schlüssel hat, kann in jeden Tab tippen, dasselbe Vertrauen wie bei einer Shell.",
+     "es": "Los comandos por defecto inician Claude Code, Codex y Antigravity sin confirmaciones, así que cambian archivos y ejecutan comandos por su cuenta; el primer inicio en un host lo avisa. Puedes cambiar los comandos en Ajustes → Comandos de agentes. Quien tenga la clave SSH puede escribir en todas las pestañas, la misma confianza que un shell.",
+     "it": "I comandi predefiniti avviano Claude Code, Codex e Antigravity senza conferme, quindi modificano file ed eseguono comandi da soli; il primo avvio su un host lo dice. Puoi cambiare i comandi in Impostazioni → Comandi degli agenti. Chi ha la chiave SSH può scrivere in ogni scheda, la stessa fiducia di una shell.",
+     "fr": "Les commandes par défaut lancent Claude Code, Codex et Antigravity sans confirmation : ils modifient des fichiers et exécutent des commandes seuls, et le premier lancement sur un hôte le dit. Vous pouvez changer les commandes dans Réglages → Commandes des agents. Qui détient la clé SSH peut taper dans chaque onglet, la même confiance qu'un shell."
+    }
+   },
+   {
+    "q": {
+     "en": "How do I know the file is genuine?",
+     "de": "Woher weiß ich, dass die Datei echt ist?",
+     "es": "¿Cómo sé que el archivo es auténtico?",
+     "it": "Come so che il file è autentico?",
+     "fr": "Comment savoir si le fichier est authentique ?"
+    },
+    "a": {
+     "en": "Compare the SHA-256 above with the file you downloaded, and the signing certificate with <code>apksigner verify --print-certs</code>. Every release uses the same certificate.",
+     "de": "Vergleiche die SHA-256 oben mit der heruntergeladenen Datei und das Signaturzertifikat mit <code>apksigner verify --print-certs</code>. Jedes Release nutzt dasselbe Zertifikat.",
+     "es": "Compara el SHA-256 de arriba con el archivo descargado, y el certificado de firma con <code>apksigner verify --print-certs</code>. Todas las versiones usan el mismo certificado.",
+     "it": "Confronta lo SHA-256 qui sopra con il file scaricato e il certificato di firma con <code>apksigner verify --print-certs</code>. Ogni release usa lo stesso certificato.",
+     "fr": "Comparez le SHA-256 ci-dessus avec le fichier téléchargé, et le certificat de signature avec <code>apksigner verify --print-certs</code>. Chaque version utilise le même certificat."
+    }
+   }
+  ],
+  "l.h": {
+   "en": "What it does not do (yet)",
+   "de": "Was es (noch) nicht kann",
+   "es": "Lo que (aún) no hace",
+   "it": "Cosa (ancora) non fa",
+   "fr": "Ce qu'il ne fait pas (encore)"
+  },
+  "l.p": {
+   "en": "The Mac has to be awake, with iTerm2 and the helper running. The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window. The history shows the last 1000 lines, without search (long-press lines to copy them). An image path is valid only on the machine where the SSH connection ends, and sending from a mirror presses Enter. The terminal and the iTerm2 tabs are in daily use on a real phone; sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on one.",
+   "de": "Der Mac muss wach sein, iTerm2 und der Hilfsdienst müssen laufen. Der Spiegel ist ein Spiegel, kein PTY: Ein Tab behält seine Mac-Größe, außer das Handyformat ändert das ganze Fenster. Der Verlauf zeigt die letzten 1000 Zeilen, ohne Suche (Zeilen lassen sich per langem Druck kopieren). Ein Bildpfad gilt nur auf dem Rechner, an dem die SSH-Verbindung endet, und Senden im Spiegel drückt Enter. Terminal und iTerm2-Tabs sind auf einem echten Handy täglich im Einsatz; Bilder schicken, Agenten starten, der Verlauf und das Installieren eines Updates sind durch Unit-Tests abgedeckt, aber noch nicht auf einem Handy ausprobiert.",
+   "es": "El Mac tiene que estar despierto, con iTerm2 y el ayudante en marcha. El reflejo es un reflejo, no un PTY: una pestaña conserva su tamaño del Mac salvo que el formato móvil cambie toda la ventana. El historial muestra las últimas 1000 líneas, sin búsqueda (mantén pulsada una línea para copiarla). La ruta de una imagen solo vale en la máquina donde termina la conexión SSH, y enviar desde un reflejo pulsa Enter. El terminal y las pestañas de iTerm2 se usan a diario en un móvil real; enviar imágenes, iniciar agentes, el historial e instalar una actualización están cubiertos por pruebas unitarias, pero aún no se han probado en uno.",
+   "it": "Il Mac deve essere sveglio, con iTerm2 e l'helper in esecuzione. Il riflesso è un riflesso, non un PTY: una scheda mantiene la sua dimensione del Mac, a meno che il formato telefono non ridimensioni l'intera finestra. La cronologia mostra le ultime 1000 righe, senza ricerca (tieni premuta una riga per copiarla). Il percorso di un'immagine vale solo sulla macchina dove termina la connessione SSH, e inviare da un riflesso preme Invio. Il terminale e le schede di iTerm2 sono in uso ogni giorno su un telefono vero; l'invio di immagini, l'avvio degli agenti, la cronologia e l'installazione di un aggiornamento sono coperti da test unitari, ma non sono ancora stati provati su un telefono.",
+   "fr": "Le Mac doit être réveillé, avec iTerm2 et l'assistant en marche. Le reflet est un reflet, pas un PTY : un onglet garde sa taille du Mac, sauf si le format téléphone redimensionne toute la fenêtre. L'historique montre les 1000 dernières lignes, sans recherche (appui long pour copier des lignes). Le chemin d'une image n'est valable que sur la machine où se termine la connexion SSH, et envoyer depuis un reflet appuie sur Entrée. Le terminal et les onglets iTerm2 servent chaque jour sur un vrai téléphone ; l'envoi d'images, le lancement d'agents, l'historique et l'installation d'une mise à jour sont couverts par des tests unitaires, mais n'ont pas encore été essayés sur un téléphone."
+  },
+  "egg.h": {
+   "en": "The night shift",
+   "de": "Die Nachtschicht",
+   "es": "El turno de noche",
+   "it": "Il turno di notte",
+   "fr": "L'équipe de nuit"
+  },
+  "egg.lead": {
+   "en": "One meerkat keeps watch. The colony takes turns.",
+   "de": "Ein Erdmännchen hält Wache. Die Kolonie wechselt sich ab.",
+   "es": "Un suricata vigila. La colonia se turna.",
+   "it": "Un suricato fa la guardia. La colonia si dà il cambio.",
+   "fr": "Un suricate monte la garde. La colonie se relaie."
+  },
+  "eggs": [
+   {
+    "id": "colony",
+    "trigger": "meerkat",
+    "t": {
+     "en": "The colony",
+     "de": "Die Kolonie",
+     "es": "La colonia",
+     "it": "La colonia",
+     "fr": "La colonie"
+    },
+    "p": {
+     "en": "Hold the copyright, click the meerkat or type the word.",
+     "de": "Halte das Copyright gedrückt, klicke auf das Erdmännchen oder tippe das Wort.",
+     "es": "Mantén pulsado el copyright, haz clic en el suricata o escribe la palabra.",
+     "it": "Tieni premuto il copyright, clicca sul suricato o digita la parola.",
+     "fr": "Maintenez le copyright, cliquez sur le suricate ou tapez le mot."
+    }
+   }
+  ]
+ }
+}

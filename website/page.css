@@ -1,0 +1,243 @@
+/* Leitstand — the page's own look on top of the kit's styles.css (site.json extra.css).
+   A calm control room at night: cool cyan signal on deep slate, warm amber when an agent waits.
+   The agent-tab strip over the hero lives in hero.html; behaviour in page.js. */
+
+:root {
+  --cy: #7FD8E8;
+  --amber: #F2B45A;
+  --slate-card: #151D24;
+  --slate-edge: #2B3945;
+  --shadow-deep: 0 12px 32px -10px rgba(0, 0, 0, .55);
+}
+
+/* ---------- page ground: deep slate with a subtle control-room telemetry grid ---------- */
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--cy) 4.5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--cy) 4.5%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ---------- type ---------- */
+h1, .section h2, .sc-text h2, .support-text h2, .legal h2 {
+  font-family: var(--font);
+  font-weight: 750;
+  letter-spacing: -.025em;
+  line-height: 1.08;
+}
+h1 {
+  font-size: clamp(2.6rem, 5.6vw, 4.4rem);
+  color: var(--on-bg);
+}
+.section h2, .sc-text h2 {
+  position: relative; display: inline-block; padding-bottom: 12px;
+  font-size: clamp(1.75rem, 3.6vw, 2.45rem);
+}
+.section h2::after, .sc-text h2::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: min(100%, 96px); height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--cy), var(--amber));
+}
+.support-text h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); }
+.legal h2 { font-size: clamp(1.45rem, 2.6vw, 1.85rem); }
+/* The kit's repo-stats heading is visually hidden; keep it so. */
+.section h2.sr { display: block; padding: 0; }
+.section h2.sr::after { content: none; }
+
+.kicker {
+  background: color-mix(in srgb, var(--cy) 12%, var(--surface));
+  color: var(--cy);
+  border: 1px solid color-mix(in srgb, var(--cy) 35%, transparent);
+  border-radius: var(--r-full);
+  font: 600 12.5px/1.2 var(--mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* ---------- buttons ---------- */
+.btn.primary {
+  box-shadow: 0 10px 28px -8px color-mix(in srgb, var(--cy) 45%, transparent);
+}
+.btn.primary:hover {
+  box-shadow: 0 14px 34px -8px color-mix(in srgb, var(--cy) 65%, transparent);
+  transform: translateY(-1px);
+}
+.btn.tonal {
+  border: 1px solid var(--outline-variant);
+}
+
+/* ---------- cards: calm control-room panels ---------- */
+.card, .rs-item, .snd, .faq-item {
+  border: 1px solid var(--outline-variant);
+  box-shadow: var(--shadow-deep);
+}
+.card { border-radius: 20px; }
+.card h3 { font-size: 1.12rem; letter-spacing: -.01em; }
+.steps .num {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border: 1px solid color-mix(in srgb, var(--cy) 35%, transparent);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 1rem;
+}
+.platforms li {
+  border: 1px solid var(--outline-variant);
+}
+.shot-open img, .sc-art img {
+  border: 1px solid var(--outline-variant);
+  box-shadow: var(--shadow-deep);
+}
+.legal::before {
+  content: ""; display: block; width: 64px; height: 3px; margin-bottom: 16px; border-radius: 99px;
+  background: var(--amber);
+}
+
+/* ---------- hero ---------- */
+.hero-content { position: relative; z-index: 1; }
+.lead { color: var(--on-variant); }
+
+/* The art box: hero-extra (and the meerkat button's twin box) get the image's own frame, so
+   children are placed in percent of the painting. Mirrors object-fit: cover with the kit's
+   object-position (18% 50% on desktop, centred on phones). The painting is 2912 x 1440. */
+.hero-extra, .lx-hit { container-type: size; --ox: .18; }
+.lx-frame {
+  position: absolute;
+  width: max(100cqw, calc(100cqh * 2912 / 1440));
+  aspect-ratio: 2912 / 1440;
+  left: calc((100cqw - max(100cqw, calc(100cqh * 2912 / 1440))) * var(--ox));
+  top: calc((100cqh - max(100cqh, calc(100cqw * 1440 / 2912))) * .5);
+  container-type: inline-size;
+}
+@media (max-width: 860px) { .hero-extra, .lx-hit { --ox: .5; } }
+
+/* The meerkat button: same box as the hero picture, only the head is clickable. */
+.lx-hit { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+@media (min-width: 861px) { .lx-hit { top: calc(env(safe-area-inset-top) + 64px); } }
+@media (max-width: 860px) { .lx-hit { top: calc(env(safe-area-inset-top) + 60px); height: 49.45vw; bottom: auto; } }
+.lx-meerkat {
+  position: absolute; left: 19.2%; top: 17%; width: 11.2%; height: 22%;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto;
+  transition: box-shadow .25s;
+}
+.lx-meerkat:hover {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cy) 70%, transparent), 0 0 36px 6px color-mix(in srgb, var(--amber) 35%, transparent);
+}
+.lx-meerkat:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; border-radius: 50%; }
+
+/* ---------- the agent-tab strip over the painted terminals ---------- */
+.lx-tabs { margin: 0; padding: 0; list-style: none; }
+.lx-tab {
+  --i: 0; --c: #B1CBD1;
+  position: absolute;
+  left: calc((137 + 300 * var(--i)) * 100% / 2912); top: calc(1167 * 100% / 1440);
+  width: calc(276 * 100% / 2912); height: calc(206 * 100% / 1440);
+  display: flex; flex-direction: column; gap: .32cqw;
+  padding: .55cqw .6cqw; overflow: hidden;
+  background: var(--slate-card);
+  border: .12cqw solid var(--slate-edge);
+  border-radius: .65cqw;
+  box-shadow: 0 .4cqw 1.2cqw rgba(0, 0, 0, .45);
+  color: #DEE3E6; font: 600 .68cqw/1.25 var(--font);
+}
+.lx-claude { --i: 0; --c: #FF8A4C; }
+.lx-codex  { --i: 1; --c: #5BE38C; }
+.lx-agy    { --i: 2; --c: #6EA8FF; }
+.lx-shell  { --i: 3; --c: #B1CBD1; }
+.lx-top { display: flex; flex-wrap: wrap; align-items: center; gap: .3cqw .35cqw; min-width: 0; }
+.lx-logo { flex: none; width: .78cqw; height: .78cqw; fill: var(--c); }
+.lx-tool { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--c); font: 700 .55cqw/1.2 var(--font); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+.lx-title { order: 3; flex: 1 1 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 650; }
+.lx-pill {
+  flex: none; display: grid; margin-left: auto; padding: .14cqw .42cqw; border-radius: 99px;
+  background: #22353E; color: #CDE7ED; font: 700 .54cqw/1.2 var(--font); letter-spacing: .02em;
+}
+.lx-s { grid-area: 1 / 1; text-align: center; }
+.lx-path { color: #8D9FA8; font: 500 .55cqw/1.3 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lx-lines { display: flex; flex-direction: column; gap: .3cqw; margin-top: auto; }
+.lx-lines i { display: block; height: .34cqw; border-radius: 99px; background: var(--c); opacity: .72; width: 72%; }
+.lx-lines i + i { background: #6E828D; opacity: .45; width: 52%; }
+
+/* Status: static picture (also under "reduce motion"): Codex waits, Antigravity is done. */
+.lx-run, .lx-tab .lx-wait, .lx-tab .lx-done { opacity: 0; }
+.lx-run { opacity: 1; }
+.lx-codex .lx-run, .lx-agy .lx-run { opacity: 0; }
+.lx-codex .lx-wait, .lx-agy .lx-done { opacity: 1; }
+.lx-codex .lx-pill { background: var(--amber); color: #2A1800; }
+.lx-agy .lx-pill { background: #1E3A2F; color: #A6F5C6; }
+.lx-codex {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 .08cqw var(--amber), 0 0 1.4cqw color-mix(in srgb, var(--amber) 45%, transparent);
+}
+
+/* Calm amber control-room signal marker above the waiting tab. */
+.lx-beacon {
+  position: absolute; width: 1.8%; height: auto;
+  top: calc(1167 * 100% / 1440 - 2.1cqw);
+  left: calc((275 + 300 * 1) * 100% / 2912 - .9cqw);
+  filter: drop-shadow(0 0 .5cqw color-mix(in srgb, var(--amber) 70%, transparent));
+}
+.lx-beacon circle { fill: var(--amber); }
+.lx-beacon path { fill: none; stroke: var(--amber); stroke-width: 2.5; stroke-linecap: round; opacity: .75; }
+
+/* Small art box (phones, narrow tablets): no text, the pills become dots. */
+@container (max-width: 900px) {
+  .lx-title, .lx-path, .lx-s, .lx-tool { visibility: hidden; }
+  .lx-title, .lx-path, .lx-tool { display: none; }
+  .lx-pill { width: 1.4cqw; height: 1.4cqw; padding: 0; margin-left: auto; }
+  .lx-tab { gap: 1cqw; padding: 1cqw; }
+  .lx-logo { width: 1.6cqw; height: 1.6cqw; }
+  .lx-lines i { height: .9cqw; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* One 12 s cycle per tab, shifted by 3 s: exactly one tab waits at a time, the beacon marks it. */
+  .lx-tab { --d: calc(-3s * (var(--i) + 1)); animation: lx-glow 12s steps(1, end) infinite; animation-delay: var(--d); }
+  .lx-pill { animation: lx-pill 12s steps(1, end) infinite; animation-delay: var(--d); }
+  .lx-tab .lx-run { animation: lx-run 12s steps(1, end) infinite; animation-delay: var(--d); }
+  .lx-tab .lx-wait { animation: lx-wait 12s steps(1, end) infinite; animation-delay: var(--d); }
+  .lx-tab .lx-done { animation: lx-done 12s steps(1, end) infinite; animation-delay: var(--d); }
+  .lx-beacon { animation: lx-beacon 12s steps(1, end) infinite; }
+  .lx-beacon path { transform-box: fill-box; transform-origin: 50% 100%; animation: lx-pulse 1.4s ease-in-out infinite alternate; }
+}
+@keyframes lx-run  { 0% { opacity: 1; } 45.833% { opacity: 0; } 87.5% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes lx-wait { 0% { opacity: 0; } 45.833% { opacity: 1; } 70.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lx-done { 0% { opacity: 0; } 70.833% { opacity: 1; } 87.5% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lx-pill {
+  0% { background: #22353E; color: #CDE7ED; }
+  45.833% { background: var(--amber); color: #2A1800; }
+  70.833% { background: #1E3A2F; color: #A6F5C6; }
+  87.5% { background: #22353E; color: #CDE7ED; }
+  100% { background: #22353E; color: #CDE7ED; }
+}
+@keyframes lx-glow {
+  0% { border-color: var(--slate-edge); box-shadow: 0 .4cqw 1.2cqw rgba(0, 0, 0, .45); }
+  45.833% { border-color: var(--amber); box-shadow: 0 0 0 .08cqw var(--amber), 0 0 1.4cqw color-mix(in srgb, var(--amber) 45%, transparent); }
+  70.833% { border-color: var(--slate-edge); box-shadow: 0 .4cqw 1.2cqw rgba(0, 0, 0, .45); }
+  100% { border-color: var(--slate-edge); box-shadow: 0 .4cqw 1.2cqw rgba(0, 0, 0, .45); }
+}
+/* Waiting order with these delays: Codex (0–2.5 s), Claude, Shell, Antigravity, Codex again. */
+@keyframes lx-beacon {
+  0% { left: calc((275 + 300 * 1) * 100% / 2912 - .9cqw); }
+  20.833% { left: calc((275 + 300 * 0) * 100% / 2912 - .9cqw); }
+  45.833% { left: calc((275 + 300 * 3) * 100% / 2912 - .9cqw); }
+  70.833% { left: calc((275 + 300 * 2) * 100% / 2912 - .9cqw); }
+  95.833% { left: calc((275 + 300 * 1) * 100% / 2912 - .9cqw); }
+  100% { left: calc((275 + 300 * 1) * 100% / 2912 - .9cqw); }
+}
+@keyframes lx-pulse { from { opacity: .35; transform: scale(.92); } to { opacity: .95; transform: scale(1.06); } }
+
+/* ---------- download before the first release (page.js) ---------- */
+.btn.lx-soon {
+  background: var(--surface-high); color: var(--on-bg); cursor: default;
+  border: 1px dashed var(--outline);
+}
+
+/* ---------- the colony dialog ---------- */
+.eggs { width: min(760px, calc(100vw - 32px)); }
+.eggs .egg-list { grid-template-columns: 1fr; }
+.eggs .egg-text code { color: var(--amber); }
+#eggs-title { font: 700 1.4rem/1.2 var(--font); letter-spacing: -.01em; }
+
+.sc-text code { white-space: nowrap; }

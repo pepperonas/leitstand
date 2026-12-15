@@ -1,0 +1,177 @@
+# leitstand-iterm
+
+Mac-side helper for Leitstand. It exposes the live iTerm2 tabs as JSON lines on
+stdin/stdout, so the app can list, watch and type into them over one SSH channel
+(no port, no PTY). It talks to iTerm2 through its Python API.
+
+## How it runs
+
+The iterm2 library authenticates through AppleScript (`osascript`, "request cookie and
+key"). That only works reliably inside the user's GUI session; started from an SSH login it
+can hang or need an Automation permission nobody can click. So the work is split:
+
+- **`leitstand-iterm daemon`** runs as the user LaunchAgent `io.celox.leitstand-iterm`
+  (GUI session, `KeepAlive`, log `~/Library/Logs/leitstand-iterm.log`). It holds the iTerm2
+  connection (authentication runs on a worker thread with a 10 s timeout; if iTerm2 quits it
+  reconnects with backoff 2 s … 30 s, at once when a client is waiting) and listens on
+  `~/.local/share/leitstand/iterm.sock` (directory 0700, socket 0600). Every client gets its own
+  session with the protocol below; when the client's connection ends — EOF, or the proxy killed —
+  that client's resized windows get their size back. A client waits up to 12 s for iTerm2, then
+  gets `error iterm_unavailable` with the reason.
+- **`leitstand-iterm serve`** is what the app runs over SSH: a byte pipe between stdin/stdout and
+  the socket. stdin EOF half-closes the socket. Without a daemon it prints
+  `{"op":"error","code":"iterm_unavailable","message":"daemon not running"}` and exits 3.
+- **`leitstand-iterm serve --direct`** is the old in-process mode (talks to iTerm2 itself; only
+  reliable when started from inside the GUI session).
+
+## Install
+
+```sh
+mac/install.sh              # install or update, (re)load the LaunchAgent
+mac/install.sh --uninstall  # stop the agent, remove launcher, plist and venv (log is kept)
+```
+
+Creates `~/.local/share/leitstand/venv`, the launcher `~/.local/bin/leitstand-iterm` and
+`~/Library/LaunchAgents/io.celox.leitstand-iterm.plist`, then reloads the agent
+(`launchctl bootout` + `bootstrap gui/$UID`; bootout waits for the old daemon, which restores
+the windows of its clients). Run it again to update. If a Homebrew Python upgrade broke the venv,
+the script rebuilds it. Needs iTerm2 with *Settings → General → Magic → Enable Python API*
+switched on; if macOS asks to allow Python to control iTerm2, allow it once at the Mac.
+
+Check: `launchctl print gui/$(id -u)/io.celox.leitstand-iterm | grep state` shows
+`state = running`, and the log ends with `connected to iTerm2`.
+
+The app starts `"$HOME/.local/bin/leitstand-iterm" serve`.
+
+`iterm2` is pinned to the tested minor (2.33): `iterm_api` replaces `Connection.authenticate`
+so `async_create` never runs the blocking AppleScript on the event loop.
+
+## Protocol v1
+
+One JSON object per line, UTF-8, every message has `op`. On start the helper sends
+`{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close"]}`; `caps` names the requests
+added after the first v1 helper (an app that sees no `caps` talks to an older helper and must not
+send them); if iTerm2 cannot be reached it sends
+`{"op":"error","code":"iterm_unavailable",…}` and exits with code 3.
+
+| Request | Reply / events |
+|---|---|
+| `{"op":"list"}` | `{"op":"tabs","tabs":[Tab…]}`, then again whenever the list changes (polled every second) |
+| `{"op":"watch","id":S}` | a `frame` at once, then on every screen change, at most 10 per second, latest state wins |
+| `{"op":"unwatch","id":S}` | — |
+| `{"op":"send","id":S,"text":T}` | `{"op":"sent","id":S}`; `T` is sent as if typed (control characters and escape sequences allowed) |
+| `{"op":"history","id":S,"lines":N}` (1–2000) | `{"op":"history","id":S,"lines":[Line…]}`, including scrollback |
+| `{"op":"resize","id":S,"cols":C,"rows":R}` | `{"op":"resized",…}`; the window's original frame is remembered once |
+| `{"op":"restore"}` | all remembered windows get their frame back, `{"op":"restored"}` |
+| `{"op":"dirs","base":P,"req"?:R}` | `{"op":"dirs","req"?:R,"base":<resolved>,"dirs":[{"name","path"}…],"truncated"?:true}`: direct, visible sub-folders, at most 500, sorted by name ignoring case; `truncated` when there were more |
+| `{"op":"mkdir","parent":P,"name":N,"req":R}` | `{"op":"mkdir","req":R,"path":<resolved>}`: creates visible sub-folder `N` (or relative sub-path `a/b`) inside `parent` (within home) |
+| `{"op":"launch","cwd":P,"command":C,"req":R}` | `{"op":"launched","req":R,"id":S}`: a **new** tab (front window, or a new window when none is open) whose session starts in `cwd` (initial working directory); then only `<command>` plus a newline is typed, nothing for an empty command. `S` is the new session's id |
+| `{"op":"rename","id":S,"name":N,"req":R}` | `{"op":"renamed","req":R,"id":S,"name":<cleaned>}`: sets the session's name (`Session.async_set_name`, as Edit Session does); `N` loses control and format characters and surrounding blanks and is cut to 80 characters, empty is `bad_request`. The new title arrives with the next `tabs` |
+| `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
+| `{"op":"ping"}` | `{"op":"pong"}`; like every request it counts as a sign of life |
+
+Remembered sizes are also restored on stdin EOF, SIGTERM, SIGHUP and SIGINT, and after 45 s
+without any request while a window is resized (then `{"op":"restored"}` is sent if the
+connection still exists; the app applies its phone format again when it sees it). If that idle
+restore fails, it is logged once and retried after 2 s, 4 s, … up to 60 s. A phone that drops off the network (airplane mode, dead spot) does not
+close its TCP connection, and sshd may notice that only much later; this idle limit gives the
+window its size back anyway. The app pings every 15 s while it keeps a tab in phone format.
+
+- `Tab`: `{"id","window","tab","title","cwd","tool","status","cols","rows"}`. `id` is the
+  iTerm2 session id, `window` the window's index in iTerm2's list, `tab` the tab's index in its
+  window. `tool` is `claude`, `codex`, `agy` or `shell`; `status` is `waiting`, `running`,
+  `done` or `unknown` (shells are always `unknown`).
+- `frame`: `{"op":"frame","id","cols","rows","cursor":[x,y],"lines":[Line…]}`.
+- `Line`: list of runs `{"t":text,"fg","bg","b","i","u","r"}`; colours are `"#rrggbb"` or a
+  palette index 0–255; default values are left out. Trailing blanks in the default style are
+  dropped. A wide character takes one run character but two cells; never-written cells inside a
+  line become spaces, so text keeps its column.
+- Errors: `{"op":"error","code":"bad_request"|"no_such_tab"|"no_such_dir"|"outside_home"|
+  "iterm_unavailable"|"internal","message",…,"id"?,"req"?}` — replies to `dirs`/`launch`/`mkdir`/
+  `rename`/`close` carry their `req`; `rename` and `close` only act on a session id in iTerm2's
+  current tab list, any other id is `no_such_tab` and nothing is touched; for `internal` the message is the exception type name only (exception
+  texts may quote screen contents). `{"op":"tab_gone","id":S}` when a watched tab disappears.
+
+stdout carries protocol messages only; diagnostics go to stderr and never include screen
+contents. Output never blocks: it goes through a non-blocking asyncio transport, so a reader that
+stalls (phone off the network, full SSH pipe) cannot freeze the helper. While more than 1 MB is
+waiting, no screen frames are sent (the latest one follows when the reader catches up); protocol
+messages (`restored`, `tabs`, errors, replies) always go out.
+
+## Project folders and starting agents
+
+`base` (for `dirs`) and `cwd` (for `launch`) are expanded (`~` and `~/…` only; `~user` is refused),
+resolved (symlinks, `..`) and must lie inside the user's home directory, else `outside_home`; a path
+that is missing or not a folder gives `no_such_dir`, a relative one `bad_request`. `dirs` leaves out
+names starting with `.`, folders hidden in the Finder (`UF_HIDDEN`, e.g. `~/Library`), symlinks
+that lead out of home, and names with control or format characters (Unicode Cc/Cf, e.g. U+202E)
+or that are not valid UTF-8; such a `cwd` is refused (`bad_request`). `command` is at most 500
+characters without control or format characters (refused, nothing is stripped).
+
+The folder is **never typed**: the new tab is created with a profile customization of that one
+session (`LocalWriteOnlyProfile.set_initial_directory_mode(INITIAL_WORKING_DIRECTORY_CUSTOM)` +
+`set_custom_directory(<resolved path>)`), so no shell's quoting rules (POSIX, fish, csh) are part
+of the security boundary. Only the command and Enter are typed, with `session.async_send_text`.
+If the new tab has more than one session (a profile that splits), nothing is typed and the reply
+is `internal`.
+
+iTerm2 treats the custom directory as an interpolated string (`\(…)` is evaluated) and documents
+no escape for a literal backslash, so **folders whose resolved path contains a backslash cannot be
+a start folder**: `dirs` leaves them out (also symlinks pointing to one) and `launch` answers
+`bad_request` ("folder names with a backslash cannot be used").
+
+**Limit:** the command is typed right after the tab opens, before the shell shows its prompt; it
+waits in the terminal's input and is read by whatever runs first. Startup files that read input
+themselves (an update prompt, `exec tmux attach`, a menu) get it instead of the shell. Waiting for
+the prompt would need iTerm2's shell integration (`PromptMonitor`), which the helper does not
+assume.
+
+The trust level does not change: whoever may use the bridge could already type any text into any
+tab. `launch` only makes it start somewhere new instead of an existing session.
+
+## Status detection
+
+`classify.py` looks at the last 15 non-empty screen lines and only at real structure, because a
+false `waiting` is worse than `unknown`:
+
+- **waiting**: a permission dialog — a numbered choice (`❯ 1.` for Claude Code, `> 1.` for
+  Antigravity) followed by a `2.` line, not inside the input box, and the dialog footer
+  (`Esc to cancel` / `↑/↓ Navigate`) in the last three lines.
+- **running / done**: the input box at the bottom (prompt line between two horizontal rules, at
+  most 8 footer lines below it). The footer alone decides: `esc to interrupt` (Claude) /
+  `esc to cancel` (Antigravity) means running, anything else done. Text typed into the box or
+  written above it is ignored.
+- `tool` comes from the job name or the executable (first token of the command line) only.
+
+Pinned against the recordings in `agent/testdata/panes/` plus negative cases in
+`tests/test_classify.py`. Codex has no recordings yet; only its `esc to interrupt` /
+`? for shortcuts` footers are used.
+
+## Restore
+
+The original frame of a window is remembered before its first `resize` — once per window for
+all clients of the daemon (`WindowRegistry`). If two clients resize the same window (the phone
+reconnects while its old SSH session still hangs), the second does not take the shrunken size
+for the original; a client's `restore`, idle restore or disconnect only gives up its own claim,
+and the window gets its original back when the last client that resized it lets go. Every
+still-connected client that had resized it then gets `{"op":"restored"}` (the one that asked with
+`restore` gets that as its reply). `serve --direct` keeps the record in its own process. It is put back on
+`restore`, on stdin EOF and on the first SIGTERM/SIGHUP/SIGINT; further signals are ignored so they
+cannot interrupt the restore, and a window is forgotten only after its frame was set (a failed
+window answers `restore` with `error internal "restore incomplete"` and is retried next time).
+
+## Tests
+
+```sh
+cd mac
+python3 -m venv .venv
+.venv/bin/pip install -e '.[test]'
+.venv/bin/python -m pytest -q
+```
+
+The server tests run against an in-memory fake of iTerm2 (`tests/fake_backend.py`);
+`tests/test_convert.py` builds real iterm2 `LineContents` from protobufs. `test_output.py` runs
+a busy tab into a pipe nobody reads, `test_daemon.py` covers the socket daemon and the proxy
+(also a proxy killed with SIGKILL), `test_auth.py` a hanging or stale AppleScript authentication,
+`test_launch.py` the path rules, the shell line (run through `/bin/sh` for awkward folder names)
+and the new tab, also for the real backend against a stand-in of the `iterm2` library.

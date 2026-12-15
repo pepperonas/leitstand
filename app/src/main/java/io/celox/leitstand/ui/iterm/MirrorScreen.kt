@@ -1,0 +1,670 @@
+package io.celox.leitstand.ui.iterm
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.celox.leitstand.R
+import io.celox.leitstand.images.ImagePolicy
+import io.celox.leitstand.iterm.ItermBridge
+import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.iterm.Status
+import io.celox.leitstand.iterm.Tool
+import io.celox.leitstand.ui.images.AttachmentRow
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import io.celox.leitstand.session.TermlibBackendFactory
+import org.connectbot.terminal.Terminal
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.gestures.calculateCentroid
+import kotlin.math.abs
+
+const val MIRROR_TERMINAL_TAG = "mirror-terminal"
+const val MIRROR_CONTENT_TAG = "mirror-content"
+
+/** After the user moved the view by hand, the cursor does not pull it back for this long. */
+private const val FOLLOW_PAUSE_MS = 5_000L
+
+/**
+ * Live mirror of one iTerm2 tab, the agent keys and a prompt field.
+ *
+ * Sizing ([MirrorLayout]): with „Handy-Format“ the tab gets exactly the cells that fit this screen
+ * at the user's font size; at Mac size all rows fill the height at a readable size and the view
+ * pans sideways (one finger, or it follows the cursor). Two fingers zoom: the new size is kept
+ * ([MirrorDisplayPrefs]) and, in „Handy-Format“, resizes the tab once the gesture ends.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun MirrorScreen(
+    vm: MirrorViewModel,
+    onBack: () -> Unit,
+    onSwitchTab: (tabId: String) -> Unit = {},
+) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val terminal by vm.terminal.collectAsStateWithLifecycle()
+    val cursor by vm.cursor.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
+    val suggestedPrompt by vm.suggestedPrompt.collectAsStateWithLifecycle()
+    // Back from the background (bridges were closed) or after a failure: open a new bridge.
+    LifecycleResumeEffect(vm) {
+        vm.reconnect(force = false)
+        onPauseOrDispose { }
+    }
+    val attachments by vm.attachments.collectAsStateWithLifecycle()
+    val upload by vm.upload.collectAsStateWithLifecycle()
+    val preparing by vm.preparing.collectAsStateWithLifecycle()
+    val sending by vm.sending.collectAsStateWithLifecycle()
+    val sentCount by vm.sentCount.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(ImagePolicy.MAX_IMAGES),
+    ) { uris -> vm.addImages(uris) }
+    val live = ui.status == MirrorStatus.Live
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(vm) {
+        vm.messages.collect { msg ->
+            // Typing while offline fails per key: one snackbar at a time, not a queue of them.
+            if (snackbar.currentSnackbarData == null) launch { snackbar.showSnackbar(msg.resolve(context)) }
+        }
+    }
+    val leaveNow by rememberUpdatedState(onBack)
+    LaunchedEffect(vm) { vm.leave.collect { leaveNow() } }
+    val resources = LocalResources.current
+    LaunchedEffect(vm) {
+        // Images shared while this screen is open: never navigate away (that would drop the draft or
+        // cancel an upload); offer to attach them here. Left alone, they wait on the host list.
+        vm.shareArrived.collect { count ->
+            val result = snackbar.showSnackbar(
+                message = resources.getQuantityString(R.plurals.share_arrived, count, count),
+                actionLabel = resources.getString(R.string.share_attach_here),
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) vm.takeShare()
+        }
+    }
+    val imeVisible by rememberUpdatedState(WindowInsets.isImeVisible)
+    val prefs = remember(context) { MirrorDisplayPrefs(context) }
+    var phoneFont by remember { mutableFloatStateOf(prefs.phoneFont) }
+    var desktopZoom by remember { mutableFloatStateOf(prefs.desktopZoom) }
+    var area by remember { mutableStateOf(IntSize.Zero) }
+    // The height without the soft keyboard: the keyboard must not shrink the font or the tab.
+    var fullHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current.density
+    // Kept here, not in the terminal view: the pan survives a visit to the history.
+    val viewport = remember { MirrorViewport() }
+    var tabSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var currentDraft by rememberSaveable { mutableStateOf("") }
+    var injectedToken by rememberSaveable { mutableIntStateOf(0) }
+    var injectedText by rememberSaveable { mutableStateOf("") }
+    val canAdoptSuggestion = remember(suggestedPrompt, currentDraft) {
+        val s = suggestedPrompt
+        s != null && currentDraft.trim() != s.trim() && !currentDraft.trimEnd().endsWith(s.trim())
+    }
+    val otherWaiting = remember(ui.tabs, vm.tabId) {
+        ui.tabs.count { it.id != vm.tabId && it.status == Status.Waiting }
+    }
+    val canSwitch = ui.tabs.size > 1
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    MirrorTitle(
+                        title = ui.title ?: stringResource(R.string.iterm_section_title),
+                        tool = ui.tool,
+                        otherWaiting = otherWaiting,
+                        canSwitch = canSwitch,
+                        onClick = if (canSwitch) ({ tabSheetOpen = true }) else null,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    FilterChip(
+                        selected = ui.phoneFormat,
+                        onClick = {
+                            val next = !ui.phoneFormat
+                            vm.setPhoneFormat(next)
+                            prefs.phoneFormat = next
+                        },
+                        label = { Text(stringResource(R.string.mirror_phone_format)) },
+                        leadingIcon = { Icon(Icons.Filled.PhoneAndroid, contentDescription = null, Modifier.size(18.dp)) },
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
+            // „Handy-Format“: the cells that fit at the user's font, measured as termlib measures.
+            LaunchedEffect(phoneFont, area.width, fullHeight, density) {
+                val h = fullHeight.takeIf { it > 0 } ?: area.height
+                if (area.width > 0 && h > 0) {
+                    val (cols, rows) = MirrorLayout.grid(area.width, h, monospaceCell(phoneFont * density))
+                    vm.setViewportCells(cols, rows, imeVisible = false)
+                }
+            }
+            Box(
+                Modifier.weight(1f).fillMaxWidth().background(TermlibBackendFactory.Background)
+                    .onSizeChanged { size ->
+                        if (!imeVisible || fullHeight == 0 || size.width != area.width) fullHeight = size.height
+                        area = size
+                    }
+                    .testTag(MIRROR_TERMINAL_TAG),
+            ) {
+                val sizing = MirrorSizing(
+                    phone = ui.phoneFormat,
+                    phoneFont = phoneFont,
+                    desktopZoom = desktopZoom,
+                    area = area,
+                    fullHeight = fullHeight.takeIf { it > 0 } ?: area.height,
+                )
+                val shown = history as? MirrorHistory.Shown
+                if (shown != null) {
+                    // The live emulator stays alive and keeps being fed; only its view leaves.
+                    val t = terminal
+                    val font = if (t != null && area.width > 0 && area.height > 0) mirrorFont(t.cols, t.rows, sizing, density) else phoneFont
+                    HistoryView(shown.lines, fontSp = font, modifier = Modifier.fillMaxSize(), onLeave = vm::closeHistory)
+                } else MirrorTerminalView(
+                    terminal = terminal,
+                    cursor = cursor,
+                    view = viewport,
+                    sizing = sizing,
+                    live = live,
+                    onPullDown = vm::openHistory,
+                    onZoomed = { factor ->
+                        if (ui.phoneFormat) {
+                            phoneFont = (phoneFont * factor).coerceIn(MirrorLayout.MIN_FONT, MirrorLayout.MAX_FONT)
+                            prefs.phoneFont = phoneFont
+                        } else {
+                            desktopZoom = (desktopZoom * factor).coerceIn(MirrorDisplayPrefs.MIN_ZOOM, MirrorDisplayPrefs.MAX_ZOOM)
+                            prefs.desktopZoom = desktopZoom
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                HistoryOverlay(history, onClose = vm::closeHistory)
+                when (val st = ui.status) {
+                    MirrorStatus.Connecting ->
+                        if (terminal == null) LoadingIndicator(Modifier.align(Alignment.Center))
+                        else ReconnectingBadge(Modifier.align(Alignment.TopEnd)) // the frame shown is stale
+                    MirrorStatus.Live -> Unit
+                    MirrorStatus.TabGone -> StatusCard(
+                        title = stringResource(R.string.mirror_tab_gone),
+                        body = stringResource(R.string.mirror_tab_gone_body),
+                        action = stringResource(R.string.close),
+                        onAction = onBack,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                    is MirrorStatus.Disconnected -> StatusCard(
+                        title = stringResource(R.string.mirror_disconnected),
+                        body = st.state?.let { unavailableText(it, ui.hostname.orEmpty()).resolve() },
+                        action = stringResource(R.string.iterm_retry),
+                        onAction = { vm.reconnect(force = true) },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            }
+            AgentBar(
+                onSend = vm::type,
+                enabled = live,
+                hasSuggestion = canAdoptSuggestion,
+                onTabClick = {
+                    val s = suggestedPrompt
+                    if (canAdoptSuggestion && s != null && !sending && upload == null) {
+                        vm.closeHistory()
+                        injectedText = if (currentDraft.isBlank()) s else "${currentDraft.trimEnd()} $s"
+                        injectedToken++
+                    } else {
+                        vm.type(AgentKey.Tab.text)
+                    }
+                },
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            AttachmentRow(
+                images = attachments,
+                upload = upload,
+                preparing = preparing,
+                sending = sending,
+                onRemove = vm::removeImage,
+                onCancel = vm::cancelUpload,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            PromptEditor(
+                onSend = vm::submit,
+                sentCount = sentCount,
+                onAttach = {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                hasAttachments = hasSendableImages(attachments.size, preparing),
+                busy = sending || upload != null,
+                enabled = live,
+                injectedPrompt = if (injectedToken > 0) (injectedToken to injectedText) else null,
+                onTextChange = { currentDraft = it },
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
+        }
+    }
+
+    if (tabSheetOpen && ui.tabs.isNotEmpty()) {
+        ModalBottomSheet(onDismissRequest = { tabSheetOpen = false }) {
+            MirrorTabPicker(
+                tabs = ui.tabs,
+                currentTabId = vm.tabId,
+                onSelect = { chosen ->
+                    tabSheetOpen = false
+                    if (chosen.id != vm.tabId) onSwitchTab(chosen.id)
+                },
+                onRenameTab = if (ItermBridge.CAP_RENAME in ui.caps) ({ t, name -> vm.renameTab(t.id, name) }) else null,
+                onCloseTab = if (ItermBridge.CAP_CLOSE in ui.caps) ({ t -> tabSheetOpen = false; vm.closeTab(t.id) }) else null,
+            )
+        }
+    }
+}
+
+/** What the mirror is sized for; [fullHeight] is the area's height without the soft keyboard. */
+@Immutable
+private data class MirrorSizing(
+    val phone: Boolean,
+    val phoneFont: Float,
+    val desktopZoom: Float,
+    val area: IntSize,
+    val fullHeight: Int,
+)
+
+/**
+ * termlib's terminal at the frame's size and a font chosen here ([MirrorLayout]); termlib gets a
+ * box of exactly cols×rows cells at that font, so it neither picks its own size nor draws its
+ * „forced size“ frame. The box may be larger than the view: it starts at the top left and pans.
+ * The terminal ignores the system font scale (see [MirrorLayout]). Holds the emulator while composed.
+ */
+@Composable
+private fun MirrorTerminalView(
+    terminal: MirrorTerminal?,
+    cursor: Pair<Int, Int>,
+    view: MirrorViewport,
+    sizing: MirrorSizing,
+    live: Boolean,
+    onPullDown: () -> Unit,
+    onZoomed: (Float) -> Unit,
+    modifier: Modifier,
+) {
+    if (terminal == null) return
+    DisposableEffect(terminal) {
+        terminal.holdTerminal()
+        onDispose { terminal.dropTerminal() }
+    }
+    val emulator = terminal.emulator ?: return
+    val area = sizing.area
+    if (area.width <= 0 || area.height <= 0) return
+    val density = LocalDensity.current.density
+    val font = remember(terminal.cols, terminal.rows, sizing, density) { mirrorFont(terminal.cols, terminal.rows, sizing, density) }
+    val cell = remember(font, density) { monospaceCell(font * density) }
+    val (contentW, contentH) = MirrorLayout.contentPx(terminal.cols, terminal.rows, cell)
+    SideEffect { view.bounds(contentW, contentH, area) }
+    LaunchedEffect(cursor, contentW, contentH, area) {
+        if (System.currentTimeMillis() - view.touchedAt < FOLLOW_PAUSE_MS) return@LaunchedEffect
+        view.panX = MirrorLayout.follow(view.panX, cursor.first * cell.width, (cursor.first + 1) * cell.width, area.width, contentW)
+        view.panY = MirrorLayout.follow(view.panY, cursor.second * cell.height, (cursor.second + 1) * cell.height, area.height, contentH)
+    }
+    val currentZoomed by rememberUpdatedState(onZoomed)
+    val currentPullDown by rememberUpdatedState(onPullDown)
+    val currentLive by rememberUpdatedState(live)
+    Box(modifier.clipToBounds().mirrorGestures(view, live = { currentLive }, onPullDown = { currentPullDown() }) { currentZoomed(it) }) {
+        Box(
+            Modifier
+                .layout { measurable, constraints ->
+                    // Exactly the cells, even when that is larger than the view (it pans).
+                    val p = measurable.measure(Constraints.fixed(contentW, contentH))
+                    layout(constraints.maxWidth, constraints.maxHeight) { p.place(0, 0) }
+                }
+                .graphicsLayer {
+                    translationX = view.panX
+                    translationY = view.panY
+                    scaleX = view.pinch
+                    scaleY = view.pinch
+                    transformOrigin = view.origin
+                }
+                .testTag(MIRROR_CONTENT_TAG),
+        ) {
+            CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
+                Terminal(
+                    emulator,
+                    Modifier.fillMaxSize(),
+                    initialFontSize = font.sp,
+                    minFontSize = font.sp,
+                    maxFontSize = font.sp,
+                    backgroundColor = TermlibBackendFactory.Background,
+                    foregroundColor = TermlibBackendFactory.Foreground,
+                )
+            }
+        }
+    }
+}
+
+/** The live terminal's font for [cols]×[rows] (also the history's, so both read the same). */
+private fun mirrorFont(cols: Int, rows: Int, sizing: MirrorSizing, density: Float): Float =
+    if (sizing.phone) MirrorLayout.phoneFont(cols, sizing.area.width, sizing.phoneFont, density, ::monospaceCell)
+    else MirrorLayout.desktopFont(rows, sizing.fullHeight, sizing.desktopZoom, density, ::monospaceCell)
+
+/** Pan offsets (≤ 0), the scale of a pinch in progress and when the user last moved the view. */
+@Stable
+private class MirrorViewport {
+    var panX by mutableFloatStateOf(0f)
+    var panY by mutableFloatStateOf(0f)
+    var pinch by mutableFloatStateOf(1f)
+    var origin by mutableStateOf(TransformOrigin(0f, 0f))
+    var touchedAt = 0L
+    var contentW = 0
+    var contentH = 0
+    var area = IntSize.Zero
+
+    val canPan get() = contentW > area.width || contentH > area.height
+
+    fun bounds(w: Int, h: Int, view: IntSize) {
+        contentW = w; contentH = h; area = view
+        panBy(0f, 0f)
+    }
+
+    fun panBy(dx: Float, dy: Float) {
+        val x = MirrorLayout.clampPan(panX + dx, contentW, area.width)
+        val y = MirrorLayout.clampPan(panY + dy, contentH, area.height)
+        if (x != panX) panX = x
+        if (y != panY) panY = y
+    }
+}
+
+/**
+ * Two fingers: zoom (shown scaled while the fingers move; [onZoomed] gets the factor once they
+ * lift) and move. One finger, once past the touch slop, decides once: pulling down while the view
+ * is at its top and the mirror is [live] ([pullOpensHistory]) calls [onPullDown] and spends the
+ * rest of the gesture (a second finger then does not zoom the hidden view); otherwise it moves the
+ * view when the screen is larger than the view. A tap still reaches the terminal (keyboard).
+ * Watches the Initial pass, so the terminal never sees a gesture handled here.
+ */
+private fun Modifier.mirrorGestures(view: MirrorViewport, live: () -> Boolean, onPullDown: () -> Unit, onZoomed: (Float) -> Unit): Modifier = pointerInput(view) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var pinching = false
+        var panning = false
+        var pulled = false
+        var decided = false
+        var travelled = Offset.Zero
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val pressed = event.changes.count { it.pressed }
+            if (pulled) {
+                // History is opening: the rest of this gesture (a second finger too) is spent.
+                event.changes.forEach { it.consume() }
+            } else if (pressed >= 2) {
+                if (!pinching) {
+                    val c = event.calculateCentroid(useCurrent = true)
+                    val w = view.contentW.coerceAtLeast(1).toFloat()
+                    val h = view.contentH.coerceAtLeast(1).toFloat()
+                    view.origin = TransformOrigin(((c.x - view.panX) / w).coerceIn(0f, 1f), ((c.y - view.panY) / h).coerceIn(0f, 1f))
+                }
+                pinching = true
+                view.pinch = (view.pinch * event.calculateZoom()).coerceIn(0.3f, 4f)
+                val pan = event.calculatePan()
+                view.panBy(pan.x, pan.y)
+                event.changes.forEach { it.consume() }
+            } else if (!pinching && pressed == 1) {
+                val change = event.changes.first { it.pressed }
+                val delta = change.positionChange()
+                travelled += delta
+                if (!decided && travelled.getDistance() > viewConfiguration.touchSlop) {
+                    decided = true
+                    if (pullOpensHistory(travelled, viewConfiguration.touchSlop, view.panY, live())) {
+                        pulled = true
+                        onPullDown()
+                    } else if (view.canPan) {
+                        panning = true
+                    }
+                }
+                if (pulled) change.consume()
+                if (panning) {
+                    view.panBy(delta.x, delta.y)
+                    change.consume()
+                }
+            }
+        } while (event.changes.any { it.pressed })
+        if (pinching || panning) view.touchedAt = System.currentTimeMillis()
+        if (pinching) {
+            val factor = view.pinch
+            view.pinch = 1f
+            if (abs(factor - 1f) > 0.02f) onZoomed(factor)
+        }
+    }
+}
+
+@Composable
+private fun ReconnectingBadge(modifier: Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.padding(8.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            LoadingIndicator(Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.mirror_reconnecting),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusCard(title: String, body: String?, action: String, onAction: () -> Unit, modifier: Modifier) {
+    Card(
+        modifier = modifier.padding(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+    ) {
+        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            if (body != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(body, style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onAction) { Text(action) }
+        }
+    }
+}
+
+const val MIRROR_TOOL_GLYPH_TAG = "mirror-tool-glyph"
+const val MIRROR_TITLE_SWITCH_TAG = "mirror-title-switch"
+const val MIRROR_OTHER_WAITING_TAG = "mirror-other-waiting"
+fun mirrorPickerTabTag(id: String) = "mirror-picker-tab-$id"
+
+/**
+ * Top bar title: the tool's glyph in its colour (once known), then the tab's title. When the host
+ * has more than one open tab ([canSwitch]), tapping opens the tab switcher and [otherWaiting] > 0
+ * shows an amber badge so a waiting sibling agent is never missed.
+ */
+@Composable
+fun MirrorTitle(
+    title: String,
+    tool: Tool?,
+    otherWaiting: Int = 0,
+    canSwitch: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val clickable = canSwitch && onClick != null
+    val mod = if (clickable) {
+        Modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.mirror_switch_tab), onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .testTag(MIRROR_TITLE_SWITCH_TAG)
+    } else Modifier
+    Row(modifier = mod, verticalAlignment = Alignment.CenterVertically) {
+        if (tool != null) {
+            Icon(
+                toolStyle(tool).icon, contentDescription = stringResource(toolName(tool)), tint = toolColor(tool),
+                modifier = Modifier.size(22.dp).testTag(MIRROR_TOOL_GLYPH_TAG),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (clickable) {
+            Icon(
+                Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        if (otherWaiting > 0) {
+            val desc = pluralStringResource(R.plurals.mirror_other_waiting, otherWaiting, otherWaiting)
+            Spacer(Modifier.width(6.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.tertiary,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.testTag(MIRROR_OTHER_WAITING_TAG).semantics { contentDescription = desc },
+            ) {
+                Text(
+                    "$otherWaiting",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onTertiary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Compact sheet of the host's open iTerm2 tabs (waiting ones first) for switching in place. */
+@Composable
+fun MirrorTabPicker(
+    tabs: List<ItermTab>,
+    currentTabId: String,
+    onSelect: (ItermTab) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Long press „Umbenennen“; null (the helper lacks cap `rename`) hides it. */
+    onRenameTab: ((ItermTab, String) -> Unit)? = null,
+    /** Long press „Schließen“; null (no cap `close`) hides it. */
+    onCloseTab: ((ItermTab) -> Unit)? = null,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.mirror_switch_tab),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(tabs, key = { it.id }) { tab ->
+                TabRow(
+                    tab = tab,
+                    onClick = { onSelect(tab) },
+                    selected = tab.id == currentTabId,
+                    tagPrefix = "mirror-picker-tab-",
+                    actions = tabActions(tab, onRenameTab, onCloseTab),
+                )
+            }
+        }
+    }
+}

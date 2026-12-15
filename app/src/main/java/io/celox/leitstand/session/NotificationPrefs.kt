@@ -1,0 +1,46 @@
+package io.celox.leitstand.session
+
+import android.content.Context
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Preferences for local background agent notifications (waiting for input / finished a turn) and
+ * whether Android's one-time runtime permission prompt was already shown when supervising agents.
+ * Not secret, hence not in StorageNames.
+ */
+class NotificationPrefs(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private val _agentWaiting = MutableStateFlow(prefs.getBoolean(KEY_WAITING, true))
+    val agentWaiting: StateFlow<Boolean> = _agentWaiting.asStateFlow()
+
+    private val _agentDone = MutableStateFlow(prefs.getBoolean(KEY_DONE, true))
+    val agentDone: StateFlow<Boolean> = _agentDone.asStateFlow()
+
+    fun setAgentWaiting(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_WAITING, enabled) }
+        _agentWaiting.value = enabled
+    }
+
+    fun setAgentDone(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_DONE, enabled) }
+        _agentDone.value = enabled
+    }
+
+    val agentPermissionAsked: Boolean
+        get() = prefs.getBoolean(KEY_ASKED, false)
+
+    fun markAgentPermissionAsked() {
+        prefs.edit { putBoolean(KEY_ASKED, true) }
+    }
+
+    companion object {
+        const val PREFS = "leitstand_notifications"
+        private const val KEY_WAITING = "agent_waiting"
+        private const val KEY_DONE = "agent_done"
+        private const val KEY_ASKED = "agent_permission_asked"
+    }
+}

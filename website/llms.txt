@@ -1,0 +1,56 @@
+# Leitstand
+
+> Leitstand is a free, open-source (MIT) SSH terminal for Android 8 and later. It connects to your own machines over SSH, with Ed25519 or RSA keys sealed under a key in the Android Keystore, and displays live host resources (CPU, RAM, disk, sparkline chart and top processes) right on each host card. With a small helper on the Mac it mirrors the iTerm2 tabs there: each tab with its official tool logo (Claude Code, Codex, Antigravity, shell) and its state (waiting, running, done), with optional notifications when an agent waits or finishes while the app is in the background. You can watch a tab, type into it, send a long prompt or images, scroll back through its last 1000 lines and start a new agent from the floating action button. There is no server of ours in between: the phone speaks SSH directly to your machine. No account, no ads, no tracking; the optional daily update check asks leitstand.celox.io/latest.json without any device identifier.
+
+Everything below is also available without JavaScript: the page's HTML carries the current version and checksums, and `/` returns Markdown for `Accept: text/markdown`.
+
+## Get the app
+
+- [Newest release](https://leitstand.celox.io/download): the file for your platform — 302 to the newest file, a verified copy served from this site (resumable)
+- [APK](https://leitstand.celox.io/download/android): Android 8+
+- [Newest release as JSON](https://leitstand.celox.io/latest.json): `version`, `published`, `notes`, and `assets[]` with `target`, `name`, `url`, `size` (bytes), `sha256`; refreshed every 15 minutes
+- [All releases and notes](https://github.com/pepperonas/leitstand/releases)
+
+## Docs
+
+- [Product page as Markdown](https://leitstand.celox.io/index.md): features, install steps, verification, FAQ, with the current version and checksums filled in
+- [Agent skill: get Leitstand](https://leitstand.celox.io/skills/get-leitstand/SKILL.md): download, verify and install, step by step
+- [Changelog](https://leitstand.celox.io/changelog.md): Markdown, mirrored from GitHub every 15 minutes
+- [README](https://github.com/pepperonas/leitstand#readme)
+
+## Install
+
+1. Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.
+2. Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host via the top-bar menu or Settings → Hosts and confirm its fingerprint on the first connection.
+3. Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic), then run `mac/install.sh` from a checkout of the repository. The terminal works without it.
+
+## Verify
+
+- SHA-256 of every file: `assets[].sha256` in [latest.json](https://leitstand.celox.io/latest.json)
+- Signing certificate SHA-256: `360105720de2a02073da97d35ce9bb6b03cd0ca04b7060d984275cbcc90eab1c`
+
+## Features
+
+- Every tab at a glance: Every iTerm2 tab on your Mac with its official tool logo, title, folder and state: waiting, running or done — plus live CPU, RAM and disk telemetry right on the host card.
+- Mirror and answer: A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send.
+- Start agents: Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.
+- Send images: Attach photos or screenshots to a prompt, or share them into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.
+- A real SSH terminal: A full terminal (termlib on libvterm) over SSH to any machine with an SSH server. Keys made in the app or imported; a changed host key is refused with both fingerprints.
+- Nothing in between: No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port.
+
+## Scope and limits
+
+- Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.
+- Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.
+- The iTerm2 tabs, the mirror and starting agents need a Mac with iTerm2, its Python API switched on and the Leitstand helper running; the Mac has to be awake.
+- The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window.
+- The history shows the last 1000 lines, without search (long-press lines to copy them).
+- Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.
+- Sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on a real phone.
+
+## Optional
+
+- [Source code](https://github.com/pepperonas/leitstand)
+- [Licence (MIT)](https://github.com/pepperonas/leitstand/blob/main/LICENSE)
+- [Agent resource catalog](https://leitstand.celox.io/.well-known/ai-catalog.json)
+- [Author: Martin Pfeffer, celox.io](https://celox.io)

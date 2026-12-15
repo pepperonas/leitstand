@@ -1,0 +1,196 @@
+# End-to-End-Prüfung (Gerät/Emulator)
+
+Hängt am Entwicklungsrechner ein echtes Gerät an adb, diese Schritte nur mit
+ausdrücklich genanntem Emulator ausführen, nie gegen „alle verbundenen Geräte“.
+
+## 1. Emulator und Sicherheitscheck
+
+```bash
+~/Library/Android/sdk/emulator/emulator -avd <avd-name> &
+adb devices
+```
+
+Die Ausgabe vollständig lesen. **Abbrechen**, sobald irgendein Eintrag nicht `emulator-…` heißt
+(echtes Gerät, WLAN-Debugging). Erwartet: nur `emulator-5554   device`.
+
+## 2. Installieren
+
+```bash
+cd leitstand
+ANDROID_SERIAL=emulator-5554 ./gradlew :app:installDebug
+```
+
+## 3. Test-sshd
+
+In der App einen Schlüssel erzeugen und die öffentliche Zeile kopieren, dann:
+
+```bash
+AUTHORIZED_KEY="ssh-ed25519 AAAA… kommentar" test-infra/sshd/run.sh
+```
+
+(Docker Desktop muss laufen; Host-Schlüssel bleiben im Volume `leitstand-sshd-hostkeys`.)
+
+## 4. In der App
+
+1. Host anlegen: Adresse `10.0.2.2`, Port `2222`, Benutzer `leitstand`, den erzeugten Schlüssel wählen.
+2. Verbinden: der Host-Schlüssel-Dialog erscheint **genau einmal**; bestätigen.
+3. Im Terminal: `printf 'ä ╭─╮\n'; htop`, danach `q`.
+4. Emulator drehen: die Sitzung muss weiterlaufen.
+5. Zurück zur Hostliste und wieder öffnen: Sitzung noch da.
+6. Erneut verbinden: kein Dialog mehr. Danach den Host-Schlüssel serverseitig ändern
+   (`docker volume rm leitstand-sshd-hostkeys`, sshd neu starten): Verbindung wird mit beiden
+   Fingerabdrücken abgelehnt.
+7. Trennen (Symbol oben rechts) → auf dem sshd ist die Shell weg:
+   `docker exec leitstand-sshd ps` zeigt keine Shell des Benutzers `leitstand` mehr.
+8. Host mit offener Sitzung löschen → die Sitzung endet ebenso (gleiche Prüfung wie Schritt 7).
+
+## 5. Offene Phase-0-Geräteprüfungen
+
+- termlib-Darstellung und Eingabe: Rahmenzeichen, 256 Farben und Truecolor, Umlaute, Emoji;
+  Enter sendet `\r`, Backspace sendet `0x7f`; IME/Tastatur-Verhalten.
+- BouncyCastle-Provider und sshj mit ed25519 funktionieren auf Android.
+- AndroidKeyVault-Rundlauf (Schlüssel erzeugen, speichern, signieren) mit und ohne Displaysperre.
+- Host-Schlüssel-Dialog erscheint nur einmal je Host.
+- Drehen behält die Sitzung.
+- Serverseitiges Schließen (`exit` in der Shell): Anzeige „getrennt“ mit dem letzten Bildschirm.
+- Nach dem Schließen einer Sitzung (Emulator wird freigegeben, sobald der Terminal-Bildschirm
+  weg ist) `adb -s emulator-5554 logcat` auf native Abstürze (SIGSEGV, `Fatal signal`) beobachten.
+
+## 6. iTerm2-Brücke (Mac + Emulator)
+
+Regel: **nie in bestehende iTerm2-Tabs tippen, sie nie schließen oder in der Größe ändern.**
+Tippen und Handy-Format nur in einem eigenen Testfenster.
+
+1. Am Mac: Python-API in iTerm2 an, `mac/install.sh`; der Mac ist als Host mit
+   dem App-Schlüssel angelegt. Hilfsdienst läuft:
+   `launchctl print gui/$(id -u)/io.celox.leitstand-iterm | grep state` → `state = running`, und
+   `~/Library/Logs/leitstand-iterm.log` endet mit `connected to iTerm2`. Fragt macOS beim ersten
+   Start nach einer Automation-Freigabe für Python/iTerm2, am Mac erlauben.
+1a. Erster Lauf über SSH vom Handy (echter Login, nicht aus iTerm2 heraus): „iTerm2-Tabs suchen“
+   → die Liste erscheint binnen weniger Sekunden; es darf kein Dialog am Mac nötig sein. Dann
+   `launchctl bootout gui/$(id -u)/io.celox.leitstand-iterm` → „Erneut versuchen“ zeigt „iTerm2
+   läuft nicht … Hilfsdienst … mac/install.sh“ mit „daemon not running“; `mac/install.sh`
+   erneut → Liste wieder da.
+2. Vor der Installation (oder mit umbenanntem `~/.local/bin/leitstand-iterm`): „iTerm2-Tabs
+   suchen“ zeigt den Hinweis mit `mac/install.sh`, kein Endlos-Laden.
+3. iTerm2 beenden → „iTerm2 läuft nicht“; iTerm2 starten, „Erneut versuchen“ → Liste erscheint
+   (der Hilfsdienst verbindet sich von selbst neu, spätestens nach 30 s; ein „Erneut versuchen“
+   stößt es sofort an).
+4. Liste: alle Tabs mit Tool, Titel, Ordner, Status; ein Claude-Tab mit Rückfrage steht oben als
+   „wartet“, der Zähler stimmt. Neuen Tab öffnen/schließen → Liste folgt binnen ~1 s.
+5. Testfenster öffnen (`cat` darin), in der App öffnen: Bildschirm erscheint, Box-Zeichen,
+   Braille-Spinner, Emoji und Umlaute stimmen (`printf 'ä ╭─╮ ⠋ ✓ 🙂\n'` am Mac im Testfenster).
+6. Tippen in der App (Tastatur „Grüße“, Agent-Leiste Enter, Prompt-Feld mit zwei Zeilen) → kommt
+   im Testfenster genau so an, und der Prompt wird wirklich abgeschickt (nach dem Einfügen folgt
+   Enter: in einer Agent-Session startet die Bearbeitung, im `cat`-Fenster erscheint die Zeile).
+   Im Flugmodus senden → Snackbar „Nicht gesendet“, der Prompt bleibt im Feld.
+7. Zwei Finger: zoomen und verschieben; ein Finger öffnet die Tastatur.
+8. Handy-Format an → nur das Testfenster ändert seine Größe, die Ansicht füllt den Bildschirm.
+   Tastatur öffnen → das Fenster bleibt gleich groß; Handy drehen → eine Größenänderung.
+   Aus → alte Größe zurück. Wieder an, dann Flugmodus → das Fenster bekommt seine Größe nach
+   spätestens etwa einer Minute zurück (45 s ohne Ping). Flugmodus aus, „Erneut versuchen“ →
+   Spiegel läuft wieder, das Handy-Format wird wieder angewendet.
+9. Handy-Format an, App in den Hintergrund (Home): nach weniger als 30 s zurück → Spiegel läuft
+   ohne Neuverbindung weiter; nach mehr als 30 s → das Fenster hat seine Größe zurückbekommen,
+   zurück in die App verbindet neu und das Handy-Format wird wieder angewendet.
+10. Testfenster am Mac schließen, während die App es zeigt → „Tab geschlossen“, kein Absturz.
+11. Danach `adb -s emulator-5554 logcat` auf native Abstürze prüfen (Emulator wird beim
+    Größenwechsel des Rahmens neu gebaut).
+
+## 7. Bilder senden
+
+Zuerst ein paar Testbilder aufs Gerät legen (Screenshot, großes Foto, HEIC/WebP falls vorhanden).
+Wie in Abschnitt 6: nur in einem eigenen Testfenster tippen, nie in bestehende Tabs.
+
+1. Spiegelansicht, Büroklammer: ein Bild wählen → Vorschau über dem Feld, Entfernen-Knopf geht.
+   Senden nur mit Bild (ohne Text) → im Tab erscheint der Pfad als Anhang; der Agent zeigt
+   `[Image #N]` und beantwortet eine Frage zum Bild.
+2. Senden mit Text und Bildern: erst Pfade, dann Text; Enter kommt nach dem Einfügen (Agent
+   antwortet zum Bild, ohne dass im Tab Enter gedrückt wird).
+3. Terminal (SSH), Bild-Knopf: Upload mit Fortschritt, Pfade stehen am Cursor, kein Enter. Mit
+   laufendem Agenten kommen sie als Anhang (eingefügt), in einer gewöhnlichen Shell als Text
+   (getippt).
+4. Teilen aus der Galerie: ein Bild, dann mehrere. Auch aus der Screenshot-Vorschau teilen.
+   Startseite zeigt das Band „N Bilder: Session wählen“; Tipp auf einen iTerm2-Tab → Vorschau in
+   der Spiegelansicht; Tipp auf eine Terminal-Session → Upload und Pfade.
+5. Teilen, während eine Spiegelansicht offen ist: Snackbar „Hier anhängen“ → Bilder in der Vorschau.
+   Teilen an einen Tab, den es nicht mehr gibt: die Bilder bleiben auf der Startseite.
+6. Mehr als 10 Bilder teilen bzw. wählen: „Höchstens 10 Bilder je Prompt“.
+7. Mobilfunk (WLAN aus, per Tailscale): ein Foto hochladen; Fortschritt läuft, Ergebnis stimmt.
+8. Abbrechen mitten im Upload (großes Bild): nichts wird gesendet oder getippt; in der
+   Spiegelansicht bleiben Text und Bilder stehen.
+9. Während des Uploads die App wechseln (Home) und zurückkehren: der Upload läuft weiter oder
+   scheitert mit Meldung; nichts geht halb raus.
+10. Flugmodus mitten im Upload: Meldung „Verbindung verloren“ bzw. „Upload kam nicht voran und
+    wurde abgebrochen“ (spätestens nach 30 s), nichts gesendet, Text und Bilder bleiben; auf dem
+    Rechner liegt nichts Halbes unter einem endgültigen Namen. Liegen bleiben darf höchstens eine
+    `leitstand-tmp-…`-Datei (wenn die Shell auf dem Rechner hart beendet wurde); die 7-Tage-
+    Bereinigung entfernt sie.
+11. Tastatur offen mit zehn Vorschaubildern und der Fortschrittszeile: das Prompt-Feld bleibt
+    sichtbar.
+12. Auf dem Rechner: `ls -l ~/.leitstand/images/` → Ordner 700, Dateien 600, Namen
+    `leitstand-…`. Eine alte Datei anlegen — macOS:
+    `touch -t "$(date -v-8d +%Y%m%d%H%M)" ~/.leitstand/images/leitstand-old.png`, Linux:
+    `touch -d '8 days ago' ~/.leitstand/images/leitstand-old.png`; nach dem nächsten Upload ist sie
+    weg, eine fremde Datei im Ordner bleibt.
+13. Grenze: im Tab ein `ssh` auf einen dritten Rechner starten und ein Bild senden → der Agent
+    dort findet die Datei nicht (erwartet, die App warnt nicht).
+14. Falls ein Host mit einer Login-Shell ohne sh-Syntax (fish, csh) zur Hand ist: Upload dorthin
+    funktioniert.
+15. Spiegelansicht, Text und ein großes Bild senden und während des Uploads das Handy drehen: der
+    Upload läuft weiter, Feld bleibt gesperrt, danach geht der Prompt einmal raus und das Feld ist
+    leer.
+16. Direkt nach dem Tipp auf Senden drehen (in den 300 ms vor dem Enter): der Prompt geht genau
+    einmal raus, das Feld ist danach leer; ein zweites Senden verdoppelt nichts.
+
+## 7a. Verlauf in der Spiegelansicht
+
+Wie in Abschnitt 6: ein eigenes Testfenster mit viel Ausgabe (z. B. `seq 1 3000`).
+
+1. Handy-Format: mit einem Finger nach unten wischen → kurz der Ladebalken, dann die Zeilen, unten
+   beginnend; nach oben scrollen bis „Anfang des geladenen Verlaufs“. Lange Zeilen seitlich
+   scrollbar, Farben wie im Live-Bild.
+2. Hinaus: „Zurück zu live“; erneut hinein und am unteren Ende weiter nach oben ziehen; erneut
+   hinein und Zurück-Taste (erst Verlauf zu, beim zweiten Mal die Ansicht); erneut hinein und eine
+   Taste der Tastenleiste bzw. Senden → zurück im Live-Bild, die Eingabe kommt im Tab an.
+3. Im Verlauf im Tab Neues ausgeben (`date` am Mac) → Punkt am Knopf. Einen Agenten eine Frage
+   stellen lassen → Knopf zeigt „Agent wartet“; die Ansicht wechselt nicht von selbst.
+4. Mac-Größe ohne Tastatur und ohne Zoom: alle Zeilen passen in die Höhe, die Ansicht steht immer
+   oben — jedes Wischen nach unten öffnet den Verlauf. Mit offener Tastatur (Tipp aufs Terminal):
+   Ansicht nach oben verschieben (nicht ganz oben) und nach unten wischen → verschiebt wie bisher; ganz oben
+   nach unten wischen → Verlauf. Seitlich wischen verschiebt, zwei Finger zoomen wie bisher; ein
+   Tipp öffnet weiter die Tastatur. Nach unten wischen und während des Wischens einen zweiten
+   Finger aufsetzen → kein Zoom. Während „Verbindung wird wiederhergestellt“ öffnet Wischen nichts.
+5. Über Mobilfunk (WLAN aus, Tailscale): Verlauf lädt; im Flugmodus wischen → nach höchstens 5 s
+   „Verlauf nicht geladen“, das Live-Bild bleibt.
+6. Zweimal schnell wischen: nur eine Anfrage (Ladebalken einmal), keine doppelte Ansicht.
+
+## 7b. Agent starten (Mac + Handy)
+
+Vorher am Mac den Hilfsdienst aktualisieren: `mac/install.sh` (vom Tester selbst auszuführen). Ungetestet
+gegen ein echtes iTerm2 sind: das Anlegen des neuen Tabs mit Startverzeichnis
+(`LocalWriteOnlyProfile` mit `set_initial_directory_mode(INITIAL_WORKING_DIRECTORY_CUSTOM)` und
+`set_custom_directory`, dann `window.async_create_tab(profile_customizations=…)`, ohne Fenster
+`iterm2.Window.async_create(connection, profile_customizations=…)`), das Tippen nur des Befehls
+(`session.async_send_text`, bevor die Shell ihren Prompt zeigt) und das Verhalten bei einem
+anderen Profil im vordersten Fenster. Zusätzlich prüfen: ein Ordner `a\(b)` fehlt in der Liste;
+während des Starts das Handy drehen → die App öffnet den neuen Tab genau einmal.
+
+1. Ordner `~/tmp/leitstand test 'quote' $x` anlegen. Agent starten → Ordner suchen → Claude Code:
+   beim ersten Mal der Dialog „Agent ohne Rückfragen“; „Verstanden, starten“ → neuer Tab in
+   iTerm2, `pwd` zeigt genau diesen Ordner, Claude Code läuft ohne Rückfragen; die App zeigt den
+   neuen Tab. Kein bestehender Tab hat Eingaben bekommen.
+2. Dasselbe mit Codex und Antigravity (kein Dialog mehr), und „Nur Tab öffnen“ (nur Shell).
+3. iTerm2 ohne offenes Fenster (alle Fenster schließen, iTerm2 läuft weiter): Start öffnet ein
+   neues Fenster mit dem Agenten.
+4. Basisordner auf `~/projects` ändern; App neu starten → bleibt; „Zuletzt“ zeigt die Ordner von 1–2.
+5. Einen zuletzt benutzten Ordner am Mac löschen → Start meldet „Diesen Ordner gibt es nicht
+   mehr“, der Ordner verschwindet aus „Zuletzt“.
+6. Einstellungen → Agenten-Befehle: Claude-Befehl um `--no-daemon` ergänzen → Start nutzt ihn;
+   Feld leeren → Vorgabe; „Zurücksetzen“.
+7. Alter Hilfsdienst (ohne `caps`): das Blatt meldet „Hilfsdienst aktualisieren“ mit dem Befehl.
+8. Farben: Tab-Liste und Kopfleiste der Spiegelansicht im hellen und im dunklen Design.
+
+## 8. Handy (manuell, nicht automatisieren)
+
+Der Weg zum Mac über ein Overlay-Netz (z. B. Tailscale) wird auf einem echten Handy geprüft; nichts davon automatisiert installieren.

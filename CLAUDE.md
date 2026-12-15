@@ -1,0 +1,99 @@
+# CLAUDE.md — Leitstand
+
+Android SSH/tmux terminal for supervising coding agents on the user's own machines.
+Package/applicationId `io.celox.leitstand`. Public repo `pepperonas/leitstand`.
+Template project: pegel, the author's other Android app (CI, changelog guard, signing, AppContainer pattern).
+
+## Build and test
+
+```bash
+./gradlew :app:testDebugUnitTest      # JVM + Robolectric, no device
+./gradlew :app:lintDebug
+./gradlew :app:assembleDebug
+```
+
+If `kspDebugKotlin` fails with "Number of loaded files in snapshots differs", run `./gradlew clean`
+once (KSP incremental snapshot glitch).
+
+## Toolchain (and why it differs from pegel)
+
+- AGP 9.1.1, Gradle 9.3.1, Kotlin 2.4.21 (built into AGP 9 — no `org.jetbrains.kotlin.android`
+  plugin; compiler options go in the top-level `kotlin { compilerOptions { … } }` block),
+  KSP 2.3.15, compileSdk 37, targetSdk 35, minSdk 26, JDK 17.
+- Reason: termlib 0.4.0 refuses compileSdk < 37 and needs Kotlin 2.4.21 metadata.
+  `android.experimental.lint.version` is gone (AGP 9 lint handles the Compose rules).
+- `resourceConfigurations` is `androidResources.localeFilters` in AGP 9 (en, de).
+- Versions in use are listed in `app/build.gradle.kts`.
+
+## Architecture
+
+- Hand-wired dependencies in `AppContainer` (no Hilt/Koin), reached via `context.container`.
+- `LeitstandApp.onCreate` calls `installBouncyCastle()` — replaces Android's stripped "BC"
+  provider with the full one at position 1. Must run before the first sshj `SSHClient`.
+- `StorageNames` names every file holding secret material; the backup rules
+  (`res/xml/data_extraction_rules.xml`, `res/xml/backup_rules.xml`) exclude exactly these, and
+  `ManifestTest` pins both. New secret storage → add it to all three.
+- `ChangelogTest`: `versionName` must have a dated `## [x.y.z] - YYYY-MM-DD` section at the top of
+  `CHANGELOG.md`, otherwise the release workflow would publish an empty page.
+
+## Devices — strict rule
+
+A real phone is often attached to adb (Wi-Fi debugging). Device commands (`installDebug`,
+`connected*`, `adb install/uninstall`) run ONLY with an explicit emulator target, e.g.
+`ANDROID_SERIAL=emulator-5554 ./gradlew :app:installDebug`. Read the full `adb devices` output
+first (no head/tail); if a non-emulator device is listed, do not run device commands.
+
+## Secrets
+
+`keystore.properties` and `release.jks` are gitignored; copies live in `~/backups/leitstand/`
+(0600). CI gets them via the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
+`KEY_PASSWORD` and the variable `SIGNING_CERT_SHA256`. Never put passwords into the repo.
+
+## Sessions and threads
+
+- Closing a channel or connection writes to the network (sshj sends CHANNEL_CLOSE / DISCONNECT on
+  the calling thread), so every close runs on `Dispatchers.IO` (`TerminalSession.closeTransport`,
+  `SessionManager.closeOffMain`); the UI state changes at once. Pinned in `SessionReleaseTest`.
+- termlib's native emulator is freed only when the session is removed AND no `TerminalHost`
+  holds it (`holdTerminal`/`dropTerminal` in a `DisposableEffect`) — no timing delay.
+- Deleting a host closes its sessions first (`SessionManager.closeHost`).
+
+## Sending images
+
+- Code: `app/src/main/java/io/celox/leitstand/images/` (prepare, upload, `PendingShare`) and the UI in
+  `ui/images`, `ui/iterm` (mirror), `ui/terminal`, `ui/hosts` (share banner). The paste
+  experiment is in `docs/entscheidungen.md` („Bildpfade im Prompt“).
+- Mirror send is two writes on purpose: every path as its own bracketed paste, then the text, and
+  Enter as a SEPARATE write 300 ms later (`PROMPT_SUBMIT_DELAY_MS`). Enter in the same write races
+  Claude Code's asynchronous image attach and the prompt goes out without the images.
+- The mirror send runs in `viewModelScope` (`MirrorViewModel.submit`), not in the composable: the
+  prompt field clears when `sentCount` moves from the value it saved, so rotation neither cancels
+  an upload nor leaves a sent prompt in the field. A prepare running at Send that fails aborts the
+  send (nothing uploaded or written).
+- `ImageUploader` never joins its transfer worker on stall, answer timeout or cancel (a socket write
+  on a full TCP buffer wakes on nothing); the remote script checks the byte count before `mv`.
+- Share intents are untrusted input: only `content://` URIs of other apps pass (`shareUris`);
+  `file://` and this app's own authority are dropped, so a crafted share cannot upload app data.
+- Run Gradle tasks one at a time (`testDebugUnitTest`, then `lintDebug`, then `assembleDebug`):
+  lint alongside the tests runs out of Metaspace.
+- Upload integration tests need the Docker sshd:
+  `AUTHORIZED_KEY="$(cat app/src/test/resources/fixtures/keys/ed25519.pub)" test-infra/sshd/run.sh`,
+  then `LEITSTAND_SSHD=localhost:2222 ./gradlew :app:testDebugUnitTest --tests '*SshjClientIntegrationTest'`.
+  Without `LEITSTAND_SSHD` they are skipped.
+
+## Offen
+
+- **„Nur nach Entsperren“ für Schlüssel ist in der Oberfläche ausgeblendet** (Erzeugen und
+  Importieren legen Schlüssel immer ohne Benutzer-Authentifizierung an). Der Vault kann es
+  (`requireUserAuth`, Alias `ALIAS_AUTH`), aber ohne BiometricPrompt wäre so ein Schlüssel
+  unbenutzbar: ein auth-gebundener Keystore-Schlüssel verlangt ein Entsperren innerhalb von 30 s
+  vor Verschlüsseln UND Entschlüsseln (also schon beim Erzeugen und bei jedem Verbinden), er lässt
+  sich ohne sichere Displaysperre gar nicht anlegen, und der eine geteilte Alias wird beim
+  Einrichten eines neuen Fingerabdrucks ungültig (`KeyPermanentlyInvalidatedException`) — damit
+  wären alle auth-gebundenen Schlüssel auf einmal verloren. Vor dem Wiedereinblenden: Alias je
+  Schlüssel, BiometricPrompt vor Erzeugen/Laden, und ein Pfad für invalidierte Schlüssel.
+
+## Where decisions live
+
+- `docs/entscheidungen.md` — terminal emulator, SSH library, foreground service type, push.
+- `spikes/` is local only (gitignored).

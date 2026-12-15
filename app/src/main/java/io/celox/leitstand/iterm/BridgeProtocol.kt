@@ -1,0 +1,251 @@
+package io.celox.leitstand.iterm
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Agent / program a tab runs, as classified by the helper. Unknown values degrade to [Shell]. */
+enum class Tool(val wire: String) { Claude("claude"), Codex("codex"), Agy("agy"), Shell("shell") }
+
+/** A tab's agent state; shells are always [Unknown]. Unknown values degrade to [Unknown]. */
+enum class Status(val wire: String) { Waiting("waiting"), Running("running"), Done("done"), Unknown("unknown") }
+
+/**
+ * One iTerm2 tab. [id] is the iTerm2 session id and the only stable key: [window] is an index into
+ * iTerm2's window list and shifts when another window closes.
+ */
+data class ItermTab(
+    val id: String,
+    val window: Int,
+    val tab: Int,
+    val title: String,
+    val cwd: String?,
+    val tool: Tool,
+    val status: Status,
+    val cols: Int,
+    val rows: Int,
+)
+
+sealed interface Color {
+    /** 0xRRGGBB */
+    data class Rgb(val rgb: Int) : Color
+    /** xterm palette index 0–255 */
+    data class Palette(val index: Int) : Color
+}
+
+/** A stretch of cells with one style; null colours are the terminal defaults. */
+data class Run(
+    val text: String,
+    val fg: Color? = null,
+    val bg: Color? = null,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val underline: Boolean = false,
+    val inverse: Boolean = false,
+)
+
+/** A screen of a watched tab. Cursor is 0-based. A wide character is one char of [Run.text] but two cells. */
+data class Frame(
+    val id: String,
+    val cols: Int,
+    val rows: Int,
+    val cursorX: Int,
+    val cursorY: Int,
+    val lines: List<List<Run>>,
+)
+
+/** A sub-folder from `dirs`: its name and full (resolved) path on the Mac. */
+data class DirEntry(val name: String, val path: String)
+
+/** Messages from the helper (protocol v1). */
+sealed interface BridgeEvent {
+    /** [caps]: requests added after the first v1 helper (`dirs`, `launch`); empty for older helpers. */
+    data class Hello(val version: Int, val iterm: String, val caps: Set<String> = emptySet()) : BridgeEvent
+    data class Tabs(val tabs: List<ItermTab>) : BridgeEvent
+    data class FrameEvent(val frame: Frame) : BridgeEvent
+    data class Sent(val id: String) : BridgeEvent
+    data class History(val id: String, val lines: List<List<Run>>) : BridgeEvent
+    data class Resized(val id: String, val cols: Int, val rows: Int) : BridgeEvent
+    data object Restored : BridgeEvent
+    data object Pong : BridgeEvent
+    data class TabGone(val id: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Dirs]; [base] is the resolved folder; [truncated]: more than the helper's limit. */
+    data class Dirs(val req: String?, val base: String, val dirs: List<DirEntry>, val truncated: Boolean = false) : BridgeEvent
+    /** Reply to [BridgeRequest.Launch]: [id] is the new tab's session id. */
+    data class Launched(val req: String, val id: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Mkdir]: [path] is the resolved path of the created folder. */
+    data class Mkdir(val req: String, val path: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Rename]: the session [id] now carries [name] (as cleaned by the helper). */
+    data class Renamed(val req: String, val id: String, val name: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Close]: the session [id] was closed. */
+    data class Closed(val req: String, val id: String) : BridgeEvent
+    /**
+     * [code]: bad_request, no_such_tab, no_such_dir, outside_home, iterm_unavailable, internal (or a
+     * future code). [req] names the `dirs`/`launch`/`mkdir`/`rename`/`close` request it answers.
+     */
+    data class Error(val code: String, val message: String, val id: String?, val req: String? = null) : BridgeEvent
+    /** Unknown op ([op] set), or a line that is not a valid message ([op] null, or a known op with broken fields). */
+    data class Unknown(val op: String?) : BridgeEvent
+}
+
+/** Requests to the helper (protocol v1). */
+sealed interface BridgeRequest {
+    data object List : BridgeRequest
+    data class Watch(val id: String) : BridgeRequest
+    data class Unwatch(val id: String) : BridgeRequest
+    /** [text] is sent as if typed (control characters and escape sequences allowed). */
+    data class Send(val id: String, val text: String) : BridgeRequest
+    data class History(val id: String, val lines: Int) : BridgeRequest
+    data class Resize(val id: String, val cols: Int, val rows: Int) : BridgeRequest
+    data object Restore : BridgeRequest
+    /** Sign of life while a window is resized; the helper restores sizes after 45 s of silence. */
+    data object Ping : BridgeRequest
+    /** Sub-folders of [base] (`~` allowed) inside the Mac user's home; needs cap `dirs`. */
+    data class Dirs(val base: String, val req: String) : BridgeRequest
+    /** Opens a new tab, changes into [cwd] and types [command]; needs cap `launch`. */
+    data class Launch(val cwd: String, val command: String, val req: String) : BridgeRequest
+    /** Creates sub-folder [name] inside [parent] (within user's home); needs cap `mkdir`. */
+    data class Mkdir(val parent: String, val name: String, val req: String) : BridgeRequest
+    /** Sets the name of session [id] in iTerm2; needs cap `rename`. */
+    data class Rename(val id: String, val name: String, val req: String) : BridgeRequest
+    /** Closes session [id] in iTerm2 without iTerm2's own confirmation; needs cap `close`. */
+    data class Close(val id: String, val req: String) : BridgeRequest
+}
+
+/** A tab name as the helper accepts it (the same rule as `clean_name` in mac/leitstand_iterm/protocol.py). */
+object TabName {
+    /** Code points, not UTF-16 units. */
+    const val MAX = 80
+
+    /** Without control and format characters (escape sequences, zero-width and bidi marks), trimmed, at most [MAX]. */
+    fun clean(raw: String): String {
+        val kept = StringBuilder()
+        raw.codePoints().forEach { cp ->
+            when (Character.getType(cp).toByte()) {
+                Character.CONTROL, Character.FORMAT, Character.SURROGATE,
+                Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> Unit
+                else -> kept.appendCodePoint(cp)
+            }
+        }
+        val trimmed = kept.toString().trim()
+        if (trimmed.codePointCount(0, trimmed.length) <= MAX) return trimmed
+        return trimmed.substring(0, trimmed.offsetByCodePoints(0, MAX)).trim()
+    }
+}
+
+object BridgeProtocol {
+    const val VERSION = 1
+
+    /** Never throws: anything it cannot read becomes [BridgeEvent.Unknown]. */
+    fun parse(line: String): BridgeEvent {
+        val o = try { JSONObject(line) } catch (e: Exception) { return BridgeEvent.Unknown(null) }
+        val op = o.opt("op") as? String ?: return BridgeEvent.Unknown(null)
+        return try {
+            when (op) {
+                "hello" -> BridgeEvent.Hello(o.int("version"), o.optString("iterm", ""), caps(o.opt("caps")))
+                "tabs" -> BridgeEvent.Tabs(o.getJSONArray("tabs").objects().map(::tab))
+                "frame" -> BridgeEvent.FrameEvent(frame(o))
+                "sent" -> BridgeEvent.Sent(o.str("id"))
+                "history" -> BridgeEvent.History(o.str("id"), lines(o.getJSONArray("lines")))
+                "resized" -> BridgeEvent.Resized(o.str("id"), o.int("cols"), o.int("rows"))
+                "restored" -> BridgeEvent.Restored
+                "pong" -> BridgeEvent.Pong
+                "tab_gone" -> BridgeEvent.TabGone(o.str("id"))
+                "dirs" -> BridgeEvent.Dirs(
+                    o.opt("req") as? String, o.str("base"),
+                    o.getJSONArray("dirs").objects().map { DirEntry(it.str("name"), it.str("path")) },
+                    o.opt("truncated") == true,
+                )
+                "launched" -> BridgeEvent.Launched(o.str("req"), o.str("id"))
+                "mkdir" -> BridgeEvent.Mkdir(o.str("req"), o.str("path"))
+                "renamed" -> BridgeEvent.Renamed(o.str("req"), o.str("id"), o.str("name"))
+                "closed" -> BridgeEvent.Closed(o.str("req"), o.str("id"))
+                "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
+                else -> BridgeEvent.Unknown(op)
+            }
+        } catch (e: Exception) {
+            BridgeEvent.Unknown(op)
+        }
+    }
+
+    /** One JSON line, `\n`-terminated. */
+    fun encode(req: BridgeRequest): String {
+        val o = JSONObject()
+        when (req) {
+            BridgeRequest.List -> o.put("op", "list")
+            BridgeRequest.Restore -> o.put("op", "restore")
+            BridgeRequest.Ping -> o.put("op", "ping")
+            is BridgeRequest.Watch -> o.put("op", "watch").put("id", req.id)
+            is BridgeRequest.Unwatch -> o.put("op", "unwatch").put("id", req.id)
+            is BridgeRequest.Send -> o.put("op", "send").put("id", req.id).put("text", req.text)
+            is BridgeRequest.History -> o.put("op", "history").put("id", req.id).put("lines", req.lines)
+            is BridgeRequest.Resize -> o.put("op", "resize").put("id", req.id).put("cols", req.cols).put("rows", req.rows)
+            is BridgeRequest.Dirs -> o.put("op", "dirs").put("base", req.base).put("req", req.req)
+            is BridgeRequest.Launch -> o.put("op", "launch").put("cwd", req.cwd).put("command", req.command).put("req", req.req)
+            is BridgeRequest.Mkdir -> o.put("op", "mkdir").put("parent", req.parent).put("name", req.name).put("req", req.req)
+            is BridgeRequest.Rename -> o.put("op", "rename").put("id", req.id).put("name", req.name).put("req", req.req)
+            is BridgeRequest.Close -> o.put("op", "close").put("id", req.id).put("req", req.req)
+        }
+        // org.json escapes control characters and line separators, so the line holds no raw '\n'.
+        return o.toString() + "\n"
+    }
+
+    private fun caps(v: Any?): Set<String> =
+        (v as? JSONArray)?.let { a -> (0 until a.length()).mapNotNull { a.opt(it) as? String }.toSet() } ?: emptySet()
+
+    private fun tab(o: JSONObject) = ItermTab(
+        id = o.str("id"),
+        window = o.int("window"),
+        tab = o.int("tab"),
+        title = o.optString("title", ""),
+        cwd = o.opt("cwd") as? String,
+        tool = Tool.entries.firstOrNull { it.wire == o.opt("tool") } ?: Tool.Shell,
+        status = Status.entries.firstOrNull { it.wire == o.opt("status") } ?: Status.Unknown,
+        cols = o.int("cols"),
+        rows = o.int("rows"),
+    )
+
+    private fun frame(o: JSONObject): Frame {
+        val cursor = o.getJSONArray("cursor")
+        return Frame(
+            id = o.str("id"),
+            cols = o.int("cols"),
+            rows = o.int("rows"),
+            cursorX = cursor.getInt(0),
+            cursorY = cursor.getInt(1),
+            lines = lines(o.getJSONArray("lines")),
+        )
+    }
+
+    private fun lines(a: JSONArray): List<List<Run>> = List(a.length()) { i -> a.getJSONArray(i).objects().map(::run) }
+
+    private fun run(o: JSONObject) = Run(
+        text = o.str("t"),
+        fg = color(o.opt("fg")),
+        bg = color(o.opt("bg")),
+        bold = o.optBoolean("b", false),
+        italic = o.optBoolean("i", false),
+        underline = o.optBoolean("u", false),
+        inverse = o.optBoolean("r", false),
+    )
+
+    private val HEX = Regex("#[0-9a-fA-F]{6}")
+
+    private fun color(v: Any?): Color? = when {
+        v is String && HEX.matches(v) -> Color.Rgb(v.substring(1).toInt(16))
+        v is Int && v in 0..255 -> Color.Palette(v)
+        v is Long && v in 0..255 -> Color.Palette(v.toInt())
+        else -> null
+    }
+
+    private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
+
+    /** Strict: a string, not a coerced number or null. */
+    private fun JSONObject.str(name: String): String = get(name) as? String ?: throw IllegalArgumentException(name)
+
+    /** Strict: an integral number, not a coerced string or bool. */
+    private fun JSONObject.int(name: String): Int = when (val v = get(name)) {
+        is Int -> v
+        is Long -> if (v in Int.MIN_VALUE..Int.MAX_VALUE) v.toInt() else throw IllegalArgumentException(name)
+        else -> throw IllegalArgumentException(name)
+    }
+}

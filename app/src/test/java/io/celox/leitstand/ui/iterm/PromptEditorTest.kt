@@ -1,0 +1,221 @@
+package io.celox.leitstand.ui.iterm
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PromptEditorTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun fieldIs(text: String) =
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text)))
+
+    /** Plays the view model: a send that [result]s true raises the sent count. */
+    private var sentCount by mutableIntStateOf(0)
+
+    private fun setEditor(
+        sent: MutableList<String> = mutableListOf(),
+        result: () -> Boolean = { true },
+        onAttach: () -> Unit = {},
+        hasAttachments: Boolean = false,
+        busy: Boolean = false,
+        enabled: Boolean = true,
+    ) = compose.setContent {
+        PromptEditor(
+            onSend = { sent += it; if (result()) sentCount++ },
+            sentCount = sentCount,
+            onAttach = onAttach,
+            hasAttachments = hasAttachments,
+            busy = busy,
+            enabled = enabled,
+        )
+    }
+
+    @Test fun theRawTextGoesToOnSendAndTheFieldEmpties() {
+        val sent = mutableListOf<String>()
+        setEditor(sent)
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("Fix the tests\nthen commit ✓ äö")
+        compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
+        assertEquals(listOf("Fix the tests\nthen commit ✓ äö"), sent)
+        fieldIs("")
+        compose.onNodeWithTag(PROMPT_SEND_TAG).assertIsNotEnabled().performClick()
+        assertEquals(1, sent.size)
+    }
+
+    @Test fun emptyPromptWithoutImagesSendsNothing() {
+        val sent = mutableListOf<String>()
+        setEditor(sent)
+        compose.onNodeWithTag(PROMPT_SEND_TAG).assertIsNotEnabled().performClick()
+        assertEquals(emptyList<String>(), sent)
+    }
+
+    @Test fun sendIsEnabledWithEmptyTextWhenImagesAreAttached() {
+        val sent = mutableListOf<String>()
+        setEditor(sent, hasAttachments = true)
+        compose.onNodeWithTag(PROMPT_SEND_TAG).assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(""), sent)
+    }
+
+    @Test fun sendIsDisabledWhileBusyEvenWithTextAndImages() {
+        var busy by mutableStateOf(false)
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            PromptEditor(onSend = { sent += it; sentCount++ }, sentCount = sentCount, onAttach = {}, hasAttachments = true, busy = busy)
+        }
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("x")
+        busy = true
+        compose.onNodeWithTag(PROMPT_SEND_TAG).assertIsNotEnabled().performClick()
+        assertEquals(emptyList<String>(), sent)
+    }
+
+    @Test fun paperclipCallsOnAttach() {
+        var attached = 0
+        setEditor(onAttach = { attached++ })
+        compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsEnabled().performClick()
+        assertEquals(1, attached)
+    }
+
+    @Test fun paperclipIsDisabledWhenBusyOrNotEnabled() {
+        var busy by mutableStateOf(false)
+        var enabled by mutableStateOf(true)
+        var attached = 0
+        compose.setContent {
+            PromptEditor(onSend = {}, sentCount = 0, onAttach = { attached++ }, hasAttachments = false, busy = busy, enabled = enabled)
+        }
+        busy = true
+        compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsNotEnabled().performClick()
+        busy = false
+        enabled = false
+        compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsNotEnabled().performClick()
+        assertEquals(0, attached)
+    }
+
+    @Test fun aPromptThatCouldNotBeSentStaysInTheField() {
+        var ok = false
+        val sent = mutableListOf<String>()
+        setEditor(sent, result = { ok })
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("keep me")
+        compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
+        compose.waitForIdle()
+        assertEquals(1, sent.size)
+        fieldIs("keep me")
+        ok = true
+        compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
+        compose.waitForIdle()
+        assertEquals(2, sent.size)
+        fieldIs("")
+    }
+
+    @Test fun aRunningPrepareCountsAsSomethingToSend() {
+        assertEquals(true, hasSendableImages(attached = 0, preparing = true))
+        assertEquals(true, hasSendableImages(attached = 2, preparing = false))
+        assertEquals(false, hasSendableImages(attached = 0, preparing = false))
+    }
+
+    @Test fun theFieldIsReadOnlyWhileBusyAndEmptyAfterASuccessfulSend() {
+        var busy by mutableStateOf(false)
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            PromptEditor(onSend = { sent += it; sentCount++ }, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = busy)
+        }
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("look")
+        busy = true
+        // Read-only: the text stays readable, but no input action is offered.
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsActions.SetText))
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsActions.InsertTextAtCursor))
+        fieldIs("look")
+        busy = false
+        compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("look"), sent)
+        fieldIs("")
+    }
+
+    @Test fun theFieldClearsWhenTheSentCountChangesNotOnSend() {
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            PromptEditor(onSend = { sent += it }, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+        }
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("later")
+        compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("later"), sent)
+        fieldIs("later") // the send has not gone out yet
+        sentCount++
+        compose.waitForIdle()
+        fieldIs("")
+    }
+
+    @Test fun aSendThatEndsWhileTheScreenIsRecreatedStillClearsTheField() {
+        var shown by mutableStateOf(true)
+        compose.setContent {
+            // The editor leaves the composition with its saved state, as in an activity recreation.
+            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            if (shown) holder.SaveableStateProvider("editor") {
+                PromptEditor(onSend = {}, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+            }
+        }
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("rotate me")
+        compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
+        shown = false
+        compose.waitForIdle()
+        sentCount++ // the view model finished while the screen was gone
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        fieldIs("")
+    }
+
+    @Test fun aRecreationWithoutASendKeepsTheText() {
+        val restore = StateRestorationTester(compose)
+        sentCount = 3
+        restore.setContent {
+            PromptEditor(onSend = {}, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+        }
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("keep")
+        restore.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        fieldIs("keep")
+    }
+
+    @Test fun aDraftRestoredAfterProcessDeathIsKeptUntilASend() {
+        var shown by mutableStateOf(true)
+        sentCount = 3
+        compose.setContent {
+            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            if (shown) holder.SaveableStateProvider("editor") {
+                PromptEditor(onSend = { sentCount++ }, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+            }
+        }
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("draft")
+        shown = false
+        compose.waitForIdle()
+        sentCount = 0 // the process died: a fresh view model starts counting at 0
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        fieldIs("draft")
+        compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
+        compose.waitForIdle()
+        fieldIs("")
+    }
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ backup and device-to-device transfer. The database holds the encrypted private
+     keys; the vault files/prefs hold their key-wrapping state. Neither may leave the phone — the
+     AndroidKeyStore key that decrypts them never does, so a copy would be useless and only a risk.
+     Keep in sync with backup_rules.xml and StorageNames (ManifestTest pins all three). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="leitstand.db" />
+        <exclude domain="database" path="leitstand.db-wal" />
+        <exclude domain="database" path="leitstand.db-shm" />
+        <exclude domain="database" path="leitstand.db-journal" />
+        <exclude domain="sharedpref" path="leitstand_vault.xml" />
+        <exclude domain="file" path="vault/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="leitstand.db" />
+        <exclude domain="database" path="leitstand.db-wal" />
+        <exclude domain="database" path="leitstand.db-shm" />
+        <exclude domain="database" path="leitstand.db-journal" />
+        <exclude domain="sharedpref" path="leitstand_vault.xml" />
+        <exclude domain="file" path="vault/" />
+    </device-transfer>
+</data-extraction-rules>

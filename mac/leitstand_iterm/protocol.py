@@ -1,0 +1,179 @@
+"""Protocol v1: one JSON object per line, UTF-8, field ``op`` in every message."""
+from __future__ import annotations
+
+import json
+import unicodedata
+from dataclasses import dataclass
+from typing import Any, Union
+
+PROTOCOL_VERSION = 1
+CAPS = ["dirs", "launch", "mkdir", "rename", "close"]  # requests beyond the original v1 set; older apps ignore the field
+MAX_HISTORY_LINES = 2000
+MAX_COLS = 1000
+MAX_ROWS = 1000
+MIN_COLS = 10
+MIN_ROWS = 2
+MAX_NAME = 80  # characters of a session name set by `rename`
+
+Color = Union[str, int, None]  # "#rrggbb", palette index 0-255, or default
+Run = dict
+Line = list
+
+
+@dataclass(frozen=True)
+class Style:
+    fg: Color = None
+    bg: Color = None
+    b: bool = False
+    i: bool = False
+    u: bool = False
+    r: bool = False
+
+
+DEFAULT_STYLE = Style()
+
+
+class ProtocolError(Exception):
+    def __init__(self, code: str, message: str, id: str | None = None, req: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.id = id
+        self.req = req
+
+    def to_message(self) -> dict:
+        return error(self.code, self.message, self.id, self.req)
+
+
+def error(code: str, message: str, id: str | None = None, req: str | None = None) -> dict:
+    msg: dict[str, Any] = {"op": "error", "code": code, "message": message}
+    if id is not None:
+        msg["id"] = id
+    if req is not None:
+        msg["req"] = req
+    return msg
+
+
+def hello(iterm_version: str) -> dict:
+    return {"op": "hello", "version": PROTOCOL_VERSION, "iterm": iterm_version, "caps": list(CAPS)}
+
+
+def encode(msg: dict) -> str:
+    return json.dumps(msg, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def run(text: str, style: Style) -> Run:
+    out: Run = {"t": text}
+    if style.fg is not None:
+        out["fg"] = style.fg
+    if style.bg is not None:
+        out["bg"] = style.bg
+    for flag in ("b", "i", "u", "r"):
+        if getattr(style, flag):
+            out[flag] = True
+    return out
+
+
+def line(cells: list[tuple[str, Style]]) -> Line:
+    """Merge cells of equal style into runs; drop default-styled trailing blanks."""
+    end = len(cells)
+    while end > 0 and cells[end - 1][1] == DEFAULT_STYLE and not cells[end - 1][0].strip():
+        end -= 1
+    runs: Line = []
+    text: list[str] = []
+    current: Style | None = None
+    for ch, style in cells[:end]:
+        if style != current and text:
+            runs.append(run("".join(text), current))  # type: ignore[arg-type]
+            text = []
+        current = style
+        text.append(ch)
+    if text:
+        runs.append(run("".join(text), current))  # type: ignore[arg-type]
+    return runs
+
+
+# --- requests -----------------------------------------------------------
+
+def _id(req: dict) -> str:
+    sid = req.get("id")
+    if not isinstance(sid, str) or not sid:
+        raise ProtocolError("bad_request", f"'{req['op']}' needs a non-empty string 'id'")
+    return sid
+
+
+def _int(req: dict, name: str, lo: int, hi: int, sid: str) -> int:
+    v = req.get(name)
+    if isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
+        raise ProtocolError("bad_request", f"'{name}' must be an integer in {lo}..{hi}", sid)
+    return v
+
+
+def clean_name(name: str) -> str:
+    """A session name as typed on the phone: no control or format characters (escape sequences,
+    zero-width and bidi marks), no surrounding blanks, at most ``MAX_NAME`` characters."""
+    kept = "".join(ch for ch in name if unicodedata.category(ch) not in ("Cc", "Cf", "Cs", "Zl", "Zp"))
+    return kept.strip()[:MAX_NAME].strip()
+
+
+def parse_request(raw: str) -> dict:
+    try:
+        req = json.loads(raw)
+    except (ValueError, TypeError):
+        raise ProtocolError("bad_request", "not valid JSON") from None
+    if not isinstance(req, dict):
+        raise ProtocolError("bad_request", "a request must be a JSON object")
+    op = req.get("op")
+    if not isinstance(op, str):
+        raise ProtocolError("bad_request", "missing 'op'")
+    if op in ("list", "restore", "ping"):
+        return {"op": op}
+    if op in ("watch", "unwatch"):
+        return {"op": op, "id": _id(req)}
+    if op == "send":
+        sid = _id(req)
+        text = req.get("text")
+        if not isinstance(text, str):
+            raise ProtocolError("bad_request", "'send' needs a string 'text'", sid)
+        return {"op": op, "id": sid, "text": text}
+    if op == "history":
+        sid = _id(req)
+        return {"op": op, "id": sid, "lines": _int(req, "lines", 1, MAX_HISTORY_LINES, sid)}
+    if op == "resize":
+        sid = _id(req)
+        return {"op": op, "id": sid,
+                "cols": _int(req, "cols", MIN_COLS, MAX_COLS, sid),
+                "rows": _int(req, "rows", MIN_ROWS, MAX_ROWS, sid)}
+    if op in ("dirs", "launch", "mkdir"):
+        rid = req.get("req")
+        echo = rid if isinstance(rid, str) and rid else None  # an error still names the request
+        if echo is None and (op in ("launch", "mkdir") or "req" in req):
+            raise ProtocolError("bad_request", f"'{op}' needs a non-empty string 'req'")
+        out: dict[str, Any] = {"op": op}
+        names = ("base",) if op == "dirs" else (("cwd", "command") if op == "launch" else ("parent", "name"))
+        for name in names:
+            v = req.get(name)
+            if not isinstance(v, str):
+                raise ProtocolError("bad_request", f"'{op}' needs a string '{name}'", req=echo)
+            out[name] = v
+        if echo is not None:
+            out["req"] = echo
+        return out
+    if op in ("rename", "close"):
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", f"'{op}' needs a non-empty string 'req'")
+        sid = req.get("id")
+        if not isinstance(sid, str) or not sid:
+            raise ProtocolError("bad_request", f"'{op}' needs a non-empty string 'id'", req=rid)
+        out = {"op": op, "id": sid, "req": rid}
+        if op == "rename":
+            name = req.get("name")
+            if not isinstance(name, str):
+                raise ProtocolError("bad_request", "'rename' needs a string 'name'", sid, rid)
+            name = clean_name(name)
+            if not name:
+                raise ProtocolError("bad_request", "'rename' needs a non-empty 'name'", sid, rid)
+            out["name"] = name
+        return out
+    raise ProtocolError("bad_request", f"unknown op '{op}'")

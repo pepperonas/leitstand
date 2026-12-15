@@ -1,0 +1,95 @@
+package io.celox.leitstand
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.celox.leitstand.images.shareUris
+import io.celox.leitstand.ui.AppNav
+import io.celox.leitstand.ui.theme.LeitstandTheme
+
+class MainActivity : ComponentActivity() {
+    /** Counts the shares handled by this instance; AppNav returns to the host list on each. Not saved: recreation does not replay. */
+    private var shareSignal by mutableIntStateOf(0)
+    private var sessionTarget by mutableStateOf<String?>(null)
+    private var mirrorTarget by mutableStateOf<Pair<Long, String>?>(null)
+    private var navSignal by mutableIntStateOf(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        sessionTarget = sessionIdFrom(intent)
+        mirrorTarget = mirrorTargetFrom(intent)
+        // A recreated activity gets the original intent again: its share was handled the first time.
+        if (savedInstanceState == null) intent?.let(::handleShare)
+        setContent {
+            LeitstandTheme {
+                AppNav(
+                    initialSessionId = sessionTarget,
+                    initialMirror = mirrorTarget,
+                    navSignal = navSignal,
+                    shareSignal = shareSignal,
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Replaces the launch intent, so a later recreation does not see a stale one.
+        setIntent(intent)
+        handleShare(intent)
+        val newSession = sessionIdFrom(intent)
+        val newMirror = mirrorTargetFrom(intent)
+        if (newSession != null || newMirror != null) {
+            sessionTarget = newSession
+            mirrorTarget = newMirror
+            navSignal++
+        }
+    }
+
+    /** Images other apps share: kept process-wide until the user opens a session. Anything else is ignored. */
+    private fun handleShare(intent: Intent) {
+        // Reopened from Recents: the task's root intent is the old SEND, already handled.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val shared = shareUris(intent, packageName)
+        if (shared.uris.isEmpty()) return
+        container.pendingShare.offer(shared.uris, shared.truncated)
+        shareSignal++
+    }
+
+    companion object {
+        /** Opens the terminal of this running session (used by the session notification). */
+        const val EXTRA_SESSION_ID = "io.celox.leitstand.SESSION_ID"
+        /** Opens the mirror of this waiting agent tab (used by the waiting-agent notification). */
+        const val EXTRA_MIRROR_HOST_ID = "io.celox.leitstand.MIRROR_HOST_ID"
+        const val EXTRA_MIRROR_TAB_ID = "io.celox.leitstand.MIRROR_TAB_ID"
+    }
+}
+
+/**
+ * The session to open, or null. Any app can send this exported activity an intent, and reading one
+ * extra unparcels the whole bundle: a bundle that cannot be read counts as no extra.
+ */
+internal fun sessionIdFrom(intent: Intent?): String? = try {
+    intent?.getStringExtra(MainActivity.EXTRA_SESSION_ID)
+} catch (_: RuntimeException) {
+    null
+}
+
+/** The mirrored tab `(hostId to tabId)` to open from a notification intent, or null. Poison-safe. */
+internal fun mirrorTargetFrom(intent: Intent?): Pair<Long, String>? = try {
+    if (intent == null || !intent.hasExtra(MainActivity.EXTRA_MIRROR_HOST_ID)) null
+    else {
+        val hostId = intent.getLongExtra(MainActivity.EXTRA_MIRROR_HOST_ID, -1L)
+        val tabId = intent.getStringExtra(MainActivity.EXTRA_MIRROR_TAB_ID)
+        if (hostId > 0L && !tabId.isNullOrEmpty()) hostId to tabId else null
+    }
+} catch (_: RuntimeException) {
+    null
+}
