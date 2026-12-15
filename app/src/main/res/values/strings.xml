@@ -13,7 +13,6 @@
     <string name="empty_state_hint">First create an SSH key under Keys (key icon at the top), add its public key to ~/.ssh/authorized_keys on your server, then add the host via the menu at the top or in Settings.</string>
     <string name="empty_state_hint_with_key">Add the machine you want to reach via the menu at the top or in Settings. Its ~/.ssh/authorized_keys must contain your key\'s public line.</string>
     <string name="host_add">Add host</string>
-    <string name="more_options">More options</string>
     <string name="host_edit">Edit host</string>
     <string name="host_edit_cd">Edit %1$s</string>
     <string name="host_connected">connected</string>

@@ -9,7 +9,6 @@
     <string name="empty_state_hint">Lege zuerst unter Schlüssel (Schlüssel-Symbol oben) einen SSH-Schlüssel an, trage seinen öffentlichen Schlüssel auf dem Server in ~/.ssh/authorized_keys ein und füge den Host über das Menü oben oder in den Einstellungen hinzu.</string>
     <string name="empty_state_hint_with_key">Füge den Rechner über das Menü oben oder in den Einstellungen hinzu. In seiner ~/.ssh/authorized_keys muss die öffentliche Zeile deines Schlüssels stehen.</string>
     <string name="host_add">Host hinzufügen</string>
-    <string name="more_options">Weitere Optionen</string>
     <string name="host_edit">Host bearbeiten</string>
     <string name="host_edit_cd">%1$s bearbeiten</string>
     <string name="host_connected">verbunden</string>

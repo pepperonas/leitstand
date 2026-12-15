@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
@@ -36,8 +34,6 @@ import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
@@ -102,8 +98,6 @@ import io.celox.leitstand.ui.update.UpdateBanner
 import io.celox.leitstand.ui.update.shouldAskNotifications
 import kotlinx.coroutines.launch
 
-const val TOP_MENU_BUTTON_TAG = "top-overflow-menu"
-const val MENU_ADD_HOST_TAG = "menu-add-host"
 const val START_AGENT_FAB_TAG = "start-agent-fab"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,7 +129,6 @@ fun HostListScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val listState = rememberLazyListState()
-    var menuOpen by remember { mutableStateOf(false) }
     var pickingMacForAgent by rememberSaveable { mutableStateOf(false) }
     var waitingForBridgeHost by rememberSaveable { mutableStateOf<Long?>(null) }
     var seenAddHostSignal by rememberSaveable { mutableIntStateOf(0) }
@@ -230,33 +223,9 @@ fun HostListScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = onOpenKeys) {
-                        Icon(Icons.Filled.Key, contentDescription = stringResource(R.string.keys_title))
-                    }
+                    // Keys and "add host" live in the settings; the bar only leads there.
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
-                    }
-                    Box {
-                        IconButton(
-                            onClick = { menuOpen = true },
-                            modifier = Modifier.testTag(TOP_MENU_BUTTON_TAG),
-                        ) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
-                        }
-                        DropdownMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.host_add)) },
-                                leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                                onClick = {
-                                    menuOpen = false
-                                    vm.startEdit(null)
-                                },
-                                modifier = Modifier.testTag(MENU_ADD_HOST_TAG),
-                            )
-                        }
                     }
                 },
             )

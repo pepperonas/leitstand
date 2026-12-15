@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import androidx.compose.ui.test.onNodeWithContentDescription
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -121,11 +121,10 @@ class HostResourcesAndFabTest {
         compose.onNodeWithText("10 cores").assertIsDisplayed()
         compose.onNodeWithText("Top processes").assertIsDisplayed()
 
-        // 2. Nav-bar overflow menu offers "Add host" and opens HostEditSheet.
-        compose.onNodeWithTag(TOP_MENU_BUTTON_TAG).performClick()
-        compose.onNodeWithTag(MENU_ADD_HOST_TAG).performClick()
-        assertNotNull(vm.editing.value)
-        vm.cancelEdit()
+        // 2. The top bar holds only the settings: keys and "add host" live there.
+        compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Keys").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More options").assertDoesNotExist()
 
         // 3. FAB is "Start agent" and opens the AgentLaunchSheet.
         compose.onNodeWithTag(START_AGENT_FAB_TAG).performClick()

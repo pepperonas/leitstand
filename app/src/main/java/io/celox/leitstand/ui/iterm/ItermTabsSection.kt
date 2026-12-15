@@ -271,6 +271,7 @@ internal fun TabRow(
                 Status.Running -> StatusBadge(
                     stringResource(R.string.iterm_status_running),
                     MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer,
+                    shimmer = true,
                 )
                 Status.Done -> StatusBadge(
                     stringResource(R.string.iterm_status_done),
@@ -285,11 +286,16 @@ internal fun TabRow(
 }
 
 @Composable
-private fun StatusBadge(text: String, container: Color, content: Color) {
+private fun StatusBadge(text: String, container: Color, content: Color, shimmer: Boolean = false) {
     Surface(color = container, shape = MaterialTheme.shapes.small) {
-        Text(
-            text, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, softWrap = false,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-        )
+        val padding = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        if (shimmer) {
+            ShimmerText(text, content, MaterialTheme.typography.labelMedium, padding)
+        } else {
+            Text(
+                text, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, softWrap = false,
+                modifier = padding,
+            )
+        }
     }
 }
