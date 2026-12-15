@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.4.1] - 2026-12-15
+
+### Behoben
+
+- 0.4.0 stürzte bei jedem Start ab: Die Hintergrundüberwachung las ein Feld, bevor es gesetzt war. Die App startet wieder.
+
 ## [0.4.0] - 2026-12-15
 
 ### Hinzugefügt

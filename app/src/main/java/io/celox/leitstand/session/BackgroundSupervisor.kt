@@ -57,6 +57,13 @@ class BackgroundSupervisor(
     /** `(hostId to tabId) -> Status` seen so far; transitions into [Status.Waiting] while backgrounded notify once. */
     private val seenStatuses = HashMap<Pair<Long, String>, Status>()
 
+    /**
+     * Set once a [BridgeRegistry] exists so its flows join supervision. Declared BEFORE `init`:
+     * on `Dispatchers.Main.immediate` the collector below starts inside the constructor and reads
+     * this field at once — declared after `init` it was still null and the app crashed on start.
+     */
+    private val registryReady = MutableStateFlow<BridgeRegistry?>(null)
+
     init {
         val openSessions: Flow<List<TerminalSession>> = sessions.sessions.flatMapLatest { list ->
             if (list.isEmpty()) flowOf(emptyList())
@@ -91,9 +98,6 @@ class BackgroundSupervisor(
             }
         }
     }
-
-    /** Triggered once [BridgeRegistry] is touched so its flows join supervision. */
-    private val registryReady = MutableStateFlow<BridgeRegistry?>(null)
 
     fun attachRegistry(registry: BridgeRegistry) {
         if (registryReady.value === registry) return

@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-15
+
+### Fixed
+
+- 0.4.0 crashed on every start: background supervision read a field before it was set. Starting the app works again.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

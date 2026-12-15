@@ -27,6 +27,32 @@ class BackgroundSupervisorTest {
     private val host = HostEntity(id = 7, label = "mac", hostname = "mac", username = "m", keyId = 1)
     private val key = KeyFactory(FakeKeyVault()).run { testKeyPair() }
 
+    /**
+     * The app's process scope runs on Dispatchers.Main.immediate, so the collector starts INSIDE
+     * the constructor. 0.4.0 read a field declared after `init` there and crashed on every start.
+     */
+    @Test
+    fun constructingOnAnImmediateDispatcherDoesNotCrash() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val failures = mutableListOf<Throwable>()
+        val guarded = CoroutineScope(scope.coroutineContext +
+            kotlinx.coroutines.CoroutineExceptionHandler { _, e -> failures += e })
+        val banners = mutableListOf<ServiceBanner>()
+        try {
+            BackgroundSupervisor(
+                scope = guarded,
+                sessions = SessionManager(FakeSshClient(), guarded, FakeBackendFactory(), releaseOnMain = { it.run() }),
+                registryProvider = { null },
+                onServiceState = { banners += it },
+                onAgentWaiting = { _, _ -> },
+            )
+            assertEquals(emptyList<Throwable>(), failures)
+            assertEquals(ServiceBanner(0, null, false), banners.last())
+        } finally {
+            scope.cancel()
+        }
+    }
+
     @Test
     fun openSshSessionDrivesServiceBannerAndStopsWhenClosed() = runTest {
         val client = FakeSshClient()
