@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.4.2] - 2026-12-15
+
+### Geändert
+
+- Das Codex-Zeichen in der Tab-Liste hat ein kräftigeres `>_`, damit es in Listengröße lesbar bleibt.
+
 ## [0.4.1] - 2026-12-15
 
 ### Behoben
