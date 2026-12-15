@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.4.4] - 2026-12-15
+
+### Geändert
+
+- Das „läuft“ einer laufenden Sitzung schimmert: Ein heller Streifen wandert vom ersten bis zum letzten Buchstaben über das Wort, so wie KI-Werkzeuge laufende Arbeit zeigen. Mit ausgeschalteten System-Animationen bleibt es ruhig.
+- Die obere Leiste der Host-Liste zeigt nur noch das Einstellungs-Symbol. Schlüssel und „Host hinzufügen“ erreichst du über die Einstellungen.
+
 ## [0.4.3] - 2026-12-15
 
 ### Behoben

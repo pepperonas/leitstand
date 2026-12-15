@@ -4,6 +4,13 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.4] - 2026-12-15
+
+### Changed
+
+- A running session's "running" badge shimmers: a bright band sweeps over the word from the first letter to the last, the way coding agents show work in progress. With system animations off it stays still.
+- The top bar of the host list keeps only the settings icon. Keys and "Add host" are reached from the settings.
+
 ## [0.4.3] - 2026-12-15
 
 ### Fixed
