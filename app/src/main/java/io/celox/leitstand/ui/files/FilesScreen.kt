@@ -309,7 +309,8 @@ private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting:
                         onLink = { link ->
                             val target = RemotePaths.resolveRelative(entry.path, link)
                             if (target != null) vm.openPath(target)
-                            else if (!link.startsWith("#")) runCatching { uriHandler.openUri(link) }
+                            // Only web and mail links leave the app; any other scheme is dropped.
+                            else if (RemotePaths.isSafeExternalLink(link)) runCatching { uriHandler.openUri(link.trim()) }
                         },
                         loadImage = vm::fetchImage,
                     )

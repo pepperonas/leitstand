@@ -69,6 +69,16 @@ object RemotePaths {
         return if (clean.startsWith("/")) normalize(clean) else child(dir, clean)
     }
 
+    /**
+     * Whether a link from a Markdown file may leave the app: only web and mail links. The file is
+     * untrusted input — an `intent:`, `content:`, `file:` or custom-scheme link could start other
+     * apps or reach their data, so those are dropped.
+     */
+    fun isSafeExternalLink(link: String): Boolean {
+        val scheme = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):").find(link.trim())?.groupValues?.get(1)?.lowercase() ?: return false
+        return scheme in setOf("http", "https", "mailto")
+    }
+
     private fun decode(s: String): String {
         if ('%' !in s) return s
         val bytes = java.io.ByteArrayOutputStream()

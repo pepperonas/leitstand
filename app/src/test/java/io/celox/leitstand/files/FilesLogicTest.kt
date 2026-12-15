@@ -91,6 +91,19 @@ class RemotePathsTest {
         assertEquals("/", RemotePaths.crumbs("/Users/alexander", "/Users/alex").first().label)
     }
 
+    @Test fun onlyWebAndMailLinksMayLeaveTheApp() {
+        assertTrue(RemotePaths.isSafeExternalLink("https://example.com/a"))
+        assertTrue(RemotePaths.isSafeExternalLink("HTTP://example.com"))
+        assertTrue(RemotePaths.isSafeExternalLink("mailto:a@b.c"))
+        assertFalse(RemotePaths.isSafeExternalLink("intent://scan/#Intent;scheme=zxing;end"))
+        assertFalse(RemotePaths.isSafeExternalLink("content://io.celox.leitstand.files/remote/x"))
+        assertFalse(RemotePaths.isSafeExternalLink("file:///data/data/io.celox.leitstand/databases/leitstand.db"))
+        assertFalse(RemotePaths.isSafeExternalLink("javascript:alert(1)"))
+        assertFalse(RemotePaths.isSafeExternalLink("tel:+491234"))
+        assertFalse(RemotePaths.isSafeExternalLink("docs/a.md"))
+        assertFalse(RemotePaths.isSafeExternalLink("#top"))
+    }
+
     @Test fun relativeLinksInMarkdown() {
         val doc = "/Users/alex/p/docs/guide.md"
         assertEquals("/Users/alex/p/docs/img/a.png", RemotePaths.resolveRelative(doc, "img/a.png"))
