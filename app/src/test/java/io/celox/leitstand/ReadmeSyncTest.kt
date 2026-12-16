@@ -82,8 +82,10 @@ class ReadmeSyncTest {
     fun `the READMEs name the default agent commands the app starts`() {
         for ((name, text) in readmes) {
             for (tool in Tool.entries) {
-                val cmd = AgentCommands.DEFAULTS.getValue(tool)
-                if (cmd.isNotEmpty()) assertTrue("$name lacks `$cmd`", text.contains("`$cmd`"))
+                for (defaults in listOf(AgentCommands.DEFAULTS, AgentCommands.UNATTENDED)) {
+                    val cmd = defaults.getValue(tool)
+                    if (cmd.isNotEmpty()) assertTrue("$name lacks `$cmd`", text.contains("`$cmd`"))
+                }
             }
         }
     }

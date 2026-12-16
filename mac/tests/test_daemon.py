@@ -68,6 +68,7 @@ async def start(path, connect, **kw):
     kw.setdefault("retry_min", 0.05)
     kw.setdefault("retry_max", 0.2)
     kw.setdefault("check_interval", 0.05)
+    kw.setdefault("allow_peer", lambda pid: True)  # tests are not SSH sessions
     d = Daemon(connect, **kw)
     task = asyncio.ensure_future(d.serve(path))
     for _ in range(200):
@@ -413,3 +414,35 @@ def test_daemon_clients_share_one_record_of_each_window(sock_dir):
         assert b.window_sizes["w2"] == (100, 30)  # the real original, not 60x20
         await stop(d, task)
     run(t())
+
+
+def test_a_client_not_started_over_ssh_is_refused_before_any_tab_is_read(sock_dir):
+    path = sock_dir / "iterm.sock"
+    seen = []
+
+    async def t():
+        b = two_tabs()
+
+        async def connect():
+            return b
+
+        def policy(pid):
+            seen.append(pid)
+            return False
+
+        d, task = await start(path, connect, allow_peer=policy)
+        c = await Client.open(path)
+        out = await c.rest()
+        assert [m["op"] for m in out] == ["error"]
+        assert out[0]["code"] == "forbidden"
+        assert seen == [os.getpid()]  # the kernel's pid of the connecting process
+        await stop(d, task)
+    run(t())
+
+
+def test_the_daemon_defaults_to_the_sshd_policy(monkeypatch):
+    from leitstand_iterm import peer
+    monkeypatch.delenv(peer.ALLOW_ENV, raising=False)
+    assert Daemon(lambda: None)._allow_peer is peer.started_by_sshd
+    monkeypatch.setenv(peer.ALLOW_ENV, "1")
+    assert Daemon(lambda: None)._allow_peer(None) is True

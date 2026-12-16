@@ -284,7 +284,7 @@ abstract class ScreenshotTest {
         listOf(r("a41c2e9 ", 0xFFCB6B), r("Cart: apply coupons before tax")),
         listOf(r("77b03d1 ", 0xFFCB6B), r("Checkout: show delivery date")),
         listOf(r("0c9e5aa ", 0xFFCB6B), r("Tests: seed products per test")),
-        listOf(r("~/projects/webshop $ ", green), r("claude --dangerously-skip-permissions")),
+        listOf(r("~/projects/webshop $ ", green), r("claude")),
         listOf(),
         listOf(r(" ✻ ", orange), r("Welcome!", bold = true)),
         listOf(r("   cwd: ~/projects/webshop", dim)),
@@ -456,7 +456,7 @@ abstract class ScreenshotTest {
             }
         }
         waitForTabs()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("claude --dangerously-skip-permissions")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("claude")).fetchSemanticsNodes().isNotEmpty() }
         shot("launch")
     }
 

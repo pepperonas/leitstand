@@ -40,7 +40,8 @@ class AgentLaunchSheetTest {
     private var now = 10_000L
     @org.junit.After fun tearDown() { vmScope.coroutineContext[kotlinx.coroutines.Job]!!.cancel() }
     private val prefs = LaunchPrefs(ctx)
-    private val commands = AgentCommands(ctx)
+    // Most tests here are about the warning, which only commands without confirmations get.
+    private val commands = AgentCommands(ctx).apply { setUnattended(true) }
     private val asked = mutableListOf<String>()
     private val launched = mutableListOf<Pair<String, String>>()
     private val opened = mutableListOf<String>()
@@ -152,6 +153,18 @@ class AgentLaunchSheetTest {
         assertEquals(listOf("T1"), opened)
         assertTrue(prefs.warned(1))
         assertEquals(listOf("/Users/m/beta"), prefs.recent(1))
+    }
+
+    @Test fun anAgentThatAsksBeforeItActsStartsWithoutTheWarning() {
+        commands.setUnattended(false)
+        show()
+        compose.onNodeWithText("beta").performClick()
+        compose.onNodeWithText("claude").assertIsDisplayed()
+        compose.onNodeWithTag(agentToolTag(Tool.Claude)).performClick()
+        compose.waitUntil(5_000) { opened.isNotEmpty() }
+        compose.onNodeWithText("Agent without confirmations").assertDoesNotExist()
+        assertEquals("/Users/m/beta" to "claude", launched.single())
+        assertTrue(!prefs.warned(1)) // a later switch to „without confirmations“ still warns
     }
 
     @Test fun theWarningIsNotShownAgainOnThisHost() {

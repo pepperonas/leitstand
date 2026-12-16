@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.5.2] - 2026-12-16
+
+### Geändert
+
+- Agenten starten standardmäßig mit ihren Rückfragen: `claude`, `codex`, `agy`. Der neue Schalter „Ohne Rückfragen“ unter Einstellungen → Agenten-Befehle holt die bisherigen Befehle zurück (`claude --dangerously-skip-permissions` und Ähnliche). Selbst eingetragene Befehle bleiben, wie sie sind. Die Warnung vor dem ersten Start auf einem Host erscheint nur noch bei Befehlen, die die Rückfragen des Agenten abschalten. Wer die alten Vorgaben genutzt hat, schaltet den Schalter ein, um wie bisher weiterzuarbeiten.
+
+### Sicherheit
+
+- Mac-Hilfsdienst 0.3.0: Er bedient nur noch Verbindungen, die über SSH kommen. Bisher konnte jedes Programm, das auf dem Mac unter deinem Benutzer läuft, seinen Socket öffnen und mit der Freigabe des Hilfsdiensts jeden iTerm2-Tab lesen und darin tippen. Aktualisiere den Hilfsdienst auf dem Mac mit `mac/install.sh`.
+- Agenten-Spiegel: Ein Prompt kann das Einfügen nicht mehr vorzeitig beenden. Steuerzeichen außer Zeilenumbruch und Tab werden vor dem Senden entfernt, sodass eingefügter Text mit versteckter Escape-Sequenz nicht zu getippten Tasten wird (und etwa zu einem Shell-Befehl im Agenten).
+- Dateien: Gerätedateien, Pipes und Sockets werden nicht geöffnet, und jeder Download liest höchstens so viel, wie die Datei beim Öffnen groß war. Ein Markdown-Bild auf `/dev/zero` konnte den Speicher des Handys füllen.
+- Uploads: Dateinamen verlieren Steuerzeichen, Backslashes und ein führendes `-`.
+
 ## [0.5.1] - 2026-12-16
 
 ### Geändert

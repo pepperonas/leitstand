@@ -115,19 +115,32 @@ class SettingsScreenTest {
     @Test
     fun `agent commands can be edited and reset`() {
         show()
-        val field = compose.onNodeWithTag(agentCommandTag(io.celox.leitstand.iterm.Tool.Codex))
-        field.performScrollTo().assertTextContains("codex --dangerously-bypass-approvals-and-sandbox")
-        field.performTextReplacement("codex --no-daemon --dangerously-bypass-approvals-and-sandbox")
-        assertEquals("codex --no-daemon --dangerously-bypass-approvals-and-sandbox",
-            app.container.agentCommands.commandFor(io.celox.leitstand.iterm.Tool.Codex))
-        compose.onNodeWithTag(agentResetTag(io.celox.leitstand.iterm.Tool.Codex)).performScrollTo().performClick()
-        field.assertTextContains("codex --dangerously-bypass-approvals-and-sandbox")
-        assertEquals("codex --dangerously-bypass-approvals-and-sandbox",
-            app.container.agentCommands.commandFor(io.celox.leitstand.iterm.Tool.Codex))
+        val codex = io.celox.leitstand.iterm.Tool.Codex
+        val field = compose.onNodeWithTag(agentCommandTag(codex))
+        field.performScrollTo().assertTextContains("codex")
+        field.performTextReplacement("codex --no-daemon")
+        assertEquals("codex --no-daemon", app.container.agentCommands.commandFor(codex))
+        compose.onNodeWithTag(agentResetTag(codex)).performScrollTo().performClick()
+        field.assertTextContains("codex")
+        assertEquals("codex", app.container.agentCommands.commandFor(codex))
         // Emptied, the default is started (the field says so).
         field.performTextReplacement("")
-        assertEquals("codex --dangerously-bypass-approvals-and-sandbox",
-            app.container.agentCommands.commandFor(io.celox.leitstand.iterm.Tool.Codex))
+        assertEquals("codex", app.container.agentCommands.commandFor(codex))
+    }
+
+    @Test
+    fun `without confirmations is off and switches the defaults when turned on`() {
+        show()
+        val codex = io.celox.leitstand.iterm.Tool.Codex
+        val switch = compose.onNodeWithTag(AGENT_UNATTENDED_TAG).performScrollTo()
+        switch.assertIsOff()
+        switch.performClick()
+        switch.assertIsOn()
+        assertEquals("codex --dangerously-bypass-approvals-and-sandbox", app.container.agentCommands.commandFor(codex))
+        compose.onNodeWithTag(agentCommandTag(codex)).performScrollTo()
+            .assertTextContains("codex --dangerously-bypass-approvals-and-sandbox")
+        switch.performScrollTo().performClick()
+        assertEquals("codex", app.container.agentCommands.commandFor(codex))
     }
 
     /** The mascot greets in About; the launcher layers it replaced are gone from the card. */

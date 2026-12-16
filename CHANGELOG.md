@@ -4,6 +4,19 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-16
+
+### Changed
+
+- Agents start with their confirmations by default: `claude`, `codex`, `agy`. The new switch "Without confirmations" under Settings → Agent commands brings back the previous commands (`claude --dangerously-skip-permissions` and the like). Commands you typed yourself stay as they are. The warning before the first start on a host now appears only for commands that skip the agent's confirmations. If you used the old defaults, turn the switch on to keep working as before.
+
+### Security
+
+- Mac helper 0.3.0: it serves only clients started over SSH. Until now any program running as you on the Mac could connect to its socket and read or type into every iTerm2 tab with the permission the helper holds. Update the helper on the Mac with `mac/install.sh`.
+- Agent mirror: a prompt can no longer end the bracketed paste early. Control characters other than line breaks and tabs are removed before sending, so pasted text with a hidden escape sequence cannot turn into typed keys (and, for example, a shell command in the agent).
+- Files: device files, pipes and sockets are not opened, and every download reads at most the size the file had when it was opened. A Markdown image pointing at `/dev/zero` could fill the phone's storage.
+- Uploads: file names lose control characters, backslashes and a leading `-`.
+
 ## [0.5.1] - 2026-12-16
 
 ### Changed

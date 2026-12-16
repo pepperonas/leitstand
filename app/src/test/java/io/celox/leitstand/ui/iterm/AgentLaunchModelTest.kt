@@ -31,7 +31,8 @@ import java.util.concurrent.atomic.AtomicInteger
 class AgentLaunchModelTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val prefs = LaunchPrefs(ctx)
-    private val commands = AgentCommands(ctx)
+    // Most tests here are about the warning, which only commands without confirmations get.
+    private val commands = AgentCommands(ctx).apply { setUnattended(true) }
     /** Stands in for the view model's scope; the UI's scope is separate. */
     private val vmScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var now = 1_000L

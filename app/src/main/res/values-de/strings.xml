@@ -268,7 +268,9 @@
     <string name="agent_error_timeout">Der Hilfsdienst auf dem Mac antwortet nicht.</string>
     <string name="agent_helper_too_old">Der Hilfsdienst auf diesem Mac kann noch keine Agenten starten. Aktualisiere ihn dort: %1$s</string>
     <string name="settings_agents">Agenten-Befehle</string>
-    <string name="settings_agents_intro">Mit diesem vollständigen Befehl startet die App den Agenten ohne Rückfragen in einem neuen iTerm2-Tab. Leer heißt: Vorgabe.</string>
+    <string name="settings_agents_intro">Mit diesem vollständigen Befehl startet die App den Agenten in einem neuen iTerm2-Tab. Leer heißt: Vorgabe.</string>
+    <string name="settings_agents_unattended">Ohne Rückfragen</string>
+    <string name="settings_agents_unattended_hint">Die Vorgaben lassen Agenten Dateien ändern und Befehle ausführen, ohne vorher zu fragen. Aus: Der Agent fragt nach.</string>
     <string name="settings_agents_reset">Zurücksetzen</string>
     <string name="settings_agents_default">Vorgabe: %1$s</string>
     <string name="agent_launch_unclear">Start unklar: prüfe die Tab-Liste, bevor du es noch einmal versuchst.</string>

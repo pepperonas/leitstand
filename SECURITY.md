@@ -58,7 +58,10 @@ it hands a file to the installer.
 - **Host keys.** Trust on first use: the fingerprint is shown once and stored; a changed key or key
   type is refused with both fingerprints.
 - **Mac helper.** It listens on a Unix socket in the user's folder (mode 0600), never on a network
-  port, and is reached only through an SSH session you authenticated. It lists and enters folders
+  port, and is reached only through an SSH session you authenticated. Since helper 0.3.0 it checks
+  the connecting process: only a client whose parent chain contains a root-owned system sshd is
+  served (pid from the kernel, executable path from the kernel), so other programs running as you
+  on the Mac cannot read or type into your tabs through it. It lists and enters folders
   only inside the user's home, also through symlinks, and refuses folder names and commands with
   control or format characters.
 - **Images.** Only `content://` URIs from other apps are accepted from share intents, never files of
@@ -71,8 +74,9 @@ it hands a file to the installer.
 ## Out of scope
 
 - Agents started with their confirmation flags (`--dangerously-skip-permissions` and the like)
-  change files and run commands without asking. That is what these flags do; the app says so on the
-  first start and lets you change the commands.
+  change files and run commands without asking. That is what these flags do. The app starts agents
+  with their confirmations unless you turn on „Without confirmations“, and warns before the first
+  such start on a host.
 - Anyone who has the SSH key can type into every terminal and iTerm2 tab, the same trust as a
   shell on that machine. Protect the phone with a screen lock.
 - Problems in iTerm2, macOS, OpenSSH or in the agents themselves; please report those upstream.

@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.5.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-796-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-16.6k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-12.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.5.2-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-802-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-16.7k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-12.3k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -144,14 +144,16 @@ des Nutzers (nie außerhalb, auch nicht über Symlinks), öffnet einen neuen Tab
 Ordner startet, und tippt nur den Befehl. Die Vorgaben, änderbar unter Einstellungen →
 Agenten-Befehle:
 
-| Werkzeug | Befehl |
-|---|---|
-| Claude Code | `claude --dangerously-skip-permissions` |
-| Codex | `codex --dangerously-bypass-approvals-and-sandbox` |
-| Antigravity | `agy --mode=accept-edits --dangerously-skip-permissions` |
+| Werkzeug | Vorgabe | Mit „Ohne Rückfragen“ |
+|---|---|---|
+| Claude Code | `claude` | `claude --dangerously-skip-permissions` |
+| Codex | `codex` | `codex --dangerously-bypass-approvals-and-sandbox` |
+| Antigravity | `agy` | `agy --mode=accept-edits --dangerously-skip-permissions` |
 
-Damit startet der Agent ohne Rückfragen: Er ändert Dateien und führt Befehle selbst aus. Der erste
-Start auf einem Host sagt das.
+Standardmäßig fragt der Agent nach, bevor er Dateien ändert oder Befehle ausführt. „Ohne
+Rückfragen“ (aus, bis du es einschaltest) lässt ihn selbst handeln; dann warnt der erste Start auf
+einem Host einmal. Ein selbst eingetragener Befehl startet in beiden Fällen so, wie er dasteht, und
+bekommt dieselbe Warnung, wenn er die Rückfragen des Agenten abschaltet.
 
 **Anhänge.** Höchstens 10 Anhänge je Prompt. Dateien und Sprachaufnahmen gehen byteweise
 unverändert raus (Dateien bis 100 MB, Aufnahmen bis 10 Minuten, AAC mit 64 kbit/s); ihr Name auf

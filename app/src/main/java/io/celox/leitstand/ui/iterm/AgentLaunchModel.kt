@@ -227,12 +227,16 @@ class AgentLaunchModel(
         }
     }
 
-    /** A tool button: the warning first (agents only, once per host), else the start. */
+    /**
+     * A tool button: the warning first (only for a command that skips the agent's confirmations,
+     * once per host), else the start.
+     */
     fun choose(tool: Tool) {
         val warn = synchronized(lock) {
             val s = _state.value
             if (s.launching || s.warningFor != null || s.folder == null) return
-            if (tool != Tool.Shell && !prefs.warned(hostId)) {
+            val risky = tool != Tool.Shell && AgentCommands.skipsConfirmations(commands.commandFor(tool))
+            if (risky && !prefs.warned(hostId)) {
                 warningShownAt = clock()
                 _state.value = s.copy(warningFor = tool)
                 true

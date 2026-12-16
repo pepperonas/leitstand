@@ -18,6 +18,13 @@ can hang or need an Automation permission nobody can click. So the work is split
   session with the protocol below; when the client's connection ends — EOF, or the proxy killed —
   that client's resized windows get their size back. A client waits up to 12 s for iTerm2, then
   gets `error iterm_unavailable` with the reason.
+- **Only SSH clients.** The socket's 0600 still lets every program you run connect. The daemon
+  therefore serves only a client started by a root-owned system sshd (`/usr/sbin/sshd`,
+  `/usr/libexec/sshd-session`): it takes the peer pid from the kernel (`LOCAL_PEERPID`), walks the
+  parent chain from `ps` (ppid, uid) and reads each executable path from the kernel
+  (`proc_pidpath`). Anything else gets `error forbidden` and the log line
+  `refused a client that was not started over SSH`. For local debugging only,
+  `LEITSTAND_ITERM_ALLOW_LOCAL=1` in the LaunchAgent's environment lifts the check.
 - **`leitstand-iterm serve`** is what the app runs over SSH: a byte pipe between stdin/stdout and
   the socket. stdin EOF half-closes the socket. Without a daemon it prints
   `{"op":"error","code":"iterm_unavailable","message":"daemon not running"}` and exits 3.

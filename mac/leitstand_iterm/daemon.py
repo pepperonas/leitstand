@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from . import protocol
+from .peer import default_policy, peer_pid
 from .iterm_api import ItermUnavailable
 from .output import TransportOutput
 from .server import EXIT_ITERM_UNAVAILABLE, Server, WindowRegistry
@@ -68,8 +69,11 @@ def _alive(backend: Any) -> bool:
 class Daemon:
     def __init__(self, connect: Callable[[], Awaitable[Any]], *,
                  connect_wait: float = CONNECT_WAIT, retry_min: float = 2.0,
-                 retry_max: float = 30.0, check_interval: float = 2.0) -> None:
+                 retry_max: float = 30.0, check_interval: float = 2.0,
+                 allow_peer: Callable[[int | None], bool] | None = None) -> None:
         self._connect = connect
+        # Who may use the socket (see peer.py): by default only clients started by sshd.
+        self._allow_peer = allow_peer if allow_peer is not None else default_policy()
         self.connect_wait = connect_wait
         self.retry_min = retry_min
         self.retry_max = retry_max
@@ -142,6 +146,12 @@ class Daemon:
         self._clients.add(task)
         out = TransportOutput(writer.transport)
         try:
+            sock = writer.get_extra_info("socket")
+            pid = peer_pid(sock) if sock is not None else None
+            if not await asyncio.to_thread(self._allow_peer, pid):
+                _log(f"refused a client that was not started over SSH (pid {pid})")
+                out.send(protocol.error("forbidden", "only SSH sessions may use this helper"))
+                return
             backend = await self._wait_backend()
             if backend is None:
                 out.send(protocol.error("iterm_unavailable", self._last_error))

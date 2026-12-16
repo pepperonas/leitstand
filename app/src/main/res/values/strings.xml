@@ -281,7 +281,9 @@
     <string name="agent_error_timeout">The helper on the Mac does not answer.</string>
     <string name="agent_helper_too_old">The helper on this Mac cannot start agents yet. Update it there: %1$s</string>
     <string name="settings_agents">Agent commands</string>
-    <string name="settings_agents_intro">The app starts each agent with this full command in a new iTerm2 tab, without confirmations. Empty means the default.</string>
+    <string name="settings_agents_intro">The app starts each agent with this full command in a new iTerm2 tab. Empty means the default.</string>
+    <string name="settings_agents_unattended">Without confirmations</string>
+    <string name="settings_agents_unattended_hint">The defaults let agents change files and run commands without asking first. Off: the agent asks.</string>
     <string name="settings_agents_reset">Reset</string>
     <string name="settings_agents_default">Default: %1$s</string>
     <string name="agent_launch_unclear">Start unclear: check the tab list before trying again.</string>
