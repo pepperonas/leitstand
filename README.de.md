@@ -16,7 +16,7 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
 [![version](https://img.shields.io/badge/version-0.5.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-784-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![unit tests](https://img.shields.io/badge/unit%20tests-785-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-16.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-12.1k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
@@ -171,7 +171,7 @@ Claude Code und Codex die Bilder an, statt nachzufragen, ob sie eine Datei lesen
 Dateien liest der Agent über den Pfad; Claude Code fragt dafür einmal je Sitzung nach dem Ordner.
 
 **Hochladen im Dateibrowser.** Über SFTP in den offenen Ordner, erst unter einem versteckten
-Zwischennamen (`.name.leitstand-part`), umbenannt erst nach vollständigem Empfang. Abbrechen oder ein
+Zwischennamen (`.name.<zufall>.leitstand-part`, exklusiv angelegt), umbenannt erst nach vollständigem Empfang. Abbrechen oder ein
 Fehler räumt den Zwischennamen weg. Ersetzt wird nur, wenn man „Ersetzen“ wählt.
 
 ## Was geht und was nicht

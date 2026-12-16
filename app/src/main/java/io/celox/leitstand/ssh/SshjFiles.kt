@@ -79,8 +79,9 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
     }
 
     override suspend fun upload(path: String, input: InputStream, replace: Boolean, onProgress: (Long) -> Unit) {
-        val part = partName(path)
-        val file: RemoteFile = io { sftp.open(part, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.TRUNC)) }
+        // A fresh, unguessable temporary name opened with EXCL: in a folder others can write to,
+        // a link planted under the name fails the open instead of redirecting the write.
+        val (part, file) = io { openPart(path) }
         val cancelled = AtomicBoolean(false)
         val done = CompletableDeferred<Unit>()
         // Same reasoning as download: a write on a stalled socket wakes on nothing.
@@ -126,6 +127,23 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
         }
     }
 
+    /** Creates a new temporary file next to [path]; a name that is taken gets a new random one. */
+    private fun openPart(path: String): Pair<String, RemoteFile> {
+        repeat(PART_ATTEMPTS - 1) {
+            val name = partName(path, randomTag())
+            try {
+                return name to sftp.open(name, EXCLUSIVE)
+            } catch (e: SFTPException) {
+                // Servers answer a taken name with FILE_ALREADY_EXISTS or, under SFTP v3, FAILURE.
+                val taken = e.statusCode == Response.StatusCode.FILE_ALREADY_EXISTS ||
+                    (e.statusCode == Response.StatusCode.FAILURE && runCatching { sftp.lstat(name) }.isSuccess)
+                if (!taken) throw e
+            }
+        }
+        val name = partName(path, randomTag())
+        return name to sftp.open(name, EXCLUSIVE)
+    }
+
     private fun exists(path: String): Boolean = try {
         sftp.stat(path)
         true
@@ -163,11 +181,17 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
         private const val READ_AHEAD = 16
         private const val OUTSTANDING = 16
 
-        /** Hidden temporary name next to [path] while an upload runs. */
-        fun partName(path: String): String {
+        private const val PART_ATTEMPTS = 5
+        private val EXCLUSIVE = EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.EXCL)
+        private val random = java.security.SecureRandom()
+
+        private fun randomTag(): String = ByteArray(6).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+
+        /** Hidden temporary name next to [path] while an upload runs; [tag] makes it unguessable. */
+        fun partName(path: String, tag: String): String {
             val dir = path.substringBeforeLast('/', "")
             val name = path.substringAfterLast('/')
-            return "$dir/.$name.leitstand-part"
+            return "$dir/.$name.$tag.leitstand-part"
         }
 
         /** sshj's close() writes to the network and may wait for the server: never on the caller's thread. */

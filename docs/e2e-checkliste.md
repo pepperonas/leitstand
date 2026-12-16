@@ -229,7 +229,7 @@ sind Mikrofon, echte Dateiauswahl und SFTP-Schreiben gegen einen echten Mac.
 5. Dateibrowser → Ordner → Hochladen → zwei Dateien, eine mit vorhandenem Namen → Dialog →
    „Beide behalten“ → `name (1).ext` erscheint; nochmal mit „Ersetzen“ → Datei ersetzt;
    „Überspringen“ → nur die neue.
-6. Große Datei hochladen und abbrechen → kein `.name.leitstand-part` im Ordner (`ls -la`).
+6. Große Datei hochladen und abbrechen → kein `*.leitstand-part` im Ordner (`ls -la`).
 7. Ordner ohne Schreibrecht (z. B. `/`) → „Keine Schreibrechte in diesem Ordner“.
 
 ## 8. Handy (manuell, nicht automatisieren)

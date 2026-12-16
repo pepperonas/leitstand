@@ -67,6 +67,11 @@ class FileKindTest {
 }
 
 class RemotePathsTest {
+    @Test fun theUploadTemporaryNameIsHiddenNextToTheTargetAndCarriesTheTag() {
+        assertEquals("/a/.b.txt.3f9c.leitstand-part", io.celox.leitstand.ssh.SshjFiles.partName("/a/b.txt", "3f9c"))
+        assertEquals("/.x.1.leitstand-part", io.celox.leitstand.ssh.SshjFiles.partName("/x", "1"))
+    }
+
     @Test fun keepBothCountsUpPastTakenNumbers() {
         assertEquals("a.pdf", RemotePaths.keepBothName("a.pdf", setOf("b.pdf")))
         assertEquals("a (1).pdf", RemotePaths.keepBothName("a.pdf", setOf("a.pdf")))
