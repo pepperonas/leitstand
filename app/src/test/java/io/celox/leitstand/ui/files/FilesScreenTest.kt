@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasText
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import io.celox.leitstand.data.HostEntity
@@ -121,5 +123,27 @@ class FilesScreenTest {
             org.junit.Assert.fail("FileProvider handed out a URI outside remote-files")
         } catch (_: IllegalArgumentException) {
         }
+    }
+
+    @Test
+    fun theUploadButtonShrinksToItsIconOnceTheListScrolls() {
+        val many = (1..40).map { RemoteEntry("f$it.txt", "$home/f$it.txt", false, 10, 0) }
+        val big = FakeRemoteFiles(dirs = mapOf(home to many))
+        val vm = FilesViewModel(1, FilesOpener { _, _ -> OpenedFiles(host, big, null) }, FileCache(tmp.newFolder("remote-files")))
+        compose.setContent { LeitstandTheme(darkTheme = true) { FilesScreen(vm, onBack = {}) } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("f1.txt")).fetchSemanticsNodes().isNotEmpty() }
+        // Expanded: the label names the action, the icon stays silent.
+        compose.onNodeWithText("Upload", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Upload").assertDoesNotExist()
+
+        compose.onNodeWithTag(FILES_LIST_TAG).performScrollToIndex(30)
+        compose.waitForIdle()
+        // Collapsed: the label is gone, so the icon carries the name.
+        compose.onNodeWithText("Upload", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Upload").assertIsDisplayed()
+
+        compose.onNodeWithTag(FILES_LIST_TAG).performScrollToIndex(0)
+        compose.waitForIdle()
+        compose.onNodeWithText("Upload", useUnmergedTree = true).assertExists()
     }
 }

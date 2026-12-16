@@ -35,18 +35,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.runtime.derivedStateOf
+import io.celox.leitstand.files.FileTypes
+import io.celox.leitstand.ui.hosts.FAB_ROOM
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
@@ -72,7 +71,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -141,6 +139,13 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
         vm.upload(uris.map { localPick(context, it) })
     }
 
+    // One scroll position per folder: going back up lands where you left it.
+    val listStates = remember { HashMap<String, LazyListState>() }
+    val listState = remember(ui.path) { listStates.getOrPut(ui.path.orEmpty()) { LazyListState() } }
+    val fabExpanded by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+    }
+
     if (viewer != null) {
         FileViewerScreen(vm, viewer, ui.exporting)
     } else {
@@ -148,10 +153,17 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
                 if (ui.dir is DirState.Ready && ui.connectError == null && ui.upload == null) {
+                    // Like the sessions FAB: full label at the top, only the icon once the list scrolls.
                     ExtendedFloatingActionButton(
                         onClick = { uploadPicker.launch(arrayOf("*/*")) },
-                        icon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                        icon = {
+                            Icon(
+                                Icons.Filled.Upload,
+                                contentDescription = if (fabExpanded) null else stringResource(R.string.files_upload),
+                            )
+                        },
                         text = { Text(stringResource(R.string.files_upload)) },
+                        expanded = fabExpanded,
                         modifier = Modifier.testTag(FILES_UPLOAD_TAG),
                     )
                 }
@@ -205,7 +217,12 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
                                     Text(stringResource(R.string.files_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             } else {
-                                LazyColumn(Modifier.fillMaxSize().testTag(FILES_LIST_TAG)) {
+                                LazyColumn(
+                                    state = listState,
+                                    // Room under the last row so it can scroll clear of the FAB.
+                                    contentPadding = PaddingValues(bottom = FAB_ROOM),
+                                    modifier = Modifier.fillMaxSize().testTag(FILES_LIST_TAG),
+                                ) {
                                     items(entries, key = { it.path }) { e -> EntryRow(e) { vm.open(e) } }
                                 }
                             }
@@ -335,14 +352,6 @@ private fun Breadcrumbs(path: String, home: String?, onOpen: (String) -> Unit) {
     }
 }
 
-private fun kindIcon(e: RemoteEntry): ImageVector = if (e.isDir) Icons.Filled.Folder else when (FileKinds.byName(e.name)) {
-    FileKind.IMAGE -> Icons.Filled.Image
-    FileKind.PDF -> Icons.Filled.PictureAsPdf
-    FileKind.MARKDOWN -> Icons.Filled.Article
-    FileKind.TEXT -> Icons.Filled.Code
-    FileKind.OTHER -> Icons.Filled.InsertDriveFile
-}
-
 @Composable
 private fun EntryRow(e: RemoteEntry, onClick: () -> Unit) {
     Row(
@@ -350,13 +359,14 @@ private fun EntryRow(e: RemoteEntry, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 8.dp).testTag(fileEntryTag(e.path)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            kindIcon(e), contentDescription = null,
-            tint = if (e.isDir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        val hidden = e.name.startsWith(".")
+        FileTypeTile(FileTypes.of(e.name, e.isDir), hidden = hidden, link = e.isLink)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(e.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            Text(
+                e.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+                color = if (hidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
             val details = listOfNotNull(
                 if (e.isDir) null else FileKinds.formatSize(e.size),
                 if (e.mtime > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(e.mtime * 1000)) else null,
@@ -364,6 +374,12 @@ private fun EntryRow(e: RemoteEntry, onClick: () -> Unit) {
             if (details.isNotEmpty()) {
                 Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
+        }
+        if (e.isDir) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp),
+            )
         }
     }
 }
@@ -471,7 +487,7 @@ private fun NoPreview(state: ViewerState.NoPreview, onShare: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
+        FileTypeTile(FileTypes.of(state.entry.name, false), size = 72.dp)
         Spacer(Modifier.size(12.dp))
         Text(state.entry.name, style = MaterialTheme.typography.titleMedium)
         Text(FileKinds.formatSize(state.entry.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

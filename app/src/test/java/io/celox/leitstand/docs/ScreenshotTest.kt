@@ -522,7 +522,8 @@ abstract class ScreenshotTest {
         val entries = listOf(
             d("docs", 2), d("src", 0), d("tests", 0), d(".git", 0),
             f("README.md", bytes.size.toLong(), 1), f("CHANGELOG.md", 8_412, 3), f("checkout-flow.pdf", 1_284_000, 6),
-            f("cart-mobile.png", 412_000, 1), f("package.json", 1_942, 4),
+            f("cart-mobile.png", 412_000, 1), f("deploy.sh", 1_204, 9), f("package.json", 1_942, 4),
+            f("prices.csv", 18_330, 5), f("release-0.9.zip", 7_420_000, 12),
         )
         val files = FakeRemoteFiles(
             contents = mapOf("$p/README.md" to bytes),
