@@ -108,8 +108,8 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Zeilen lassen sich per langem Druck kopieren.
 - **Agenten starten.** Über den schwebenden Aktionsknopf „Agent starten“ frei durch beliebige
   Ordner und Unterordner am Mac navigieren (oder direkt einen neuen Projektordner anlegen) und
-  Claude Code, Codex oder Antigravity in einem neuen iTerm2-Tab starten, ohne Rückfragen, oder nur
-  einen Tab öffnen.
+  Claude Code, Codex oder Antigravity in einem neuen iTerm2-Tab starten (mit ihren Rückfragen,
+  oder ohne, wenn du das einschaltest), oder nur einen Tab öffnen.
 - **Anhänge senden.** Das Büroklammer-Symbol im Terminal und in der Spiegelansicht bietet Bild,
   Datei (jeder Typ, bis 100 MB) und Sprachaufnahme (in der App aufgenommen, als `.m4a`). Bilder
   lassen sich auch aus einer anderen App an Leitstand teilen. Alles geht über die SSH-Verbindung der

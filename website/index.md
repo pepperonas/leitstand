@@ -70,7 +70,7 @@ Counted from the source code, updated with every change:
 
 **Why is it not in the Play Store?** Leitstand is published as a signed APK, here and on GitHub Releases, and keeps itself up to date from this page. A Play Store or F-Droid listing is not planned.
 
-**Do the agents run without confirmations?** The default commands start Claude Code, Codex and Antigravity without confirmations, so they change files and run commands on their own; the first start on a host says so. You can change the commands under Settings → Agent commands. Whoever holds the SSH key can type into every tab, the same trust as a shell.
+**Do the agents run without confirmations?** Not by default: Claude Code, Codex and Antigravity start with their confirmations and ask before they change files or run commands. Under Settings → Agent commands, "Without confirmations" switches to commands that let them act on their own; the first such start on a host warns once. The Mac helper only serves SSH sessions, so other programs on the Mac cannot reach your tabs through it. Whoever holds the SSH key can type into every tab, the same trust as a shell.
 
 **How do I know the file is genuine?** Compare the SHA-256 above with the file you downloaded, and the signing certificate with `apksigner verify --print-certs`. Every release uses the same certificate.
 

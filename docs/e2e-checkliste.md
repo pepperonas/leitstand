@@ -176,11 +176,14 @@ gegen ein echtes iTerm2 sind: das Anlegen des neuen Tabs mit Startverzeichnis
 anderen Profil im vordersten Fenster. Zusätzlich prüfen: ein Ordner `a\(b)` fehlt in der Liste;
 während des Starts das Handy drehen → die App öffnet den neuen Tab genau einmal.
 
-1. Ordner `~/tmp/leitstand test 'quote' $x` anlegen. Agent starten → Ordner suchen → Claude Code:
-   beim ersten Mal der Dialog „Agent ohne Rückfragen“; „Verstanden, starten“ → neuer Tab in
-   iTerm2, `pwd` zeigt genau diesen Ordner, Claude Code läuft ohne Rückfragen; die App zeigt den
-   neuen Tab. Kein bestehender Tab hat Eingaben bekommen.
-2. Dasselbe mit Codex und Antigravity (kein Dialog mehr), und „Nur Tab öffnen“ (nur Shell).
+1. Ordner `~/tmp/leitstand test 'quote' $x` anlegen. Agent starten → Ordner suchen → Claude Code
+   (Vorgabe `claude`, Schalter „Ohne Rückfragen“ aus): kein Dialog, neuer Tab in iTerm2, `pwd`
+   zeigt genau diesen Ordner, Claude Code fragt vor Änderungen nach; die App zeigt den neuen Tab.
+   Kein bestehender Tab hat Eingaben bekommen.
+2. Einstellungen → Agenten-Befehle → „Ohne Rückfragen“ einschalten: die Felder zeigen die Befehle
+   mit `--dangerously-…`. Agent starten → Claude Code: beim ersten Mal auf diesem Host der Dialog
+   „Agent ohne Rückfragen“; „Verstanden, starten“ → Claude Code läuft ohne Rückfragen. Dasselbe
+   mit Codex und Antigravity (kein Dialog mehr), und „Nur Tab öffnen“ (nur Shell).
 3. iTerm2 ohne offenes Fenster (alle Fenster schließen, iTerm2 läuft weiter): Start öffnet ein
    neues Fenster mit dem Agenten.
 4. Basisordner auf `~/projects` ändern; App neu starten → bleibt; „Zuletzt“ zeigt die Ordner von 1–2.
@@ -189,6 +192,9 @@ während des Starts das Handy drehen → die App öffnet den neuen Tab genau ein
 6. Einstellungen → Agenten-Befehle: Claude-Befehl um `--no-daemon` ergänzen → Start nutzt ihn;
    Feld leeren → Vorgabe; „Zurücksetzen“.
 7. Alter Hilfsdienst (ohne `caps`): das Blatt meldet „Hilfsdienst aktualisieren“ mit dem Befehl.
+7a. Hilfsdienst ab 0.3.0 nimmt nur SSH-Verbindungen an: am Mac lokal
+   `echo | ~/.local/bin/leitstand-iterm serve` → `{"op":"error","code":"forbidden",…}` und im Log
+   „refused a client that was not started over SSH“; vom Handy öffnet der Spiegel normal.
 8. Farben: Tab-Liste und Kopfleiste der Spiegelansicht im hellen und im dunklen Design.
 
 ## 7c. Dateien (Mac + Handy)

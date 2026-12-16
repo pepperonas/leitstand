@@ -104,7 +104,8 @@ SHA-256 is
   lines to copy them.
 - **Start agents.** Tap the "Start agent" floating action button, browse freely into any project
   folder or subfolder on the Mac (or create a new folder right from the sheet), and start Claude
-  Code, Codex or Antigravity in a new iTerm2 tab, without confirmations, or open a plain tab.
+  Code, Codex or Antigravity in a new iTerm2 tab (with their confirmations, or without if you
+  switch that on), or open a plain tab.
 - **Send attachments.** The paperclip in the terminal and the mirror offers Image, File (any type,
   up to 100 MB) and Voice recording (recorded in the app, as `.m4a`). Images can also be shared
   into Leitstand from another app. Everything travels over the session's SSH connection and the
