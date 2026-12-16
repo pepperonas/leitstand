@@ -16,9 +16,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
 [![version](https://img.shields.io/badge/version-0.5.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-762-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-15.6k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-11.8k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![unit tests](https://img.shields.io/badge/unit%20tests-784-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-16.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-12.1k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -110,11 +110,15 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Ordner und Unterordner am Mac navigieren (oder direkt einen neuen Projektordner anlegen) und
   Claude Code, Codex oder Antigravity in einem neuen iTerm2-Tab starten, ohne Rückfragen, oder nur
   einen Tab öffnen.
-- **Bilder senden.** Fotos oder Screenshots an einen Prompt hängen oder aus einer anderen App an
-  Leitstand teilen. Sie gehen über die SSH-Verbindung der Session, und der Agent bekommt ihre Pfade.
+- **Anhänge senden.** Das Büroklammer-Symbol im Terminal und in der Spiegelansicht bietet Bild,
+  Datei (jeder Typ, bis 100 MB) und Sprachaufnahme (in der App aufgenommen, als `.m4a`). Bilder
+  lassen sich auch aus einer anderen App an Leitstand teilen. Alles geht über die SSH-Verbindung der
+  Session, und der Agent bekommt die Pfade.
 - **Dateien.** Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP
-  (dieselbe SSH-Verbindung, nur lesen). Markdown, PDF, Bilder und Text zeigt die App selbst an;
-  jede Datei lässt sich teilen, speichern oder mit einer anderen App öffnen.
+  (dieselbe SSH-Verbindung). Markdown, PDF, Bilder und Text zeigt die App selbst an; jede Datei
+  lässt sich teilen, speichern oder mit einer anderen App öffnen. „Hochladen“ legt Dateien vom
+  Handy in den offenen Ordner; gibt es den Namen schon, fragt die App: beide behalten, ersetzen
+  oder überspringen.
 - **Updates.** Eine tägliche Prüfung gegen die Produktseite, eine SHA-256-Prüfung, bevor der
   Android-Installer übernimmt. Abschaltbar.
 - **Deutsch und Englisch**, dunkles Design, Material 3.
@@ -147,15 +151,28 @@ Agenten-Befehle:
 Damit startet der Agent ohne Rückfragen: Er ändert Dateien und führt Befehle selbst aus. Der erste
 Start auf einem Host sagt das.
 
-**Bilder.** Höchstens 10 Bilder je Prompt. Ein PNG bis 8 MB geht unverändert raus, Screenshots
+**Anhänge.** Höchstens 10 Anhänge je Prompt. Dateien und Sprachaufnahmen gehen byteweise
+unverändert raus (Dateien bis 100 MB, Aufnahmen bis 10 Minuten, AAC mit 64 kbit/s); ihr Name auf
+dem Rechner behält einen lesbaren Teil des Originalnamens, etwa
+`leitstand-20261216-101500-ab12-bericht.pdf`. Für eine Sprachaufnahme fragt Android beim ersten
+Mal nach dem Mikrofon. Claude Code und Codex können Audio nicht anhören; als Anweisung an den
+Agenten taugt das Mikrofon der Tastatur, das den Text direkt ins Promptfeld schreibt.
+
+**Bilder.** Ein PNG bis 8 MB geht unverändert raus, Screenshots
 bleiben also scharf; alles andere wird JPEG mit Qualität 85 und höchstens 2000 px an der langen
 Kante. Ein Ergebnis über 10 MB wird abgelehnt, eine Quelle über 64 MB schon beim Kopieren. Der
 Upload ist ein kleines `sh`-Skript auf derselben SSH-Verbindung und schreibt nach
-`~/.leitstand/images/` (Ordner 700, Dateien 600). Eine Datei bekommt ihren endgültigen Namen erst,
+`~/.leitstand/uploads/` (Ordner 700, Dateien 600; bis Version 0.4 `~/.leitstand/images/`, das mit
+aufgeräumt wird). Eine Datei bekommt ihren endgültigen Namen erst,
 wenn die Byte-Zahl auf dem Rechner zum Gesendeten passt; Dateien namens `leitstand-*`, die älter
 als 7 Tage sind, löscht jeder Upload. In der Spiegelansicht geht jeder Pfad als eigenes Bracketed
 Paste in den Tab, danach der Text, und Enter folgt 300 ms später als eigener Schritt. So hängen
-Claude Code und Codex die Bilder an, statt nachzufragen, ob sie eine Datei lesen dürfen.
+Claude Code und Codex die Bilder an, statt nachzufragen, ob sie eine Datei lesen dürfen. Andere
+Dateien liest der Agent über den Pfad; Claude Code fragt dafür einmal je Sitzung nach dem Ordner.
+
+**Hochladen im Dateibrowser.** Über SFTP in den offenen Ordner, erst unter einem versteckten
+Zwischennamen (`.name.leitstand-part`), umbenannt erst nach vollständigem Empfang. Abbrechen oder ein
+Fehler räumt den Zwischennamen weg. Ersetzt wird nur, wenn man „Ersetzen“ wählt.
 
 ## Was geht und was nicht
 
@@ -169,7 +186,8 @@ ausprobiert:
 - Agenten aus der App starten,
 - der Verlauf und das Zoomen mit zwei Fingern in der Spiegelansicht,
 - ein Update über den Android-Installer installieren,
-- der Dateibrowser (SFTP selbst ist gegen einen echten sshd in Docker getestet).
+- der Dateibrowser (SFTP selbst ist gegen einen echten sshd in Docker getestet),
+- Dateien und Sprachaufnahmen anhängen sowie das Hochladen im Dateibrowser.
 
 Die Prüfschritte stehen in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
 
@@ -184,9 +202,9 @@ Grenzen:
   nicht.
 - In der Spiegelansicht drückt Senden Enter: In einem Tab mit gewöhnlicher Shell würde ein Pfad
   als Befehl laufen.
-- Bilder brauchen eine POSIX-Shell auf dem Rechner; Windows-Hosts gehen nicht.
+- Anhänge brauchen eine POSIX-Shell auf dem Rechner; Windows-Hosts gehen nicht.
 - Wer den SSH-Schlüssel hat, kann in jeden Tab tippen, dieselbe Vertrauensstufe wie eine Shell.
-- Der Dateibrowser liest nur: Hochladen, Umbenennen und Löschen gibt es nicht. Vorschau bis
+- Der Dateibrowser liest und lädt hoch; Umbenennen, Löschen und Ordner anlegen gibt es nicht. Vorschau bis
   50 MB (Text und Markdown bis 2 MB); Bilder im Markdown lädt er nur vom Rechner, nicht aus dem
   Netz. macOS schützt Dokumente, Schreibtisch und Downloads vor entfernten Anmeldungen, bis man
   in den Einstellungen der entfernten Anmeldung den vollen Festplattenzugriff erlaubt.
@@ -247,10 +265,11 @@ Mac abschalten.
 | `POST_NOTIFICATIONS` | „Version x ist verfügbar“, „Agent wartet“ sowie „Agent ist fertig“ im Hintergrund |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | offene SSH-Shells und laufende Agenten-Überwachung im Hintergrund verbunden halten |
 | `ACCESS_NETWORK_STATE`, `WAKE_LOCK` | Neuverbinden bei Netzwechsel; tägliche Update-Prüfung über WorkManager |
+| `RECORD_AUDIO` | Sprachaufnahmen als Anhang; erst beim ersten Aufnehmen gefragt |
 | `RECEIVE_BOOT_COMPLETED` | von WorkManager mitgebracht, nicht im eigenen Manifest der App |
 
-Bilder brauchen keine Berechtigung: Die Fotoauswahl von Android und der Teilen-Dialog geben einzelne
-Dateien heraus. `ManifestTest` und `ReadmeSyncTest` halten diese Tabelle gleich mit der gebauten App.
+Bilder und Dateien brauchen keine Berechtigung: Die Fotoauswahl, die Dateiauswahl von Android und
+der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncTest` halten diese Tabelle gleich mit der gebauten App.
 
 ## Datenschutz und Sicherheit
 
@@ -304,7 +323,7 @@ app/src/main/java/io/celox/leitstand/
   session/    Terminal-Sitzungen und ihre Lebensdauer
   iterm/      das Protokoll der Brücke zum Hilfsdienst am Mac
   agents/     Agenten-Befehle und -Start
-  images/     Bilder vorbereiten und hochladen, Teilen-Intents
+  images/     Anhänge (Bilder, Dateien, Aufnahmen) vorbereiten und hochladen, Teilen-Intents
   update/     Update-Prüfung, Download, Installation
   ui/         Compose-Bildschirme: Hosts, Terminal, Spiegelansicht, Schlüssel, Einstellungen
 mac/          der Hilfsdienst am Mac (Python, iTerm2-API), install.sh

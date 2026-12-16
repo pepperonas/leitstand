@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.celox.leitstand.R
+import io.celox.leitstand.ui.images.AttachButton
 import io.celox.leitstand.images.RemoteImages
 
 private const val PASTE_START = "\u001b[200~"
@@ -84,7 +84,8 @@ const val PROMPT_ATTACH_TAG = "prompt-attach"
 fun PromptEditor(
     onSend: (String) -> Unit,
     sentCount: Int,
-    onAttach: () -> Unit,
+    onImages: (List<android.net.Uri>) -> Unit,
+    onFiles: (List<android.net.Uri>) -> Unit,
     hasAttachments: Boolean,
     busy: Boolean,
     modifier: Modifier = Modifier,
@@ -116,13 +117,12 @@ fun PromptEditor(
     }
 
     Row(modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-            onClick = onAttach,
+        AttachButton(
             enabled = enabled && !busy,
+            onImages = onImages,
+            onFiles = onFiles,
             modifier = Modifier.testTag(PROMPT_ATTACH_TAG),
-        ) {
-            Icon(Icons.Filled.AttachFile, contentDescription = stringResource(R.string.prompt_attach))
-        }
+        )
         OutlinedTextField(
             value = field,
             onValueChange = {

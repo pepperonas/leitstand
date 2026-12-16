@@ -9,9 +9,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import android.content.Intent
 import android.net.Uri
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.PendingShare
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.PreparedAttachment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,7 +46,7 @@ class MainActivityTest {
     private val share = PendingShare(
         prepare = { u ->
             offered += u.toString()
-            PreparedImage(u.lastPathSegment!!, File("/nonexistent/x"), ImageExt.Jpg, 1, null)
+            PreparedAttachment(u.lastPathSegment!!, File("/nonexistent/x"), UploadName.Jpg, 1, null)
         },
         discardImage = { discardedShare += it.id },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),

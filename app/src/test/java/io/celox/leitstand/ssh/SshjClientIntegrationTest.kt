@@ -354,7 +354,7 @@ class SshjClientIntegrationTest {
         try {
             file.writeBytes(java.util.Random(3).let { r -> ByteArray(300 * 1024).also { r.nextBytes(it) } })
             connectTrusting().use { c ->
-                val r = io.celox.leitstand.images.ImageUploader().upload(c, file, io.celox.leitstand.images.ImageExt.Jpg)
+                val r = io.celox.leitstand.images.ImageUploader().upload(c, file, io.celox.leitstand.images.UploadName.Jpg)
                 assertEquals(300L * 1024, r.bytes)
                 assertEquals("${300 * 1024}\n", c.exec("wc -c < ${r.path}").stdout.trim() + "\n")
                 assertEquals("600", c.exec("stat -c %a ${r.path}").stdout.trim())
@@ -387,7 +387,7 @@ class SshjClientIntegrationTest {
             connectTrusting().use { c ->
                 val d = "\$HOME/.leitstand/images"
                 c.exec("mkdir -p $d && touch -t 202001010000 $d/leitstand-old.png $d/notes.txt && touch $d/leitstand-young.png")
-                io.celox.leitstand.images.ImageUploader().upload(c, file, io.celox.leitstand.images.ImageExt.Png)
+                io.celox.leitstand.images.ImageUploader().upload(c, file, io.celox.leitstand.images.UploadName.Png)
                 assertEquals("gone", c.exec("test -e $d/leitstand-old.png && echo present || echo gone").stdout.trim())
                 assertEquals("present", c.exec("test -e $d/notes.txt && echo present || echo gone").stdout.trim())
                 assertEquals("present", c.exec("test -e $d/leitstand-young.png && echo present || echo gone").stdout.trim())

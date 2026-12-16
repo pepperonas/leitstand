@@ -144,9 +144,6 @@ fun MirrorScreen(
     val preparing by vm.preparing.collectAsStateWithLifecycle()
     val sending by vm.sending.collectAsStateWithLifecycle()
     val sentCount by vm.sentCount.collectAsStateWithLifecycle()
-    val picker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(ImagePolicy.MAX_IMAGES),
-    ) { uris -> vm.addImages(uris) }
     val live = ui.status == MirrorStatus.Live
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -326,9 +323,8 @@ fun MirrorScreen(
             PromptEditor(
                 onSend = vm::submit,
                 sentCount = sentCount,
-                onAttach = {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
+                onImages = vm::addImages,
+                onFiles = vm::addFiles,
                 hasAttachments = hasSendableImages(attachments.size, preparing),
                 busy = sending || upload != null,
                 enabled = live,

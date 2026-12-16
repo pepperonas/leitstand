@@ -1,6 +1,6 @@
 package io.celox.leitstand.iterm
 
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImageUploader
 import io.celox.leitstand.images.RemoteImage
 import io.celox.leitstand.images.RemoteImages
@@ -309,7 +309,7 @@ class ItermBridgeTest {
     }
 
     private val uploadNow = LocalDateTime.of(2026, 12, 14, 18, 5, 9)
-    private val uploadName = RemoteImages.fileName(uploadNow, Random(1), ImageExt.Jpg)
+    private val uploadName = RemoteImages.fileName(uploadNow, Random(1), UploadName.Jpg)
     private val uploadPath = "/home/u/.leitstand/images/$uploadName"
 
     /** A connection handing out the helper channel first, then [upload] for every further command. */
@@ -338,7 +338,7 @@ class ItermBridgeTest {
         val b = uploadBridge(c)
         remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
         awaitRequest("list")
-        val r = b.uploadImage(imageFile(), ImageExt.Jpg)
+        val r = b.uploadImage(imageFile(), UploadName.Jpg)
         assertEquals(RemoteImage(uploadPath, 4), r)
         assertEquals(listOf(ItermBridge.COMMAND, RemoteImages.command(uploadName, 4)), c.commands.toList())
         assertEquals(listOf(1, 2, 3, 4), up.sent.map { it.toInt() })
@@ -353,7 +353,7 @@ class ItermBridgeTest {
         awaitRequest("list")
         b.close()
         try {
-            b.uploadImage(imageFile(), ImageExt.Jpg)
+            b.uploadImage(imageFile(), UploadName.Jpg)
             fail("no error")
         } catch (e: SshError.Disconnected) {
             assertEquals(listOf(ItermBridge.COMMAND), c.commands.toList())
@@ -364,7 +364,7 @@ class ItermBridgeTest {
     fun uploadWithoutConnectionThrowsDisconnected() = runBlocking {
         val b = ItermBridge(7L, { kotlinx.coroutines.awaitCancellation() }, scope)
         try {
-            b.uploadImage(imageFile(), ImageExt.Jpg)
+            b.uploadImage(imageFile(), UploadName.Jpg)
             fail("no error")
         } catch (e: SshError.Disconnected) {
         }
@@ -377,7 +377,7 @@ class ItermBridgeTest {
         val b = uploadBridge(uploadConn(answeringUpload(gate)))
         remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
         awaitRequest("list")
-        val upload = async { b.uploadImage(imageFile(), ImageExt.Jpg) }
+        val upload = async { b.uploadImage(imageFile(), UploadName.Jpg) }
         delay(200)
         assertTrue(upload.isActive)
         assertTrue(withTimeout(5_000) { b.send("A", "hi") })

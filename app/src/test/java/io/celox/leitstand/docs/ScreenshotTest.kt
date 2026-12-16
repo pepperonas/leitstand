@@ -70,8 +70,9 @@ import io.celox.leitstand.data.HostEntity
 import io.celox.leitstand.data.HostRepository
 import io.celox.leitstand.data.LeitstandDatabase
 import io.celox.leitstand.data.SshKeyEntity
-import io.celox.leitstand.images.ImageExt
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.UploadName
+import io.celox.leitstand.images.AttachmentKind
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.iterm.BridgeRegistry
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.DirEntry
@@ -291,7 +292,7 @@ abstract class ScreenshotTest {
     )
 
     /** Two images the user picked: a phone screenshot of a shop page and a chart. */
-    private fun thumbnails(): List<PreparedImage> {
+    private fun thumbnails(): List<PreparedAttachment> {
         fun bitmap(draw: Canvas.(Paint) -> Unit) = Bitmap.createBitmap(168, 168, Bitmap.Config.ARGB_8888).also {
             Canvas(it).draw(Paint(Paint.ANTI_ALIAS_FLAG))
         }
@@ -311,8 +312,11 @@ abstract class ScreenshotTest {
             }
         }
         return listOf("page" to page, "chart" to chart).map { (id, bmp) ->
-            PreparedImage(id, File.createTempFile("shot", ".jpg").also { it.deleteOnExit() }, ImageExt.Jpg, 48_000, bmp)
-        }
+            PreparedAttachment(id, File.createTempFile("shot", ".jpg").also { it.deleteOnExit() }, UploadName.Jpg, 48_000, bmp)
+        } + PreparedAttachment(
+            "log", File.createTempFile("shot", ".txt").also { it.deleteOnExit() }, UploadName("txt", "checkout-log"), 9_400, null,
+            AttachmentKind.File, "checkout.log",
+        )
     }
 
     // --- the mirror, rebuilt from its parts (see the class comment) ------------------------------
@@ -343,7 +347,7 @@ abstract class ScreenshotTest {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun Mirror(lines: List<List<Run>>, history: MirrorHistory, images: List<PreparedImage>) {
+    private fun Mirror(lines: List<List<Run>>, history: MirrorHistory, images: List<PreparedAttachment>) {
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -371,7 +375,7 @@ abstract class ScreenshotTest {
                 AgentBar(onSend = {}, modifier = Modifier.padding(top = 4.dp))
                 AttachmentRow(images = images, upload = null, onRemove = {}, onCancel = {}, modifier = Modifier.padding(top = 4.dp))
                 PromptEditor(
-                    onSend = {}, sentCount = 0, onAttach = {}, hasAttachments = images.isNotEmpty(), busy = false,
+                    onSend = {}, sentCount = 0, onImages = {}, onFiles = {}, hasAttachments = images.isNotEmpty(), busy = false,
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
             }
@@ -395,8 +399,8 @@ abstract class ScreenshotTest {
         val images = thumbnails()
         compose.setContent { LeitstandTheme(darkTheme = true) { Mirror(scrollback() + terminalLines(), MirrorHistory.Off, images) } }
         compose.onNode(hasSetTextAction()).performTextInput(
-            if (de) "Der Bezahlen-Knopf verdeckt auf kleinen Bildschirmen die Fußzeile, siehe Bilder."
-            else "The pay button hides the footer on small screens, see the images.",
+            if (de) "Der Bezahlen-Knopf verdeckt auf kleinen Bildschirmen die Fußzeile, siehe Bilder und Log."
+            else "The pay button hides the footer on small screens, see the images and log.",
         )
         shot("mirror")
     }

@@ -83,7 +83,7 @@
     <string name="key_in_use">Der Schlüssel wird noch von einem Host benutzt. Ändere zuerst diesen Host.</string>
 
     <string name="terminal_title">Terminal</string>
-    <string name="terminal_send_image">Bild senden</string>
+    <string name="terminal_send_image">Anhängen</string>
     <string name="terminal_disconnect">Trennen</string>
     <string name="terminal_missing">Diese Sitzung gibt es nicht mehr.</string>
     <string name="terminal_closed_title">Sitzung beendet</string>
@@ -160,19 +160,19 @@
     <string name="notifications_allow">Benachrichtigungen erlauben</string>
     <string name="prompt_hint">Prompt (Diktat über das Mikrofon der Tastatur)</string>
     <string name="prompt_send">Prompt senden</string>
-    <string name="prompt_attach">Bild anhängen</string>
-    <string name="attachment_image">Bild %1$d</string>
-    <string name="attachment_remove">Bild %1$d entfernen</string>
+    <string name="prompt_attach">Anhängen</string>
+    <string name="attachment_image">Anhang %1$d</string>
+    <string name="attachment_remove">Anhang %1$d entfernen</string>
     <string name="attachment_preparing">Bilder werden vorbereitet</string>
-    <string name="upload_progress">Bild %1$d von %2$d</string>
+    <string name="upload_progress">Anhang %1$d von %2$d</string>
     <string name="upload_cancel">Upload abbrechen</string>
     <string name="image_upload_failed_stalled">Upload kam nicht voran und wurde abgebrochen</string>
     <string name="image_upload_failed_connection">Upload fehlgeschlagen: Verbindung verloren</string>
     <string name="image_upload_failed_remote">Upload fehlgeschlagen: der Rechner hat die Datei nicht angenommen</string>
-    <string name="image_upload_failed_local">Bild konnte am Handy nicht gelesen werden</string>
+    <string name="image_upload_failed_local">Die Datei konnte am Handy nicht gelesen werden</string>
     <string name="image_rejected_not_image">Das ist kein Bild</string>
-    <string name="image_rejected_too_large">Bild ist zu groß</string>
-    <string name="image_rejected_unreadable">Bild konnte nicht geöffnet werden</string>
+    <string name="image_rejected_too_large">Zu groß zum Senden (Dateien bis 100 MB)</string>
+    <string name="image_rejected_unreadable">Die Datei konnte nicht geöffnet werden</string>
     <plurals name="share_banner">
         <item quantity="one">%d Bild: Session wählen</item>
         <item quantity="other">%d Bilder: Session wählen</item>
@@ -183,7 +183,7 @@
     </plurals>
     <string name="share_attach_here">Hier anhängen</string>
     <string name="share_discard">Verwerfen</string>
-    <string name="image_limit_reached">Höchstens 10 Bilder je Prompt</string>
+    <string name="image_limit_reached">Höchstens 10 Anhänge je Prompt</string>
     <string name="image_prompt_enter_failed">Prompt eingefügt, Enter kam nicht an: im Tab Enter drücken</string>
     <string name="image_upload_failed_unknown">Upload fehlgeschlagen</string>
 
@@ -343,4 +343,34 @@
     <string name="files_image_failed">Dieses Bild lässt sich nicht anzeigen.</string>
     <string name="files_md_image_missing">Bild: %1$s</string>
     <string name="files_close_cd">Schließen</string>
+    <string name="attach_image">Bild</string>
+    <string name="attach_file">Datei</string>
+    <string name="attach_voice">Sprachaufnahme</string>
+    <string name="attachment_named">Anhang %1$d: %2$s</string>
+    <string name="voice_title">Sprachaufnahme</string>
+    <string name="voice_recording">Aufnahme läuft …</string>
+    <string name="voice_attach">Anhängen</string>
+    <string name="voice_cancel">Abbrechen</string>
+    <string name="voice_limit">Aufnahmen enden nach 10 Minuten.</string>
+    <string name="voice_no_permission">Für Sprachaufnahmen braucht Leitstand das Mikrofon. Du kannst es in den App-Einstellungen erlauben.</string>
+    <string name="voice_failed">Die Aufnahme konnte nicht gestartet werden</string>
+    <string name="voice_too_short">Die Aufnahme war zu kurz</string>
+    <string name="files_upload">Hochladen</string>
+    <string name="files_upload_progress">Lade %1$d von %2$d hoch: %3$s</string>
+    <string name="files_upload_cancel">Hochladen abbrechen</string>
+    <plurals name="files_uploaded">
+        <item quantity="one">%1$d Datei hochgeladen</item>
+        <item quantity="other">%1$d Dateien hochgeladen</item>
+    </plurals>
+    <string name="files_upload_failed">Hochladen von %1$s fehlgeschlagen: %2$s</string>
+    <string name="files_upload_no_access">Keine Schreibrechte in diesem Ordner</string>
+    <plurals name="files_conflict_title">
+        <item quantity="one">Eine Datei mit diesem Namen gibt es schon</item>
+        <item quantity="other">%1$d Dateien mit diesen Namen gibt es schon</item>
+    </plurals>
+    <string name="files_conflict_keep_both">Beide behalten</string>
+    <string name="files_conflict_keep_both_hint">Die neue Datei bekommt eine Nummer, z. B. „%1$s“</string>
+    <string name="files_conflict_replace">Ersetzen</string>
+    <string name="files_conflict_skip">Überspringen</string>
+    <string name="files_conflict_go">Hochladen</string>
 </resources>

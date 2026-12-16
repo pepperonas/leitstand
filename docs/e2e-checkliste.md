@@ -214,6 +214,24 @@ Schreibtisch/Downloads, große PDFs auf dem Handy, Teilen und Speichern über An
 7. Unbekannter Host-Schlüssel (Host neu angelegt) → derselbe Fingerabdruck-Dialog wie beim
    Verbinden.
 
+## 7d. Dateien und Sprachaufnahmen hochladen (Mac + Handy)
+
+Automatisch geprüft sind Namen, Kopieren, Konfliktplan, Abbruch und die Anhängen-Leiste. Ungeprüft
+sind Mikrofon, echte Dateiauswahl und SFTP-Schreiben gegen einen echten Mac.
+
+1. Spiegel eines Claude-Code-Tabs → Büroklammer → Datei → eine PDF wählen → Vorschau zeigt Symbol und
+   Namen → Senden. Am Mac: `ls -l ~/.leitstand/uploads/` → `leitstand-…-<name>.pdf`, 600; Claude
+   Code liest die Datei (einmalige Ordnerfrage erlaubt).
+2. Büroklammer → Sprachaufnahme → beim ersten Mal Mikrofon erlauben → 5 s sprechen → Anhängen →
+   Senden → `.m4a` liegt im Ordner und spielt am Mac ab (`afplay`).
+3. Mikrofon ablehnen → verständliche Meldung, kein Absturz. Aufnahme sofort beenden → „zu kurz“.
+4. Terminal (Shell) → Büroklammer → Datei → Pfad wird an der Eingabe eingetippt, ohne Enter.
+5. Dateibrowser → Ordner → Hochladen → zwei Dateien, eine mit vorhandenem Namen → Dialog →
+   „Beide behalten“ → `name (1).ext` erscheint; nochmal mit „Ersetzen“ → Datei ersetzt;
+   „Überspringen“ → nur die neue.
+6. Große Datei hochladen und abbrechen → kein `.name.leitstand-part` im Ordner (`ls -la`).
+7. Ordner ohne Schreibrecht (z. B. `/`) → „Keine Schreibrechte in diesem Ordner“.
+
 ## 8. Handy (manuell, nicht automatisieren)
 
 Der Weg zum Mac über ein Overlay-Netz (z. B. Tailscale) wird auf einem echten Handy geprüft; nichts davon automatisiert installieren.

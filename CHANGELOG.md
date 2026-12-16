@@ -4,11 +4,13 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.5.0] - 2026-12-15
+## [0.5.0] - 2026-12-16
 
 ### Added
 
-- Files: the folder icon on the host card opens the machine's files over SFTP, on its own SSH connection and read-only. Folders first, hidden files on request, a breadcrumb from the home folder. Markdown (headings, lists, code, tables, quotes, images from the machine), PDF, images and text open in the app with pinch zoom; any file can be shared, saved with Android's save dialog, or opened in another app. No update of the Mac helper is needed.
+- Attachments: the paperclip in the terminal and the agent mirror opens a menu with Image, File and Voice recording. Files of any type (up to 100 MB) and recordings made in the app (`.m4a`, up to 10 minutes) are sent unchanged; the agent gets the path. Uploads now go to `~/.leitstand/uploads/` and keep a readable part of the original name; the old `~/.leitstand/images/` is cleaned up as before. The app asks for the microphone the first time you record.
+- Files: "Upload" puts files from the phone into the open folder over SFTP, under a hidden temporary name until complete. When a name exists the app asks: keep both (`name (1).ext`, the default), replace or skip.
+- Files: the folder icon on the host card opens the machine's files over SFTP, on its own SSH connection and Folders first, hidden files on request, a breadcrumb from the home folder. Markdown (headings, lists, code, tables, quotes, images from the machine), PDF, images and text open in the app with pinch zoom; any file can be shared, saved with Android's save dialog, or opened in another app. No update of the Mac helper is needed.
 - commonmark-java (BSD-2-Clause) renders the Markdown; its licence is listed under Settings → About.
 
 ### Fixed

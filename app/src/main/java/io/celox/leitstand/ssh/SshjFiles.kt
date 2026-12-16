@@ -10,10 +10,13 @@ import net.schmizz.sshj.sftp.Response
 import net.schmizz.sshj.sftp.SFTPClient
 import net.schmizz.sshj.sftp.SFTPException
 import java.io.IOException
+import java.io.InputStream
+import java.util.EnumSet
+import net.schmizz.sshj.sftp.OpenMode
 import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** [RemoteFiles] on sshj's [SFTPClient]. Read-only: nothing here writes to the remote side. */
+/** [RemoteFiles] on sshj's [SFTPClient]. The only write is [upload], into a temporary name first. */
 internal class SshjFiles(private val sftp: SFTPClient, private val host: String?) : RemoteFiles {
 
     override suspend fun home(): String = io { sftp.canonicalize(".") }
@@ -75,6 +78,61 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
         }
     }
 
+    override suspend fun upload(path: String, input: InputStream, replace: Boolean, onProgress: (Long) -> Unit) {
+        val part = partName(path)
+        val file: RemoteFile = io { sftp.open(part, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.TRUNC)) }
+        val cancelled = AtomicBoolean(false)
+        val done = CompletableDeferred<Unit>()
+        // Same reasoning as download: a write on a stalled socket wakes on nothing.
+        val worker = Thread({
+            try {
+                file.RemoteFileOutputStream(0, OUTSTANDING).use { out ->
+                    val buf = ByteArray(BLOCK)
+                    var total = 0L
+                    while (!cancelled.get()) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        total += n
+                        onProgress(total)
+                    }
+                }
+                file.close()
+                if (cancelled.get()) throw IOException("cancelled")
+                if (replace && exists(path)) sftp.rm(path)
+                sftp.rename(part, path)
+                done.complete(Unit)
+            } catch (e: Throwable) {
+                runCatching { file.close() }
+                runCatching { sftp.rm(part) }
+                done.completeExceptionally(e)
+            }
+        }, "leitstand-sftp-write").apply { isDaemon = true }
+        worker.start()
+        try {
+            try {
+                done.await()
+            } catch (e: IOException) {
+                throw map(e)
+            }
+        } finally {
+            if (!done.isCompleted) {
+                cancelled.set(true)
+                closeInBackground {
+                    file.close()
+                    sftp.rm(part)
+                }
+            }
+        }
+    }
+
+    private fun exists(path: String): Boolean = try {
+        sftp.stat(path)
+        true
+    } catch (e: SFTPException) {
+        if (e.statusCode == Response.StatusCode.NO_SUCH_FILE) false else throw e
+    }
+
     override fun close() {
         closeInBackground { sftp.close() }
     }
@@ -103,6 +161,14 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
     companion object {
         private const val BLOCK = 32 * 1024
         private const val READ_AHEAD = 16
+        private const val OUTSTANDING = 16
+
+        /** Hidden temporary name next to [path] while an upload runs. */
+        fun partName(path: String): String {
+            val dir = path.substringBeforeLast('/', "")
+            val name = path.substringAfterLast('/')
+            return "$dir/.$name.leitstand-part"
+        }
 
         /** sshj's close() writes to the network and may wait for the server: never on the caller's thread. */
         fun closeInBackground(block: () -> Unit) {

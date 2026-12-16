@@ -18,8 +18,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.celox.leitstand.images.ImageExt
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.UploadName
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.images.UploadProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,13 +32,13 @@ import java.io.File
 class AttachmentRowTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun image(id: String, withBitmap: Boolean = true) = PreparedImage(
-        id, File("/tmp/$id.jpg"), ImageExt.Jpg, 100,
+    private fun image(id: String, withBitmap: Boolean = true) = PreparedAttachment(
+        id, File("/tmp/$id.jpg"), UploadName.Jpg, 100,
         if (withBitmap) Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888) else null,
     )
 
     private fun row(
-        images: List<PreparedImage>,
+        images: List<PreparedAttachment>,
         upload: UploadProgress? = null,
         preparing: Boolean = false,
         onRemove: (String) -> Unit = {},
@@ -47,7 +47,7 @@ class AttachmentRowTest {
         sending: Boolean = false,
     ) = compose.setContent { AttachmentRow(images, upload, onRemove, onCancel, modifier, preparing, sending) }
 
-    private fun rowHeight(images: List<PreparedImage>): Int {
+    private fun rowHeight(images: List<PreparedAttachment>): Int {
         compose.setContent { Box(Modifier.testTag("host")) { AttachmentRow(images, null, {}, {}) } }
         return compose.onNodeWithTag("host").fetchSemanticsNode().size.height
     }
@@ -56,26 +56,37 @@ class AttachmentRowTest {
         assertEquals(0, rowHeight(emptyList()))
     }
 
+    @Test fun aFileShowsItsNameInsteadOfAThumbnail() {
+        val doc = PreparedAttachment("d", File("/tmp/d.bin"), UploadName("pdf", "bericht"), 10, null,
+            io.celox.leitstand.images.AttachmentKind.File, "Bericht.pdf")
+        val voice = PreparedAttachment("v", File("/tmp/v.bin"), UploadName("m4a"), 10, null,
+            io.celox.leitstand.images.AttachmentKind.Audio, "sprachaufnahme.m4a")
+        row(listOf(doc, voice))
+        compose.onNodeWithContentDescription("Attachment 1: Bericht.pdf").assertExists()
+        compose.onNodeWithContentDescription("Attachment 2: sprachaufnahme.m4a").assertExists()
+        compose.onNodeWithContentDescription("Remove attachment 2").assertExists()
+    }
+
     @Test fun anImageTakesSpace() {
         assertTrue(rowHeight(listOf(image("a"))) > 0)
     }
 
     @Test fun theRemoveButtonOfAnUploadingRowIsDisabledInSemantics() {
         row(listOf(image("a")), upload = UploadProgress(1, 1, 0, 10))
-        val alpha = compose.onNodeWithContentDescription("Remove image 1").fetchSemanticsNode()
+        val alpha = compose.onNodeWithContentDescription("Remove attachment 1").fetchSemanticsNode()
         assertTrue(alpha.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled))
     }
 
     @Test fun theRemoveButtonIsDisabledWheneverASendRunsEvenWithoutAnUploadLine() {
         // Waiting for a prepare or for the Enter: no upload row, but removing is ignored too.
         row(listOf(image("a")), sending = true)
-        val node = compose.onNodeWithContentDescription("Remove image 1").fetchSemanticsNode()
+        val node = compose.onNodeWithContentDescription("Remove attachment 1").fetchSemanticsNode()
         assertTrue(node.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled))
     }
 
     @Test fun theRemoveButtonIsEnabledWhenNothingIsSent() {
         row(listOf(image("a")))
-        val node = compose.onNodeWithContentDescription("Remove image 1").fetchSemanticsNode()
+        val node = compose.onNodeWithContentDescription("Remove attachment 1").fetchSemanticsNode()
         assertTrue(!node.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled))
     }
 
@@ -99,14 +110,14 @@ class AttachmentRowTest {
     @Test fun removeReportsTheIdOfItsImage() {
         val removed = mutableListOf<String>()
         row(listOf(image("a"), image("b")), onRemove = { removed += it })
-        compose.onNodeWithContentDescription("Remove image 2").performClick()
-        compose.onNodeWithContentDescription("Remove image 1").performClick()
+        compose.onNodeWithContentDescription("Remove attachment 2").performClick()
+        compose.onNodeWithContentDescription("Remove attachment 1").performClick()
         assertEquals(listOf("b", "a"), removed)
     }
 
     @Test fun removeAndCancelTargetsAreAtLeast48dp() {
         row(listOf(image("a")), upload = UploadProgress(1, 1, 5, 10))
-        val remove = compose.onNode(hasClickAction() and hasContentDescription("Remove image 1")).fetchSemanticsNode()
+        val remove = compose.onNode(hasClickAction() and hasContentDescription("Remove attachment 1")).fetchSemanticsNode()
         val cancel = compose.onNodeWithTag(UPLOAD_CANCEL_TAG).fetchSemanticsNode()
         with(compose.density) {
             for (n in listOf(remove, cancel)) {
@@ -121,7 +132,7 @@ class AttachmentRowTest {
         row(listOf(image("a"), image("b"), image("c")), upload = p)
         compose.onNodeWithTag(UPLOAD_PROGRESS_TAG).assertExists()
         compose.onNodeWithTag(UPLOAD_CANCEL_TAG).assertExists()
-        compose.onNodeWithText("Image 2 of 3").assertExists()
+        compose.onNodeWithText("Attachment 2 of 3").assertExists()
     }
 
     @Test fun cancelClickCallsOnCancelAndRemoveIsOffDuringTheUpload() {
@@ -130,7 +141,7 @@ class AttachmentRowTest {
         row(listOf(image("a")), upload = UploadProgress(1, 1, 0, 10), onRemove = { removed += it }, onCancel = { cancelled++ })
         compose.onNodeWithTag(UPLOAD_CANCEL_TAG).assertIsEnabled().performClick()
         assertEquals(1, cancelled)
-        compose.onNodeWithContentDescription("Remove image 1").assertIsNotEnabled().performClick()
+        compose.onNodeWithContentDescription("Remove attachment 1").assertIsNotEnabled().performClick()
         assertEquals(emptyList<String>(), removed)
     }
 
@@ -143,8 +154,8 @@ class AttachmentRowTest {
     @Test fun tenThumbnailsInANarrowRowScrollSideways() {
         row(List(10) { image("i$it") }, modifier = Modifier.width(240.dp))
         compose.onNodeWithTag(ATTACHMENT_TAG_PREFIX + "i9").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription("Remove image 10").assertExists()
-        assertTrue(compose.onAllNodes(hasContentDescription("Remove image", substring = true)).fetchSemanticsNodes().size == 10)
+        compose.onNodeWithContentDescription("Remove attachment 10").assertExists()
+        assertTrue(compose.onAllNodes(hasContentDescription("Remove attachment", substring = true)).fetchSemanticsNodes().size == 10)
     }
 
     @Test fun overallProgressCountsFinishedImagesAndTheShareOfTheCurrent() {

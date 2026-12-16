@@ -118,6 +118,42 @@ class SftpIntegrationTest {
     }
 
     @Test
+    fun uploadsWithoutOverwritingUnlessAskedAndLeavesNoTemporaryFile() = runBlocking {
+        connect().use { c ->
+            val root = tree(c)
+            try {
+                c.openFiles().use { f ->
+                    val data = ByteArray(200_000) { (it % 251).toByte() }
+                    var progress = 0L
+                    f.upload("$root/neu.bin", data.inputStream(), replace = false) { progress = it }
+                    assertEquals(200_000L, progress)
+                    val remote = c.exec("(sha256sum '$root/neu.bin' 2>/dev/null || shasum -a 256 '$root/neu.bin') | cut -d' ' -f1").stdout.trim()
+                    assertEquals(sha256(data), remote)
+
+                    try {
+                        f.upload("$root/a.txt", "x".byteInputStream(), replace = false)
+                        fail("overwrote without being asked")
+                    } catch (_: Exception) {
+                    }
+                    assertEquals("hallo", c.exec("cat '$root/a.txt'").stdout)
+
+                    f.upload("$root/a.txt", "neu".byteInputStream(), replace = true)
+                    assertEquals("neu", c.exec("cat '$root/a.txt'").stdout)
+
+                    try {
+                        f.upload("$root/locked/x.txt", "x".byteInputStream(), replace = false)
+                        fail("wrote into a folder without rights")
+                    } catch (_: RemoteFileError.NoAccess) {
+                    }
+                    assertEquals("", c.exec("ls -A '$root' | grep leitstand-part || true").stdout.trim())
+                }
+            } finally {
+                cleanUp(c, root)
+            }
+        }
+    }
+
+    @Test
     fun reportsMissingAndForbiddenPaths() = runBlocking {
         connect().use { c ->
             val root = tree(c)

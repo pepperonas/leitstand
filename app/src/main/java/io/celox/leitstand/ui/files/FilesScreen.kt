@@ -1,6 +1,22 @@
 package io.celox.leitstand.ui.files
 
 import android.widget.Toast
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -81,6 +98,10 @@ import java.util.Date
 
 fun fileEntryTag(path: String) = "file-entry:$path"
 const val FILES_LIST_TAG = "files-list"
+const val FILES_UPLOAD_TAG = "files-upload"
+const val FILES_UPLOAD_PROGRESS_TAG = "files-upload-progress"
+const val FILES_CONFLICT_GO_TAG = "files-conflict-go"
+fun conflictChoiceTag(c: ConflictChoice) = "files-conflict-${c.name}"
 
 /** What went wrong, in words, for a folder or file at [path] on [host]. */
 fun filesErrorText(e: Throwable, path: String, host: String): UiText = when (e) {
@@ -104,10 +125,38 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
         if (!vm.up()) onBack()
     }
 
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    LaunchedEffect(vm) {
+        vm.messages.collect { msg ->
+            val text = when (msg) {
+                is FilesMessage.Text -> msg.text.resolve(context)
+                is FilesMessage.Uploaded -> resources.getQuantityString(R.plurals.files_uploaded, msg.count, msg.count)
+            }
+            launch { snackbar.showSnackbar(text) }
+        }
+    }
+    val uploadPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        vm.upload(uris.map { localPick(context, it) })
+    }
+
     if (viewer != null) {
         FileViewerScreen(vm, viewer, ui.exporting)
     } else {
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
+            floatingActionButton = {
+                if (ui.dir is DirState.Ready && ui.connectError == null && ui.upload == null) {
+                    ExtendedFloatingActionButton(
+                        onClick = { uploadPicker.launch(arrayOf("*/*")) },
+                        icon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                        text = { Text(stringResource(R.string.files_upload)) },
+                        modifier = Modifier.testTag(FILES_UPLOAD_TAG),
+                    )
+                }
+            },
+            bottomBar = { ui.upload?.let { UploadBar(it, vm::cancelUpload) } },
             topBar = {
                 TopAppBar(
                     title = {
@@ -167,6 +216,8 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
         }
     }
 
+    ui.conflict?.let { ConflictDialog(it, vm::resolveConflict) }
+
     prompt?.let { p ->
         HostKeyDialog(
             prompt = p,
@@ -175,6 +226,97 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
             onClose = vm::dismissPrompt,
         )
     }
+}
+
+/** Name and size of a picked document; the stream is opened when the upload reaches it. */
+private fun localPick(context: Context, uri: Uri): LocalPick {
+    var name: String? = null
+    var size: Long? = null
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                name = c.getString(0)
+                if (!c.isNull(1)) size = c.getLong(1)
+            }
+        }
+    }
+    return LocalPick(RemotePaths.safeFileName(name ?: uri.lastPathSegment), size) {
+        context.contentResolver.openInputStream(uri) ?: throw java.io.IOException("cannot open $uri")
+    }
+}
+
+@Composable
+private fun UploadBar(upload: BrowserUpload, onCancel: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.testTag(FILES_UPLOAD_PROGRESS_TAG)) {
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.files_upload_progress, upload.index, upload.count, upload.name),
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+                )
+                val size = upload.size
+                if (size != null && size > 0) {
+                    LinearProgressIndicator(progress = { (upload.sent.toFloat() / size).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                } else {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
+            }
+            IconButton(onClick = onCancel) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.files_upload_cancel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConflictDialog(conflict: UploadConflict, onChoice: (ConflictChoice?) -> Unit) {
+    var choice by remember(conflict) { mutableStateOf(ConflictChoice.KeepBoth) }
+    val example = RemotePaths.keepBothName(conflict.names.first(), conflict.names.toSet())
+    AlertDialog(
+        onDismissRequest = { onChoice(null) },
+        title = { Text(pluralStringResource(R.plurals.files_conflict_title, conflict.names.size, conflict.names.size)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Text(
+                    conflict.names.take(5).joinToString("\n") + if (conflict.names.size > 5) "\n…" else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                listOf(
+                    ConflictChoice.KeepBoth to R.string.files_conflict_keep_both,
+                    ConflictChoice.Replace to R.string.files_conflict_replace,
+                    ConflictChoice.Skip to R.string.files_conflict_skip,
+                ).forEach { (c, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .selectable(selected = choice == c, onClick = { choice = c }, role = Role.RadioButton)
+                            .testTag(conflictChoiceTag(c)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = choice == c, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                            if (c == ConflictChoice.KeepBoth) {
+                                Text(
+                                    stringResource(R.string.files_conflict_keep_both_hint, example),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onChoice(choice) }, modifier = Modifier.testTag(FILES_CONFLICT_GO_TAG)) {
+                Text(stringResource(R.string.files_conflict_go))
+            }
+        },
+        dismissButton = { TextButton(onClick = { onChoice(null) }) { Text(stringResource(R.string.voice_cancel)) } },
+    )
 }
 
 @Composable

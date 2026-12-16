@@ -38,7 +38,7 @@ class ImageUploaderTest {
         File.createTempFile("upload", ".bin").also { files += it; it.writeBytes(Random(7).nextBytes(size)) }
 
     private fun uploader(stallMs: Long = 30_000) = ImageUploader({ now }, Random(1), stallMs)
-    private val name = RemoteImages.fileName(now, Random(1), ImageExt.Jpg)
+    private val name = RemoteImages.fileName(now, Random(1), UploadName.Jpg)
     private val remotePath = "/home/u/.leitstand/images/$name"
 
     /** The "remote" answers when stdin EOF arrives, like `cat` ending and the script printing its result. */
@@ -54,7 +54,7 @@ class ImageUploaderTest {
         val ch = answering("$remotePath\n100000\n")
         val c = conn(ch)
         val progress = mutableListOf<Pair<Long, Long>>()
-        val r = uploader().upload(c, file, ImageExt.Jpg) { s, t -> progress += s to t }
+        val r = uploader().upload(c, file, UploadName.Jpg) { s, t -> progress += s to t }
         assertEquals(RemoteImage(remotePath, 100_000), r)
         assertArrayEquals(file.readBytes(), ch.sent)
         assertTrue(ch.inputEnded)
@@ -69,7 +69,7 @@ class ImageUploaderTest {
     @Test fun sizeMismatchFails() = runBlocking {
         val file = tempFile(100_000)
         try {
-            uploader().upload(conn(answering("$remotePath\n99999\n")), file, ImageExt.Jpg)
+            uploader().upload(conn(answering("$remotePath\n99999\n")), file, UploadName.Jpg)
             fail("no error")
         } catch (e: ImageUploadError.SizeMismatch) {
             assertEquals(100_000L, e.sent)
@@ -80,7 +80,7 @@ class ImageUploaderTest {
     @Test fun remoteFailureCarriesStderr() = runBlocking {
         val file = tempFile(1000)
         try {
-            uploader().upload(conn(answering("", exit = 1, stderr = "No space left on device")), file, ImageExt.Jpg)
+            uploader().upload(conn(answering("", exit = 1, stderr = "No space left on device")), file, UploadName.Jpg)
             fail("no error")
         } catch (e: ImageUploadError.RemoteFailed) {
             assertEquals(1, e.exitCode)
@@ -91,7 +91,7 @@ class ImageUploaderTest {
     @Test fun garbageAnswerFails() = runBlocking {
         val file = tempFile(1000)
         try {
-            uploader().upload(conn(answering("hello")), file, ImageExt.Jpg)
+            uploader().upload(conn(answering("hello")), file, UploadName.Jpg)
             fail("no error")
         } catch (e: ImageUploadError.RemoteFailed) {
             assertEquals(0, e.exitCode)
@@ -103,7 +103,7 @@ class ImageUploaderTest {
         val ch = FakeCommandChannel(blockWrites = true)
         val start = System.nanoTime()
         try {
-            uploader(stallMs = 200).upload(conn(ch), file, ImageExt.Jpg)
+            uploader(stallMs = 200).upload(conn(ch), file, UploadName.Jpg)
             fail("no error")
         } catch (e: ImageUploadError.Stalled) {
             // expected
@@ -118,7 +118,7 @@ class ImageUploaderTest {
         val ch = FakeCommandChannel(blockWrites = true)
         val started = CompletableDeferred<Unit>()
         val job = async(Dispatchers.Default) {
-            uploader().upload(conn(ch), file, ImageExt.Jpg) { _, _ -> }
+            uploader().upload(conn(ch), file, UploadName.Jpg) { _, _ -> }
         }
         launch { delay(200); started.complete(Unit) }
         started.await()
@@ -142,7 +142,7 @@ class ImageUploaderTest {
         val ch = FakeCommandChannel(stuckWrites = release)
         val start = System.nanoTime()
         try {
-            ImageUploader({ now }, Random(1), stallTimeoutMs = 200).upload(conn(ch), file, ImageExt.Jpg)
+            ImageUploader({ now }, Random(1), stallTimeoutMs = 200).upload(conn(ch), file, UploadName.Jpg)
             fail("no error")
         } catch (e: ImageUploadError.Stalled) {
             // expected
@@ -158,7 +158,7 @@ class ImageUploaderTest {
         val release = CountDownLatch(1)
         val ch = FakeCommandChannel(stuckWrites = release)
         try {
-            val job = async(Dispatchers.Default) { uploader().upload(conn(ch), file, ImageExt.Jpg) }
+            val job = async(Dispatchers.Default) { uploader().upload(conn(ch), file, UploadName.Jpg) }
             assertTrue(ch.writeStuck.await(2, TimeUnit.SECONDS))
             val start = System.nanoTime()
             job.cancel()
@@ -183,7 +183,7 @@ class ImageUploaderTest {
         try {
             try {
                 ImageUploader({ now }, Random(1), stallTimeoutMs = 200, openInput = tracking::open)
-                    .upload(conn(ch), file, ImageExt.Jpg) { s, _ -> progress += s }
+                    .upload(conn(ch), file, UploadName.Jpg) { s, _ -> progress += s }
                 fail("no error")
             } catch (e: ImageUploadError.Stalled) {
                 // expected
@@ -211,7 +211,7 @@ class ImageUploaderTest {
             }.apply { isDaemon = true }.start()
         }
         val r = ImageUploader({ now }, Random(1), stallTimeoutMs = 200, answerTimeoutMs = 5_000)
-            .upload(conn(ch), file, ImageExt.Jpg)
+            .upload(conn(ch), file, UploadName.Jpg)
         assertEquals(RemoteImage(remotePath, 1000), r)
     }
 
@@ -220,7 +220,7 @@ class ImageUploaderTest {
         val ch = FakeCommandChannel()
         try {
             ImageUploader({ now }, Random(1), stallTimeoutMs = 200, answerTimeoutMs = 400)
-                .upload(conn(ch), file, ImageExt.Jpg)
+                .upload(conn(ch), file, UploadName.Jpg)
             fail("no error")
         } catch (e: ImageUploadError.Stalled) {
             // expected
@@ -231,7 +231,7 @@ class ImageUploaderTest {
     @Test fun missingLocalFileIsLocalFileErrorAndOpensNothing() = runBlocking {
         val c = FakeConnection(FakeShellChannel(), commandFactory = { FakeCommandChannel() })
         try {
-            uploader().upload(c, File("/nonexistent/leitstand-nope.jpg"), ImageExt.Jpg)
+            uploader().upload(c, File("/nonexistent/leitstand-nope.jpg"), UploadName.Jpg)
             fail("no error")
         } catch (e: ImageUploadError.LocalFile) {
             assertEquals(java.io.FileNotFoundException::class.java, e.cause.javaClass)
@@ -243,7 +243,7 @@ class ImageUploaderTest {
         val file = tempFile(1000)
         val c = FakeConnection(FakeShellChannel(), commandFactory = { throw SshError.Disconnected("gone") })
         try {
-            uploader().upload(c, file, ImageExt.Jpg)
+            uploader().upload(c, file, UploadName.Jpg)
             fail("no error")
         } catch (e: SshError.Disconnected) {
             assertEquals("gone", e.reason)

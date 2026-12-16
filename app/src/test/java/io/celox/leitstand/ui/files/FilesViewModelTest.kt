@@ -12,6 +12,7 @@ import io.celox.leitstand.ssh.RemoteEntry
 import io.celox.leitstand.ssh.RemoteFileError
 import io.celox.leitstand.ssh.SshError
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -164,5 +165,99 @@ class FilesViewModelTest {
         store.clear()
         idleUntil("closed") { fake.closed }
         assertTrue(fake.closedOnThread !== Looper.getMainLooper().thread)
+    }
+
+    private fun pick(name: String, text: String = name) = LocalPick(name, text.length.toLong()) { text.byteInputStream() }
+
+    private fun readyVm(): FilesViewModel = vm().also { v -> idleUntil("home") { v.ui.value.dir is DirState.Ready } }
+
+    @Test fun uploadsNewFilesStraightIntoTheOpenFolderAndRefreshes() {
+        val vm = readyVm()
+        val listedBefore = fake.listed.size
+        vm.upload(listOf(pick("neu.pdf", "pdf-bytes")))
+        idleUntil("upload") { fake.uploaded.containsKey("$home/neu.pdf") && vm.ui.value.upload == null }
+        assertEquals("pdf-bytes", String(fake.uploaded.getValue("$home/neu.pdf").first))
+        assertFalse(fake.uploaded.getValue("$home/neu.pdf").second)
+        assertNull(vm.ui.value.conflict)
+        idleUntil("refresh") { fake.listed.size > listedBefore }
+    }
+
+    @Test fun anExistingNameWaitsForAChoice() {
+        val vm = readyVm()
+        vm.upload(listOf(pick("zeta.txt"), pick("frisch.txt")))
+        idleUntil("conflict") { vm.ui.value.conflict != null }
+        assertEquals(listOf("zeta.txt"), vm.ui.value.conflict!!.names)
+        assertTrue(fake.uploaded.isEmpty())
+    }
+
+    @Test fun keepBothNumbersTheClashingFile() {
+        val vm = readyVm()
+        vm.upload(listOf(pick("zeta.txt", "neu")))
+        idleUntil("conflict") { vm.ui.value.conflict != null }
+        vm.resolveConflict(ConflictChoice.KeepBoth)
+        idleUntil("upload") { fake.uploaded.containsKey("$home/zeta (1).txt") }
+        assertFalse(fake.uploaded.containsKey("$home/zeta.txt"))
+    }
+
+    @Test fun replaceOverwritesOnlyWhenChosen() {
+        val vm = readyVm()
+        vm.upload(listOf(pick("zeta.txt", "neu")))
+        idleUntil("conflict") { vm.ui.value.conflict != null }
+        vm.resolveConflict(ConflictChoice.Replace)
+        idleUntil("upload") { fake.uploaded.containsKey("$home/zeta.txt") }
+        assertTrue(fake.uploaded.getValue("$home/zeta.txt").second)
+    }
+
+    @Test fun skipUploadsOnlyTheNewOnes() {
+        val vm = readyVm()
+        vm.upload(listOf(pick("zeta.txt"), pick("frisch.txt")))
+        idleUntil("conflict") { vm.ui.value.conflict != null }
+        vm.resolveConflict(ConflictChoice.Skip)
+        idleUntil("upload") { fake.uploaded.containsKey("$home/frisch.txt") && vm.ui.value.upload == null }
+        assertEquals(setOf("$home/frisch.txt"), fake.uploaded.keys)
+    }
+
+    @Test fun dismissingTheConflictUploadsNothing() {
+        val vm = readyVm()
+        vm.upload(listOf(pick("zeta.txt"), pick("frisch.txt")))
+        idleUntil("conflict") { vm.ui.value.conflict != null }
+        vm.resolveConflict(null)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        assertTrue(fake.uploaded.isEmpty())
+        assertNull(vm.ui.value.conflict)
+    }
+
+    @Test fun cancellingAnUploadLeavesNoTemporaryFile() {
+        val hang = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slow = FakeRemoteFiles(dirs = mapOf(home to emptyList()), uploadHang = hang)
+        val vm = FilesViewModel(1, { _, _ -> OpenedFiles(host, slow, null) }, FileCache(tmp.newFolder("rf2")))
+        idleUntil("home") { vm.ui.value.dir is DirState.Ready }
+        vm.upload(listOf(pick("gross.bin")))
+        idleUntil("started") { slow.uploadStarted }
+        assertTrue(vm.ui.value.upload != null)
+        vm.cancelUpload()
+        idleUntil("cancelled") { vm.ui.value.upload == null }
+        idleUntil("part removed") { slow.parts.isEmpty() }
+        assertTrue(slow.uploaded.isEmpty())
+    }
+
+    @Test fun aRefusedWriteSaysSoAndStops() {
+        val ro = FakeRemoteFiles(dirs = mapOf(home to emptyList()), readOnly = setOf("$home/a.txt"))
+        val vm = FilesViewModel(1, { _, _ -> OpenedFiles(host, ro, null) }, FileCache(tmp.newFolder("rf3")))
+        idleUntil("home") { vm.ui.value.dir is DirState.Ready }
+        val messages = mutableListOf<FilesMessage>()
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main.immediate).launch { vm.messages.collect { messages += it } }
+        vm.upload(listOf(pick("a.txt"), pick("b.txt")))
+        idleUntil("message") { messages.isNotEmpty() && vm.ui.value.upload == null }
+        assertEquals(io.celox.leitstand.R.string.files_upload_no_access, (messages.first() as FilesMessage.Text).text.id)
+        assertFalse(ro.uploaded.containsKey("$home/b.txt"))
+        job.cancel()
+    }
+
+    @Test fun planNumbersDuplicatesAmongThePicksToo() {
+        val plan = FilesViewModel.plan(listOf(pick("a.txt"), pick("a.txt")), emptySet(), ConflictChoice.Replace)
+        assertEquals(listOf("a.txt" to false, "a (1).txt" to false), plan.map { it.second })
+        val replace = FilesViewModel.plan(listOf(pick("a.txt"), pick("a.txt")), setOf("a.txt"), ConflictChoice.Replace)
+        assertEquals(listOf("a.txt" to true, "a (1).txt" to false), replace.map { it.second })
     }
 }

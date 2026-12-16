@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -29,9 +31,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.celox.leitstand.R
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.AttachmentKind
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.images.UploadProgress
 
 const val ATTACHMENT_TAG_PREFIX = "attachment-"
@@ -62,7 +66,7 @@ fun overallUploadProgress(p: UploadProgress): Float {
  */
 @Composable
 fun AttachmentRow(
-    images: List<PreparedImage>,
+    images: List<PreparedAttachment>,
     upload: UploadProgress?,
     onRemove: (String) -> Unit,
     onCancel: () -> Unit,
@@ -97,7 +101,7 @@ fun AttachmentRow(
 }
 
 @Composable
-private fun Thumbnail(image: PreparedImage, number: Int, removable: Boolean, onRemove: () -> Unit) {
+private fun Thumbnail(image: PreparedAttachment, number: Int, removable: Boolean, onRemove: () -> Unit) {
     Box(Modifier.size(ThumbSize + RemoveOverhang).testTag(ATTACHMENT_TAG_PREFIX + image.id)) {
         Surface(
             shape = MaterialTheme.shapes.medium,
@@ -105,8 +109,29 @@ private fun Thumbnail(image: PreparedImage, number: Int, removable: Boolean, onR
             modifier = Modifier.size(ThumbSize).align(Alignment.BottomStart),
         ) {
             val bitmap = image.thumbnail
-            val description = stringResource(R.string.attachment_image, number)
-            if (bitmap != null) {
+            val description = image.label?.let { stringResource(R.string.attachment_named, number, it) }
+                ?: stringResource(R.string.attachment_image, number)
+            if (image.kind != AttachmentKind.Image) {
+                Column(
+                    Modifier.padding(4.dp).semantics(mergeDescendants = true) { contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        if (image.kind == AttachmentKind.Audio) Icons.Filled.AudioFile else Icons.Filled.InsertDriveFile,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Text(
+                        image.label ?: image.ext.suffix,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (bitmap != null) {
                 Image(bitmap.asImageBitmap(), contentDescription = description, contentScale = ContentScale.Crop)
             } else {
                 Box(contentAlignment = Alignment.Center) {

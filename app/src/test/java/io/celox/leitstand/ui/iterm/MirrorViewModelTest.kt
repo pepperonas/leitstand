@@ -15,10 +15,11 @@ import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.FrameAnsi
 import io.celox.leitstand.iterm.ItermBridge
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.AttachmentKind
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImagePrepareError
 import io.celox.leitstand.images.PendingShare
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.PreparedAttachment
 import java.io.File
 import io.celox.leitstand.session.FakeBackendFactory
 import io.celox.leitstand.session.FakeCommandChannel
@@ -82,20 +83,25 @@ class MirrorViewModelTest {
                 host.id, tabId, registry, { if (it == host.id) host else null }, backends, main,
                 prepare = { prepareFn(it) }, discard = { discarded += it.id; it.file.delete() },
                 submitDelayMs = SUBMIT_DELAY, pendingShare = share, initialPhoneFormat = initialPhoneFormat,
+                prepareFile = { u ->
+                    preparedFiles += u.lastPathSegment!!
+                    image(u.lastPathSegment!!).copy(ext = UploadName("pdf", "bericht"), kind = AttachmentKind.File, label = "Bericht.pdf")
+                },
             )
         }
     })[MirrorViewModel::class.java]
 
     private val discarded = mutableListOf<String>()
+    private val preparedFiles = mutableListOf<String>()
     private var uploadNo = 0
 
     /** Names the image after the uri's last segment; a segment starting with "bad" is not an image. */
-    private var prepareFn: suspend (android.net.Uri) -> PreparedImage = { defaultPrepare(it) }
+    private var prepareFn: suspend (android.net.Uri) -> PreparedAttachment = { defaultPrepare(it) }
 
     private fun image(name: String) =
-        PreparedImage(name, File.createTempFile("att", ".jpg").also { it.deleteOnExit(); it.writeBytes(byteArrayOf(1, 2, 3, 4)) }, ImageExt.Jpg, 4, null)
+        PreparedAttachment(name, File.createTempFile("att", ".jpg").also { it.deleteOnExit(); it.writeBytes(byteArrayOf(1, 2, 3, 4)) }, UploadName.Jpg, 4, null)
 
-    private fun defaultPrepare(uri: android.net.Uri): PreparedImage {
+    private fun defaultPrepare(uri: android.net.Uri): PreparedAttachment {
         val name = uri.lastPathSegment!!
         if (name.startsWith("bad")) throw ImagePrepareError.NotAnImage()
         return image(name)
@@ -177,6 +183,18 @@ class MirrorViewModelTest {
         idleUntil("watch sent") { requests().any { it.getString("op") == "watch" && it.getString("id") == tabId } }
         idleUntil("caps") { vm.ui.value.caps == setOf("rename", "close") }
         return vm
+    }
+
+    @Test fun filesGoThroughTheFilePreparerAndKeepTheirKind() {
+        val vm = vm()
+        vm.addFiles(uris("doc"))
+        idleUntil("attached") { vm.attachments.value.size == 1 }
+        assertEquals(listOf("doc"), preparedFiles)
+        assertEquals(AttachmentKind.File, vm.attachments.value.single().kind)
+        assertEquals("Bericht.pdf", vm.attachments.value.single().label)
+        vm.addImages(uris("pic"))
+        idleUntil("both") { vm.attachments.value.size == 2 }
+        assertEquals(listOf("doc"), preparedFiles)
     }
 
     @Test fun capsOfTheHelperReachTheUi() {
@@ -685,7 +703,7 @@ class MirrorViewModelTest {
         idleUntil("done") { vm.attachments.value.isEmpty() }
     }
 
-    private fun newShare(prepare: suspend (android.net.Uri) -> PreparedImage = { image(it.lastPathSegment!!) }) =
+    private fun newShare(prepare: suspend (android.net.Uri) -> PreparedAttachment = { image(it.lastPathSegment!!) }) =
         PendingShare(prepare = prepare, discardImage = { discarded += it.id }, scope = main).also { share = it }
 
     @Test fun aPendingShareIsTakenWhenTheTabFirstGoesLive() {

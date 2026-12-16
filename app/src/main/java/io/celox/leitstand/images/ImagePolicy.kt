@@ -11,7 +11,9 @@ object ImagePolicy {
     const val MAX_SOURCE_BYTES = 64L * 1024 * 1024
     const val MAX_EDGE = 2000
     const val JPEG_QUALITY = 85
-    const val MAX_IMAGES = 10
+    const val MAX_ATTACHMENTS = 10
+    /** Picked files and recordings are sent unchanged, up to this size. */
+    const val MAX_FILE_BYTES = 100L * 1024 * 1024
 
     sealed interface Plan {
         data object Keep : Plan

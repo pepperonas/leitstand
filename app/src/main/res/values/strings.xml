@@ -91,7 +91,7 @@
 
     <!-- Terminal -->
     <string name="terminal_title">Terminal</string>
-    <string name="terminal_send_image">Send image</string>
+    <string name="terminal_send_image">Attach</string>
     <string name="terminal_disconnect">Disconnect</string>
     <string name="terminal_missing">This session no longer exists.</string>
     <string name="terminal_closed_title">Session ended</string>
@@ -173,19 +173,19 @@
     <string name="notifications_allow">Allow notifications</string>
     <string name="prompt_hint">Prompt (dictate with the keyboard\'s microphone)</string>
     <string name="prompt_send">Send prompt</string>
-    <string name="prompt_attach">Attach image</string>
-    <string name="attachment_image">Image %1$d</string>
-    <string name="attachment_remove">Remove image %1$d</string>
+    <string name="prompt_attach">Attach</string>
+    <string name="attachment_image">Attachment %1$d</string>
+    <string name="attachment_remove">Remove attachment %1$d</string>
     <string name="attachment_preparing">Preparing images</string>
-    <string name="upload_progress">Image %1$d of %2$d</string>
+    <string name="upload_progress">Attachment %1$d of %2$d</string>
     <string name="upload_cancel">Cancel upload</string>
     <string name="image_upload_failed_stalled">Upload made no progress and was stopped</string>
     <string name="image_upload_failed_connection">Upload failed: connection lost</string>
     <string name="image_upload_failed_remote">Upload failed: the machine did not accept the file</string>
-    <string name="image_upload_failed_local">The image could not be read on the phone</string>
+    <string name="image_upload_failed_local">The file could not be read on the phone</string>
     <string name="image_rejected_not_image">That is not an image</string>
-    <string name="image_rejected_too_large">Image is too large</string>
-    <string name="image_rejected_unreadable">The image could not be opened</string>
+    <string name="image_rejected_too_large">Too large to send (files up to 100 MB)</string>
+    <string name="image_rejected_unreadable">The file could not be opened</string>
     <plurals name="share_banner">
         <item quantity="one">%d image: pick a session</item>
         <item quantity="other">%d images: pick a session</item>
@@ -196,7 +196,7 @@
     </plurals>
     <string name="share_attach_here">Attach here</string>
     <string name="share_discard">Discard</string>
-    <string name="image_limit_reached">At most 10 images per prompt</string>
+    <string name="image_limit_reached">At most 10 attachments per prompt</string>
     <string name="image_prompt_enter_failed">Prompt pasted, Enter did not arrive: press Enter in the tab</string>
     <string name="image_upload_failed_unknown">Upload failed</string>
 
@@ -356,4 +356,34 @@
     <string name="files_image_failed">This image cannot be shown.</string>
     <string name="files_md_image_missing">Image: %1$s</string>
     <string name="files_close_cd">Close</string>
+    <string name="attach_image">Image</string>
+    <string name="attach_file">File</string>
+    <string name="attach_voice">Voice recording</string>
+    <string name="attachment_named">Attachment %1$d: %2$s</string>
+    <string name="voice_title">Voice recording</string>
+    <string name="voice_recording">Recording …</string>
+    <string name="voice_attach">Attach</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_limit">Recordings stop after 10 minutes.</string>
+    <string name="voice_no_permission">Leitstand needs the microphone for voice recordings. You can allow it in the app settings.</string>
+    <string name="voice_failed">The recording could not be started</string>
+    <string name="voice_too_short">The recording was too short</string>
+    <string name="files_upload">Upload</string>
+    <string name="files_upload_progress">Uploading %1$d of %2$d: %3$s</string>
+    <string name="files_upload_cancel">Cancel upload</string>
+    <plurals name="files_uploaded">
+        <item quantity="one">%1$d file uploaded</item>
+        <item quantity="other">%1$d files uploaded</item>
+    </plurals>
+    <string name="files_upload_failed">Upload of %1$s failed: %2$s</string>
+    <string name="files_upload_no_access">No permission to write to this folder</string>
+    <plurals name="files_conflict_title">
+        <item quantity="one">A file with this name already exists</item>
+        <item quantity="other">%1$d files with these names already exist</item>
+    </plurals>
+    <string name="files_conflict_keep_both">Keep both</string>
+    <string name="files_conflict_keep_both_hint">The new file gets a number, e.g. „%1$s“</string>
+    <string name="files_conflict_replace">Replace</string>
+    <string name="files_conflict_skip">Skip</string>
+    <string name="files_conflict_go">Upload</string>
 </resources>

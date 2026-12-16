@@ -1,6 +1,7 @@
 package io.celox.leitstand.ssh
 
 import java.io.Closeable
+import java.io.InputStream
 import java.io.OutputStream
 
 /** One entry of a remote directory. [path] is absolute; [isDir] follows a symlink to its target. */
@@ -14,7 +15,7 @@ data class RemoteEntry(
     val isLink: Boolean = false,
 )
 
-/** Read-only file access on the remote machine (SFTP). Every call runs on an IO thread. */
+/** File access on the remote machine (SFTP): read, and upload into a folder. Every call runs on an IO thread. */
 interface RemoteFiles : Closeable {
     /** The login directory, absolute (what SFTP's `realpath(".")` returns). */
     suspend fun home(): String
@@ -29,6 +30,14 @@ interface RemoteFiles : Closeable {
      * cancelling closes the remote file and returns without waiting on a stalled socket.
      */
     suspend fun download(path: String, out: OutputStream, onProgress: (Long) -> Unit = {})
+
+    /**
+     * Writes [input] to [path]: first under a hidden temporary name next to it, renamed to [path]
+     * only once complete. An existing [path] is replaced only with [replace]; otherwise the rename
+     * fails and nothing is overwritten. Cancellable like [download]; a failed or cancelled upload
+     * removes the temporary file. [onProgress] gets the bytes sent so far.
+     */
+    suspend fun upload(path: String, input: InputStream, replace: Boolean, onProgress: (Long) -> Unit = {})
 }
 
 /** File-level failures, apart from the connection errors in [SshError]. */

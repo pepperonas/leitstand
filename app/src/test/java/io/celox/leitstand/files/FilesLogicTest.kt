@@ -67,6 +67,24 @@ class FileKindTest {
 }
 
 class RemotePathsTest {
+    @Test fun keepBothCountsUpPastTakenNumbers() {
+        assertEquals("a.pdf", RemotePaths.keepBothName("a.pdf", setOf("b.pdf")))
+        assertEquals("a (1).pdf", RemotePaths.keepBothName("a.pdf", setOf("a.pdf")))
+        assertEquals("a (2).pdf", RemotePaths.keepBothName("a.pdf", setOf("a.pdf", "a (1).pdf")))
+        assertEquals("Makefile (1)", RemotePaths.keepBothName("Makefile", setOf("Makefile")))
+        assertEquals(".env (1)", RemotePaths.keepBothName(".env", setOf(".env")))
+        assertEquals("x.tar (1).gz", RemotePaths.keepBothName("x.tar.gz", setOf("x.tar.gz")))
+    }
+
+    @Test fun safeFileNameNeverLeavesTheFolder() {
+        assertEquals("a_b.txt", RemotePaths.safeFileName("a/b.txt"))
+        assertEquals("datei", RemotePaths.safeFileName(".."))
+        assertEquals("datei", RemotePaths.safeFileName("."))
+        assertEquals("datei", RemotePaths.safeFileName("  "))
+        assertEquals("datei", RemotePaths.safeFileName(null))
+        assertEquals("Übersicht Q3.md", RemotePaths.safeFileName("Übersicht Q3.md"))
+    }
+
     @Test fun normalizeAndParent() {
         assertEquals("/a/b", RemotePaths.normalize("/a//b/./"))
         assertEquals("/a", RemotePaths.normalize("/a/b/.."))

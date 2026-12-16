@@ -46,7 +46,7 @@ class ImageUploader(
     suspend fun upload(
         conn: Connection,
         file: File,
-        ext: ImageExt,
+        ext: UploadName,
         onProgress: (sent: Long, total: Long) -> Unit = { _, _ -> },
     ): RemoteImage {
         val name = RemoteImages.fileName(clock(), random, ext)

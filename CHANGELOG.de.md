@@ -4,11 +4,13 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
-## [0.5.0] - 2026-12-15
+## [0.5.0] - 2026-12-16
 
 ### Hinzugefügt
 
-- Dateien: Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP, auf einer eigenen SSH-Verbindung und nur lesend. Ordner zuerst, versteckte Dateien auf Wunsch, Brotkrumen ab dem Home-Ordner. Markdown (Überschriften, Listen, Code, Tabellen, Zitate, Bilder vom Rechner), PDF, Bilder und Text öffnet die App selbst, mit Zoom per zwei Fingern; jede Datei lässt sich teilen, über den Speichern-Dialog von Android ablegen oder mit einer anderen App öffnen. Der Mac-Hilfsdienst braucht dafür kein Update.
+- Anhänge: Die Büroklammer im Terminal und im Agenten-Spiegel öffnet ein Menü mit Bild, Datei und Sprachaufnahme. Dateien jeden Typs (bis 100 MB) und in der App aufgenommene Sprachaufnahmen (`.m4a`, bis 10 Minuten) gehen unverändert raus; der Agent bekommt den Pfad. Uploads landen jetzt in `~/.leitstand/uploads/` und behalten einen lesbaren Teil des Originalnamens; der alte Ordner `~/.leitstand/images/` wird weiter aufgeräumt. Nach dem Mikrofon fragt die App beim ersten Aufnehmen.
+- Dateien: „Hochladen“ legt Dateien vom Handy über SFTP in den offenen Ordner, bis zum vollständigen Empfang unter einem versteckten Zwischennamen. Gibt es den Namen schon, fragt die App: beide behalten (`name (1).ext`, vorausgewählt), ersetzen oder überspringen.
+- Dateien: Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP, auf einer eigenen SSH-Verbindung Ordner zuerst, versteckte Dateien auf Wunsch, Brotkrumen ab dem Home-Ordner. Markdown (Überschriften, Listen, Code, Tabellen, Zitate, Bilder vom Rechner), PDF, Bilder und Text öffnet die App selbst, mit Zoom per zwei Fingern; jede Datei lässt sich teilen, über den Speichern-Dialog von Android ablegen oder mit einer anderen App öffnen. Der Mac-Hilfsdienst braucht dafür kein Update.
 - commonmark-java (BSD-2-Clause) rendert das Markdown; die Lizenz steht unter Einstellungen → Über.
 
 ### Behoben

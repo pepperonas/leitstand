@@ -1,7 +1,7 @@
 package io.celox.leitstand.session
 
 import io.celox.leitstand.data.HostEntity
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImageUploader
 import io.celox.leitstand.images.RemoteImages
 import io.celox.leitstand.ssh.SshError
@@ -152,10 +152,10 @@ class SessionManagerTest {
     @Test fun uploadOpensASecondCommandAndLeavesTheShellAlone() = runBlocking {
         val s = open()
         val c = client.connections.last()
-        val name = RemoteImages.fileName(uploadNow, Random(1), ImageExt.Jpg)
+        val name = RemoteImages.fileName(uploadNow, Random(1), UploadName.Jpg)
         val path = "/home/u/.leitstand/images/$name"
         c.command.onEndInput = { c.command.remote.write("$path\n4\n".toByteArray()); c.command.remoteExit(0) }
-        val r = s.uploadImage(imageFile(), ImageExt.Jpg)
+        val r = s.uploadImage(imageFile(), UploadName.Jpg)
         assertEquals(path, r.path)
         assertEquals(listOf(RemoteImages.command(name, 4)), c.commands.toList())
         assertEquals(0, c.shell.sent.size)
@@ -166,7 +166,7 @@ class SessionManagerTest {
         val s = open()
         s.close()
         try {
-            s.uploadImage(imageFile(), ImageExt.Jpg)
+            s.uploadImage(imageFile(), UploadName.Jpg)
             fail("no error")
         } catch (e: SshError.Disconnected) {
             assertTrue(client.connections.last().commands.isEmpty())

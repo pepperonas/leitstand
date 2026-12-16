@@ -93,7 +93,7 @@ class ReadmeSyncTest {
         val mb = { b: Long -> "${b / (1024 * 1024)} MB" }
         for ((name, text) in readmes) {
             for (fact in listOf(
-                "${ImagePolicy.MAX_IMAGES}", mb(ImagePolicy.MAX_PNG_BYTES), mb(ImagePolicy.MAX_RESULT_BYTES),
+                "${ImagePolicy.MAX_ATTACHMENTS}", mb(ImagePolicy.MAX_PNG_BYTES), mb(ImagePolicy.MAX_RESULT_BYTES),
                 mb(ImagePolicy.MAX_SOURCE_BYTES), "${ImagePolicy.MAX_EDGE} px", "${ImagePolicy.JPEG_QUALITY}",
             )) assertTrue("$name lacks '$fact'", section(text, "How it works", "So funktioniert es").contains(fact))
         }

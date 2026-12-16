@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,12 +18,23 @@ import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.math.max
 
-data class PreparedImage(
+enum class AttachmentKind { Image, File, Audio }
+
+/** Cache subfolder the in-app voice recorder writes to. */
+const val RECORDINGS_DIR = "recordings"
+
+/**
+ * Something ready to upload: a prepared image, or a picked file / voice recording copied as is.
+ * [label] is the original name shown on the phone (null for images).
+ */
+data class PreparedAttachment(
     val id: String,
     val file: File,
-    val ext: ImageExt,
+    val ext: UploadName,
     val bytes: Long,
     val thumbnail: Bitmap?,
+    val kind: AttachmentKind = AttachmentKind.Image,
+    val label: String? = null,
 )
 
 sealed class ImagePrepareError : Exception() {
@@ -43,8 +55,9 @@ class ImagePreparer(
     private val dir: File = File(context.cacheDir, "attachments"),
     private val maxResultBytes: Long = ImagePolicy.MAX_RESULT_BYTES,
     private val maxSourceBytes: Long = ImagePolicy.MAX_SOURCE_BYTES,
+    private val maxFileBytes: Long = ImagePolicy.MAX_FILE_BYTES,
 ) {
-    suspend fun prepare(uri: Uri): PreparedImage = withContext(Dispatchers.IO) {
+    suspend fun prepare(uri: Uri): PreparedAttachment = withContext(Dispatchers.IO) {
         dir.mkdirs()
         val id = UUID.randomUUID().toString()
         val source = File(dir, "$id.src")
@@ -65,28 +78,71 @@ class ImagePreparer(
             val shownH = if (swap) bounds.outWidth else bounds.outHeight
 
             val out: File
-            val ext: ImageExt
+            val ext: UploadName
             when (val plan = ImagePolicy.plan(isPng, source.length(), shownW, shownH)) {
                 ImagePolicy.Plan.Keep -> {
                     if (!source.renameTo(keptPng)) throw java.io.IOException("rename failed")
-                    out = keptPng; ext = ImageExt.Png
+                    out = keptPng; ext = UploadName.Png
                 }
                 is ImagePolicy.Plan.Reencode -> {
                     reencode(source, result, bounds.outWidth, bounds.outHeight, orientation, plan)
                     source.delete()
-                    out = result; ext = ImageExt.Jpg
+                    out = result; ext = UploadName.Jpg
                 }
             }
             if (out.length() > maxResultBytes) throw ImagePrepareError.TooLarge()
             currentCoroutineContext().ensureActive()
-            PreparedImage(id, out, ext, out.length(), thumbnail(out))
+            PreparedAttachment(id, out, ext, out.length(), thumbnail(out))
         } catch (t: Throwable) {
             source.delete(); result.delete(); keptPng.delete()
             throw t
         }
     }
 
-    fun discard(image: PreparedImage) {
+    /**
+     * Copies a picked file of any type into the cache unchanged (up to [maxFileBytes]). Audio by
+     * MIME type or extension becomes [AttachmentKind.Audio], everything else [AttachmentKind.File].
+     */
+    suspend fun prepareFile(uri: Uri): PreparedAttachment = withContext(Dispatchers.IO) {
+        dir.mkdirs()
+        val id = UUID.randomUUID().toString()
+        val target = File(dir, "$id.bin")
+        try {
+            val label = displayName(uri)
+            copy(uri, target, maxFileBytes)
+            currentCoroutineContext().ensureActive()
+            val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+            val name = UploadName.forDisplayName(label)
+            val kind = if (mime?.startsWith("audio/") == true || name.suffix in AUDIO_SUFFIXES) AttachmentKind.Audio else AttachmentKind.File
+            PreparedAttachment(id, target, name, target.length(), null, kind, label ?: name.stem ?: id)
+        } catch (t: Throwable) {
+            target.delete()
+            throw t
+        } finally {
+            // A recording made in the app is consumed by its copy, kept or not.
+            recordingSource(uri)?.delete()
+        }
+    }
+
+    /** Where the in-app recorder writes; [prepareFile] deletes a recording from here once copied. */
+    val recordingsDir: File get() = File(context.cacheDir, RECORDINGS_DIR)
+
+    private fun recordingSource(uri: Uri): File? {
+        if (uri.scheme != "file") return null
+        val f = File(uri.path ?: return null)
+        return f.takeIf { it.canonicalFile.parentFile == recordingsDir.canonicalFile }
+    }
+
+    private fun displayName(uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
+    fun discard(image: PreparedAttachment) {
         image.file.delete()
     }
 
@@ -97,9 +153,10 @@ class ImagePreparer(
     /** Removes files last modified before [olderThanMs] (epoch millis): leftovers of an earlier process. */
     fun clearStale(olderThanMs: Long) {
         dir.listFiles()?.forEach { if (it.lastModified() < olderThanMs) it.deleteRecursively() }
+        recordingsDir.listFiles()?.forEach { if (it.lastModified() < olderThanMs) it.delete() }
     }
 
-    private suspend fun copy(uri: Uri, target: File) {
+    private suspend fun copy(uri: Uri, target: File, limit: Long = maxSourceBytes) {
         val input = try {
             context.contentResolver.openInputStream(uri)
         } catch (_: java.io.IOException) {
@@ -120,7 +177,7 @@ class ImagePreparer(
                     }
                     if (n < 0) break
                     total += n
-                    if (total > maxSourceBytes) throw ImagePrepareError.TooLarge()
+                    if (total > limit) throw ImagePrepareError.TooLarge()
                     dst.write(buf, 0, n)
                 }
             }
@@ -201,5 +258,6 @@ class ImagePreparer(
 
     private companion object {
         const val THUMB_EDGE = 160
+        val AUDIO_SUFFIXES = setOf("m4a", "mp3", "wav", "ogg", "oga", "opus", "aac", "flac", "amr", "3gp", "weba")
     }
 }

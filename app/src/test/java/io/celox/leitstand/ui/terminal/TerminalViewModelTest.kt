@@ -9,10 +9,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.celox.leitstand.R
 import io.celox.leitstand.data.HostEntity
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImagePrepareError
 import io.celox.leitstand.images.PendingShare
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.session.FakeBackendFactory
 import io.celox.leitstand.session.FakeCommandChannel
 import io.celox.leitstand.session.FakeConnection
@@ -89,8 +89,8 @@ class TerminalViewModelTest {
 
     private fun pathOf(n: Int) = "/home/u/.leitstand/images/leitstand-20261214-180509-a${"%03d".format(n)}.jpg"
 
-    private fun image(name: String) = PreparedImage(
-        name, File.createTempFile("att", ".jpg").also { it.deleteOnExit(); it.writeBytes(byteArrayOf(1, 2, 3, 4)) }, ImageExt.Jpg, 4, null,
+    private fun image(name: String) = PreparedAttachment(
+        name, File.createTempFile("att", ".jpg").also { it.deleteOnExit(); it.writeBytes(byteArrayOf(1, 2, 3, 4)) }, UploadName.Jpg, 4, null,
     )
 
     private fun uris(vararg names: String) = names.map { Uri.parse("content://t/$it") }

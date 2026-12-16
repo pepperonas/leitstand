@@ -19,7 +19,16 @@ class FakeRemoteFiles(
     private val hang: CompletableDeferred<Unit>? = null,
     /** Paths whose listing is refused. */
     private val denied: Set<String> = emptySet(),
+    /** Upload targets that fail with [RemoteFileError.NoAccess]. */
+    private val readOnly: Set<String> = emptySet(),
+    /** When set, [upload] waits on it after reading the input. */
+    private val uploadHang: CompletableDeferred<Unit>? = null,
 ) : RemoteFiles {
+    /** Finished uploads: path to (bytes, replace). */
+    val uploaded = java.util.concurrent.ConcurrentHashMap<String, Pair<ByteArray, Boolean>>()
+    /** Temporary names left behind: an upload that ends in any way removes its own. */
+    val parts: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    @Volatile var uploadStarted = false
     val downloads = AtomicInteger()
     val listed = mutableListOf<String>()
     @Volatile var started = false
@@ -54,6 +63,21 @@ class FakeRemoteFiles(
         val bytes = contents[path] ?: throw RemoteFileError.NotFound(path)
         out.write(bytes)
         onProgress(bytes.size.toLong())
+    }
+
+    override suspend fun upload(path: String, input: java.io.InputStream, replace: Boolean, onProgress: (Long) -> Unit) {
+        val part = "$path.part"
+        parts += part
+        try {
+            if (path in readOnly) throw RemoteFileError.NoAccess(path)
+            val bytes = input.readBytes()
+            uploadStarted = true
+            onProgress(bytes.size.toLong())
+            uploadHang?.await()
+            uploaded[path] = bytes to replace
+        } finally {
+            parts -= part
+        }
     }
 
     override fun close() {

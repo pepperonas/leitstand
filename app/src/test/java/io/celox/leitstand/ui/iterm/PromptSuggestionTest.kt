@@ -134,7 +134,7 @@ class PromptSuggestionTest {
                     PromptEditor(
                         onSend = { submitted += it },
                         sentCount = 0,
-                        onAttach = {},
+                        onImages = {}, onFiles = {},
                         hasAttachments = false,
                         busy = false,
                         injectedPrompt = if (token > 0) (token to injected) else null,

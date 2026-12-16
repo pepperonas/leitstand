@@ -70,7 +70,7 @@ class ImagePreparerTest {
     @Test fun pngStaysUnchanged() {
         val png = bitmapBytes(300, 200, Bitmap.CompressFormat.PNG)
         val out = prepare(png)
-        assertEquals(ImageExt.Png, out.ext)
+        assertEquals(UploadName.Png, out.ext)
         assertArrayEquals(png, out.file.readBytes())
         assertEquals(png.size.toLong(), out.bytes)
         assertEquals(dir.canonicalFile, out.file.canonicalFile.parentFile)
@@ -82,14 +82,14 @@ class ImagePreparerTest {
 
     @Test fun largeJpegIsScaledDown() {
         val out = prepare(bitmapBytes(4000, 3000, Bitmap.CompressFormat.JPEG))
-        assertEquals(ImageExt.Jpg, out.ext)
+        assertEquals(UploadName.Jpg, out.ext)
         assertEquals(2000 to 1500, size(out.file))
         assertEquals(listOf(out.file.name), dir.list()!!.toList()) // source copy removed
     }
 
     @Test fun webpBecomesJpeg() {
         val out = prepare(bitmapBytes(300, 200, Bitmap.CompressFormat.WEBP_LOSSY))
-        assertEquals(ImageExt.Jpg, out.ext)
+        assertEquals(UploadName.Jpg, out.ext)
         assertEquals(300 to 200, size(out.file))
     }
 
@@ -233,5 +233,40 @@ class ImagePreparerTest {
         ImagePreparer(context).clearStale(olderThanMs = now)
         assertFalse(old.exists())
         assertTrue(fresh.exists())
+    }
+
+    @Test fun aPickedFileIsCopiedByteForByteWithItsName() {
+        val bytes = "%PDF-1.7 not really".toByteArray()
+        val out = runBlocking { ImagePreparer(context).prepareFile(serve(bytes)) }
+        assertArrayEquals(bytes, out.file.readBytes())
+        assertEquals(AttachmentKind.File, out.kind)
+        assertEquals(null, out.thumbnail)
+    }
+
+    @Test fun aFileOverTheLimitIsRefusedAndLeavesNothing() {
+        val big = ByteArray(2048)
+        try {
+            runBlocking { ImagePreparer(context, maxFileBytes = 1024).prepareFile(serve(big)) }
+            org.junit.Assert.fail("expected TooLarge")
+        } catch (_: ImagePrepareError.TooLarge) {
+        }
+        assertEquals(0, dir.listFiles()?.size ?: 0)
+    }
+
+    @Test fun aRecordingIsAudioAndIsDeletedOnceCopied() {
+        val preparer = ImagePreparer(context)
+        val rec = File(preparer.recordingsDir.apply { mkdirs() }, "sprachaufnahme-test.m4a").apply { writeBytes(byteArrayOf(0, 0, 0, 24)) }
+        val out = runBlocking { preparer.prepareFile(Uri.fromFile(rec)) }
+        assertEquals(AttachmentKind.Audio, out.kind)
+        assertEquals(UploadName("m4a", "sprachaufnahme-test"), out.ext)
+        assertEquals("sprachaufnahme-test.m4a", out.label)
+        assertFalse(rec.exists())
+    }
+
+    @Test fun aFileOutsideTheRecordingsFolderIsNeverDeleted() {
+        val other = File(context.cacheDir, "keep-me.txt").apply { writeText("x") }
+        runBlocking { ImagePreparer(context).prepareFile(Uri.fromFile(other)) }
+        assertTrue(other.exists())
+        other.delete()
     }
 }

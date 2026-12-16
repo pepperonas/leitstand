@@ -14,14 +14,14 @@ import kotlinx.coroutines.launch
 /** What came of one share: the causes of the images that were refused, and whether the list was cut. */
 data class ShareReport(val rejected: List<Throwable>, val truncated: Boolean)
 
-/** The usable URIs of a share intent (at most [ImagePolicy.MAX_IMAGES]) and whether more were offered. */
+/** The usable URIs of a share intent (at most [ImagePolicy.MAX_ATTACHMENTS]) and whether more were offered. */
 data class SharedUris(val uris: List<Uri>, val truncated: Boolean)
 
 /**
  * The stream URIs of a SEND / SEND_MULTIPLE intent — input from another app, so only `content://`
  * URIs of other apps pass: a `file://` URI (or one of this app's own providers) could point into
  * this app's data and make it upload its own database or keys. A wrong extra type gives nothing.
- * The first [ImagePolicy.MAX_IMAGES] are kept, before anything is prepared. Never logs a URI.
+ * The first [ImagePolicy.MAX_ATTACHMENTS] are kept, before anything is prepared. Never logs a URI.
  */
 fun shareUris(intent: Intent, ownPackage: String): SharedUris {
     val raw: List<Uri> = try {
@@ -34,7 +34,7 @@ fun shareUris(intent: Intent, ownPackage: String): SharedUris {
         emptyList()
     }
     val usable = raw.filter { isForeignContentUri(it, ownPackage) }
-    return SharedUris(usable.take(ImagePolicy.MAX_IMAGES), usable.size > ImagePolicy.MAX_IMAGES)
+    return SharedUris(usable.take(ImagePolicy.MAX_ATTACHMENTS), usable.size > ImagePolicy.MAX_ATTACHMENTS)
 }
 
 private fun isForeignContentUri(uri: Uri, ownPackage: String): Boolean {
@@ -58,12 +58,12 @@ private fun streamUris(intent: Intent): List<Uri> {
  * Main thread only.
  */
 class PendingShare(
-    private val prepare: suspend (Uri) -> PreparedImage,
-    private val discardImage: (PreparedImage) -> Unit,
+    private val prepare: suspend (Uri) -> PreparedAttachment,
+    private val discardImage: (PreparedAttachment) -> Unit,
     private val scope: CoroutineScope,
 ) {
-    private val _images = MutableStateFlow<List<PreparedImage>>(emptyList())
-    val images: StateFlow<List<PreparedImage>> = _images.asStateFlow()
+    private val _images = MutableStateFlow<List<PreparedAttachment>>(emptyList())
+    val images: StateFlow<List<PreparedAttachment>> = _images.asStateFlow()
 
     private val _preparing = MutableStateFlow(false)
     /** True while a share's images are being copied and shrunk. */
@@ -85,11 +85,11 @@ class PendingShare(
     fun offer(uris: List<Uri>, truncated: Boolean = false) {
         if (uris.isEmpty()) return
         clear()
-        val wanted = uris.take(ImagePolicy.MAX_IMAGES)
+        val wanted = uris.take(ImagePolicy.MAX_ATTACHMENTS)
         val cut = truncated || uris.size > wanted.size
         _preparing.value = true
         job = scope.launch {
-            val done = mutableListOf<PreparedImage>()
+            val done = mutableListOf<PreparedAttachment>()
             val errors = mutableListOf<Throwable>()
             var finished = false
             try {
@@ -116,7 +116,7 @@ class PendingShare(
     }
 
     /** Hands the images over (and forgets them): the caller owns the files from here on. */
-    fun take(): List<PreparedImage> {
+    fun take(): List<PreparedAttachment> {
         val taken = _images.value
         _images.value = emptyList()
         return taken

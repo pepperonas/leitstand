@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import io.celox.leitstand.images.ImagePolicy
+import io.celox.leitstand.ui.images.AttachButton
 import io.celox.leitstand.ui.images.AttachmentRow
 import io.celox.leitstand.ui.images.UPLOAD_CANCEL_TAG
 import io.celox.leitstand.ui.images.UPLOAD_PROGRESS_TAG
@@ -67,9 +68,6 @@ fun TerminalScreen(vm: TerminalViewModel, onBack: () -> Unit) {
     val session by vm.session.collectAsStateWithLifecycle()
     val upload by vm.upload.collectAsStateWithLifecycle()
     val preparing by vm.preparing.collectAsStateWithLifecycle()
-    val picker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(ImagePolicy.MAX_IMAGES),
-    ) { uris -> vm.attachImages(uris) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(vm) {
@@ -106,15 +104,13 @@ fun TerminalScreen(vm: TerminalViewModel, onBack: () -> Unit) {
                 actions = {
                     session?.let { s ->
                         val state by s.state.collectAsStateWithLifecycle()
-                        IconButton(
-                            onClick = {
-                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
+                        AttachButton(
                             enabled = state is TerminalSession.State.Open && upload == null && !preparing,
+                            onImages = vm::attachImages,
+                            onFiles = vm::attachFiles,
+                            contentDescription = stringResource(R.string.terminal_send_image),
                             modifier = Modifier.testTag(TERMINAL_IMAGE_BUTTON_TAG),
-                        ) {
-                            Icon(Icons.Filled.Image, contentDescription = stringResource(R.string.terminal_send_image))
-                        }
+                        )
                     }
                     if (session != null) IconButton(onClick = { vm.close(); onBack() }) {
                         Icon(Icons.Filled.LinkOff, contentDescription = stringResource(R.string.terminal_disconnect))

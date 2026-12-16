@@ -14,9 +14,9 @@ import io.celox.leitstand.MainActivity
 import io.celox.leitstand.R
 import io.celox.leitstand.container
 import io.celox.leitstand.data.HostEntity
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.PendingShare
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.session.FakeBackendFactory
 import io.celox.leitstand.session.FakeSshClient
 import io.celox.leitstand.session.testKeyPair
@@ -42,7 +42,7 @@ class ShareNavigationTest {
         app.container.sshClientOverride = FakeSshClient()
         app.container.terminalBackendOverride = FakeBackendFactory()
         val share = PendingShare(
-            prepare = { u -> PreparedImage(u.lastPathSegment!!, File("/nonexistent"), ImageExt.Jpg, 1, null) },
+            prepare = { u -> PreparedAttachment(u.lastPathSegment!!, File("/nonexistent"), UploadName.Jpg, 1, null) },
             discardImage = {},
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
@@ -71,7 +71,7 @@ class ShareNavigationTest {
     @Test fun aSharePopsTheSettingsScreen() {
         val app = ApplicationProvider.getApplicationContext<LeitstandApp>()
         val share = PendingShare(
-            prepare = { u -> PreparedImage(u.lastPathSegment!!, File("/nonexistent"), ImageExt.Jpg, 1, null) },
+            prepare = { u -> PreparedAttachment(u.lastPathSegment!!, File("/nonexistent"), UploadName.Jpg, 1, null) },
             discardImage = {},
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )

@@ -1,6 +1,6 @@
 package io.celox.leitstand.iterm
 
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImageSink
 import io.celox.leitstand.images.ImageUploader
 import io.celox.leitstand.images.RemoteImage
@@ -250,7 +250,7 @@ class ItermBridge(
     internal fun activeConnection(): Connection? =
         synchronized(lock) { if (closed) null else connection }?.takeIf { it.isConnected }
 
-    override suspend fun uploadImage(file: File, ext: ImageExt, onProgress: (Long, Long) -> Unit): RemoteImage {
+    override suspend fun uploadImage(file: File, ext: UploadName, onProgress: (Long, Long) -> Unit): RemoteImage {
         val conn = activeConnection()
             ?: throw SshError.Disconnected("not connected")
         return uploader.upload(conn, file, ext, onProgress)

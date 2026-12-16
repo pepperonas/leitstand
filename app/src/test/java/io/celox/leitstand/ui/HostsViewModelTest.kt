@@ -11,10 +11,10 @@ import io.celox.leitstand.data.SshKeyEntity
 import io.celox.leitstand.iterm.BridgeRegistry
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.ItermBridge
-import io.celox.leitstand.images.ImageExt
+import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImagePrepareError
 import io.celox.leitstand.images.PendingShare
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.keys.FakeKeyVault
 import io.celox.leitstand.session.FakeCommandChannel
 import io.celox.leitstand.session.FakeConnection
@@ -74,7 +74,7 @@ class HostsViewModelTest {
     @Test fun pendingShareCountIsExposedAndDiscardEmptiesIt() {
         val discarded = mutableListOf<String>()
         val share = PendingShare(
-            prepare = { u -> PreparedImage(u.lastPathSegment!!, java.io.File("/nonexistent"), ImageExt.Jpg, 1, null) },
+            prepare = { u -> PreparedAttachment(u.lastPathSegment!!, java.io.File("/nonexistent"), UploadName.Jpg, 1, null) },
             discardImage = { discarded += it.id },
             scope = scope,
         )

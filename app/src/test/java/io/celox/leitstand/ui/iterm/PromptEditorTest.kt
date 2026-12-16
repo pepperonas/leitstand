@@ -34,7 +34,6 @@ class PromptEditorTest {
     private fun setEditor(
         sent: MutableList<String> = mutableListOf(),
         result: () -> Boolean = { true },
-        onAttach: () -> Unit = {},
         hasAttachments: Boolean = false,
         busy: Boolean = false,
         enabled: Boolean = true,
@@ -42,7 +41,8 @@ class PromptEditorTest {
         PromptEditor(
             onSend = { sent += it; if (result()) sentCount++ },
             sentCount = sentCount,
-            onAttach = onAttach,
+            onImages = {},
+            onFiles = {},
             hasAttachments = hasAttachments,
             busy = busy,
             enabled = enabled,
@@ -79,7 +79,7 @@ class PromptEditorTest {
         var busy by mutableStateOf(false)
         val sent = mutableListOf<String>()
         compose.setContent {
-            PromptEditor(onSend = { sent += it; sentCount++ }, sentCount = sentCount, onAttach = {}, hasAttachments = true, busy = busy)
+            PromptEditor(onSend = { sent += it; sentCount++ }, sentCount = sentCount, onImages = {}, onFiles = {}, hasAttachments = true, busy = busy)
         }
         compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("x")
         busy = true
@@ -87,11 +87,12 @@ class PromptEditorTest {
         assertEquals(emptyList<String>(), sent)
     }
 
-    @Test fun paperclipCallsOnAttach() {
-        var attached = 0
-        setEditor(onAttach = { attached++ })
+    @Test fun paperclipOpensTheMenuWithImageFileAndVoice() {
+        setEditor()
         compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsEnabled().performClick()
-        assertEquals(1, attached)
+        compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_IMAGE_TAG).assertExists()
+        compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_FILE_TAG).assertExists()
+        compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_VOICE_TAG).assertExists()
     }
 
     @Test fun paperclipIsDisabledWhenBusyOrNotEnabled() {
@@ -99,13 +100,14 @@ class PromptEditorTest {
         var enabled by mutableStateOf(true)
         var attached = 0
         compose.setContent {
-            PromptEditor(onSend = {}, sentCount = 0, onAttach = { attached++ }, hasAttachments = false, busy = busy, enabled = enabled)
+            PromptEditor(onSend = {}, sentCount = 0, onImages = { attached++ }, onFiles = { attached++ }, hasAttachments = false, busy = busy, enabled = enabled)
         }
         busy = true
         compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsNotEnabled().performClick()
         busy = false
         enabled = false
         compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsNotEnabled().performClick()
+        compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_FILE_TAG).assertDoesNotExist()
         assertEquals(0, attached)
     }
 
@@ -135,7 +137,7 @@ class PromptEditorTest {
         var busy by mutableStateOf(false)
         val sent = mutableListOf<String>()
         compose.setContent {
-            PromptEditor(onSend = { sent += it; sentCount++ }, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = busy)
+            PromptEditor(onSend = { sent += it; sentCount++ }, sentCount = sentCount, onImages = {}, onFiles = {}, hasAttachments = false, busy = busy)
         }
         compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("look")
         busy = true
@@ -153,7 +155,7 @@ class PromptEditorTest {
     @Test fun theFieldClearsWhenTheSentCountChangesNotOnSend() {
         val sent = mutableListOf<String>()
         compose.setContent {
-            PromptEditor(onSend = { sent += it }, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+            PromptEditor(onSend = { sent += it }, sentCount = sentCount, onImages = {}, onFiles = {}, hasAttachments = false, busy = false)
         }
         compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("later")
         compose.onNodeWithTag(PROMPT_SEND_TAG).performClick()
@@ -171,7 +173,7 @@ class PromptEditorTest {
             // The editor leaves the composition with its saved state, as in an activity recreation.
             val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
             if (shown) holder.SaveableStateProvider("editor") {
-                PromptEditor(onSend = {}, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+                PromptEditor(onSend = {}, sentCount = sentCount, onImages = {}, onFiles = {}, hasAttachments = false, busy = false)
             }
         }
         compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("rotate me")
@@ -189,7 +191,7 @@ class PromptEditorTest {
         val restore = StateRestorationTester(compose)
         sentCount = 3
         restore.setContent {
-            PromptEditor(onSend = {}, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+            PromptEditor(onSend = {}, sentCount = sentCount, onImages = {}, onFiles = {}, hasAttachments = false, busy = false)
         }
         compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("keep")
         restore.emulateSavedInstanceStateRestore()
@@ -203,7 +205,7 @@ class PromptEditorTest {
         compose.setContent {
             val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
             if (shown) holder.SaveableStateProvider("editor") {
-                PromptEditor(onSend = { sentCount++ }, sentCount = sentCount, onAttach = {}, hasAttachments = false, busy = false)
+                PromptEditor(onSend = { sentCount++ }, sentCount = sentCount, onImages = {}, onFiles = {}, hasAttachments = false, busy = false)
             }
         }
         compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("draft")

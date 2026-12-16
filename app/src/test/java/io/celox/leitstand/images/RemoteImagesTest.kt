@@ -17,16 +17,41 @@ class RemoteImagesTest {
     private val name = "leitstand-20261214-180509-ab12.png"
 
     @Test fun fileNameHasTimestampRandomAndExtension() {
-        val n = RemoteImages.fileName(LocalDateTime.of(2026, 12, 14, 18, 5, 9), Random(1), ImageExt.Png)
+        val n = RemoteImages.fileName(LocalDateTime.of(2026, 12, 14, 18, 5, 9), Random(1), UploadName.Png)
         assertTrue(n, RemoteImages.NAME.matches(n))
         assertTrue(n.startsWith("leitstand-20261214-180509-"))
         assertTrue(n.endsWith(".png"))
     }
 
+    @Test fun displayNamesBecomeReadableSafeNames() {
+        assertEquals(UploadName("pdf", "bericht-q3-final"), UploadName.forDisplayName("Bericht Q3 (final).PDF"))
+        assertEquals(UploadName("md", "uebersicht"), UploadName.forDisplayName("Übersicht.md"))
+        assertEquals(UploadName("txt", null), UploadName.forDisplayName("!!!.txt"))
+        assertEquals(UploadName("bin", "makefile"), UploadName.forDisplayName("Makefile"))
+        assertEquals(UploadName("bin", null), UploadName.forDisplayName(null))
+        assertEquals(UploadName("sh", "x-rm-rf"), UploadName.forDisplayName("\$(x; rm -rf ~).sh"))
+        val long = UploadName.forDisplayName("a".repeat(100) + ".verylongextension")
+        assertEquals(40, long.stem!!.length)
+        assertEquals("verylongex", long.suffix)
+    }
+
+    @Test fun fileNameKeepsTheReadableStem() {
+        val n = RemoteImages.fileName(LocalDateTime.of(2026, 12, 16, 10, 15, 0), Random(1), UploadName("pdf", "bericht"))
+        assertTrue(n, RemoteImages.NAME.matches(n))
+        assertTrue(n, n.matches(Regex("leitstand-20261216-101500-[a-z0-9]{4}-bericht\\.pdf")))
+    }
+
+    @Test fun uploadsGoToTheirOwnFolderAndTheOldImageFolderIsCleanedToo() {
+        val b = body(RemoteImages.command(name, 1))
+        assertTrue(b.contains("\$HOME/.leitstand/uploads"))
+        assertTrue(b.contains("find \"\$HOME/.leitstand/images\" -maxdepth 1 -type f -name 'leitstand-*' -mtime +7"))
+    }
+
     @Test fun commandRejectsForeignNames() {
         listOf(
             "x; rm -rf ~.png", "../a.png", "leitstand-20261214-180509-ab1.png",
-            "$name\n", "leitstand-20261214-180509-AB12.png", "leitstand-20261214-180509-ab12.gif",
+            "$name\n", "leitstand-20261214-180509-AB12.png", "leitstand-20261214-180509-ab12-a b.gif",
+            "leitstand-20261214-180509-ab12.", "leitstand-20261214-180509-ab12-x/y.pdf",
         ).forEach {
             assertThrows(IllegalArgumentException::class.java) { RemoteImages.command(it, 1) }
         }

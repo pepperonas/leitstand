@@ -308,34 +308,34 @@
    },
    {
     "t": {
-     "en": "Send images",
-     "de": "Bilder schicken",
-     "es": "Envía imágenes",
-     "it": "Invia immagini",
-     "fr": "Envoyer des images"
+     "en": "Send images, files and voice",
+     "de": "Bilder, Dateien und Sprache schicken",
+     "es": "Envía imágenes, archivos y voz",
+     "it": "Invia immagini, file e voce",
+     "fr": "Envoyer images, fichiers et voix"
     },
     "p": {
-     "en": "Attach photos or screenshots to a prompt, or share them into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.",
-     "de": "Hänge Fotos oder Screenshots an einen Prompt, oder teile sie aus einer anderen App in Leitstand. Sie gehen über die SSH-Verbindung der Sitzung, und der Agent bekommt ihre Pfade.",
-     "es": "Adjunta fotos o capturas a un prompt, o compártelas con Leitstand desde otra app. Viajan por la conexión SSH de la sesión y el agente recibe sus rutas.",
-     "it": "Allega foto o screenshot a un prompt, oppure condividili in Leitstand da un'altra app. Viaggiano sulla connessione SSH della sessione e l'agente riceve i loro percorsi.",
-     "fr": "Joignez des photos ou des captures à un prompt, ou partagez-les vers Leitstand depuis une autre app. Elles passent par la connexion SSH de la session et l'agent reçoit leurs chemins."
+     "en": "Attach photos, any file or a voice recording made in the app to a prompt, or share images into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.",
+     "de": "Hänge Fotos, beliebige Dateien oder eine in der App aufgenommene Sprachnachricht an einen Prompt, oder teile Bilder aus einer anderen App an Leitstand. Sie gehen über die SSH-Verbindung der Session, und der Agent bekommt ihre Pfade.",
+     "es": "Adjunta fotos, cualquier archivo o una grabación de voz hecha en la app a un prompt, o comparte imágenes en Leitstand desde otra app. Viajan por la conexión SSH de la sesión y el agente recibe sus rutas.",
+     "it": "Allega a un prompt foto, qualsiasi file o una registrazione vocale fatta nell'app, oppure condividi immagini in Leitstand da un'altra app. Viaggiano sulla connessione SSH della sessione e l'agente riceve i loro percorsi.",
+     "fr": "Joignez à un prompt des photos, n'importe quel fichier ou un enregistrement vocal fait dans l'app, ou partagez des images vers Leitstand depuis une autre app. Ils passent par la connexion SSH de la session, et l'agent reçoit leurs chemins."
     }
    },
    {
     "t": {
-     "en": "Look at files",
-     "de": "Dateien ansehen",
-     "es": "Mira archivos",
-     "it": "Guarda i file",
-     "fr": "Consulter des fichiers"
+     "en": "Files back and forth",
+     "de": "Dateien hin und her",
+     "es": "Archivos de ida y vuelta",
+     "it": "File avanti e indietro",
+     "fr": "Fichiers dans les deux sens"
     },
     "p": {
-     "en": "Browse the machine's folders over SFTP, read-only. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened in another app.",
-     "de": "Blättere über SFTP durch die Ordner des Rechners, nur lesend. Markdown, PDF, Bilder und Text öffnet die App selbst; jede Datei lässt sich teilen, speichern oder mit einer anderen App öffnen.",
-     "es": "Recorre las carpetas de la máquina por SFTP, solo lectura. Markdown, PDF, imágenes y texto se abren en la app; cualquier archivo se puede compartir, guardar o abrir en otra app.",
-     "it": "Sfoglia le cartelle della macchina via SFTP, in sola lettura. Markdown, PDF, immagini e testo si aprono nell'app; ogni file si può condividere, salvare o aprire in un'altra app.",
-     "fr": "Parcourez les dossiers de la machine par SFTP, en lecture seule. Markdown, PDF, images et texte s'ouvrent dans l'app ; tout fichier peut être partagé, enregistré ou ouvert dans une autre app."
+     "en": "Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.",
+     "de": "Blättere über SFTP durch die Ordner des Rechners. Markdown, PDF, Bilder und Text öffnet die App selbst; jede Datei lässt sich teilen, speichern oder anderswo öffnen, und Dateien vom Handy lädst du in den offenen Ordner hoch.",
+     "es": "Recorre las carpetas de la máquina por SFTP. Markdown, PDF, imágenes y texto se abren en la app; cualquier archivo se puede compartir, guardar o abrir en otra app, y los archivos del móvil se suben a la carpeta abierta.",
+     "it": "Sfoglia le cartelle della macchina via SFTP. Markdown, PDF, immagini e testo si aprono nell'app; ogni file si può condividere, salvare o aprire altrove, e i file del telefono si caricano nella cartella aperta.",
+     "fr": "Parcourez les dossiers de la machine par SFTP. Markdown, PDF, images et texte s'ouvrent dans l'app ; tout fichier peut être partagé, enregistré ou ouvert ailleurs, et les fichiers du téléphone s'envoient dans le dossier ouvert."
     }
    },
    {
@@ -474,11 +474,11 @@
      "fr": "Les fichiers du Mac"
     },
     "p": {
-     "en": "A project folder over SFTP: folders first, then files with size and date.",
-     "de": "Ein Projektordner über SFTP: erst die Ordner, dann die Dateien mit Größe und Datum.",
-     "es": "Una carpeta de proyecto por SFTP: primero las carpetas, luego los archivos con tamaño y fecha.",
-     "it": "Una cartella di progetto via SFTP: prima le cartelle, poi i file con dimensione e data.",
-     "fr": "Un dossier de projet par SFTP : d'abord les dossiers, puis les fichiers avec taille et date."
+     "en": "A project folder over SFTP: folders first, then files with size and date, and an Upload button for files from the phone.",
+     "de": "Ein Projektordner über SFTP: erst die Ordner, dann die Dateien mit Größe und Datum, dazu ein Knopf zum Hochladen vom Handy.",
+     "es": "Una carpeta de proyecto por SFTP: primero las carpetas, luego los archivos con tamaño y fecha, y un botón para subir archivos del móvil.",
+     "it": "Una cartella di progetto via SFTP: prima le cartelle, poi i file con dimensione e data, e un pulsante per caricare file dal telefono.",
+     "fr": "Un dossier de projet par SFTP : d'abord les dossiers, puis les fichiers avec taille et date, et un bouton pour envoyer des fichiers du téléphone."
     }
    },
    {

@@ -28,6 +28,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
+import io.celox.leitstand.R
+import io.celox.leitstand.ssh.RemoteFileError
+import io.celox.leitstand.ui.UiText
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 
 /** The folder on screen. */
 sealed interface DirState {
@@ -48,6 +55,24 @@ sealed interface ViewerState {
     data class Failed(override val entry: RemoteEntry, val error: Throwable) : ViewerState
 }
 
+/** A one-off message of the browser: a text, or how many files an upload put into the folder. */
+sealed interface FilesMessage {
+    data class Text(val text: UiText) : FilesMessage
+    data class Uploaded(val count: Int) : FilesMessage
+}
+
+/** A file picked on the phone for upload; [open] is called once, on an IO thread. */
+class LocalPick(val name: String, val size: Long?, val open: () -> InputStream)
+
+/** How picked files whose names already exist in the folder are handled. */
+enum class ConflictChoice { KeepBoth, Replace, Skip }
+
+/** Picks waiting for a [ConflictChoice]; [names] are those already in the folder. */
+data class UploadConflict(val dir: String, val picks: List<LocalPick>, val names: List<String>)
+
+/** Upload [index] (1-based) of [count] into the open folder: [name], [sent] of [size] bytes. */
+data class BrowserUpload(val index: Int, val count: Int, val name: String, val sent: Long, val size: Long?)
+
 data class FilesUi(
     val hostLabel: String = "",
     val home: String? = null,
@@ -59,11 +84,14 @@ data class FilesUi(
     val viewer: ViewerState? = null,
     /** A share or save is fetching this file. */
     val exporting: RemoteEntry? = null,
+    val conflict: UploadConflict? = null,
+    val upload: BrowserUpload? = null,
 )
 
 /**
- * Read-only browser over SFTP: one connection for the screen's lifetime, a folder listing, and a
- * viewer that fetches the opened file into [FileCache]. Closes the connection off the main thread.
+ * Browser over SFTP: lists, views and uploads into the open folder (never deletes or renames). One
+ * connection for the screen's lifetime, a folder listing, and a viewer that fetches the opened file
+ * into [FileCache]. Closes the connection off the main thread.
  */
 class FilesViewModel(
     val hostId: Long,
@@ -75,6 +103,11 @@ class FilesViewModel(
 
     private val _prompt = MutableStateFlow<HostKeyPrompt?>(null)
     val prompt: StateFlow<HostKeyPrompt?> = _prompt.asStateFlow()
+
+    private val _messages = Channel<FilesMessage>(Channel.BUFFERED)
+    /** One-off messages (uploaded, failed) for a snackbar. */
+    val messages: Flow<FilesMessage> = _messages.receiveAsFlow()
+    private var uploadJob: Job? = null
 
     private val openLock = Mutex()
     @Volatile private var opened: OpenedFiles? = null
@@ -234,6 +267,77 @@ class FilesViewModel(
         null
     }
 
+    /**
+     * Uploads [picks] into the open folder. Names that already exist there wait for
+     * [resolveConflict]; the rest go straight away. Ignored while an upload runs.
+     */
+    fun upload(picks: List<LocalPick>) {
+        val dir = _ui.value.path ?: return
+        if (picks.isEmpty() || _ui.value.upload != null || _ui.value.conflict != null) return
+        val taken = (_ui.value.dir as? DirState.Ready)?.entries?.map { it.name }?.toSet().orEmpty()
+        val clashing = picks.map { it.name }.filter { it in taken }.distinct()
+        if (clashing.isEmpty()) {
+            start(dir, plan(picks, taken, ConflictChoice.KeepBoth))
+        } else {
+            _ui.update { it.copy(conflict = UploadConflict(dir, picks, clashing)) }
+        }
+    }
+
+    /** The answer to the conflict dialog; null cancels the whole upload. */
+    fun resolveConflict(choice: ConflictChoice?) {
+        val c = _ui.value.conflict ?: return
+        _ui.update { it.copy(conflict = null) }
+        if (choice == null) return
+        val taken = (_ui.value.dir as? DirState.Ready)?.entries?.map { it.name }?.toSet().orEmpty() + c.names
+        start(c.dir, plan(c.picks, taken, choice))
+    }
+
+    fun cancelUpload() {
+        uploadJob?.cancel()
+    }
+
+    private fun start(dir: String, targets: List<Pair<LocalPick, Pair<String, Boolean>>>) {
+        if (targets.isEmpty()) return
+        uploadJob = viewModelScope.launch {
+            var done = 0
+            try {
+                val remote = files().files
+                for ((i, t) in targets.withIndex()) {
+                    val (pick, target) = t
+                    val (name, replace) = target
+                    _ui.update { it.copy(upload = BrowserUpload(i + 1, targets.size, name, 0, pick.size)) }
+                    try {
+                        withContext(Dispatchers.IO) {
+                            pick.open().use { input ->
+                                remote.upload(RemotePaths.child(dir, name), input, replace) { n ->
+                                    _ui.update { u -> u.upload?.let { u.copy(upload = it.copy(sent = n)) } ?: u }
+                                }
+                            }
+                        }
+                        done++
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        _messages.trySend(FilesMessage.Text(uploadErrorText(name, e)))
+                        break
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _messages.trySend(FilesMessage.Text(uploadErrorText(targets.first().second.first, e)))
+            } finally {
+                _ui.update { it.copy(upload = null) }
+                if (done > 0) _messages.trySend(FilesMessage.Uploaded(done))
+                if (_ui.value.path == dir) refresh()
+            }
+        }
+    }
+
+    private fun uploadErrorText(name: String, e: Throwable): UiText =
+        if (e is RemoteFileError.NoAccess) UiText(R.string.files_upload_no_access)
+        else UiText(R.string.files_upload_failed, name, e.message ?: e.javaClass.simpleName)
+
     private suspend fun askHostKey(where: String, decision: HostKeyDecision): Boolean {
         return when (decision) {
             is HostKeyDecision.Unknown -> {
@@ -259,6 +363,7 @@ class FilesViewModel(
     }
 
     override fun onCleared() {
+        _messages.close()
         (_prompt.value as? HostKeyPrompt.Confirm)?.answer?.complete(false)
         opened?.close()
         opened = null
@@ -270,6 +375,33 @@ class FilesViewModel(
         /** Folders first, then files; each by name, ignoring case. */
         fun sortEntries(entries: List<RemoteEntry>): List<RemoteEntry> =
             entries.sortedWith(compareBy<RemoteEntry> { !it.isDir }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+
+        /**
+         * Target name and replace flag per pick. [ConflictChoice.Skip] drops picks whose name is in
+         * [taken]; [ConflictChoice.KeepBoth] numbers them; [ConflictChoice.Replace] overwrites. Two
+         * picks with the same name never land on one target: the later one is numbered.
+         */
+        fun plan(picks: List<LocalPick>, taken: Set<String>, choice: ConflictChoice): List<Pair<LocalPick, Pair<String, Boolean>>> {
+            val used = taken.toMutableSet()
+            val planned = mutableSetOf<String>()
+            val out = mutableListOf<Pair<LocalPick, Pair<String, Boolean>>>()
+            for (p in picks) {
+                val clash = p.name in taken
+                when {
+                    clash && choice == ConflictChoice.Skip -> continue
+                    clash && choice == ConflictChoice.Replace && p.name !in planned -> {
+                        planned += p.name
+                        out += p to (p.name to true)
+                    }
+                    else -> {
+                        val name = RemotePaths.keepBothName(p.name, used + planned)
+                        planned += name
+                        out += p to (name to false)
+                    }
+                }
+            }
+            return out
+        }
 
         fun visible(entries: List<RemoteEntry>, showHidden: Boolean): List<RemoteEntry> =
             if (showHidden) entries else entries.filterNot { it.name.startsWith(".") }

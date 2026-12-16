@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import android.net.Uri
 import io.celox.leitstand.images.ImagePolicy
 import io.celox.leitstand.images.PendingShare
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.images.UploadProgress
 import io.celox.leitstand.R
 import io.celox.leitstand.ssh.SshError
@@ -45,11 +45,13 @@ class TerminalViewModel(
     handle: SavedStateHandle,
     private val sessions: SessionManager,
     /** Copies a picked image into the cache and makes it sendable (the production one is `ImagePreparer.prepare`). */
-    private val prepare: suspend (Uri) -> PreparedImage,
+    private val prepare: suspend (Uri) -> PreparedAttachment,
     /** Deletes a prepared image's file (`ImagePreparer.discard`). */
-    private val discard: (PreparedImage) -> Unit,
+    private val discard: (PreparedAttachment) -> Unit,
     /** Images shared from other apps: taken once, and only by a screen that can use them at once. */
     private val pendingShare: PendingShare? = null,
+    /** Copies a picked file or recording unchanged (`ImagePreparer.prepareFile`). */
+    private val prepareFile: suspend (Uri) -> PreparedAttachment = prepare,
 ) : ViewModel() {
     val sessionId: String = checkNotNull(handle["sessionId"])
 
@@ -87,16 +89,21 @@ class TerminalViewModel(
     }
 
     /**
-     * Prepares the picked [uris] (first [ImagePolicy.MAX_IMAGES]), uploads them, then types their
+     * Prepares the picked [uris] (first [ImagePolicy.MAX_ATTACHMENTS]), uploads them, then types their
      * remote paths at the cursor — without Enter. Ignored while a batch is in flight.
      */
-    fun attachImages(uris: List<Uri>) {
+    fun attachImages(uris: List<Uri>) = attach(uris, prepare)
+
+    /** Like [attachImages] for files of any type and voice recordings: sent unchanged. */
+    fun attachFiles(uris: List<Uri>) = attach(uris, prepareFile)
+
+    private fun attach(uris: List<Uri>, prepare: suspend (Uri) -> PreparedAttachment) {
         if (uris.isEmpty() || busy) return
-        val images = mutableListOf<PreparedImage>()
+        val images = mutableListOf<PreparedAttachment>()
         launchBatch(cleanup = { images.forEach(discard) }) { batch ->
             if (openSession(batch) == null) return@launchBatch
-            if (uris.size > ImagePolicy.MAX_IMAGES) batch.note = UiText(R.string.image_limit_reached)
-            for (u in uris.take(ImagePolicy.MAX_IMAGES)) {
+            if (uris.size > ImagePolicy.MAX_ATTACHMENTS) batch.note = UiText(R.string.image_limit_reached)
+            for (u in uris.take(ImagePolicy.MAX_ATTACHMENTS)) {
                 try {
                     images += prepare(u)
                 } catch (e: CancellationException) {
@@ -113,11 +120,11 @@ class TerminalViewModel(
      * Images prepared elsewhere (shared into the app); same limit. Ownership passes here: the files
      * are discarded afterwards — at once if a batch is already in flight.
      */
-    fun attachPrepared(images: List<PreparedImage>) {
+    fun attachPrepared(images: List<PreparedAttachment>) {
         if (images.isEmpty()) return
         if (busy) { images.forEach(discard); return }
-        val own = images.take(ImagePolicy.MAX_IMAGES)
-        images.drop(ImagePolicy.MAX_IMAGES).forEach(discard)
+        val own = images.take(ImagePolicy.MAX_ATTACHMENTS)
+        images.drop(ImagePolicy.MAX_ATTACHMENTS).forEach(discard)
         launchBatch(cleanup = { own.forEach(discard) }) { batch ->
             if (images.size > own.size) batch.note = UiText(R.string.image_limit_reached)
             if (openSession(batch) != null) uploadAndInsert(own, batch)
@@ -160,7 +167,7 @@ class TerminalViewModel(
         return null
     }
 
-    private suspend fun uploadAndInsert(images: List<PreparedImage>, batch: Batch) {
+    private suspend fun uploadAndInsert(images: List<PreparedAttachment>, batch: Batch) {
         if (images.isEmpty()) return
         val s = openSession(batch) ?: return
         _preparing.value = false
@@ -222,7 +229,7 @@ class TerminalViewModel(
     companion object {
         fun factory(c: AppContainer) = viewModelFactory {
             initializer {
-                TerminalViewModel(createSavedStateHandle(), c.sessions, c.imagePreparer::prepare, c.imagePreparer::discard, c.pendingShare)
+                TerminalViewModel(createSavedStateHandle(), c.sessions, c.imagePreparer::prepare, c.imagePreparer::discard, c.pendingShare, c.imagePreparer::prepareFile)
             }
         }
     }

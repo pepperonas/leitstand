@@ -25,7 +25,7 @@ import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.images.ImagePolicy
 import io.celox.leitstand.images.ImageSink
 import io.celox.leitstand.images.PendingShare
-import io.celox.leitstand.images.PreparedImage
+import io.celox.leitstand.images.PreparedAttachment
 import io.celox.leitstand.images.UploadProgress
 import io.celox.leitstand.ssh.SshError
 import io.celox.leitstand.ui.images.imageErrorText
@@ -152,15 +152,17 @@ class MirrorViewModel(
     /** Outlives the view model: the restore after leaving the view runs here. */
     private val outer: CoroutineScope,
     /** Copies a picked image into the cache and makes it sendable (the production one is `ImagePreparer.prepare`). */
-    private val prepare: suspend (Uri) -> PreparedImage,
+    private val prepare: suspend (Uri) -> PreparedAttachment,
     /** Deletes a prepared image's file (`ImagePreparer.discard`). */
-    private val discard: (PreparedImage) -> Unit,
+    private val discard: (PreparedAttachment) -> Unit,
     /** Pause between the pasted image block and its Enter; see [PROMPT_SUBMIT_DELAY_MS]. */
     private val submitDelayMs: Long = PROMPT_SUBMIT_DELAY_MS,
     private val render: CoroutineDispatcher = Dispatchers.Default,
     /** Images shared from other apps: this view model, the one opened by the user's tap, takes them once. */
     private val pendingShare: PendingShare? = null,
     initialPhoneFormat: Boolean = false,
+    /** Copies a picked file or recording unchanged (`ImagePreparer.prepareFile`). */
+    private val prepareFile: suspend (Uri) -> PreparedAttachment = prepare,
 ) : ViewModel() {
 
     /** Declared before the init blocks that start collecting: the first frame may arrive at once. */
@@ -415,8 +417,8 @@ class MirrorViewModel(
         return result.await()
     }
 
-    private val _attachments = MutableStateFlow<List<PreparedImage>>(emptyList())
-    val attachments: StateFlow<List<PreparedImage>> = _attachments.asStateFlow()
+    private val _attachments = MutableStateFlow<List<PreparedAttachment>>(emptyList())
+    val attachments: StateFlow<List<PreparedAttachment>> = _attachments.asStateFlow()
 
     private val _upload = MutableStateFlow<UploadProgress?>(null)
     /** Non-null while images are uploading. */
@@ -444,7 +446,12 @@ class MirrorViewModel(
     val sentCount: StateFlow<Int> = _sentCount.asStateFlow()
 
     /** Prepares [uris] one after another, in picking order; a second call queues behind a running one. */
-    fun addImages(uris: List<Uri>) {
+    fun addImages(uris: List<Uri>) = add(uris, prepare)
+
+    /** Like [addImages] for files of any type and voice recordings: sent unchanged. */
+    fun addFiles(uris: List<Uri>) = add(uris, prepareFile)
+
+    private fun add(uris: List<Uri>, prepare: suspend (Uri) -> PreparedAttachment) {
         if (uris.isEmpty()) return
         pendingPrepares++
         _preparing.value = true
@@ -452,7 +459,7 @@ class MirrorViewModel(
             try {
                 prepareLock.withLock {
                     val causes = LinkedHashMap<Int, UiText>()
-                    val room = (ImagePolicy.MAX_IMAGES - _attachments.value.size).coerceAtLeast(0)
+                    val room = (ImagePolicy.MAX_ATTACHMENTS - _attachments.value.size).coerceAtLeast(0)
                     if (uris.size > room) causes[R.string.image_limit_reached] = UiText(R.string.image_limit_reached)
                     for (u in uris.take(room)) {
                         try {
@@ -473,13 +480,13 @@ class MirrorViewModel(
     }
 
     /** Images prepared elsewhere (shared into the app); same limit as [addImages]. */
-    fun addPrepared(images: List<PreparedImage>) {
+    fun addPrepared(images: List<PreparedAttachment>) {
         if (accept(images) > 0) _messages.trySend(UiText(R.string.image_limit_reached))
     }
 
     /** Adds up to the limit, discards the rest; returns how many were discarded. */
-    private fun accept(images: List<PreparedImage>): Int {
-        val room = (ImagePolicy.MAX_IMAGES - _attachments.value.size).coerceAtLeast(0)
+    private fun accept(images: List<PreparedAttachment>): Int {
+        val room = (ImagePolicy.MAX_ATTACHMENTS - _attachments.value.size).coerceAtLeast(0)
         _attachments.update { it + images.take(room) }
         images.drop(room).forEach(discard)
         return (images.size - room).coerceAtLeast(0)
@@ -493,7 +500,7 @@ class MirrorViewModel(
     }
 
     /** Removes only what was uploaded; images added after the snapshot stay for the next prompt. */
-    private fun discardSent(sent: List<PreparedImage>) {
+    private fun discardSent(sent: List<PreparedAttachment>) {
         val ids = sent.map { it.id }.toSet()
         _attachments.update { list -> list.filter { it.id !in ids } }
         sent.forEach(discard)
@@ -572,7 +579,7 @@ class MirrorViewModel(
     }
 
     /** Remote paths in list order, or null after a failure (message sent) or a cancel (none). */
-    private suspend fun uploadAll(sink: ImageSink, images: List<PreparedImage>): List<String>? {
+    private suspend fun uploadAll(sink: ImageSink, images: List<PreparedAttachment>): List<String>? {
         val outcome = CompletableDeferred<Uploaded>()
         val live = AtomicBoolean(true)
         // In viewModelScope, so [cancelUpload] and a cleared view model reach it.
@@ -717,6 +724,7 @@ class MirrorViewModel(
                     discard = c.imagePreparer::discard,
                     pendingShare = c.pendingShare,
                     initialPhoneFormat = MirrorDisplayPrefs(c.appContext).phoneFormat,
+                    prepareFile = c.imagePreparer::prepareFile,
                 )
             }
         }

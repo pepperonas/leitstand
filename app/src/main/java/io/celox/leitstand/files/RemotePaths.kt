@@ -79,6 +79,30 @@ object RemotePaths {
         return scheme in setOf("http", "https", "mailto")
     }
 
+    /**
+     * A picked file's name made safe as one path element: no `/` or NUL, never empty, `.` or `..`.
+     */
+    fun safeFileName(name: String?): String {
+        val n = name.orEmpty().trim().map { if (it == '/' || it == '\u0000') '_' else it }.joinToString("")
+        return if (n.isEmpty() || n == "." || n == "..") "datei" else n
+    }
+
+    /**
+     * The „keep both“ name for [name] when it is in [taken]: `bericht (1).pdf`, `(2)`, …; a name
+     * without extension (or a dot file like `.env`) gets the number at the end: `Makefile (1)`.
+     */
+    fun keepBothName(name: String, taken: Set<String>): String {
+        if (name !in taken) return name
+        val dot = name.lastIndexOf('.')
+        val (stem, ext) = if (dot > 0) name.substring(0, dot) to name.substring(dot) else name to ""
+        var i = 1
+        while (true) {
+            val candidate = "$stem ($i)$ext"
+            if (candidate !in taken) return candidate
+            i++
+        }
+    }
+
     private fun decode(s: String): String {
         if ('%' !in s) return s
         val bytes = java.io.ByteArrayOutputStream()

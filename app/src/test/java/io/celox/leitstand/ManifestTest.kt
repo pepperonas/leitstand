@@ -46,6 +46,8 @@ class ManifestTest {
         // SessionService keeps open SSH shells and active agent checks connected in background.
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+        // Voice recordings attached to a prompt, asked on first use.
+        "android.permission.RECORD_AUDIO",
     )
 
     /** WorkManager's own addition, present in the APK although not declared here. */

@@ -17,6 +17,8 @@
     <!-- Keeps user-opened SSH sessions and active coding-agent supervision connected in background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Voice recordings attached to a prompt; asked the first time the user starts one. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Backups never carry the database (it holds the encrypted private keys) or the vault;
          see res/xml/data_extraction_rules.xml (API 31+) and res/xml/backup_rules.xml (older). -->

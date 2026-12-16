@@ -33,7 +33,7 @@ class PendingShareTest {
             val name = u.lastPathSegment!!
             if (name.startsWith("bad")) throw ImagePrepareError.Unreadable()
             if (name.startsWith("slow")) gate?.await()
-            PreparedImage(name, File("/nonexistent/$name"), ImageExt.Jpg, 1, null)
+            PreparedAttachment(name, File("/nonexistent/$name"), UploadName.Jpg, 1, null)
         },
         discardImage = { discarded += it.id },
         scope = scope,
