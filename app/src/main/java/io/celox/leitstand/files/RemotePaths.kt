@@ -80,10 +80,13 @@ object RemotePaths {
     }
 
     /**
-     * A picked file's name made safe as one path element: no `/` or NUL, never empty, `.` or `..`.
+     * A picked file's name made safe as one path element: no `/`, `\\` or control characters, no
+     * leading `-` (a command on the Mac would read it as an option), never empty, `.` or `..`.
      */
     fun safeFileName(name: String?): String {
-        val n = name.orEmpty().trim().map { if (it == '/' || it == '\u0000') '_' else it }.joinToString("")
+        val n = name.orEmpty().trim()
+            .map { if (it == '/' || it == '\\' || it < ' ' || it == '\u007f' || it in '\u0080'..'\u009f') '_' else it }
+            .joinToString("").let { if (it.startsWith("-")) "_" + it.drop(1) else it }
         return if (n.isEmpty() || n == "." || n == "..") "datei" else n
     }
 

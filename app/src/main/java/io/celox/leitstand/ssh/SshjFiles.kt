@@ -38,6 +38,9 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
 
     override suspend fun download(path: String, out: OutputStream, onProgress: (Long) -> Unit) {
         val file: RemoteFile = io { sftp.open(path) }
+        // Read no more than the file held when it was opened: a device like /dev/zero reports 0 and
+        // never ends, a growing log would otherwise keep the download going.
+        val limit = try { io { file.length() } } catch (e: Throwable) { closeInBackground { file.close() }; throw e }
         // The read loop runs on its own thread: a read on a stalled socket wakes on nothing, so a
         // cancelled download returns at once and the thread ends when the file is closed.
         val cancelled = AtomicBoolean(false)
@@ -47,8 +50,8 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
                 file.ReadAheadRemoteFileInputStream(READ_AHEAD).use { input ->
                     val buf = ByteArray(BLOCK)
                     var total = 0L
-                    while (!cancelled.get()) {
-                        val n = input.read(buf)
+                    while (!cancelled.get() && total < limit) {
+                        val n = input.read(buf, 0, minOf(buf.size.toLong(), limit - total).toInt())
                         if (n < 0) break
                         if (cancelled.get()) break
                         out.write(buf, 0, n)
@@ -162,6 +165,8 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
         size = attrs.size,
         mtime = attrs.mtime,
         isLink = link,
+        isSpecial = attrs.type != FileMode.Type.REGULAR && attrs.type != FileMode.Type.DIRECTORY &&
+            attrs.type != FileMode.Type.SYMLINK && attrs.type != FileMode.Type.UNKNOWN,
     )
 
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) {

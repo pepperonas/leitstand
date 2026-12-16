@@ -37,13 +37,22 @@ private const val PASTE_START = "\u001b[200~"
 private const val PASTE_END = "\u001b[201~"
 
 /**
+ * [text] made safe to sit inside a bracketed paste: every control character except newline and tab
+ * is dropped (ESC and C1 among them), so nothing in it can end the paste early. Removing only the
+ * end marker is not enough: `ESC[20` + marker + `1~` leaves a marker behind after one pass.
+ */
+fun pasteSafe(text: String): String = text.filter { c ->
+    c == '\n' || c == '\t' || !(c < ' ' || c == '\u007f' || c in '\u0080'..'\u009f')
+}
+
+/**
  * What a prompt types into the tab: one bracketed paste (the agent takes newlines as part of the
- * prompt instead of submitting each line), then Enter. Null for an empty prompt. A paste-end marker
- * inside the text would end the paste early, so it is removed.
+ * prompt instead of submitting each line), then Enter. Null for an empty prompt. Control characters
+ * are removed first ([pasteSafe]), so the text cannot end the paste early.
  */
 fun promptPayload(text: String): String? {
     if (text.isBlank()) return null
-    return PASTE_START + text.replace(PASTE_END, "") + PASTE_END + "\r"
+    return PASTE_START + pasteSafe(text) + PASTE_END + "\r"
 }
 
 /** A prompt with images: [block] is written first, [submit] in a second write after [PROMPT_SUBMIT_DELAY_MS]. */
@@ -61,7 +70,7 @@ fun imagePromptPayload(text: String, paths: List<String>): ImagePrompt? {
     if (text.isBlank() && paths.isEmpty()) return null
     val block = buildString {
         for (path in paths) append(PASTE_START).append(RemoteImages.escapePath(path)).append(PASTE_END)
-        if (text.isNotBlank()) append(PASTE_START).append(text.replace(PASTE_END, "")).append(PASTE_END)
+        if (text.isNotBlank()) append(PASTE_START).append(pasteSafe(text)).append(PASTE_END)
     }
     return ImagePrompt(block, "\r")
 }

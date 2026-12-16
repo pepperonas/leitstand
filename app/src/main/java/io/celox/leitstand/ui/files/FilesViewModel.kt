@@ -185,6 +185,10 @@ class FilesViewModel(
     fun view(entry: RemoteEntry) {
         viewJob?.cancel()
         val byName = FileKinds.byName(entry.name)
+        if (entry.isSpecial) {
+            _ui.update { it.copy(viewer = ViewerState.NoPreview(entry, FileKind.OTHER)) }
+            return
+        }
         if (byName != FileKind.OTHER && !FileKinds.previewable(byName, entry.size)) {
             _ui.update { it.copy(viewer = ViewerState.NoPreview(entry, byName)) }
             return
@@ -242,6 +246,7 @@ class FilesViewModel(
      * not previewed). Null when fetching failed; the error then shows in the viewer.
      */
     suspend fun localCopy(entry: RemoteEntry): File? {
+        if (entry.isSpecial) return null
         cache.cached(hostId, entry)?.let { return it }
         _ui.update { it.copy(exporting = entry) }
         return try {
@@ -260,7 +265,7 @@ class FilesViewModel(
     suspend fun fetchImage(path: String): File? = try {
         val o = files()
         val entry = o.files.stat(path)
-        if (entry.isDir || entry.size > FileKinds.MAX_PREVIEW_BYTES) null else cache.fetch(hostId, entry, o.files)
+        if (entry.isDir || entry.isSpecial || entry.size > FileKinds.MAX_PREVIEW_BYTES) null else cache.fetch(hostId, entry, o.files)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Throwable) {

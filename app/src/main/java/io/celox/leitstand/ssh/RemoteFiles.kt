@@ -13,6 +13,8 @@ data class RemoteEntry(
     /** Seconds since the epoch, 0 when unknown. */
     val mtime: Long,
     val isLink: Boolean = false,
+    /** A device, FIFO or socket: never read (`/dev/zero` would fill the phone, a FIFO would hang). */
+    val isSpecial: Boolean = false,
 )
 
 /** File access on the remote machine (SFTP): read, and upload into a folder. Every call runs on an IO thread. */

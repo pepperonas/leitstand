@@ -72,6 +72,6 @@ class AgentBarTest {
     }
 
     @Test fun pasteEndMarkerInsideThePromptCannotEndThePaste() {
-        assertEquals("\u001b[200~a b\u001b[201~\r", promptPayload("a \u001b[201~b"))
+        assertEquals("\u001b[200~a [201~b\u001b[201~\r", promptPayload("a \u001b[201~b"))
     }
 }

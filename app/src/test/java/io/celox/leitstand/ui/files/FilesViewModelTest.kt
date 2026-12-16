@@ -260,4 +260,17 @@ class FilesViewModelTest {
         val replace = FilesViewModel.plan(listOf(pick("a.txt"), pick("a.txt")), setOf("a.txt"), ConflictChoice.Replace)
         assertEquals(listOf("a.txt" to true, "a (1).txt" to false), replace.map { it.second })
     }
+
+    // A device such as /dev/zero reports size 0 and never ends: it must not be read at all.
+    @Test fun specialFilesAreNeverDownloaded() {
+        val vm = vm()
+        idleUntil("listing") { vm.ui.value.dir is DirState.Ready }
+        val zero = RemoteEntry("zero", "/dev/zero", isDir = false, size = 0, mtime = 0, isSpecial = true)
+        vm.view(zero)
+        assertTrue(vm.ui.value.viewer is ViewerState.NoPreview)
+        kotlinx.coroutines.runBlocking {
+            assertNull(vm.localCopy(zero))
+        }
+        assertEquals(0, fake.downloads.get())
+    }
 }

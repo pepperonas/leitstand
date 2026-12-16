@@ -88,6 +88,9 @@ class RemotePathsTest {
         assertEquals("datei", RemotePaths.safeFileName("  "))
         assertEquals("datei", RemotePaths.safeFileName(null))
         assertEquals("Übersicht Q3.md", RemotePaths.safeFileName("Übersicht Q3.md"))
+        assertEquals("a_b", RemotePaths.safeFileName("a\\b"))
+        assertEquals("_rf_x", RemotePaths.safeFileName("-rf\nx"))
+        assertEquals("a_b", RemotePaths.safeFileName("a\u001bb"))
     }
 
     @Test fun normalizeAndParent() {
