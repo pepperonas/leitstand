@@ -4,6 +4,13 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-16
+
+### Changed
+
+- Files: every entry shows an icon for what it is, on a tile in its own colour: folders, code, shell scripts, data and config, build and lock files, Markdown, text, documents, tables, slides, PDF, images, audio, video, 3D models, archives, packages, databases, keys and secrets (`.env`, `id_ed25519`, `.pem`). Well-known names beat their extension (`package.json`, `Dockerfile`, `LICENSE`, `CHANGELOG`). Hidden entries are drawn quieter, symlinks carry a chain badge, folders a chevron.
+- Files: the "Upload" button behaves like "Start agent": full label at the top of the list, only the icon once you scroll. The last row scrolls clear of it, and each folder keeps its scroll position when you go back up.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

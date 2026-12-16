@@ -15,7 +15,7 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.5.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![version](https://img.shields.io/badge/version-0.5.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
 [![unit tests](https://img.shields.io/badge/unit%20tests-793-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-16.6k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-12.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
@@ -116,7 +116,9 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Session, und der Agent bekommt die Pfade.
 - **Dateien.** Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP
   (dieselbe SSH-Verbindung). Markdown, PDF, Bilder und Text zeigt die App selbst an; jede Datei
-  lässt sich teilen, speichern oder mit einer anderen App öffnen. „Hochladen“ legt Dateien vom
+  lässt sich teilen, speichern oder mit einer anderen App öffnen. Jeder Eintrag trägt ein Symbol
+  für seinen Typ (Code, Daten, Dokumente, Tabellen, Medien, Archive, Schlüssel und Geheimnisse …).
+  „Hochladen“ legt Dateien vom
   Handy in den offenen Ordner; gibt es den Namen schon, fragt die App: beide behalten, ersetzen
   oder überspringen.
 - **Updates.** Eine tägliche Prüfung gegen die Produktseite, eine SHA-256-Prüfung, bevor der

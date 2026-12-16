@@ -211,7 +211,11 @@ Schreibtisch/Downloads, große PDFs auf dem Handy, Teilen und Speichern über An
    Erlauben in den Einstellungen der entfernten Anmeldung → Inhalt sichtbar.
 6. Eine Datei über 50 MB → „Zu groß für die Anzeige“, Teilen geht trotzdem. Mitten im Laden
    Flugmodus → Fehlermeldung mit „Erneut versuchen“, kein Absturz.
-7. Unbekannter Host-Schlüssel (Host neu angelegt) → derselbe Fingerabdruck-Dialog wie beim
+7. Symbole: Ordner (Pfeil rechts), `.md`, `.pdf`, `.sh`, `package.json`, `.zip`, `.env` (mit
+   eingeblendeten versteckten Dateien blasser) haben je ein eigenes, farbiges Symbol; ein Symlink
+   trägt ein Kettensymbol. In einem langen Ordner nach unten scrollen → „Hochladen“ schrumpft aufs
+   Symbol, ganz oben wieder mit Text; zurück in den Elternordner → dieselbe Scrollposition.
+8. Unbekannter Host-Schlüssel (Host neu angelegt) → derselbe Fingerabdruck-Dialog wie beim
    Verbinden.
 
 ## 7d. Dateien und Sprachaufnahmen hochladen (Mac + Handy)

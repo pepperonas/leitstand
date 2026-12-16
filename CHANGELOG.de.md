@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.5.1] - 2026-12-16
+
+### Geändert
+
+- Dateien: Jeder Eintrag zeigt ein Symbol für das, was er ist, auf einer Kachel in eigener Farbe: Ordner, Code, Shell-Skripte, Daten und Konfiguration, Build- und Lock-Dateien, Markdown, Text, Dokumente, Tabellen, Folien, PDF, Bilder, Audio, Video, 3D-Modelle, Archive, Pakete, Datenbanken, Schlüssel und Geheimnisse (`.env`, `id_ed25519`, `.pem`). Bekannte Namen zählen mehr als die Endung (`package.json`, `Dockerfile`, `LICENSE`, `CHANGELOG`). Versteckte Einträge sind blasser, Symlinks tragen ein Kettensymbol, Ordner einen Pfeil.
+- Dateien: Der Knopf „Hochladen“ verhält sich wie „Agent starten“: oben in der Liste mit Text, beim Scrollen nur noch das Symbol. Die letzte Zeile lässt sich unter dem Knopf hervorscrollen, und jeder Ordner behält seine Scrollposition, wenn man zurückgeht.
+
 ## [0.5.0] - 2026-12-16
 
 ### Hinzugefügt
