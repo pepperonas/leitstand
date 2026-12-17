@@ -51,7 +51,8 @@ class ReadmeSyncTest {
         assertTrue(levels.getValue("README.md").size >= 12)
         assertEquals(levels["README.md"], levels["README.de.md"])
         val images = readmes.mapValues { (_, t) ->
-            Regex("""src="([^"]+)"""").findAll(t).map { it.groupValues[1].replace("/en-", "/xx-").replace("/de-", "/xx-") }.toList()
+            Regex("""src="([^"]+)"""").findAll(t).map { it.groupValues[1].replace("/en-", "/xx-").replace("/de-", "/xx-")
+                .replace(Regex("""-(en|de)\.(png|webp|jpg)$"""), "-xx.$2") }.toList()
         }
         assertEquals("both READMEs show the same pictures", images["README.md"], images["README.de.md"])
     }
