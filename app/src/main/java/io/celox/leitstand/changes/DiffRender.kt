@@ -23,7 +23,19 @@ object DiffRender {
     /** Tabs as four spaces: a terminal font has no tab stops, and code keeps its indentation. */
     fun expandTabs(s: String): String = if ('\t' !in s) s else s.replace("\t", "    ")
 
-    fun rows(lines: List<DiffLine>): List<DiffRow> {
+    /**
+     * Work allowed for word marks in one file, in compared word pairs (LCS table cells). A diff is
+     * input from the remote machine; without a cap a large or crafted one would keep the phone
+     * busy for minutes. Spent, the remaining lines are shown without word marks.
+     */
+    const val WORK_BUDGET = 2_000_000L
+
+    /** Counts down [WORK_BUDGET]; shared by every comparison of one file. */
+    class Budget(var left: Long = WORK_BUDGET) {
+        fun take(cells: Long): Boolean = (left >= cells).also { if (it) left -= cells }
+    }
+
+    fun rows(lines: List<DiffLine>, budget: Budget = Budget()): List<DiffRow> {
         val out = ArrayList<DiffRow>(lines.size)
         var old = 0
         var new = 0
@@ -54,8 +66,8 @@ object DiffRender {
                     val added = lines.subList(r, a).map { expandTabs(it.text) }
                     val removedMarks = arrayOfNulls<List<IntRange>>(removed.size)
                     val addedMarks = arrayOfNulls<List<IntRange>>(added.size)
-                    for ((ri, ai) in pair(removed, added)) {
-                        val (a, b) = changedRanges(removed[ri], added[ai])
+                    for ((ri, ai) in pair(removed, added, budget)) {
+                        val (a, b) = changedRanges(removed[ri], added[ai], budget)
                         removedMarks[ri] = a
                         addedMarks[ai] = b
                     }
@@ -69,13 +81,13 @@ object DiffRender {
     }
 
     /** Most removed/added lines in one block that are matched up; a bigger block is marked as a whole. */
-    const val MAX_PAIR_BLOCK = 200
+    const val MAX_PAIR_BLOCK = 40
 
     /**
      * Which removed line became which added line, in order: each removed line takes the most
      * similar related line among the added lines after the last match.
      */
-    fun pair(removed: List<String>, added: List<String>): List<Pair<Int, Int>> {
+    fun pair(removed: List<String>, added: List<String>, budget: Budget = Budget()): List<Pair<Int, Int>> {
         if (removed.isEmpty() || added.isEmpty() || removed.size > MAX_PAIR_BLOCK || added.size > MAX_PAIR_BLOCK) return emptyList()
         val out = ArrayList<Pair<Int, Int>>()
         var from = 0
@@ -83,7 +95,7 @@ object DiffRender {
             var best = -1
             var bestScore = 0.0
             for (a in from until added.size) {
-                val score = similarity(removed[r], added[a])
+                val score = similarity(removed[r], added[a], budget)
                 if (score > bestScore) { bestScore = score; best = a }
             }
             // Any related line qualifies (changedRanges decides that); the most similar one wins.
@@ -93,27 +105,28 @@ object DiffRender {
     }
 
     /** Share of the longer line's characters that both lines have, by common words (0..1). */
-    private fun similarity(a: String, b: String): Double {
+    private fun similarity(a: String, b: String, budget: Budget): Double {
         if (a == b) return 1.0
-        val (ra, rb) = changedRanges(a, b)
+        val (ra, rb) = changedRanges(a, b, budget)
         if (ra.isEmpty() && rb.isEmpty()) return 0.0
         val len = maxOf(a.length, b.length).toDouble()
         return 1.0 - maxOf(ra.sumOf { it.count() }, rb.sumOf { it.count() }) / len
     }
 
     /** Longest lines compared word by word; longer ones are marked as a whole (cost grows with n²). */
-    const val MAX_TOKENS = 400
+    const val MAX_TOKENS = 160
 
     /**
      * What changed between two lines, word by word: the words of each line that are not in their
      * longest common sequence. Empty for both when the lines share too little (under half of the
      * shorter line's visible characters, or a quarter of the longer's), because then the whole line is the change and marks would only be noise.
      */
-    fun changedRanges(old: String, new: String): Pair<List<IntRange>, List<IntRange>> {
+    fun changedRanges(old: String, new: String, budget: Budget = Budget()): Pair<List<IntRange>, List<IntRange>> {
         if (old == new) return emptyList<IntRange>() to emptyList()
         val a = words(old)
         val b = words(new)
         if (a.size > MAX_TOKENS || b.size > MAX_TOKENS) return emptyList<IntRange>() to emptyList()
+        if (!budget.take((a.size + 1L) * (b.size + 1L))) return emptyList<IntRange>() to emptyList()
         // LCS table over the words.
         val dp = Array(a.size + 1) { IntArray(b.size + 1) }
         for (i in a.indices.reversed()) for (j in b.indices.reversed()) {

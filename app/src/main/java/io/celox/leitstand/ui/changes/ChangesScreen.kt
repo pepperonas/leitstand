@@ -39,6 +39,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -167,7 +171,14 @@ private fun FileList(
 ) {
     val palette = diffPalette()
     // Rendered once per file and theme, on first opening: numbers, colours and word marks.
-    val rendered = remember(files, palette) { HashMap<String, RenderedDiff>() }
+    // Rendered in the background (a diff is remote input and can be large), once per file and theme.
+    val rendered = remember(files, palette) { mutableStateMapOf<String, RenderedDiff>() }
+    files.forEach { f ->
+        val key = keyPrefix + f.path
+        if (key in expanded && key !in rendered) LaunchedEffect(key, palette) {
+            rendered[key] = withContext(Dispatchers.Default) { renderDiff(f, palette) }
+        }
+    }
     LazyColumn(
         Modifier.fillMaxSize().testTag(CHANGES_LIST_TAG),
         // No spacing between items: a file's diff lines are items too and must read as one block.
@@ -179,8 +190,9 @@ private fun FileList(
             val key = keyPrefix + f.path
             item(key = key) { Gap { FileRow(f, key in expanded) { onToggle(key) } } }
             if (key in expanded) {
-                val d = rendered.getOrPut(key) { renderDiff(f, palette) }
-                items(d.rows.size, key = { "$key:$it" }) { i ->
+                val d = rendered[key]
+                if (d == null) item(key = "$key:loading") { LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp)) }
+                else items(d.rows.size, key = { "$key:$it" }) { i ->
                     DiffRowView(d, i, palette, first = i == 0, last = i == d.rows.lastIndex,
                         modifier = Modifier.testTag(diffRowTag(key, i)))
                 }

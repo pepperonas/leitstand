@@ -117,4 +117,22 @@ class DiffRenderTest {
             }
         }
     }
+
+    /** A large, crafted diff stays cheap: the budget runs out and the rest goes unmarked. */
+    @Test fun aHugeEditBlockHasBoundedWork() {
+        val long = (1..70).joinToString(" ") { "w$it" } // 139 words and spaces: under MAX_TOKENS
+        val lines = (1..40).map { DiffLine(Kind.Remove, long) } + (1..40).map { DiffLine(Kind.Add, "$long x") }
+        val budget = DiffRender.Budget()
+        val start = System.nanoTime()
+        val rows = DiffRender.rows(lines, budget)
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertEquals(80, rows.size)
+        assertTrue("budget spent, not exceeded: ${budget.left}", budget.left in 0 until DiffRender.WORK_BUDGET)
+        assertTrue("took $ms ms", ms < 3_000)
+    }
+
+    @Test fun aSpentBudgetMarksNothing() {
+        val (a, b) = DiffRender.changedRanges("val count = 1", "val counter = 1", DiffRender.Budget(left = 10))
+        assertTrue(a.isEmpty() && b.isEmpty())
+    }
 }

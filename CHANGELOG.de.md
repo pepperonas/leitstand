@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.6.3] - 2026-12-17
+
+### Sicherheit
+
+- Änderungen: Das Markieren geänderter Wörter hat jetzt eine feste Obergrenze an Rechenarbeit je Datei und läuft im Hintergrund. Ein sehr großer oder absichtlich gebauter Diff konnte das Handy vorher minutenlang beschäftigen und die App einfrieren lassen; jetzt bleiben übrige Zeilen nur ohne Wortmarkierung.
+
 ## [0.6.2] - 2026-12-17
 
 ### Geändert

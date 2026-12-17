@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.3] - 2026-12-17
+
+### Security
+
+- Changes: marking changed words now has a fixed cap on work per file and runs in the background. A very large or crafted diff could keep the phone busy for minutes and freeze the app; now the remaining lines are just shown without word marks.
+
 ## [0.6.2] - 2026-12-17
 
 ### Changed
