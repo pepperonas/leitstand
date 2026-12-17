@@ -66,7 +66,9 @@ class ReleaseWorkflowTest {
     /** The helper ships with every release, summed in SHA256SUMS.txt: the app updates it from there. */
     @Test
     fun `the release publishes the helper wheel with its checksum`() {
-        assertTrue(workflow.contains("pip wheel mac --no-deps -w dist"))
+        // "./mac", never "mac": pip reads a bare name as a package on PyPI (there is one called "mac").
+        assertTrue(workflow.contains("pip wheel ./mac --no-deps -w dist"))
+        assertTrue(!Regex("""pip wheel mac\b""").containsMatchIn(workflow))
         assertTrue(Regex("""sha256sum[^\n]*leitstand_iterm-\*-py3-none-any\.whl[^\n]*SHA256SUMS\.txt""").containsMatchIn(workflow))
         val files = workflow.substringAfter("files: |")
         assertTrue(files.contains("leitstand_iterm-*-py3-none-any.whl"))

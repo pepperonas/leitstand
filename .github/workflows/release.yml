@@ -81,7 +81,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk \
              "leitstand-${{ steps.ver.outputs.name }}.apk"
           # The helper ships with the release: the app updates it from here (checked against this file).
-          python3 -m pip wheel mac --no-deps -w dist
+          python3 -m pip wheel ./mac --no-deps -w dist
           cp dist/leitstand_iterm-*-py3-none-any.whl .
           sha256sum "leitstand-${{ steps.ver.outputs.name }}.apk" leitstand_iterm-*-py3-none-any.whl | tee SHA256SUMS.txt
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
