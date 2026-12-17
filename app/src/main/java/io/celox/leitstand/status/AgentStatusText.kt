@@ -19,15 +19,15 @@ object AgentStatusText {
     /** Short form for the tile's second line. */
     fun short(ctx: Context, s: AgentSummary): String = when (s.kind) {
         AgentSummary.Kind.Offline -> ctx.getString(R.string.status_short_offline)
-        AgentSummary.Kind.Waiting -> ctx.getString(R.string.status_short_waiting, s.waiting)
-        AgentSummary.Kind.Running -> ctx.getString(R.string.status_short_running, s.running)
+        AgentSummary.Kind.Waiting -> ctx.resources.getQuantityString(R.plurals.status_short_waiting, s.waiting, s.waiting)
+        AgentSummary.Kind.Running -> ctx.resources.getQuantityString(R.plurals.status_short_running, s.running, s.running)
         AgentSummary.Kind.Quiet -> ctx.getString(R.string.status_short_quiet)
     }
 
     fun sub(ctx: Context, s: AgentSummary): String = when {
         s.kind == AgentSummary.Kind.Offline -> ctx.getString(R.string.status_offline_hint)
         s.kind == AgentSummary.Kind.Waiting && s.running > 0 ->
-            ctx.getString(R.string.status_also_running, s.running, time(ctx, s.at))
+            ctx.resources.getQuantityString(R.plurals.status_also_running, s.running, s.running, time(ctx, s.at))
         else -> ctx.getString(R.string.status_as_of, time(ctx, s.at))
     }
 

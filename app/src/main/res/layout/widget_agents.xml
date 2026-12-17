@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget: one line of state, one line of time. RemoteViews: only framework views. -->
+<!-- Home-screen widget: one line of state, one line of time. RemoteViews: only framework views,
+     so android:tint (app:tint is AppCompat and does not exist here). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
+    android:baselineAligned="false"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
@@ -21,7 +24,8 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_stat_leitstand"
-            android:tint="@color/widget_on_badge" />
+            android:tint="@color/widget_on_badge"
+            tools:ignore="UseAppTint" />
     </FrameLayout>
 
     <LinearLayout

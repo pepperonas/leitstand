@@ -461,10 +461,7 @@
     <string name="status_offline_hint">Open Leitstand to see your agents</string>
     <string name="status_quiet">All quiet</string>
     <string name="status_as_of">As of %1$s</string>
-    <string name="status_also_running">%1$d more working · %2$s</string>
     <string name="status_short_offline">Not watching</string>
-    <string name="status_short_waiting">%1$d waiting</string>
-    <string name="status_short_running">%1$d working</string>
     <string name="status_short_quiet">All quiet</string>
     <plurals name="status_waiting">
         <item quantity="one">%d agent is waiting for you</item>
@@ -473,5 +470,17 @@
     <plurals name="status_running">
         <item quantity="one">%d agent is working</item>
         <item quantity="other">%d agents are working</item>
+    </plurals>
+    <plurals name="status_also_running">
+        <item quantity="one">%1$d more is working · %2$s</item>
+        <item quantity="other">%1$d more are working · %2$s</item>
+    </plurals>
+    <plurals name="status_short_waiting">
+        <item quantity="one">%1$d waiting</item>
+        <item quantity="other">%1$d waiting</item>
+    </plurals>
+    <plurals name="status_short_running">
+        <item quantity="one">%1$d working</item>
+        <item quantity="other">%1$d working</item>
     </plurals>
 </resources>

@@ -242,6 +242,49 @@ sind Mikrofon, echte Dateiauswahl und SFTP-Schreiben gegen einen echten Mac.
 6. Große Datei hochladen und abbrechen → kein `*.leitstand-part` im Ordner (`ls -la`).
 7. Ordner ohne Schreibrecht (z. B. `/`) → „Keine Schreibrechte in diesem Ordner“.
 
+## 7e. Antworten aus der Benachrichtigung (Mac + Handy)
+
+Automatisch geprüft sind das Erkennen von Frage und Auswahl, der Fingerabdruck, die Prüfung vor dem
+Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echtes Handy und iTerm2.
+
+1. In einem Claude-Code-Tab eine Aufgabe starten, die eine Rückfrage auslöst (Start ohne „Ohne
+   Rückfragen“) → App in den Hintergrund. Die Benachrichtigung zeigt Frage und Auswahl, Knöpfe
+   „1 · …“, „2 · …“, „Antworten“.
+2. Handy gesperrt → Sperrbildschirm zeigt nur den Titel; ein Knopf verlangt erst das Entsperren.
+3. „1 · Ja“ → am Mac geht der Agent weiter; die Benachrichtigung sagt „An Claude Code gesendet“ (o. ä.) und verschwindet nach wenigen Sekunden.
+4. Dieselbe Frage am Mac selbst beantworten, dann in der alten Benachrichtigung „1“ tippen → nichts
+   wird getippt, die Benachrichtigung sagt „Der Agent zeigt diese Frage nicht mehr …“.
+5. „Antworten“ → Text eingeben → kommt als ein Prompt mit Enter an.
+6. Agent beendet einen Lauf im Hintergrund → Benachrichtigung zeigt die letzten Zeilen.
+
+## 7f. Änderungen, Kurzbefehle, Widget, Kachel, App-Sperre (Mac + Handy)
+
+1. Spiegel eines Tabs in einem Git-Projekt → Änderungen-Symbol → Zweig, Dateien mit +/−, neue
+   Dateien „neu“, Commits; eine Datei aufklappen zeigt farbige Zeilen; ein Commit öffnet seinen
+   Diff, Zurück schließt ihn.
+2. Tab in einem Ordner ohne Git → „… ist kein Git-Repository.“
+3. Einstellungen → Kurzbefehle → „Beispiele hinzufügen“ → im Spiegel stehen drei Knöpfe vorn in der
+   Tastenleiste. „/compact“ antippen → kommt mit Enter an. Einen Kurzbefehl mit „Sofort senden“
+   aus anlegen → Antippen legt den Text ins Eingabefeld. Langes Drücken öffnet die Bearbeitung.
+4. Widget auf den Startbildschirm legen → bei laufender App „Alles ruhig“ oder die Zahl der
+   wartenden Agenten; App 31 min im Hintergrund ohne laufenden Agenten → „Nicht verbunden“.
+   Mit genau einem wartenden Tab öffnet Antippen dessen Spiegel.
+5. Schnelleinstellungen bearbeiten → Kachel „Leitstand“ hinzufügen → Untertitel zeigt dasselbe wie
+   das Widget.
+6. Einstellungen → Sicherheit → „Mit Fingerabdruck sperren“ → Bestätigen. App 2 min in den
+   Hintergrund → beim Zurückkehren Sperrbildschirm, Fingerabdruck entsperrt, dieselbe Ansicht wie
+   vorher. „Zuletzt verwendet“ zeigt keinen Inhalt. Unter 1 min zurück → keine Sperre.
+
+## 7g. Linux-Server mit tmux
+
+1. Auf einem Linux-Server `apt install python3-venv tmux`, Repo klonen, `mac/install.sh` → kein
+   Hintergrunddienst, Befehl `~/.local/bin/leitstand-iterm`.
+2. `tmux new -s test` mit zwei Fenstern, eines mit `claude` → in der App heißt der Bereich „tmux“,
+   beide Fenster erscheinen, Claude mit Logo.
+3. Spiegel öffnen, tippen, Handy-Format → das tmux-Fenster wird kleiner, nach dem Verlassen wieder
+   groß. Agent starten → neues Fenster in der Sitzung.
+4. Ohne tmux (`apt remove tmux`) → Meldung, dass tmux fehlt, mit Installationshinweis.
+
 ## 8. Handy (manuell, nicht automatisieren)
 
 Der Weg zum Mac über ein Overlay-Netz (z. B. Tailscale) wird auf einem echten Handy geprüft; nichts davon automatisiert installieren.

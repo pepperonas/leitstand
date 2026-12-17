@@ -447,10 +447,7 @@
     <string name="status_offline_hint">Leitstand öffnen, um deine Agenten zu sehen</string>
     <string name="status_quiet">Alles ruhig</string>
     <string name="status_as_of">Stand %1$s</string>
-    <string name="status_also_running">%1$d weitere arbeiten · %2$s</string>
     <string name="status_short_offline">Nicht verbunden</string>
-    <string name="status_short_waiting">%1$d warten</string>
-    <string name="status_short_running">%1$d arbeiten</string>
     <string name="status_short_quiet">Alles ruhig</string>
     <plurals name="status_waiting">
         <item quantity="one">%d Agent wartet auf dich</item>
@@ -459,5 +456,17 @@
     <plurals name="status_running">
         <item quantity="one">%d Agent arbeitet</item>
         <item quantity="other">%d Agenten arbeiten</item>
+    </plurals>
+    <plurals name="status_also_running">
+        <item quantity="one">%1$d weiterer arbeitet · %2$s</item>
+        <item quantity="other">%1$d weitere arbeiten · %2$s</item>
+    </plurals>
+    <plurals name="status_short_waiting">
+        <item quantity="one">%1$d wartet</item>
+        <item quantity="other">%1$d warten</item>
+    </plurals>
+    <plurals name="status_short_running">
+        <item quantity="one">%1$d arbeitet</item>
+        <item quantity="other">%1$d arbeiten</item>
     </plurals>
 </resources>

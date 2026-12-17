@@ -5,7 +5,7 @@
 # Leitstand
 
 **Deine Coding-Agenten in der Hosentasche.** Ein SSH-Terminal für Android, das die iTerm2-Tabs
-deines Macs spiegelt. Du siehst, welcher Agent wartet, antwortest ihm, startest einen neuen und
+deines Macs (oder die tmux-Fenster eines Linux-Servers) spiegelt. Du siehst, welcher Agent wartet, antwortest ihm, startest einen neuen und
 schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 <p>
@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.5.2-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-802-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-16.7k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-12.3k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.6.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-869-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-18.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-13.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -92,18 +92,33 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen
   weiter, wenn du das Handy drehst oder zur Hostliste zurückgehst.
-- **iTerm2-Tabs.** Jeder Tab am Mac mit dem originalen Logo seines Werkzeugs (Claude Code, Codex,
-  Antigravity, Shell), Titel, Ordner und Zustand: wartet, läuft oder fertig. Wartende Tabs stehen
-  oben, mit Zähler. Langes Drücken auf einen Tab benennt ihn in iTerm2 um oder schließt ihn.
+- **iTerm2- und tmux-Tabs.** Am Mac die Tabs von iTerm2, auf Linux-Servern (und Macs ohne iTerm2)
+  die Fenster deiner tmux-Sitzungen. Jeder Tab mit dem originalen Logo seines Werkzeugs (Claude
+  Code, Codex, Antigravity, Shell), Titel, Ordner und Zustand: wartet, läuft oder fertig. Wartende
+  Tabs stehen oben, mit Zähler. Langes Drücken auf einen Tab benennt ihn um oder schließt ihn.
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
   Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
-  oder Abschicken. „Handy-Format“ stellt das iTerm2-Fenster auf das Handy um und gibt ihm danach
+  oder Abschicken. „Handy-Format“ stellt das Fenster auf das Handy um und gibt ihm danach
   seine Größe zurück.
-- **Benachrichtigungen.** Hinweise im Hintergrund, wenn ein Agent auf Eingabe wartet oder einen
-  Lauf beendet (unter Einstellungen → Benachrichtigungen einstellbar); Antippen öffnet die
-  Spiegelansicht des Tabs.
+- **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
+  Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
+  je Kurzbefehl einstellbar; langes Drücken bearbeitet, „+“ legt neue an (auch unter
+  Einstellungen → Kurzbefehle, dort mit Reihenfolge und Beispielen).
+- **Änderungen.** Ein Knopf in der Spiegelansicht zeigt, was im Ordner des Tabs passiert ist: die
+  nicht committeten Änderungen und neuen Dateien mit `+`/`−`-Zählern und farbigen Zeilen, darunter
+  die letzten Commits, jeder zum Aufklappen. Nur lesend, über dieselbe SSH-Verbindung; git läuft so,
+  dass ein Repository über seine Einstellungen kein eigenes Programm starten kann.
+- **Benachrichtigungen mit Antwort.** Wartet ein Agent im Hintergrund, zeigt der Hinweis seine
+  Frage und die Auswahl („1. Ja / 2. Nein“). „1 · Ja“, „Enter“ oder „Antworten“ (freier Text)
+  beantworten sie direkt aus der Benachrichtigung, ohne die App zu öffnen; bei gesperrtem Handy
+  erst nach dem Entsperren. Vor dem Tippen liest Leitstand den Tab neu und schickt nur, wenn er
+  noch genau diese Frage zeigt. Beendet ein Agent seinen Lauf, stehen seine letzten Zeilen im
+  Hinweis. Unter Einstellungen → Benachrichtigungen einstellbar.
+- **Widget und Schnelleinstellung.** Ein Widget für den Startbildschirm und eine Kachel für die
+  Schnelleinstellungen zeigen, wie viele Agenten warten oder arbeiten, nur als Zahl, ohne Host,
+  Ordner oder Text. Antippen öffnet den einen wartenden Tab oder die App.
 - **Verlauf.** Oben in der Spiegelansicht nach unten wischen zeigt die letzten 1000 Zeilen des Tabs;
   Zeilen lassen sich per langem Druck kopieren.
 - **Agenten starten.** Über den schwebenden Aktionsknopf „Agent starten“ frei durch beliebige
@@ -121,6 +136,9 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   „Hochladen“ legt Dateien vom
   Handy in den offenen Ordner; gibt es den Namen schon, fragt die App: beide behalten, ersetzen
   oder überspringen.
+- **App-Sperre.** Auf Wunsch fragt Leitstand nach Fingerabdruck, Gesicht oder Displaysperre, wenn
+  die App länger als eine Minute im Hintergrund war (Einstellungen → Sicherheit). Ist sie an,
+  zeigt die Übersicht „Zuletzt verwendet“ keinen Inhalt der App.
 - **Updates.** Eine tägliche Prüfung gegen die Produktseite, eine SHA-256-Prüfung, bevor der
   Android-Installer übernimmt. Abschaltbar.
 - **Deutsch und Englisch**, dunkles Design, Material 3.
@@ -130,14 +148,30 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 **Terminal.** Die App spricht SSH selbst (sshj mit Bouncy Castle); der Bildschirm ist die
 Terminal-Ansicht von termlib auf libvterm. Auf dem Rechner wird dafür nichts installiert.
 
-**iTerm2-Brücke.** Für die Tabs startet die App über SSH `leitstand-iterm serve` am Mac, in einem
+**Brücke zu iTerm2 und tmux.** Für die Tabs startet die App über SSH `leitstand-iterm serve` am Mac, in einem
 Kanal ohne PTY und ohne offenen Port. Der Befehl reicht die Verbindung an einen Hilfsdienst weiter:
 einen LaunchAgent in der grafischen Sitzung des Nutzers, der iTerm2 über dessen Python-API liest und
 steuert. Nur dort funktioniert die Anmeldung bei iTerm2; aus einer SSH-Sitzung heraus kann sie
 hängen oder auf eine Freigabe warten, die niemand anklicken kann. Der Hilfsdienst schickt
 höchstens zehn Bildschirme pro Sekunde und gibt jedem umgestellten Fenster seine Größe zurück, wenn
 die Verbindung endet, auch wenn das Handy nur verstummt: Die App meldet sich alle 15 s, der
-Hilfsdienst stellt nach 45 s ohne Anfrage wieder her.
+Hilfsdienst stellt nach 45 s ohne Anfrage wieder her. Auf Linux steuert `leitstand-iterm serve`
+tmux direkt im eigenen Prozess; ein Tab ist dort ein tmux-Bereich (Pane).
+
+**Antworten aus der Benachrichtigung.** Wechselt ein Tab im Hintergrund auf „wartet“, holt die App
+die letzten 60 Zeilen des Tabs und erkennt darin die Frage und eine nummerierte Auswahl (so, wie
+Claude Code und Codex sie zeigen). Ein Antwortknopf hält die Verbindung kurz offen, liest den Tab
+neu und tippt nur, wenn er noch wartet und Frage und Auswahl unverändert sind; sonst sagt die
+Benachrichtigung, dass sich der Tab inzwischen geändert hat. Eine Zahl tippt die Ziffer, Enter
+bestätigt die Vorauswahl, freier Text geht als Bracketed Paste mit Enter.
+
+**Änderungen.** Die Ansicht führt über die SSH-Verbindung des Spiegels `git` im Ordner des Tabs
+aus: Zweig, `git diff HEAD`, neue Dateien (ohne die ignorierten) und die letzten acht Commits.
+Ein Repository kann git über seine Einstellungen Programme starten lassen (fsmonitor, Hooks,
+externes Diff, textconv, Filter, Signaturprüfung). Leitstand schaltet all das für diese Aufrufe ab:
+feste `-c`-Schalter, `--no-ext-diff --no-textconv`, ein leerer Befehl für jeden eingetragenen
+Filter, keine Untermodule. Tests mit echten Repositorys, die genau das versuchen, prüfen, dass
+nichts davon läuft.
 
 **Agenten starten.** Der Hilfsdienst listet die Ordner unter einem Basisordner im Home-Verzeichnis
 des Nutzers (nie außerhalb, auch nicht über Symlinks), öffnet einen neuen Tab, der im gewählten
@@ -191,13 +225,25 @@ ausprobiert:
 - der Verlauf und das Zoomen mit zwei Fingern in der Spiegelansicht,
 - ein Update über den Android-Installer installieren,
 - der Dateibrowser (SFTP selbst ist gegen einen echten sshd in Docker getestet),
-- Dateien und Sprachaufnahmen anhängen sowie das Hochladen im Dateibrowser.
+- Dateien und Sprachaufnahmen anhängen sowie das Hochladen im Dateibrowser,
+- Antworten aus der Benachrichtigung, Widget und Schnelleinstellung, die App-Sperre,
+- die Änderungen-Ansicht (das Auslesen selbst ist gegen echte git-Repositorys getestet, auch
+  gegen solche, die über ihre Einstellungen Programme starten wollen),
+- Linux-Server mit tmux (der Hilfsdienst ist gegen ein echtes tmux getestet, die Installation auf
+  Linux noch nicht).
 
 Die Prüfschritte stehen in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
 
 Grenzen:
 
-- Der Mac muss wach sein, iTerm2 und der Hilfsdienst müssen laufen.
+- Der Mac muss wach sein, iTerm2 und der Hilfsdienst müssen laufen. Auf Linux braucht es `tmux`
+  und den Hilfsdienst, aber keinen Hintergrunddienst: Er läuft nur, solange die App verbunden ist.
+- tmux meldet Bildschirmänderungen nicht von selbst; der Hilfsdienst schaut alle 250 ms nach.
+- Widget und Kachel zeigen, was Leitstand gerade beobachtet. Im Hintergrund bleiben die
+  Verbindungen bis zu 30 Minuten offen, solange ein Agent läuft; danach steht dort
+  „Nicht verbunden“.
+- Die Änderungen-Ansicht zeigt bis 1,5 MB Änderungen und 2000 Zeilen je Datei; Repositorys mit
+  einem Filternamen, der `=` enthält, liest sie zur Sicherheit gar nicht.
 - Die Spiegelansicht spiegelt, sie ist kein PTY: Der Tab behält seine Mac-Größe, außer im
   Handy-Format, und das stellt das ganze Fenster mit allen seinen Tabs um.
 - Der Verlauf zeigt die letzten 1000 Zeilen, ohne Suche; Zeilen lassen sich per langem Druck kopieren.
@@ -252,6 +298,21 @@ ausführen; `~/leitstand/mac/install.sh --uninstall` entfernt alles wieder. Deta
 In der App auf der Host-Karte das Tab-Symbol antippen („iTerm2-Tabs suchen“); ab dann öffnet die
 App die Brücke von selbst.
 
+**3b. Linux-Server mit tmux (statt 3).** Auf einem Linux-Server (und auf einem Mac ohne iTerm2)
+spiegelt Leitstand die Fenster deiner tmux-Sitzungen. Der Server braucht `python3` mit `venv` und
+`tmux` (Debian/Ubuntu: `apt install python3-venv tmux`), dann:
+
+```sh
+git clone https://github.com/pepperonas/leitstand.git ~/leitstand
+~/leitstand/mac/install.sh
+```
+
+Auf Linux legt das Skript nur die Python-Umgebung und den Befehl `~/.local/bin/leitstand-iterm`
+an, keinen Hintergrunddienst. In der App heißt der Bereich auf der Host-Karte dann „tmux“. Neue
+Agenten starten in einem neuen tmux-Fenster deiner zuletzt benutzten Sitzung oder in einer neuen
+Sitzung `leitstand` (am Server mit `tmux attach -t leitstand` ansehen). Details:
+[`mac/README.md`](mac/README.md#linux--tmux).
+
 **4. Unterwegs (optional).** Leitstand braucht nur SSH zum Rechner. Ein Mesh-VPN wie Tailscale
 passt gut: Handy und Mac im selben Tailnet, als Host die Tailnet-Adresse des Macs. Derselbe
 Host-Eintrag geht dann im WLAN und über Mobilfunk, ohne offenen Port am Router. Damit der Mac den
@@ -286,7 +347,11 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
 - Private Schlüssel liegen in der App-Datenbank, versiegelt mit AES-256-GCM unter einem nicht
   exportierbaren Schlüssel im Android Keystore. Sicherungen enthalten nie die Datenbank oder den
   Schlüsseltresor.
-- Der Hilfsdienst am Mac lauscht nur auf einem Unix-Socket (0600), nie auf einem Netzwerk-Port.
+- Der Hilfsdienst am Mac lauscht nur auf einem Unix-Socket (0600), nie auf einem Netzwerk-Port, und
+  bedient nur Verbindungen, die über SSH kommen. Auf Linux lauscht er gar nicht; er läuft nur als
+  Teil der SSH-Verbindung.
+- Widget und Kachel zeigen nur Zahlen. Benachrichtigungen zeigen auf dem Sperrbildschirm nur
+  ihren Titel, und ihre Antwortknöpfe verlangen ein entsperrtes Handy.
 - Eine Sicherheitslücke melden: [SECURITY.md](SECURITY.md).
 
 ## Bauen und testen

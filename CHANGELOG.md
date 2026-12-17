@@ -4,6 +4,28 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- Answers from notifications: when an agent waits in the background, the notification shows its question and choices. "1 · Yes", "Enter" or "Reply" (free text) answer it without opening the app; on a locked phone only after unlocking. Before typing, Leitstand reads the tab again and sends only if it still shows exactly that question. When an agent finishes a run, its last lines are in the notification.
+- Changes: a button in the mirror shows what happened in the tab's folder: branch, uncommitted changes and new files with +/− counts and coloured lines, and the recent commits to open. Read only; git runs so that a repository cannot start a program through its settings (hooks, fsmonitor, external diff, textconv, filters, signature checks).
+- Shortcuts: your own prompts as buttons at the front of the mirror's key bar, each either sent at once or put into the prompt field. Managed with order and examples under Settings → Shortcuts; a long press in the bar edits.
+- A home-screen widget and a Quick Settings tile: how many agents wait or work, as numbers only. A tap opens the one waiting tab or the app.
+- App lock (optional, Settings → Security): fingerprint, face or screen lock when the app was in the background for more than a minute. Recents then shows no content.
+- Linux servers: helper 0.4.0 mirrors the windows of your tmux sessions on Linux (and on a Mac without iTerm2), with no background service. `mac/install.sh` detects Linux by itself. In the app the section is then called "tmux".
+
+### Changed
+
+- Settings in the order of use: agents, shortcuts, notifications, security, updates, about.
+- Texts say "computer" instead of "Mac" where both kinds of host are meant.
+
+### Fixed
+
+- Umlauts that macOS sends decomposed (letter and dots as two characters) now arrive as one character: in tab titles, folder names, the mirror and notifications. Before, the dots could go missing, e.g. "Uber" for "Über".
+
+To update the helper on the Mac: `git -C ~/leitstand pull && ~/leitstand/mac/install.sh`.
+
 ## [0.5.2] - 2026-12-16
 
 ### Changed

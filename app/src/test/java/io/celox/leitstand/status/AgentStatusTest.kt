@@ -50,10 +50,12 @@ class AgentStatusTest {
     @Test fun texts() {
         val w = AgentSummary(true, 2, 1, null, at = 0)
         assertEquals("2 Agenten warten auf dich", AgentStatusText.title(ctx, w))
-        assertTrue(AgentStatusText.sub(ctx, w).startsWith("1 weitere arbeiten"))
+        assertTrue(AgentStatusText.sub(ctx, AgentSummary(true, 2, 3)).startsWith("3 weitere arbeiten"))
         assertEquals("1 Agent arbeitet", AgentStatusText.title(ctx, AgentSummary(true, 0, 1)))
         assertEquals("Nicht verbunden", AgentStatusText.title(ctx, AgentSummary.OFFLINE))
         assertEquals("2 warten", AgentStatusText.short(ctx, w))
+        assertEquals("1 wartet", AgentStatusText.short(ctx, AgentSummary(true, 1, 0)))
+        assertTrue(AgentStatusText.sub(ctx, AgentSummary(true, 1, 1)).startsWith("1 weiterer arbeitet"))
     }
 
     @Test fun theWidgetShowsCountsOnlyAndOpensTheOneWaitingTab() {

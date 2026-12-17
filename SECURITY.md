@@ -64,8 +64,25 @@ it hands a file to the installer.
   on the Mac cannot read or type into your tabs through it. It lists and enters folders
   only inside the user's home, also through symlinks, and refuses folder names and commands with
   control or format characters.
+- **Linux helper.** On Linux (`leitstand-iterm serve`, tmux) nothing listens: the helper runs only
+  as the command of the SSH channel the app opened and ends with it.
+- **Answers from notifications.** The answer buttons require an unlocked phone
+  (`setAuthenticationRequired`), and the lock screen shows only the notification's title. Before
+  typing, the app reads the tab again and sends only if it is still waiting with the same question
+  and choices (a fingerprint of both); otherwise nothing is typed. The receiver is not exported.
+- **Changes view.** git runs read-only in the tab's folder with everything a repository could
+  configure to start a program switched off: `core.fsmonitor`, `core.hooksPath`, `diff.external`,
+  textconv, signature checks (`gpg.*.program`), submodules, and every configured clean/smudge
+  filter by name. A repository with a filter name `-c` cannot override (it contains `=`) is not
+  read. Tests with real repositories that try each of these check that nothing runs.
+- **App lock.** Optional. Biometrics or the device credential after a minute in the background;
+  while locked, no screen of the app is composed (dialogs included), and the Recents overview
+  shows no content.
+- **Widget and tile.** Numbers only, no host, folder or text. Both are exported because the
+  system needs them: the widget hears only `APPWIDGET_UPDATE`, the tile can be bound only with
+  `BIND_QUICK_SETTINGS_TILE`.
 - **Images.** Only `content://` URIs from other apps are accepted from share intents, never files of
-  the app itself. Uploads land in `~/.leitstand/images/` (folder 700, files 600).
+  the app itself. Uploads land in `~/.leitstand/uploads/` (folder 700, files 600).
 - **Updates.** Only stable versions from `leitstand.celox.io/files/` or this repository's GitHub
   Releases, checked against size and SHA-256, then handed to Android's installer, which checks the
   signature against the installed app. The request carries no device identifier.
@@ -78,5 +95,7 @@ it hands a file to the installer.
   with their confirmations unless you turn on „Without confirmations“, and warns before the first
   such start on a host.
 - Anyone who has the SSH key can type into every terminal and iTerm2 tab, the same trust as a
-  shell on that machine. Protect the phone with a screen lock.
-- Problems in iTerm2, macOS, OpenSSH or in the agents themselves; please report those upstream.
+  shell on that machine. Protect the phone with a screen lock, and switch on the app lock if
+  others use the phone.
+- Problems in iTerm2, tmux, macOS, OpenSSH, git or in the agents themselves; please report those
+  upstream.

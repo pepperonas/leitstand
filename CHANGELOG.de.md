@@ -4,6 +4,28 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.6.0] - 2026-12-17
+
+### Hinzugefügt
+
+- Antworten aus der Benachrichtigung: Wartet ein Agent im Hintergrund, zeigt der Hinweis seine Frage und die Auswahl. „1 · Ja“, „Enter“ oder „Antworten“ (freier Text) beantworten sie, ohne die App zu öffnen; bei gesperrtem Handy erst nach dem Entsperren. Vor dem Tippen liest Leitstand den Tab neu und schickt nur, wenn er noch genau diese Frage zeigt. Beendet ein Agent seinen Lauf, stehen seine letzten Zeilen im Hinweis.
+- Änderungen: Ein Knopf in der Spiegelansicht zeigt, was im Ordner des Tabs passiert ist: Zweig, nicht committete Änderungen und neue Dateien mit +/−-Zählern und farbigen Zeilen, die letzten Commits zum Aufklappen. Nur lesend; git läuft so, dass ein Repository über seine Einstellungen (Hooks, fsmonitor, externes Diff, textconv, Filter, Signaturprüfung) kein Programm starten kann.
+- Kurzbefehle: eigene Prompts als Knöpfe vorn in der Tastenleiste der Spiegelansicht, je Kurzbefehl sofort senden oder ins Eingabefeld legen. Verwalten mit Reihenfolge und Beispielen unter Einstellungen → Kurzbefehle, langes Drücken in der Leiste bearbeitet.
+- Widget für den Startbildschirm und eine Kachel für die Schnelleinstellungen: wie viele Agenten warten oder arbeiten, nur als Zahl. Antippen öffnet den einen wartenden Tab oder die App.
+- App-Sperre (optional, Einstellungen → Sicherheit): Fingerabdruck, Gesicht oder Displaysperre, wenn die App länger als eine Minute im Hintergrund war. „Zuletzt verwendet“ zeigt dann keinen Inhalt.
+- Linux-Server: Der Hilfsdienst 0.4.0 spiegelt auf Linux (und auf einem Mac ohne iTerm2) die Fenster deiner tmux-Sitzungen, ohne Hintergrunddienst. `mac/install.sh` erkennt Linux selbst. In der App heißt der Bereich dann „tmux“.
+
+### Geändert
+
+- Einstellungen in der Reihenfolge des Gebrauchs: Agenten, Kurzbefehle, Benachrichtigungen, Sicherheit, Updates, Über.
+- Texte sagen „Rechner“ statt „Mac“, wo es um beide Arten von Hosts geht.
+
+### Behoben
+
+- Umlaute, die macOS zerlegt liefert (Buchstabe und Punkte als zwei Zeichen), kommen jetzt als ein Zeichen an: in Tab-Titeln, Ordnernamen, im Spiegel und in Benachrichtigungen. Vorher konnten die Punkte fehlen, etwa „Uber“ statt „Über“.
+
+Den Hilfsdienst am Mac aktualisieren: `git -C ~/leitstand pull && ~/leitstand/mac/install.sh`.
+
 ## [0.5.2] - 2026-12-16
 
 ### Geändert
