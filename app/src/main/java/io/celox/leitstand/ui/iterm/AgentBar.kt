@@ -38,6 +38,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import io.celox.leitstand.agents.Shortcut
+import io.celox.leitstand.agents.Shortcuts
 import io.celox.leitstand.R
 import io.celox.leitstand.session.KeyEncoder
 
@@ -60,6 +73,8 @@ private fun keyText(keyCode: Int): String =
 
 fun agentKeyTag(key: AgentKey) = "agent-key-${key.name}"
 
+fun shortcutTag(id: String) = "shortcut-$id"
+const val SHORTCUT_ADD_TAG = "shortcut-add"
 const val AGENT_BAR_FADE_START_TAG = "agent-bar-fade-start"
 const val AGENT_BAR_FADE_END_TAG = "agent-bar-fade-end"
 
@@ -75,6 +90,11 @@ fun AgentBar(
     /** True when `Tab` will copy a live suggested prompt from the terminal into [PromptEditor]. */
     hasSuggestion: Boolean = false,
     onTabClick: (() -> Unit)? = null,
+    /** The user's shortcuts, first in the row; tap runs, long press edits. */
+    shortcuts: List<Shortcut> = emptyList(),
+    onShortcut: (Shortcut) -> Unit = {},
+    /** Edit (a shortcut) or add (null); null hides the „+“ at the end and editing. */
+    onEditShortcut: ((Shortcut?) -> Unit)? = null,
 ) {
     val scroll = rememberScrollState()
     val haptic = LocalHapticFeedback.current
@@ -84,6 +104,12 @@ fun AgentBar(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            for (sc in shortcuts) {
+                ShortcutChip(sc, enabled, onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onShortcut(sc)
+                }, onLongClick = onEditShortcut?.let { edit -> { edit(sc) } })
+            }
             for (key in AgentKey.entries) {
                 val tag = Modifier.testTag(agentKeyTag(key))
                 val icon = key.icon
@@ -116,10 +142,42 @@ fun AgentBar(
                     }
                 }
             }
+            if (onEditShortcut != null && shortcuts.size < Shortcuts.MAX) {
+                IconButton(onClick = { onEditShortcut(null) }, modifier = Modifier.size(48.dp).testTag(SHORTCUT_ADD_TAG)) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.shortcut_add), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         val edge = MaterialTheme.colorScheme.background
         if (scroll.canScrollBackward) EdgeFade(edge, start = true, Modifier.align(Alignment.CenterStart).testTag(AGENT_BAR_FADE_START_TAG))
         if (scroll.canScrollForward) EdgeFade(edge, start = false, Modifier.align(Alignment.CenterEnd).testTag(AGENT_BAR_FADE_END_TAG))
+    }
+}
+
+/** A shortcut: its own colour and a bolt, so it never reads as one of the fixed keys. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShortcutChip(sc: Shortcut, enabled: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
+    val editLabel = stringResource(R.string.shortcut_edit)
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = if (enabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.heightIn(min = 48.dp).testTag(shortcutTag(sc.id))
+            .clip(RoundedCornerShape(24.dp))
+            .combinedClickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = if (onLongClick != null) editLabel else null,
+            ),
+    ) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (sc.send) Icons.Filled.Bolt else Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(sc.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

@@ -85,6 +85,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.celox.leitstand.R
+import io.celox.leitstand.agents.Shortcut
+import io.celox.leitstand.ui.shortcuts.ShortcutDialog
+import io.celox.leitstand.container
 import io.celox.leitstand.images.ImagePolicy
 import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.ItermTab
@@ -108,6 +111,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.calculateCentroid
 import kotlin.math.abs
+
+/** Marks „add a shortcut“ in the edit state. */
+private val NEW_SHORTCUT = Shortcut("", "", "")
 
 const val MIRROR_CHANGES_TAG = "mirror-changes"
 const val MIRROR_TERMINAL_TAG = "mirror-terminal"
@@ -184,6 +190,10 @@ fun MirrorScreen(
     val viewport = remember { MirrorViewport() }
     var tabSheetOpen by rememberSaveable { mutableStateOf(false) }
     var currentDraft by rememberSaveable { mutableStateOf("") }
+    val shortcutStore = LocalContext.current.container.shortcuts
+    val shortcuts by shortcutStore.list.collectAsStateWithLifecycle()
+    /** The shortcut being edited; [NEW_SHORTCUT] for a new one. */
+    var editingShortcut by remember { mutableStateOf<Shortcut?>(null) }
     var injectedToken by rememberSaveable { mutableIntStateOf(0) }
     var injectedText by rememberSaveable { mutableStateOf("") }
     val canAdoptSuggestion = remember(suggestedPrompt, currentDraft) {
@@ -319,6 +329,15 @@ fun MirrorScreen(
                         vm.type(AgentKey.Tab.text)
                     }
                 },
+                shortcuts = shortcuts,
+                onShortcut = { sc ->
+                    if (sc.send) promptPayload(sc.text)?.let(vm::type)
+                    else {
+                        injectedText = if (currentDraft.isBlank()) sc.text else "${currentDraft.trimEnd()} ${sc.text}"
+                        injectedToken++
+                    }
+                },
+                onEditShortcut = { editingShortcut = it ?: NEW_SHORTCUT },
                 modifier = Modifier.padding(top = 4.dp),
             )
             AttachmentRow(
@@ -343,6 +362,15 @@ fun MirrorScreen(
                 modifier = Modifier.padding(vertical = 4.dp),
             )
         }
+    }
+
+    editingShortcut?.let { sc ->
+        ShortcutDialog(
+            editing = sc.takeIf { it !== NEW_SHORTCUT },
+            onSave = { shortcutStore.save(it); editingShortcut = null },
+            onDelete = { shortcutStore.remove(it.id); editingShortcut = null },
+            onDismiss = { editingShortcut = null },
+        )
     }
 
     if (tabSheetOpen && ui.tabs.isNotEmpty()) {

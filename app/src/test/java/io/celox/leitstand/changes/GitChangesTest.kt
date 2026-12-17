@@ -99,6 +99,22 @@ class GitChangesTest {
         assertFalse("a filter ran", marker.exists())
     }
 
+    /** `-c` splits at the first `=`, so a filter named `a=b` could not be overridden: refuse to read. */
+    @Test fun aFilterNameThatCannotBeOverriddenStopsTheRead() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val (evil, marker) = evilScript("eq")
+        sh("git config 'filter.a=b.clean' '${evil.absolutePath}' && printf '*.txt filter=a=b\\n' > .git/info/attributes && printf 'x\\n' >> a.txt", dir)
+        sh("git -c 'filter.a=b.clean=' diff HEAD >/dev/null", dir)
+        assertTrue("setup: -c cannot reach this filter", marker.exists())
+        marker.delete()
+        val (code, out) = sh(GitChanges.reportCommand(dir.absolutePath))
+        assertEquals(GitResult.UnsafeConfig, GitChanges.parseReport(code, out))
+        val (c2, _) = sh(GitChanges.commitCommand(dir.absolutePath, "a41c2e9")!!)
+        assertEquals(GitChanges.UNSAFE_EXIT, c2)
+        assertFalse("the filter ran", marker.exists())
+    }
+
     /** `log.showSignature` makes git call gpg.program for a signed commit. */
     @Test fun aSignatureCheckRunsNothing() {
         assumeTrue(gitAvailable())

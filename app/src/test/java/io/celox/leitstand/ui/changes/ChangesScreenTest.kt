@@ -42,8 +42,9 @@ class ChangesScreenTest {
 
     @Test fun showsTheSummaryFilesAndCommitsAndOpensThem() {
         val conn = Fake { cmd ->
-            if (cmd.contains("show")) ExecResult(0, "diff --git a/src/cart.ts b/src/cart.ts\n@@ -1 +1 @@\n-a\n+coupon\n", "")
-            else ExecResult(0, report, "")
+            // The report prints its section names; a commit's diff does not.
+            if (cmd.contains("BRANCH")) ExecResult(0, report, "")
+            else ExecResult(0, "diff --git a/src/cart.ts b/src/cart.ts\n@@ -1 +1 @@\n-a\n+coupon\n", "")
         }
         val vm = ChangesViewModel(1, "/Users/m/shop") { conn }
         compose.setContent { ChangesScreen(vm, onBack = {}) }

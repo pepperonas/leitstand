@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
@@ -73,5 +75,34 @@ class AgentBarTest {
 
     @Test fun pasteEndMarkerInsideThePromptCannotEndThePaste() {
         assertEquals("\u001b[200~a [201~b\u001b[201~\r", promptPayload("a \u001b[201~b"))
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class AgentBarShortcutsTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val send = io.celox.leitstand.agents.Shortcut("s", "Tests", "Run the tests", send = true)
+    private val draft = io.celox.leitstand.agents.Shortcut("d", "Draft", "Look at", send = false)
+
+    @Test fun tapRunsAndLongPressEditsAndPlusAdds() {
+        val used = mutableListOf<String>()
+        val edited = mutableListOf<String?>()
+        compose.setContent {
+            AgentBar(onSend = {}, shortcuts = listOf(send, draft), onShortcut = { used += it.id }, onEditShortcut = { edited += it?.id })
+        }
+        compose.onNodeWithTag(shortcutTag("s")).performClick()
+        compose.onNodeWithTag(shortcutTag("d")).performTouchInput { longClick() }
+        compose.onNodeWithTag(SHORTCUT_ADD_TAG).performScrollTo().performClick()
+        assertEquals(listOf("s"), used)
+        assertEquals(listOf("d", null), edited)
+    }
+
+    @Test fun withoutAnEditorThereIsNoPlusAndOfflineShortcutsDoNothing() {
+        val used = mutableListOf<String>()
+        compose.setContent { AgentBar(onSend = {}, enabled = false, shortcuts = listOf(send), onShortcut = { used += it.id }) }
+        compose.onNodeWithTag(SHORTCUT_ADD_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(shortcutTag("s")).performClick()
+        assertTrue(used.isEmpty())
     }
 }

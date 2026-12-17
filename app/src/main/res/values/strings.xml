@@ -434,4 +434,25 @@
         <item quantity="one">%d changed file</item>
         <item quantity="other">%d changed files</item>
     </plurals>
+    <string name="shortcut_add">Add shortcut</string>
+    <string name="shortcut_edit">Edit shortcut</string>
+    <string name="shortcut_label">Name on the button</string>
+    <string name="shortcut_label_hint">e.g. Run tests</string>
+    <string name="shortcut_text">Text</string>
+    <string name="shortcut_text_hint">e.g. Run the tests and fix what fails.</string>
+    <string name="shortcut_send">Send at once</string>
+    <string name="shortcut_send_on">Tapping types the text and presses Enter.</string>
+    <string name="shortcut_send_off">Tapping puts the text into the prompt field, to finish before sending.</string>
+    <string name="shortcut_save">Save</string>
+    <string name="shortcut_delete">Delete</string>
+    <string name="settings_shortcuts">Shortcuts</string>
+    <string name="settings_shortcuts_intro">Prompts you send often, as buttons at the front of the key row in an agent tab. A long press on a button there edits it.</string>
+    <string name="shortcut_move_up">Move %1$s up</string>
+    <string name="shortcut_move_down">Move %1$s down</string>
+    <string name="shortcut_examples">Add examples</string>
+    <string name="shortcut_example_tests_label">Run tests</string>
+    <string name="shortcut_example_tests_text">Run the tests and fix what fails.</string>
+    <string name="shortcut_example_commit_label">Commit</string>
+    <string name="shortcut_example_commit_text">Commit the changes with a short, clear message.</string>
+    <string name="changes_unsafe_config">This repository\'s settings name an unusual filter that could run a program while reading. For safety, Leitstand does not read it.</string>
 </resources>

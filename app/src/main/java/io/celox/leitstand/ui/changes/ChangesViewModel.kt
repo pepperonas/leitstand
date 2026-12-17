@@ -66,7 +66,9 @@ class ChangesViewModel(
             val files = runCatching {
                 val cmd = GitChanges.commitCommand(cwd, commit.sha) ?: error("bad sha")
                 val c = connection() ?: error("no connection")
-                GitChanges.parseDiff(c.exec(cmd, GitChanges.TIMEOUT_MS).stdout)
+                val out = c.exec(cmd, GitChanges.TIMEOUT_MS)
+                check(out.exitCode != GitChanges.UNSAFE_EXIT) { "unsafe repository config" }
+                GitChanges.parseDiff(out.stdout)
             }
             _ui.update { u ->
                 if (u.commit?.commit != commit) u

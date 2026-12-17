@@ -38,6 +38,8 @@ sealed interface GitResult {
     data object NotARepo : GitResult
     data object NoFolder : GitResult
     data object NoGit : GitResult
+    /** The repository names a filter `-c` cannot override (its name holds `=`); nothing was read. */
+    data object UnsafeConfig : GitResult
 }
 
 /**
@@ -52,6 +54,8 @@ object GitChanges {
     const val COMMITS = 8
     const val TIMEOUT_MS = 20_000L
 
+    /** Exit code of a script that refused a repository; see [GitResult.UnsafeConfig]. */
+    const val UNSAFE_EXIT = 6
     private const val SEP = '\u001e'
     private const val FIELD = '\u001f'
 
@@ -72,6 +76,8 @@ object GitChanges {
         "set --",
         "while IFS= read -r k; do",
         "  n=\${k#filter.}; n=\${n%.*}",
+        // `-c key=value` splits at the first `=`: such a name could not be overridden. Refuse.
+        "  case \"\$n\" in *=*) exit $UNSAFE_EXIT ;; esac",
         "  [ -n \"\$n\" ] && set -- \"\$@\" -c \"filter.\$n.clean=\" -c \"filter.\$n.smudge=\" -c \"filter.\$n.process=\" -c \"filter.\$n.required=false\"",
         "done <<LEITSTAND_FILTERS",
         "\$(git config --name-only --get-regexp '^filter[.]' 2>/dev/null)",
@@ -126,6 +132,7 @@ object GitChanges {
         3 -> GitResult.NoFolder
         4 -> GitResult.NotARepo
         5 -> GitResult.NoGit
+        UNSAFE_EXIT -> GitResult.UnsafeConfig
         else -> {
             val sections = sections(stdout)
             val tracked = sections["DIFF"].orEmpty()

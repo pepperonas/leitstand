@@ -126,6 +126,7 @@ fun ChangesScreen(vm: ChangesViewModel, onBack: () -> Unit) {
                 ui.result == GitResult.NotARepo -> Message(stringResource(R.string.changes_not_a_repo, folder))
                 ui.result == GitResult.NoFolder -> Message(stringResource(R.string.changes_no_folder, vm.cwd))
                 ui.result == GitResult.NoGit -> Message(stringResource(R.string.changes_no_git))
+                ui.result == GitResult.UnsafeConfig -> Message(stringResource(R.string.changes_unsafe_config))
                 ui.failed -> Message(stringResource(R.string.changes_failed), onRetry = vm::refresh)
             }
         }

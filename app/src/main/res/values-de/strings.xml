@@ -420,4 +420,25 @@
         <item quantity="one">%d geänderte Datei</item>
         <item quantity="other">%d geänderte Dateien</item>
     </plurals>
+    <string name="shortcut_add">Kurzbefehl hinzufügen</string>
+    <string name="shortcut_edit">Kurzbefehl bearbeiten</string>
+    <string name="shortcut_label">Name auf dem Knopf</string>
+    <string name="shortcut_label_hint">z. B. Tests laufen lassen</string>
+    <string name="shortcut_text">Text</string>
+    <string name="shortcut_text_hint">z. B. Lass die Tests laufen und behebe, was fehlschlägt.</string>
+    <string name="shortcut_send">Sofort senden</string>
+    <string name="shortcut_send_on">Antippen tippt den Text und drückt Enter.</string>
+    <string name="shortcut_send_off">Antippen legt den Text ins Eingabefeld, zum Ergänzen vor dem Senden.</string>
+    <string name="shortcut_save">Speichern</string>
+    <string name="shortcut_delete">Löschen</string>
+    <string name="settings_shortcuts">Kurzbefehle</string>
+    <string name="settings_shortcuts_intro">Prompts, die du oft schickst, als Knöpfe vorn in der Tastenleiste eines Agenten-Tabs. Langes Drücken auf einen Knopf dort bearbeitet ihn.</string>
+    <string name="shortcut_move_up">%1$s nach oben</string>
+    <string name="shortcut_move_down">%1$s nach unten</string>
+    <string name="shortcut_examples">Beispiele hinzufügen</string>
+    <string name="shortcut_example_tests_label">Tests laufen lassen</string>
+    <string name="shortcut_example_tests_text">Lass die Tests laufen und behebe, was fehlschlägt.</string>
+    <string name="shortcut_example_commit_label">Committen</string>
+    <string name="shortcut_example_commit_text">Committe die Änderungen mit einer kurzen, klaren Nachricht.</string>
+    <string name="changes_unsafe_config">Die Einstellungen dieses Repositorys nennen einen ungewöhnlichen Filter, der beim Lesen ein Programm starten könnte. Zur Sicherheit liest Leitstand es nicht.</string>
 </resources>

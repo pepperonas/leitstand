@@ -6,6 +6,7 @@ import io.celox.leitstand.files.SshFilesOpener
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.agents.Shortcuts
 import io.celox.leitstand.iterm.AgentExcerpt
 import io.celox.leitstand.iterm.PromptExcerpt
 import io.celox.leitstand.notify.AgentNotifications
@@ -189,6 +190,9 @@ class AppContainer(context: Context) {
 
     /** The command each agent is started with (Settings → „Agenten-Befehle“). */
     val agentCommands: AgentCommands by lazy { AgentCommands(appContext) }
+
+    /** The user's prompt shortcuts for the mirror (Settings → Agenten). */
+    val shortcuts: Shortcuts by lazy { Shortcuts(appContext) }
 
     /** Per host: base folder, recent folders and the read warning of the agent sheet. */
     val launchPrefs: LaunchPrefs by lazy { LaunchPrefs(appContext) }

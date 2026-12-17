@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.celox.leitstand.R
+import io.celox.leitstand.agents.Shortcuts
 import io.celox.leitstand.agents.AgentCommands
 import io.celox.leitstand.security.AppLock
 import io.celox.leitstand.container
@@ -61,6 +62,7 @@ fun SettingsScreen(
     agentCommands: AgentCommands = LocalContext.current.container.agentCommands,
     notificationPrefs: NotificationPrefs = LocalContext.current.container.notificationPrefs,
     appLock: AppLock = LocalContext.current.container.appLock,
+    shortcuts: Shortcuts = LocalContext.current.container.shortcuts,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -117,10 +119,13 @@ fun SettingsScreen(
                     }
                 }
             }
-            SettingsCard(stringResource(R.string.settings_updates)) { UpdateSection(controls, onOpenFailed) }
+            // Order: what you work with (computers, agents, shortcuts), what reaches you
+            // (notifications), what protects it (lock), then app maintenance and about.
+            SettingsCard(stringResource(R.string.settings_agents)) { AgentCommandsSection(agentCommands) }
+            SettingsCard(stringResource(R.string.settings_shortcuts)) { ShortcutsSection(shortcuts) }
             SettingsCard(stringResource(R.string.settings_notifications)) { NotificationsSection(notificationPrefs, onOpenFailed) }
             SettingsCard(stringResource(R.string.settings_security)) { SecuritySection(appLock) }
-            SettingsCard(stringResource(R.string.settings_agents)) { AgentCommandsSection(agentCommands) }
+            SettingsCard(stringResource(R.string.settings_updates)) { UpdateSection(controls, onOpenFailed) }
             SettingsCard(stringResource(R.string.settings_about)) { AboutSection(onOpenFailed) }
         }
     }

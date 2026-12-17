@@ -58,7 +58,7 @@ class SettingsScreenTest {
     @Test
     fun `both cards are shown, with the version from the build`() {
         show()
-        compose.onNodeWithText(s(R.string.settings_updates)).assertIsDisplayed()
+        compose.onNodeWithText(s(R.string.settings_updates)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(s(R.string.settings_about)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(s(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(s(R.string.about_made_by, AboutLinks.AUTHOR)).performScrollTo().assertIsDisplayed()
@@ -67,7 +67,7 @@ class SettingsScreenTest {
     @Test
     fun `the switch shows the store and changes it`() {
         show()
-        compose.onNodeWithTag(UPDATE_SWITCH_TAG).assertIsOn()
+        compose.onNodeWithTag(UPDATE_SWITCH_TAG).performScrollTo().assertIsOn()
         compose.onNodeWithTag(UPDATE_SWITCH_TAG).performClick()
         compose.waitForIdle()
         assertEquals(listOf(false), controls.enabledCalls)
@@ -79,20 +79,20 @@ class SettingsScreenTest {
     @Test
     fun `check now asks the scheduler, and shows that it is checking`() {
         show()
-        compose.onNodeWithText(s(R.string.update_check_now)).performClick()
+        compose.onNodeWithText(s(R.string.update_check_now)).performScrollTo().performClick()
         assertEquals(1, controls.checks)
         controls.checking.value = CheckState.RUNNING
-        compose.onNodeWithText(s(R.string.update_checking)).assertIsDisplayed()
+        compose.onNodeWithText(s(R.string.update_checking)).performScrollTo().assertIsDisplayed()
         controls.checking.value = CheckState.WAITING
-        compose.onNodeWithText(s(R.string.update_waiting_for_network)).assertIsDisplayed()
+        compose.onNodeWithText(s(R.string.update_waiting_for_network)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun `a known newer version shows the install card`() {
         app.container.updateStore.recordLatest("v9.9.9")
         show()
-        compose.onNodeWithText(s(R.string.update_card_title, "9.9.9")).assertIsDisplayed()
-        compose.onNodeWithText(s(R.string.update_action_install)).assertIsDisplayed()
+        compose.onNodeWithText(s(R.string.update_card_title, "9.9.9")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(s(R.string.update_action_install)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -176,5 +176,16 @@ class SettingsScreenTest {
         show()
         compose.onNodeWithContentDescription(s(R.string.back)).performClick()
         assertEquals(1, backs)
+    }
+
+    /** Work first (agents, shortcuts), then what reaches and protects you, then the app itself. */
+    @Test
+    fun `the cards come in the order of use`() {
+        show()
+        val order = listOf(R.string.settings_agents, R.string.settings_shortcuts, R.string.settings_notifications,
+            R.string.settings_security, R.string.settings_updates, R.string.settings_about)
+        val tops = order.map { compose.onNodeWithText(s(it)).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(tops.sorted(), tops)
+        assertEquals("no two cards in one place", tops.size, tops.toSet().size)
     }
 }
