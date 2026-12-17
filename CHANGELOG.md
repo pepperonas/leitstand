@@ -4,6 +4,14 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-17
+
+### New
+
+- Update the helper from the app. The edit sheet of a host shows the helper's version ("Helper 0.8.0 · up to date"); when it is older than the app, the host card says so and offers "Update". The helper then fetches the package of the app's own release from GitHub, checks it against the release's SHA-256 sums, installs it and restarts; the app reconnects by itself. Only release versions are accepted and nothing restarts if it is already current.
+
+Helper 0.7.0 and older cannot update themselves yet: the app shows the command for that one last time. In the folder you cloned Leitstand into: `git pull && mac/install.sh`. From helper 0.8.0 on, updates come from the app.
+
 ## [0.9.2] - 2026-12-17
 
 ### Changed

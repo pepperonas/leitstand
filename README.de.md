@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.9.2-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-928-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-20.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-14.1k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.10.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-945-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-20.7k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-14.4k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -95,6 +95,9 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Live-Ressourcen.** Kompakte Live-Balken für CPU, RAM und Speicher direkt auf jeder Host-Karte;
   Antippen klappt Radial-Anzeigen, ein Live-Verlaufsdiagramm (CPU/RAM), Systemlast, Laufzeit und
   die aktivsten Prozesse auf (läuft per SSH auf macOS und Linux ohne Zusatzprogramme).
+- **Hilfsdienst-Updates aus der App.** Das Bearbeiten-Blatt zeigt die Version des Hilfsdienstes;
+  ist er älter als die App, bietet die Host-Karte „Aktualisieren“ an. Das installiert den
+  Hilfsdienst aus dem Release der App (geprüft gegen dessen SHA-256-Summen) und verbindet neu.
 - **Kontingente.** Wie viel von den Limits von Claude Code, Codex und Antigravity verbraucht ist,
   direkt auf der Host-Karte: je Werkzeug sein Logo und zwei Balken, 5 Stunden und Woche, grün,
   ab 80 % bernstein, ab 95 % rot. Antippen öffnet das Blatt mit allen Limits (auch je Modell),
@@ -312,8 +315,10 @@ git clone https://github.com/pepperonas/leitstand.git ~/leitstand
 ```
 
 Das Skript legt eine Python-Umgebung, den Befehl `leitstand-iterm` und den LaunchAgent
-`io.celox.leitstand-iterm` an. Zum Aktualisieren `git -C ~/leitstand pull` und das Skript erneut
-ausführen; `~/leitstand/mac/install.sh --uninstall` entfernt alles wieder. Details:
+`io.celox.leitstand-iterm` an. Updates kommen aus der App: Ist der Hilfsdienst älter als die App,
+bietet die Host-Karte „Aktualisieren“ an (ab Hilfsdienst 0.8.0); das installiert den Hilfsdienst
+aus dem Release der App, geprüft gegen seine SHA-256. Von Hand: `git -C ~/leitstand pull` und das
+Skript erneut ausführen; `~/leitstand/mac/install.sh --uninstall` entfernt alles wieder. Details:
 [`mac/README.md`](mac/README.md). Fragt macOS, ob Python iTerm2 steuern darf, einmal erlauben.
 In der App auf der Host-Karte das Tab-Symbol antippen („iTerm2-Tabs suchen“); ab dann öffnet die
 App die Brücke von selbst.

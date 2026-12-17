@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.10.0] - 2026-12-17
+
+### Neu
+
+- Den Hilfsdienst aus der App aktualisieren. Im Bearbeiten-Blatt eines Hosts steht die Version des Hilfsdienstes („Hilfsdienst 0.8.0 · aktuell“); ist er älter als die App, zeigt die Host-Karte das an und bietet „Aktualisieren“. Der Hilfsdienst holt dann das Paket aus dem Release der App von GitHub, prüft es gegen die SHA-256-Summen des Releases, installiert es und startet neu; die App verbindet sich von selbst wieder. Angenommen werden nur Release-Versionen, und ist er schon aktuell, startet nichts neu.
+
+Hilfsdienst 0.7.0 und älter kann sich noch nicht selbst aktualisieren: Die App zeigt dafür ein letztes Mal den Befehl. Im Ordner, in den du Leitstand geklont hast: `git pull && mac/install.sh`. Ab Hilfsdienst 0.8.0 kommen Updates aus der App.
+
 ## [0.9.2] - 2026-12-17
 
 ### Geändert
