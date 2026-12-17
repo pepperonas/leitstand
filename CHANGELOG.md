@@ -30,7 +30,7 @@ All notable changes to Leitstand. The format follows
 
 - Umlauts that macOS sends decomposed (letter and dots as two characters) now arrive as one character: in tab titles, folder names, the mirror and notifications. Before, the dots could go missing, e.g. "Uber" for "Über".
 
-To update the helper on the Mac: `git -C ~/leitstand pull && ~/leitstand/mac/install.sh`.
+To update the helper on the Mac, in the folder you cloned Leitstand into (`~/leitstand` if you followed the setup): `git pull && mac/install.sh`.
 
 ## [0.5.2] - 2026-12-16
 

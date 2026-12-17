@@ -30,7 +30,7 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 
 - Umlaute, die macOS zerlegt liefert (Buchstabe und Punkte als zwei Zeichen), kommen jetzt als ein Zeichen an: in Tab-Titeln, Ordnernamen, im Spiegel und in Benachrichtigungen. Vorher konnten die Punkte fehlen, etwa „Uber“ statt „Über“.
 
-Den Hilfsdienst am Mac aktualisieren: `git -C ~/leitstand pull && ~/leitstand/mac/install.sh`.
+Den Hilfsdienst am Mac aktualisieren, im Ordner, in den du Leitstand geklont hast (laut Anleitung `~/leitstand`): `git pull && mac/install.sh`.
 
 ## [0.5.2] - 2026-12-16
 
