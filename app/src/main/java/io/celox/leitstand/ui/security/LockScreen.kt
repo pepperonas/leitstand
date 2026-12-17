@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,7 +54,11 @@ const val LOCK_UNLOCK_TAG = "lock-unlock"
 fun LockScreen(onUnlock: (onResult: (AuthResult) -> Unit) -> Unit, onLeave: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val ask = { onUnlock { r -> failed = r == AuthResult.Failed } }
-    LaunchedEffect(Unit) { ask() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        keyboard?.hide() // a field that had focus is gone, its keyboard must go too
+        ask()
+    }
     BackHandler(onBack = onLeave)
     Box(
         Modifier.fillMaxSize()

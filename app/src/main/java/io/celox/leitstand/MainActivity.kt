@@ -3,18 +3,16 @@ package io.celox.leitstand
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.fragment.app.FragmentActivity
 import io.celox.leitstand.images.shareUris
 import io.celox.leitstand.ui.AppNav
@@ -40,14 +38,22 @@ class MainActivity : FragmentActivity() {
         setContent {
             val enabled by lock.enabled.collectAsState()
             val locked by lock.locked.collectAsState()
-            // With the lock on, Recents shows a blank card instead of the last screen (Android 13+).
+            // With the lock on, Recents shows no screen content: Android 13+ has a switch for exactly
+            // that; older versions only have FLAG_SECURE (which also blocks screenshots).
             LaunchedEffect(enabled) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!enabled)
+                else if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
+            // While locked the app's screens are not composed at all: dialogs, sheets and menus are
+            // windows of their own and would otherwise sit above the lock screen. Their state is kept
+            // and comes back on unlock (navigation, scroll positions, typed text).
+            val saved = rememberSaveableStateHolder()
             LeitstandTheme {
-                Box(Modifier.fillMaxSize()) {
-                    // Composed underneath so navigation keeps its place, but hidden from TalkBack while locked.
-                    Box(if (locked) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
+                if (locked) {
+                    AppLockGate(onUnlocked = lock::unlocked, onLeave = { moveTaskToBack(true) })
+                } else {
+                    saved.SaveableStateProvider("app") {
                         AppNav(
                             initialSessionId = sessionTarget,
                             initialMirror = mirrorTarget,
@@ -55,7 +61,6 @@ class MainActivity : FragmentActivity() {
                             shareSignal = shareSignal,
                         )
                     }
-                    if (locked) AppLockGate(onUnlocked = lock::unlocked, onLeave = { moveTaskToBack(true) })
                 }
             }
         }

@@ -51,6 +51,12 @@ class AppLock(
         if (_enabled.value && clock() - since >= GRACE_MS) _locked.value = true
     }
 
+    /** Locks at once (tests; the user locks by leaving the app). */
+    @androidx.annotation.VisibleForTesting
+    internal fun lockNow() {
+        if (_enabled.value) _locked.value = true
+    }
+
     fun unlocked() {
         _locked.value = false
     }

@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -41,17 +43,33 @@ class MainActivityTest {
     }
 
     @Test
-    fun withTheLockOnTheAppOpensCoveredAndTalkBackSeesNothingBehind() {
+    fun withTheLockOnTheAppOpensCoveredAndNothingOfTheAppIsComposed() {
         val app = ApplicationProvider.getApplicationContext<LeitstandApp>()
         app.getSharedPreferences(io.celox.leitstand.security.AppLock.PREFS, android.content.Context.MODE_PRIVATE)
             .edit().putBoolean("enabled", true).commit()
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithTag(io.celox.leitstand.ui.security.LOCK_SCREEN_TAG).assertExists()
             compose.onNodeWithText(app.getString(R.string.lock_title)).assertIsDisplayed()
-            // The host list is composed underneath but cleared from semantics.
+            // The app's screens are not composed while locked (dialogs would be windows above the lock).
             compose.onNodeWithText(app.getString(R.string.app_name)).assertDoesNotExist()
             app.container.appLock.unlocked()
             compose.onNodeWithText(app.getString(R.string.app_name)).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun lockingKeepsTheScreenTheUserWasOn() {
+        val app = ApplicationProvider.getApplicationContext<LeitstandApp>()
+        app.container.appLock.setEnabled(true)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val settings = app.getString(R.string.settings_title)
+            compose.onNodeWithContentDescription(settings).performClick()
+            compose.onNodeWithText(app.getString(R.string.settings_security)).assertExists()
+            app.container.appLock.lockNow()
+            compose.onNodeWithTag(io.celox.leitstand.ui.security.LOCK_SCREEN_TAG).assertExists()
+            compose.onNodeWithText(app.getString(R.string.settings_security)).assertDoesNotExist()
+            app.container.appLock.unlocked()
+            compose.onNodeWithText(settings).assertIsDisplayed() // still in Settings, not back at the host list
         }
     }
 
