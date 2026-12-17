@@ -13,6 +13,9 @@ data class TopProcess(
 /** Kernel `/proc/stat` totals used to compute exact delta CPU % across consecutive Linux samples. */
 data class LinuxCpuTicks(val busy: Long, val total: Long)
 
+/** What kind of drive the home folder lives on. */
+enum class DriveKind { Ssd, Hdd, Unknown }
+
 /** One live resource snapshot of a POSIX (macOS or Linux) SSH host. */
 data class HostResourceSnapshot(
     val os: String,
@@ -28,6 +31,8 @@ data class HostResourceSnapshot(
     val uptimeSeconds: Long?,
     val topProcesses: List<TopProcess>,
     internal val linuxTicks: LinuxCpuTicks? = null,
+    /** Read once per host with [HostResources.DRIVE_COMMAND] (it takes ~0.2 s on a Mac). */
+    val drive: DriveKind = DriveKind.Unknown,
 ) {
     val ramPercent: Float
         get() = if (ramTotalBytes > 0L) ((ramUsedBytes.toDouble() / ramTotalBytes.toDouble()) * 100.0).toFloat().coerceIn(0f, 100f) else 0f
@@ -88,6 +93,23 @@ object HostResources {
             "df -Pk . 2>/dev/null | tail -n 1 | sed \"s/^/DF\\t/\"; " +
             "ps -eo pcpu=,comm= 2>/dev/null | awk '\"'\"'{ c=\$1+0; sub(/^[ \\t]*[0-9.]+[ \\t]+/, \"\"); sum+=c; if (c>=0.3) by[\$0]+=c } END { printf \"CPUSUM\\t%.1f\\n\", sum; for (k in by) if (by[k]>=0.5) printf \"TOP\\t%.1f\\t%s\\n\", by[k], k }'\"'\"'; " +
             "fi'"
+
+    /**
+     * Whether the drive of the home folder is a solid-state drive: `Yes`/`No` from `diskutil` on
+     * macOS, `0`/`1` (rotational) from `lsblk` on Linux. Too slow for every poll, so run once.
+     */
+    const val DRIVE_COMMAND: String =
+        "LC_ALL=C sh -c 'if [ \"\$(uname -s 2>/dev/null)\" = Darwin ]; then " +
+            "diskutil info / 2>/dev/null | sed -n \"s/^ *Solid State: *//p\"; " +
+            "else d=\$(df -P . 2>/dev/null | tail -n 1 | cut -d \" \" -f 1); " +
+            "lsblk -ndo ROTA \"\$d\" 2>/dev/null || true; fi'"
+
+    /** [DriveKind] from the output of [DRIVE_COMMAND]. */
+    fun parseDrive(stdout: String): DriveKind = when (stdout.trim().lineSequence().firstOrNull()?.trim()?.lowercase()) {
+        "yes", "0" -> DriveKind.Ssd
+        "no", "1" -> DriveKind.Hdd
+        else -> DriveKind.Unknown
+    }
 
     /** Appends [snapshot] to [previous], keeping up to [HISTORY_POINTS] sparkline samples. */
     fun advance(previous: HostTelemetryState.Live?, snapshot: HostResourceSnapshot): HostTelemetryState.Live {

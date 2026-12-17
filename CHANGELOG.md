@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-12-17
+
+### Changed
+
+- Host resources: the disk bar and gauge say "SSD" or "HDD", whichever the machine has (read once per host: `diskutil` on macOS, `lsblk` on Linux), instead of a fixed "SSD" and "Disk". When it cannot tell, it says "Disk".
+
 ## [0.9.0] - 2026-12-17
 
 ### New

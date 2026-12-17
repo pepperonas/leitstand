@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.9.1] - 2026-12-17
+
+### Geändert
+
+- Ressourcen: Balken und Anzeige für den Speicher heißen jetzt „SSD“ oder „HDD“, je nachdem, was der Rechner hat (einmal je Host gelesen: `diskutil` auf macOS, `lsblk` auf Linux), statt fest „SSD“ und „Speicher“. Kann er es nicht sagen, steht „Disk“ da.
+
 ## [0.9.0] - 2026-12-17
 
 ### Neu

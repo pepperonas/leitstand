@@ -312,8 +312,7 @@
     <string name="resources_collapse">Collapse resource details</string>
     <string name="resources_loading">Reading live host resources…</string>
     <string name="resources_unavailable">Could not read host resources.</string>
-    <string name="resources_disk">Disk</string>
-    <string name="resources_disk_short">SSD</string>
+    <string name="resources_disk_short">Disk</string>
     <string name="resources_cores">%1$d cores</string>
     <string name="resources_live_chart">Live utilization</string>
     <string name="resources_load">Load %1$s</string>

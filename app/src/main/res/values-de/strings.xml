@@ -299,8 +299,7 @@
     <string name="resources_collapse">Ressourcen-Details einklappen</string>
     <string name="resources_loading">Lese Live-Ressourcen …</string>
     <string name="resources_unavailable">Ressourcen konnten nicht gelesen werden.</string>
-    <string name="resources_disk">Speicher</string>
-    <string name="resources_disk_short">SSD</string>
+    <string name="resources_disk_short">Disk</string>
     <string name="resources_cores">%1$d Kerne</string>
     <string name="resources_live_chart">Live-Auslastung</string>
     <string name="resources_load">Last %1$s</string>

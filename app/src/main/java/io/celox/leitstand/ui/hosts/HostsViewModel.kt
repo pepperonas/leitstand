@@ -24,6 +24,7 @@ import io.celox.leitstand.session.TerminalSession
 import io.celox.leitstand.ssh.Connection
 import io.celox.leitstand.ssh.HostKeyDecision
 import io.celox.leitstand.ssh.HostResourceSnapshot
+import io.celox.leitstand.ssh.DriveKind
 import io.celox.leitstand.ssh.HostResources
 import io.celox.leitstand.ssh.HostTelemetryState
 import io.celox.leitstand.ssh.SshClient
@@ -408,11 +409,17 @@ class HostsViewModel(
         }
     }
 
+    /** The drive kind per host, read once (it does not change while the app runs). */
+    private val driveKinds = java.util.concurrent.ConcurrentHashMap<Long, DriveKind>()
+
     private suspend fun probeOnce(hostId: Long, conn: Connection, expanded: Boolean) {
         try {
             val prevLive = _telemetry.value[hostId] as? HostTelemetryState.Live
             val res = conn.exec(HostResources.PROBE_COMMAND, HostResources.TIMEOUT_MS)
-            val snap = HostResources.parse(res.stdout, prevLive?.latest?.linuxTicks)
+            val drive = driveKinds[hostId] ?: runCatching {
+                HostResources.parseDrive(conn.exec(HostResources.DRIVE_COMMAND, HostResources.TIMEOUT_MS).stdout)
+            }.getOrNull()?.also { driveKinds[hostId] = it }
+            val snap = HostResources.parse(res.stdout, prevLive?.latest?.linuxTicks)?.copy(drive = drive ?: DriveKind.Unknown)
             if (snap != null) {
                 _telemetry.update { it + (hostId to HostResources.advance(prevLive, snap)) }
             } else if (expanded && prevLive == null && res.stdout.isNotBlank()) {

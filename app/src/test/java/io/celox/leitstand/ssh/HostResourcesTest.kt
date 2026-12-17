@@ -94,4 +94,21 @@ class HostResourcesTest {
         assertEquals(40f, live.cpuHistory.last(), 0.01f)
         assertTrue(HostResources.formatBytes(16L shl 30).contains("16.0 GB"))
     }
+
+    @Test fun driveKindFromBothSystems() {
+        assertEquals(DriveKind.Ssd, HostResources.parseDrive("Yes\n"))
+        assertEquals(DriveKind.Hdd, HostResources.parseDrive("No"))
+        assertEquals(DriveKind.Ssd, HostResources.parseDrive("0\n"))
+        assertEquals(DriveKind.Hdd, HostResources.parseDrive(" 1 "))
+        assertEquals(DriveKind.Unknown, HostResources.parseDrive(""))
+        assertEquals(DriveKind.Unknown, HostResources.parseDrive("Info not available"))
+    }
+
+    /** The command exactly as the app sends it runs in sh; on this Mac (all SSD) it says so. */
+    @Test fun driveCommandRunsInSh() {
+        val p = ProcessBuilder("sh", "-c", HostResources.DRIVE_COMMAND).redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText()
+        assertEquals(out, 0, p.waitFor())
+        if (System.getProperty("os.name").startsWith("Mac")) assertEquals(out, DriveKind.Ssd, HostResources.parseDrive(out))
+    }
 }

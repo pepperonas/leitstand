@@ -186,7 +186,7 @@ private fun CompactTelemetryBar(
     ) {
         MiniMetricPill("CPU", snap.cpuPercent, Modifier.weight(1f))
         MiniMetricPill("RAM", snap.ramPercent, Modifier.weight(1f))
-        MiniMetricPill(stringResource(R.string.resources_disk_short), snap.diskPercent, Modifier.weight(1f))
+        MiniMetricPill(driveLabel(snap.drive), snap.diskPercent, Modifier.weight(1f))
         Icon(
             if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
             contentDescription = stringResource(
@@ -272,7 +272,7 @@ private fun ExpandedTelemetryDeck(
                     modifier = Modifier.weight(1f),
                 )
                 RadialGauge(
-                    title = stringResource(R.string.resources_disk),
+                    title = driveLabel(snap.drive),
                     percent = snap.diskPercent,
                     detail = "${HostResources.formatBytes(snap.diskUsedBytes)} / ${HostResources.formatBytes(snap.diskTotalBytes)}",
                     modifier = Modifier.weight(1f),
@@ -540,4 +540,12 @@ private fun ProcessBarRow(name: String, cpuPercent: Float) {
             color = tint,
         )
     }
+}
+
+/** „SSD“ or „HDD“ when the probe could tell, otherwise the generic word. */
+@Composable
+internal fun driveLabel(drive: io.celox.leitstand.ssh.DriveKind): String = when (drive) {
+    io.celox.leitstand.ssh.DriveKind.Ssd -> "SSD"
+    io.celox.leitstand.ssh.DriveKind.Hdd -> "HDD"
+    io.celox.leitstand.ssh.DriveKind.Unknown -> stringResource(R.string.resources_disk_short)
 }

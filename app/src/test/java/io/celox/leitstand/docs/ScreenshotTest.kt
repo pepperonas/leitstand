@@ -62,6 +62,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import io.celox.leitstand.iterm.UsageWire
+import io.celox.leitstand.ssh.DriveKind
 import io.celox.leitstand.ui.usage.USAGE_STRIP_TAG
 import io.celox.leitstand.ui.usage.UsageSheetContent
 import io.celox.leitstand.ui.usage.usageCardTag
@@ -224,6 +225,7 @@ abstract class ScreenshotTest {
                     diskUsedBytes = 210L shl 30, diskTotalBytes = 500L shl 30,
                     loadAvg = Triple(2.8f, 2.3f, 1.9f), uptimeSeconds = 194_400L,
                     topProcesses = listOf(TopProcess("claude", 16.4f), TopProcess("codex", 7.8f), TopProcess("agy", 3.8f)),
+                    drive = DriveKind.Ssd,
                 ),
                 cpuHistory = listOf(14f, 18f, 25f, 32f, 29f, 21f, 24f, 38f, 34f, 28f),
             )
