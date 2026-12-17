@@ -2,6 +2,7 @@
 """Artwork and launcher icons for Leitstand, from one deterministic script.
 
     python3 scripts/art.py             # launcher vectors, SVGs, mascot, banner, hero, colony
+    python3 scripts/art.py --marketing # hero, README banner, GitHub and Open Graph previews
     python3 scripts/art.py --check     # exit 1 if a generated SVG/XML differs from the committed one
     python3 scripts/art.py --screens   # docs/screenshots/*.webp + overview strips from ScreenshotTest PNGs
     python3 scripts/art.py --site      # website/assets: gallery cards (en, de), diagram, colony, touch icon
@@ -9,7 +10,7 @@
 Visual identity (matching Color.kt — "a control room at night"):
   - App logo / launcher icon / status-bar icon / website mark: the classic, clean terminal prompt
     mark `>_` (signal cyan `#7FD8E8` chevron + warm amber `#F2B45A` cursor) on deep slate `#0F1720`.
-  - Mascot (About card, README banner, product-page hero, colony): a calm, alert, natural meerkat
+  - Mascot (About card, colony): a calm, alert, natural meerkat
     sentinel keeping watch over terminals in the same dark-slate, cyan and amber palette.
 """
 import math
@@ -432,29 +433,71 @@ def mascot_scene(size=1024):
     return svg_doc(size, size, bg + svg_group(meerkat(head_turn=2.0), fx, fy, s))
 
 
-def banner():
-    """README banner: the meerkat sentinel on the left, four calm watched terminals on the right."""
-    W, H = 1600, 520
-    s = 0.92
-    fx, fy = 110, 18
-    cx, cy = fx + 200 * s, H * 0.48
-    body = (
-        backdrop(W, H, cx, cy, 340)
-        + terminal(620, 64, 430, 182, "#FF8A4C", None, 4, 1)
-        + terminal(1090, 64, 430, 182, "#5BE38C", AMBER, 4, 2)
-        + terminal(620, 276, 430, 182, "#6EA8FF", None, 4, 3)
-        + terminal(1090, 276, 430, 182, "#B1CBD1", None, 4, 4)
-        + svg_group(meerkat(head_turn=4.5), fx, fy, s)
+def mobile_terminal(cx, cy, scale):
+    panels = "".join(
+        terminal(x, y, 390, 212, color, None, 4, i)
+        for i, (x, y, color) in enumerate([
+            (-535, -240, CYAN), (145, -188, AMBER),
+            (-535, 0, "#88D9AE"), (145, 52, "#91ABF5")])
     )
-    return svg_doc(W, H, body)
+    return f"""<g transform="translate({cx} {cy}) scale({scale})">
+      {panels}
+      <linearGradient id="rim" x2="1" y2="1">
+        <stop stop-color="{CYAN}"/><stop offset=".46" stop-color="#395361"/>
+        <stop offset=".8" stop-color="#536675"/><stop offset="1" stop-color="{AMBER}"/>
+      </linearGradient>
+      <linearGradient id="glass" x2=".35" y2="1">
+        <stop stop-color="#193747"/><stop offset=".65" stop-color="{ICON_BG}"/>
+        <stop offset="1" stop-color="#202328"/>
+      </linearGradient>
+      <g transform="rotate(-9)">
+        <rect x="-212" y="-384" width="424" height="800" rx="76" fill="#060B10" opacity=".65"/>
+        <rect x="-204" y="-400" width="408" height="800" rx="68" fill="#070C10" stroke="url(#rim)" stroke-width="9"/>
+        <rect x="-187" y="-383" width="374" height="766" rx="53" fill="url(#glass)"/>
+        <circle cy="-350" r="13" fill="#070C10"/>
+        <g transform="scale(5.5) translate(-54 -52)">
+          <path d="{PROMPT_CHEVRON_108}" fill="{CYAN}"/>
+          <path d="{PROMPT_CURSOR_108}" fill="{AMBER}"/>
+        </g>
+        <rect x="-67" y="346" width="134" height="9" rx="4.5" fill="#9DB4BF"/>
+      </g>
+    </g>"""
+
+
+def banner():
+    return svg_doc(1600, 520, backdrop(1600, 520, 380, 260, 440)
+                   + mobile_terminal(380, 260, .55) + wordmark(775, 275, 1.22))
+
+
+def wordmark(x, y, scale):
+    return f"""<g transform="translate({x} {y}) scale({scale})" font-family="Helvetica Neue,Arial,sans-serif">
+      <text fill="{CYAN}" y="-122" font-size="21" font-weight="600" letter-spacing="4">SSH FOR ANDROID</text>
+      <text fill="#F2F7FA" font-weight="700" font-size="126" letter-spacing="-6">Leitstand</text>
+      <text fill="#C5D6DE" y="70" font-size="34">Your coding agents, in your pocket.</text>
+    </g>"""
+
+
+def marketing():
+    webp(banner(), 1600, 520, ROOT / "docs/banner.webp", 90)
+    render(hero(), 2912, 1440, ROOT / "docs/hero.png")
+    assets = ROOT / "website/assets"
+    for width in (1400, 2400):
+        subprocess.run(["cwebp", "-quiet", "-q", "82", "-m", "6", "-resize", str(width), "0",
+                        str(ROOT / "docs/hero.png"), "-o", str(assets / f"hero-{width}.webp")], check=True)
+    subprocess.run(["magick", str(ROOT / "docs/hero.png"), "-resize", "1600x", "-quality", "84",
+                    str(assets / "hero.jpg")], check=True)
+    card = svg_doc(1280, 640, backdrop(1280, 640, 320, 320, 420)
+                   + mobile_terminal(320, 320, .54) + wordmark(660, 336, 1))
+    png = ROOT / "docs/social-preview.png"
+    render(card, 1280, 640, png)
+    subprocess.run(["magick", str(png), "-resize", "1200x630^", "-gravity", "center",
+                    "-extent", "1200x630", "-quality", "90", str(ROOT / "website/assets/og.jpg")], check=True)
 
 
 def hero():
-    """Product page hero (2912 x 1440): sentinel on the left watching the tab strip, calm dark right."""
+    """Keep the right side clear for the live page copy."""
     W, H = 2912, 1440
-    s = 2.15
-    fx, fy = 290, 70
-    cx, cy = fx + 200 * s, fy + 220 * s
+    cx, cy = 725, 590
     tabs = "".join(
         terminal(140 + i * 300, 1170, 270, 200, c, st, 3, i)
         for i, (c, st) in enumerate([("#FF8A4C", None), ("#5BE38C", AMBER), ("#6EA8FF", None), ("#B1CBD1", None)])
@@ -470,7 +513,7 @@ def hero():
           f'<stop offset=".50" stop-color="{NIGHT}" stop-opacity="1"/></linearGradient>'
         + f'<rect width="{W}" height="{H}" fill="url(#fade)"/>'
         + f'<rect width="{W}" height="{H}" fill="url(#vig)" opacity=".65"/>'
-        + svg_group(meerkat(head_turn=4.0), fx, fy, s)
+        + mobile_terminal(cx, cy, 1.08)
         + tabs
     )
     return svg_doc(W, H, body)
@@ -764,6 +807,9 @@ def site():
 
 
 def main():
+    if "--marketing" in sys.argv:
+        marketing()
+        return
     if "--check" in sys.argv:
         check()
         return
@@ -779,9 +825,8 @@ def main():
     nodpi.mkdir(exist_ok=True)
     webp(mascot_scene(1024), 1024, 1024, ROOT / "docs/mascot.webp", 84)
     webp(mascot_scene(1024), 1024, 1024, nodpi / "about_mascot.webp", 78, (384, 384))
-    webp(banner(), 1600, 520, ROOT / "docs/banner.webp", 86)
+    marketing()
     webp(colony(), 1120, 800, ROOT / "docs/colony.webp", 84)
-    render(hero(), 2912, 1440, ROOT / "docs/hero.png")
     render(svg_icon(flat=True, size=180), 180, 180, ROOT / "docs/apple-touch-icon.png")
     print("artwork written")
 

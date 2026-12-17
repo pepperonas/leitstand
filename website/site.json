@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 7,
+ "asset_version": 8,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -182,7 +182,7 @@
    "og_title": "Leitstand — your coding agents, in your pocket.",
    "og_description": "An open-source SSH terminal for Android that mirrors the iTerm2 tabs on your Mac, so you can see which agent is waiting and answer it from your phone.",
    "twitter_description": "Open-source Android SSH terminal that mirrors your Mac's iTerm2 tabs. See which coding agent is waiting and answer it. No ads, no account.",
-   "image_alt": "An alert meerkat keeps watch over four terminal windows in a dark control room."
+   "image_alt": "Leitstand, SSH for Android. A phone with a cyan and amber prompt in front of four terminals."
   },
   "summary": "Leitstand is a free, open-source (MIT) SSH terminal for Android 8 and later. It connects to your own machines over SSH, with Ed25519 or RSA keys sealed under a key in the Android Keystore, and displays live host resources (CPU, RAM, disk, sparkline chart and top processes) right on each host card. With a small helper on the Mac it mirrors the iTerm2 tabs there: each tab with its official tool logo (Claude Code, Codex, Antigravity, shell) and its state (waiting, running, done), with optional notifications when an agent waits or finishes while the app is in the background. You can watch a tab, type into it, send a long prompt or images, scroll back through its last 1000 lines and start a new agent from the floating action button. There is no server of ours in between: the phone speaks SSH directly to your machine. No account, no ads, no tracking; the optional daily update check asks leitstand.celox.io/latest.json without any device identifier.",
   "meta_fallback": "Newest release · Android 8+ · free, MIT licence",
@@ -868,11 +868,11 @@
      "fr": "La colonie"
     },
     "p": {
-     "en": "Hold the copyright, click the meerkat or type the word.",
-     "de": "Halte das Copyright gedrückt, klicke auf das Erdmännchen oder tippe das Wort.",
-     "es": "Mantén pulsado el copyright, haz clic en el suricata o escribe la palabra.",
-     "it": "Tieni premuto il copyright, clicca sul suricato o digita la parola.",
-     "fr": "Maintenez le copyright, cliquez sur le suricate ou tapez le mot."
+     "en": "Hold the copyright, click the terminal symbol or type the word.",
+     "de": "Halte das Copyright gedrückt, klicke auf das Terminalsymbol oder tippe das Wort.",
+     "es": "Mantén pulsado el copyright, haz clic en el símbolo de terminal o escribe la palabra.",
+     "it": "Tieni premuto il copyright, clicca sul simbolo del terminale o digita la parola.",
+     "fr": "Maintenez le copyright, cliquez sur le symbole du terminal ou tapez le mot."
     }
    }
   ]

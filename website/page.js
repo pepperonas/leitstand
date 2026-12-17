@@ -1,6 +1,6 @@
 // Leitstand — the page's own behaviour (site.json extra.js), after the kit's app.js.
 // 1. Gallery pictures follow the language (German screenshots for de, English for the rest).
-// 2. The colony: a click on the painted meerkat, or typing "meerkat", opens the kit's #eggs dialog.
+// 2. The colony: a click on the terminal prompt, or typing "meerkat", opens the kit's #eggs dialog.
 // 3. Before the first release (no latest.json yet) the download button says so instead of leading to a 404.
 // Texts come from hidden spans in hero.html (data-i18n="x.…"), which the kit's app.js translates.
 (function () {
@@ -44,7 +44,7 @@
     frame.className = 'lx-frame';
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'lx-meerkat';
+    btn.className = 'lx-prompt';
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.addEventListener('click', openColony);
     frame.appendChild(btn);

@@ -131,7 +131,7 @@ window.SITE_I18N = {
     "x.soon": "Erstes Release folgt bald",
     "x.soonmeta": "Noch nicht veröffentlicht. Dieser Knopf bietet die APK an, sobald die erste Version erschienen ist.",
     "egg1.t": "Die Kolonie",
-    "egg1.p": "Halte das Copyright gedrückt, klicke auf das Erdmännchen oder tippe das Wort."
+    "egg1.p": "Halte das Copyright gedrückt, klicke auf das Terminalsymbol oder tippe das Wort."
   },
   "es": {
     "skip": "Saltar al contenido",
@@ -262,7 +262,7 @@ window.SITE_I18N = {
     "x.soon": "Primera versión muy pronto",
     "x.soonmeta": "Aún no publicada. Este botón ofrecerá el APK en cuanto salga la primera versión.",
     "egg1.t": "La colonia",
-    "egg1.p": "Mantén pulsado el copyright, haz clic en el suricata o escribe la palabra."
+    "egg1.p": "Mantén pulsado el copyright, haz clic en el símbolo de terminal o escribe la palabra."
   },
   "it": {
     "skip": "Vai al contenuto",
@@ -393,7 +393,7 @@ window.SITE_I18N = {
     "x.soon": "Prima release in arrivo",
     "x.soonmeta": "Non ancora pubblicata. Questo pulsante offrirà l'APK appena uscirà la prima versione.",
     "egg1.t": "La colonia",
-    "egg1.p": "Tieni premuto il copyright, clicca sul suricato o digita la parola."
+    "egg1.p": "Tieni premuto il copyright, clicca sul simbolo del terminale o digita la parola."
   },
   "fr": {
     "skip": "Aller au contenu",
@@ -524,6 +524,6 @@ window.SITE_I18N = {
     "x.soon": "Première version bientôt",
     "x.soonmeta": "Pas encore publiée. Ce bouton proposera l'APK dès la sortie de la première version.",
     "egg1.t": "La colonie",
-    "egg1.p": "Maintenez le copyright, cliquez sur le suricate ou tapez le mot."
+    "egg1.p": "Maintenez le copyright, cliquez sur le symbole du terminal ou tapez le mot."
   }
 };
