@@ -64,8 +64,9 @@ sealed interface HostTelemetryState {
 object HostResources {
     const val HISTORY_POINTS = 30
     const val TIMEOUT_MS = 5_000L
-    const val EXPANDED_POLL_MS = 2_500L
-    const val COLLAPSED_POLL_MS = 5_000L
+    // Only while the host list is on screen (a probe costs the host ~10 ms CPU, ~70 ms wall).
+    const val EXPANDED_POLL_MS = 1_000L
+    const val COLLAPSED_POLL_MS = 2_000L
 
     /**
      * Dependency-free POSIX probe for macOS (`Darwin`) and Linux. Completes in ~50 ms without

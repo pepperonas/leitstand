@@ -89,7 +89,7 @@ class UsageTest {
 
     @Test fun theBridgeReadsTheLimitsAgainAndAgain() = runBlocking {
         val seen = mutableListOf<List<ProviderUsage>>()
-        val b = ItermBridge(7L, { conn }, scope, onUsage = { synchronized(seen) { seen += it } }, usageIntervalMs = 200)
+        val b = ItermBridge(7L, { conn }, scope, onUsage = { synchronized(seen) { seen += it } }, usageLiveMs = 200)
         ready(b, """"rename","usage"""")
         withTimeout(5_000) {
             var answered = 0
@@ -105,11 +105,58 @@ class UsageTest {
     }
 
     @Test fun anOlderHelperIsNotAsked() = runBlocking {
-        val b = ItermBridge(7L, { conn }, scope, usageIntervalMs = 50)
+        val b = ItermBridge(7L, { conn }, scope, usageLiveMs = 50)
         ready(b, """"rename"""")
         delay(300)
         assertEquals(0, usageRequests().size)
         assertNull(b.usage.value)
+        b.close()
+    }
+
+    private fun sent(op: String): List<JSONObject> =
+        String(cmd.sent, Charsets.UTF_8).split('\n').filter { it.isNotBlank() }.map { JSONObject(it) }.filter { it.getString("op") == op }
+
+    private suspend fun answerUsage(upTo: Int) {
+        withTimeout(5_000) {
+            while (usageRequests().size < upTo) delay(10)
+            usageRequests().forEach { remote(reply.format(it.getString("req")).replace("\n", "")) }
+        }
+    }
+
+    /** The helper hears whether the app is in front, at once and on every change. */
+    @Test fun theBridgeTellsTheHelperItsPace() = runBlocking {
+        val live = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val b = ItermBridge(7L, { conn }, scope, live = live)
+        ready(b, """"pace"""")
+        withTimeout(5_000) { while (sent("pace").isEmpty()) delay(10) }
+        assertEquals(false, sent("pace").last().getBoolean("live"))
+        live.value = true
+        withTimeout(5_000) { while (sent("pace").size < 2) delay(10) }
+        assertEquals(true, sent("pace").last().getBoolean("live"))
+        assertEquals("""{"op":"pace","live":true}""", BridgeProtocol.encode(BridgeRequest.Pace(true)).trim())
+        b.close()
+    }
+
+    @Test fun anOlderHelperGetsNoPace() = runBlocking {
+        val live = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val b = ItermBridge(7L, { conn }, scope, live = live)
+        ready(b, """"rename"""")
+        live.value = true
+        delay(300)
+        assertEquals(0, sent("pace").size)
+        b.close()
+    }
+
+    /** In the background the limits are read seldom; back in front, at once. */
+    @Test fun limitsAreReadSeldomInTheBackgroundAndAtOnceInFront() = runBlocking {
+        val live = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val b = ItermBridge(7L, { conn }, scope, live = live, usageLiveMs = 50, usageIdleMs = 60_000)
+        ready(b, """"usage"""")
+        answerUsage(1)
+        delay(400) // many live intervals, but the app is in the background
+        assertEquals(1, usageRequests().size)
+        live.value = true
+        withTimeout(2_000) { while (usageRequests().size < 2) delay(10) }
         b.close()
     }
 

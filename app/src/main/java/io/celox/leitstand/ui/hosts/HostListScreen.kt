@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -52,6 +51,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -122,6 +123,7 @@ fun HostListScreen(
     val caps by vm.bridgeCaps.collectAsStateWithLifecycle()
     val usage by vm.bridgeUsage.collectAsStateWithLifecycle()
     val helperInfos by vm.bridgeHelpers.collectAsStateWithLifecycle()
+    val hiddenDetails by vm.hiddenDetails.collectAsStateWithLifecycle()
     val helperUpdates by vm.helperUpdates.collectAsStateWithLifecycle()
     var usageSheetHost by remember { mutableStateOf<Long?>(null) }
     val backends by vm.bridgeBackends.collectAsStateWithLifecycle()
@@ -300,6 +302,8 @@ fun HostListScreen(
                                         telemetryState = telemetry[row.host.id],
                                         telemetryExpanded = row.host.id in expandedTelemetry,
                                         onClick = { vm.onHostClick(row) },
+                                        detailsHidden = row.host.id in hiddenDetails,
+                                        onToggleDetails = { vm.toggleDetails(row.host) },
                                         onEdit = { vm.startEdit(row.host) },
                                         onFindTabs = if (hasGroup) null else ({ vm.findItermTabs(row.host) }),
                                         onToggleTelemetry = { vm.toggleTelemetry(row.host) },
@@ -481,6 +485,7 @@ private fun ShareBanner(count: Int, preparing: Boolean, onDiscard: () -> Unit) {
 }
 
 fun hostFilesTag(hostId: Long) = "host-files:$hostId"
+fun hostShellTag(hostId: Long) = "host-shell:$hostId"
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -496,7 +501,10 @@ private fun HostCard(
     usage: List<io.celox.leitstand.iterm.ProviderUsage>? = null,
     onOpenUsage: () -> Unit = {},
     helper: @Composable () -> Unit = {},
+    detailsHidden: Boolean = false,
+    onToggleDetails: () -> Unit = {},
 ) {
+    val foldState = stringResource(if (detailsHidden) R.string.host_details_folded else R.string.host_details_unfolded)
     val connected = row.sessionState is TerminalSession.State.Open
     val ended = row.sessionState as? TerminalSession.State.Closed
     Card(
@@ -511,7 +519,12 @@ private fun HostCard(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !row.connecting, onClick = onClick)
+                    // Like a section header: the card folds its details; the shell has its own button.
+                    .clickable(
+                        onClickLabel = stringResource(if (detailsHidden) R.string.host_details_show else R.string.host_details_hide),
+                        onClick = onToggleDetails,
+                    )
+                    .semantics { stateDescription = foldState }
                     .heightIn(min = 72.dp)
                     .padding(start = 20.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -553,14 +566,10 @@ private fun HostCard(
                 if (row.connecting) {
                     LoadingIndicator(Modifier.size(48.dp))
                 } else {
-                    IconButton(
-                        onClick = onToggleTelemetry,
-                        modifier = Modifier.testTag(hostTelemetryToggleTag(row.host.id)),
-                    ) {
+                    IconButton(onClick = onClick, modifier = Modifier.testTag(hostShellTag(row.host.id))) {
                         Icon(
-                            Icons.Filled.Speed,
-                            contentDescription = stringResource(R.string.resources_toggle_cd, row.host.label.ifBlank { row.host.hostname }),
-                            tint = if (telemetryExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            Icons.Filled.Terminal,
+                            contentDescription = stringResource(R.string.host_shell_cd, row.host.label.ifBlank { row.host.hostname }),
                         )
                     }
                     IconButton(onClick = onOpenFiles, modifier = Modifier.testTag(hostFilesTag(row.host.id))) {
@@ -578,14 +587,18 @@ private fun HostCard(
                 }
             }
             helper()
-            usage?.let { UsageStrip(it, onOpen = onOpenUsage) }
-            HostResourcesSection(
-                hostId = row.host.id,
-                hostname = row.host.hostname,
-                state = telemetryState,
-                expanded = telemetryExpanded,
-                onToggleExpanded = onToggleTelemetry,
-            )
+            androidx.compose.animation.AnimatedVisibility(visible = !detailsHidden) {
+                Column {
+                    usage?.let { UsageStrip(it, onOpen = onOpenUsage) }
+                    HostResourcesSection(
+                        hostId = row.host.id,
+                        hostname = row.host.hostname,
+                        state = telemetryState,
+                        expanded = telemetryExpanded,
+                        onToggleExpanded = onToggleTelemetry,
+                    )
+                }
+            }
         }
     }
 }

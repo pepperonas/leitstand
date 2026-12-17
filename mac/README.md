@@ -73,7 +73,7 @@ so `async_create` never runs the blocking AppleScript on the event loop.
 ## Protocol v1
 
 One JSON object per line, UTF-8, every message has `op`. On start the helper sends
-`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move","color","usage","update"]}`.
+`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move","color","usage","update","pace"]}`.
 `backend` is `iterm2` or `tmux`; with tmux, `iterm` is `""` and `tmux` holds tmux's version
 (`"tmux":"tmux 3.8"`). An app that does not know `backend` reads it as iTerm2. `caps` names the requests
 added after the first v1 helper (an app that sees no `caps` talks to an older helper and must not
@@ -97,6 +97,7 @@ send them); if iTerm2 cannot be reached it sends
 | `{"op":"color","id":S,"color":"#rrggbb"\|null,"req":R}` | `{"op":"colored","req":R,"id":S,"color":<as set>}`: sets the tab colour of the session (profile keys `Use Tab Color`/`Tab Color` and their Light/Dark variants, session-local) or removes it (`null`); tmux keeps it in the window option `@leitstand-color` and colours the window's status entry. Each entry of `tabs` carries `"color"`: the colour iTerm2 shows (for separate light/dark colours the one of the current appearance) or `null` |
 | `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
 | `{"op":"update","tag":"vX.Y.Z","req":R}` | `{"op":"updated","req":R,"version":V}`: installs the helper of that Leitstand release, see [Update](#update); errors are `bad_request` (not a release tag) or `update_failed` |
+| `{"op":"pace","live":B}` | none: `true` while the app is in front (tabs are checked every 0.5 s), `false` behind it (every 3 s); a change takes effect at once, so returning to the app shows fresh tabs. Before the first `pace` the classic 1 s applies |
 | `{"op":"usage","req":R}` | `{"op":"usage","req":R,"providers":[Provider…]}`: the usage limits of the AI tools on this machine, see [Usage limits](#usage-limits) |
 | `{"op":"ping"}` | `{"op":"pong"}`; like every request it counts as a sign of life |
 

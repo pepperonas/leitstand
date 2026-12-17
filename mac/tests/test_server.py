@@ -64,7 +64,7 @@ def test_hello_first():
     async def t():
         h = Harness(two_tabs())
         await h.until(lambda: h.out)
-        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": __version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update"]}
+        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": __version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace"]}
         assert await h.eof() == 0
     run(t())
 
@@ -709,5 +709,49 @@ def test_update_to_the_running_version_does_not_restart():
         await h.until(lambda: h.ops("updated"))
         await asyncio.sleep(0.5)  # longer than the pause before a restart
         assert restarted == []
+        await h.eof()
+    run(t())
+
+
+def test_pace_idle_polls_slowly_and_live_catches_up_at_once():
+    async def t():
+        b = two_tabs()
+        h = Harness(b, live_interval=0.05, idle_interval=5.0)
+        h.req(op="list")
+        await h.until(lambda: h.ops("tabs"))
+        h.req(op="pace", live=False)
+        await asyncio.sleep(0.15)  # the idle pace is now in force
+        b.change("S1", ["❯ write", "✻ Roosting… (3s)", "  esc to interrupt"])
+        await asyncio.sleep(0.4)  # many live polls would have passed: idle waits
+        assert len(h.ops("tabs")) == 1
+        h.req(op="pace", live=True)  # the app is back in front: no waiting out the idle pause
+        await h.until(lambda: len(h.ops("tabs")) == 2, timeout=0.5)
+        assert h.ops("tabs")[1]["tabs"][0]["status"] == "running"
+        await h.eof()
+    run(t())
+
+
+def test_pace_live_polls_faster_than_the_default():
+    async def t():
+        b = two_tabs()
+        h = Harness(b, poll_interval=5.0, live_interval=0.05)
+        h.req(op="list")
+        await h.until(lambda: h.ops("tabs"))
+        h.req(op="pace", live=True)
+        await asyncio.sleep(0.1)
+        b.change("S1", ["❯ write", "✻ Roosting… (3s)", "  esc to interrupt"])
+        await h.until(lambda: len(h.ops("tabs")) == 2, timeout=0.5)
+        await h.eof()
+    run(t())
+
+
+def test_pace_needs_a_boolean():
+    async def t():
+        h = Harness(two_tabs())
+        h.req(op="pace", live="yes")
+        await h.until(lambda: h.ops("error"))
+        assert h.ops("error")[0]["code"] == "bad_request"
+        h.req(op="ping")
+        await h.until(lambda: h.ops("pong"))  # still serving
         await h.eof()
     run(t())

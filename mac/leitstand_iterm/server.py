@@ -106,9 +106,14 @@ class WindowRegistry:
             rs.discard(client)
 
 
+# Tab polling while the app is in front, and while it only keeps watch in the background.
+LIVE_POLL = 0.5
+IDLE_POLL = 3.0
+
 class Server:
     def __init__(self, backend: Backend, send: Callable[[dict], None], *,
                  poll_interval: float = 1.0, frame_interval: float = 0.1,
+                 live_interval: float = LIVE_POLL, idle_interval: float = IDLE_POLL,
                  idle_restore_after: float = IDLE_RESTORE_AFTER,
                  watchdog_interval: float = 1.0,
                  backlog: Callable[[], int] = lambda: 0,
@@ -138,6 +143,12 @@ class Server:
         # Bytes the output still holds for a slow reader; frames wait while it is too high.
         self._backlog = backlog
         self.poll_interval = poll_interval
+        # `pace`: the app says whether it is in front (poll fast) or in the background (slowly).
+        # Until it says, the classic interval applies (older apps never send it).
+        self.live_interval = live_interval
+        self.idle_interval = idle_interval
+        self._live: bool | None = None
+        self._pace_changed: asyncio.Event | None = None
         self.frame_interval = frame_interval
         self._listing = False
         self._last_tabs: list[dict] | None = None
@@ -154,6 +165,7 @@ class Server:
     # --- lifecycle -----------------------------------------------------
     async def run(self, reader: asyncio.StreamReader) -> int:
         self._fatal = asyncio.get_running_loop().create_future()
+        self._pace_changed = asyncio.Event()
         poll = asyncio.ensure_future(self._poll_loop())
         watchdog = asyncio.ensure_future(self._watchdog_loop())
         try:
@@ -321,9 +333,19 @@ class Server:
                 self._drop_status(sid)
         return tabs
 
+    def _interval(self) -> float:
+        if self._live is None:
+            return self.poll_interval
+        return self.live_interval if self._live else self.idle_interval
+
     async def _poll_loop(self) -> None:
         while True:
-            await asyncio.sleep(self.poll_interval)
+            # A change of pace ends the wait at once: coming to the front shows fresh tabs.
+            try:
+                await asyncio.wait_for(self._pace_changed.wait(), self._interval())
+            except asyncio.TimeoutError:
+                pass
+            self._pace_changed.clear()
             if not self._listing and not self._watches:
                 continue
             try:
@@ -517,6 +539,11 @@ class Server:
                 self._on_updated()
         finally:
             updater_mod.end()
+
+    async def _op_pace(self, req: dict) -> None:
+        if req["live"] != self._live:
+            self._live = req["live"]
+            self._pace_changed.set()
 
     async def _op_usage(self, req: dict) -> None:
         collector = self._usage if self._usage is not None else usage_mod.shared(self.home)

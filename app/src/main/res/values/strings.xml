@@ -554,4 +554,9 @@
     <string name="helper_update_failed_plain">The update did not finish. Try again.</string>
     <string name="helper_manual_hint">This helper cannot update itself yet. Run once on the computer, in the Leitstand folder:</string>
     <string name="helper_copy_command">Copy command</string>
+    <string name="host_shell_cd">Open a shell on %1$s</string>
+    <string name="host_details_show">show details</string>
+    <string name="host_details_hide">hide details</string>
+    <string name="host_details_folded">details hidden</string>
+    <string name="host_details_unfolded">details shown</string>
 </resources>

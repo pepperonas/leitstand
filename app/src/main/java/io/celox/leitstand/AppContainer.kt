@@ -106,10 +106,18 @@ class AppContainer(context: Context) {
     /** Hosts on which the iTerm2 helper answered (plain ids, not secret). */
     val bridgeHosts: BridgeHosts by lazy { BridgeHosts(appContext) }
 
+    /**
+     * Whether the app is in front (set by the process lifecycle). In front everything updates
+     * quickly; behind it the helper polls slowly and the limits are read seldom.
+     */
+    val appInFront = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     /** Opens iTerm2 bridges with the same connect path (keys, host key policy) as sessions. */
-    val bridges: ItermBridges by lazy { ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader) { _, providers ->
+    val bridges: ItermBridges by lazy {
+        ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader, onUsage = { _, providers ->
             UsageNotifications.check(appContext, notificationPrefs, providers)
-        } }
+        }, live = appInFront)
+    }
 
     private val registryLazy: Lazy<BridgeRegistry> = lazy {
         BridgeRegistry({ host, onHostKey -> bridges.open(host, onHostKey) }).also {

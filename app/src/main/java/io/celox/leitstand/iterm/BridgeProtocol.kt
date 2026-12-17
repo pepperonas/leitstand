@@ -143,6 +143,9 @@ sealed interface BridgeRequest {
     data class Usage(val req: String) : BridgeRequest
     /** Install the helper of Leitstand release [tag] (`vX.Y.Z`). */
     data class Update(val tag: String, val req: String) : BridgeRequest
+
+    /** Whether the app is in front: the helper polls fast then, slowly otherwise. */
+    data class Pace(val live: Boolean) : BridgeRequest
 }
 
 /** A tab name as the helper accepts it (the same rule as `clean_name` in mac/leitstand_iterm/protocol.py). */
@@ -257,6 +260,7 @@ object BridgeProtocol {
                 .put("place", if (req.before) "before" else "after").put("req", req.req)
             is BridgeRequest.Usage -> o.put("op", "usage").put("req", req.req)
             is BridgeRequest.Update -> o.put("op", "update").put("tag", req.tag).put("req", req.req)
+            is BridgeRequest.Pace -> o.put("op", "pace").put("live", req.live)
             is BridgeRequest.SetColor -> o.put("op", "color").put("id", req.id)
                 .put("color", req.color?.let(TabColor::format) ?: JSONObject.NULL).put("req", req.req)
         }

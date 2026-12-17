@@ -56,9 +56,9 @@ import io.celox.leitstand.R
 
 /**
  * Who made the app, where it lives, under which licence — and a way to say thanks. Every fact
- * comes from [AboutLinks] or BuildConfig. The mascot picture is drawn by scripts/art.py.
+ * comes from [AboutLinks] or BuildConfig. The picture is a coding agent (a vector drawable).
  */
-internal const val ABOUT_MASCOT_TAG = "about-mascot"
+internal const val ABOUT_ART_TAG = "about-art"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,9 +73,9 @@ fun AboutSection(onOpenFailed: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         // Decorative: the name next to it says what it is.
         Image(
-            painterResource(R.drawable.about_mascot),
+            painterResource(R.drawable.about_agent),
             contentDescription = null,
-            modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)).testTag(ABOUT_MASCOT_TAG),
+            modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)).testTag(ABOUT_ART_TAG),
         )
         Column {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)

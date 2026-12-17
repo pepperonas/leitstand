@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
@@ -155,8 +156,11 @@ class ItermBridge(
     private val onState: (BridgeState) -> Unit = {},
     /** Called with every new reading of the AI tools' limits (any thread). */
     private val onUsage: (List<ProviderUsage>) -> Unit = {},
-    /** How often the limits are read while the bridge runs. */
-    private val usageIntervalMs: Long = USAGE_INTERVAL_MS,
+    /** Whether the app is in front; the helper and the limits run fast then, slowly otherwise. */
+    private val live: StateFlow<Boolean> = MutableStateFlow(true),
+    /** How often the limits are read while the app is in front, and while it is not. */
+    private val usageLiveMs: Long = USAGE_LIVE_MS,
+    private val usageIdleMs: Long = USAGE_IDLE_MS,
     /** Without a tab list this long after the helper started, the bridge gives up. */
     private val readyTimeoutMs: Long = READY_TIMEOUT_MS,
     private val uploader: ImageUploader = ImageUploader(),
@@ -619,11 +623,16 @@ class ItermBridge(
                     write(BridgeRequest.List)
                     ids.forEach { write(BridgeRequest.Watch(it)) }
                 }
-                // The limits change slowly; read them now and then once a minute while the bridge runs.
+                // The helper polls tabs fast while the app is in front and slowly behind it.
+                if (CAP_PACE in e.caps) work.launch {
+                    live.collect { write(BridgeRequest.Pace(it)) }
+                }
+                // The limits change slowly: often enough in front, seldom behind; fresh on return.
                 if (CAP_USAGE in e.caps) work.launch {
                     while (true) {
                         refreshUsage()
-                        delay(usageIntervalMs)
+                        val wait = if (live.value) usageLiveMs else usageIdleMs
+                        withTimeoutOrNull(wait) { live.drop(1).first { it } }
                     }
                 }
             }
@@ -744,7 +753,9 @@ class ItermBridge(
 
         /** This app's GitHub release, whose helper the update installs. */
         fun releaseTag(): String = "v" + io.celox.leitstand.BuildConfig.VERSION_NAME
-        const val USAGE_INTERVAL_MS = 60_000L
+        const val USAGE_LIVE_MS = 30_000L
+        const val USAGE_IDLE_MS = 5 * 60_000L
+        const val CAP_PACE = "pace"
         /** Claude's endpoint and `agy usage` may take a while (the helper allows 10 s and 20 s). */
         const val USAGE_TIMEOUT_MS = 40_000L
 

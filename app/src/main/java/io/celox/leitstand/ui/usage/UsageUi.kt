@@ -98,9 +98,12 @@ fun resetPhrase(at: Long, now: Long): String {
 @Composable
 fun UsageBar(used: Float, color: Color, modifier: Modifier = Modifier, height: Int = 6) {
     val track = MaterialTheme.colorScheme.surfaceVariant
+    // New readings glide in instead of jumping (read in the draw phase only).
+    val fill = androidx.compose.animation.core.animateFloatAsState(used.coerceIn(0f, 1f), label = "usageBar")
+    val tint = androidx.compose.animation.animateColorAsState(color, label = "usageBarColor")
     Canvas(modifier.height(height.dp).clip(RoundedCornerShape(50))) {
         drawRect(track)
-        drawRect(color, size = size.copy(width = size.width * used.coerceIn(0f, 1f)))
+        drawRect(tint.value, size = size.copy(width = size.width * fill.value))
     }
 }
 

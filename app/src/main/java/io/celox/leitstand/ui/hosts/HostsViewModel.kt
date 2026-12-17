@@ -233,6 +233,18 @@ class HostsViewModel(
     private val _telemetry = MutableStateFlow<Map<Long, HostTelemetryState>>(emptyMap())
     val telemetry: StateFlow<Map<Long, HostTelemetryState>> = _telemetry.asStateFlow()
 
+    private val _hiddenDetails = MutableStateFlow(hostPrefs?.hiddenDetails() ?: emptySet())
+
+    /** Hosts whose card shows only its header; their resources are not probed meanwhile. */
+    val hiddenDetails: StateFlow<Set<Long>> = _hiddenDetails.asStateFlow()
+
+    /** Folds or unfolds a host card's details (usage limits, resources) and remembers it. */
+    fun toggleDetails(host: HostEntity) {
+        val hide = host.id !in _hiddenDetails.value
+        _hiddenDetails.update { if (hide) it + host.id else it - host.id }
+        hostPrefs?.setDetailsHidden(host.id, hide)
+    }
+
     private val _expandedTelemetry = MutableStateFlow<Set<Long>>(emptySet())
     val expandedTelemetry: StateFlow<Set<Long>> = _expandedTelemetry.asStateFlow()
 
@@ -305,6 +317,7 @@ class HostsViewModel(
         stopTelemetry(host.id)
         _telemetry.update { it - host.id }
         _expandedTelemetry.update { it - host.id }
+        _hiddenDetails.update { it - host.id }
         bridgeRegistry?.close(host.id)
         viewModelScope.launch { repo.delete(host.id) }
     }
@@ -392,8 +405,8 @@ class HostsViewModel(
             return
         }
         telemetryWatchJob = viewModelScope.launch {
-            combine(repo.hosts, bridgeGroups, sessionInfos, _expandedTelemetry) { hosts, groups, sess, expanded ->
-                hosts.filter { h ->
+            combine(repo.hosts, bridgeGroups, sessionInfos, _expandedTelemetry, _hiddenDetails) { hosts, groups, sess, expanded, hidden ->
+                hosts.filter { h -> h.id !in hidden }.filter { h ->
                     h.id in expanded ||
                         groups[h.id] is BridgeState.Ready ||
                         sess.any { it.hostId == h.id && it.state is TerminalSession.State.Open }

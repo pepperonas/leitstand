@@ -540,4 +540,9 @@
     <string name="helper_update_failed_plain">Das Update ist nicht fertig geworden. Bitte noch einmal.</string>
     <string name="helper_manual_hint">Dieser Hilfsdienst kann sich noch nicht selbst aktualisieren. Einmal am Rechner im Leitstand-Ordner ausführen:</string>
     <string name="helper_copy_command">Befehl kopieren</string>
+    <string name="host_shell_cd">Shell auf %1$s öffnen</string>
+    <string name="host_details_show">Details zeigen</string>
+    <string name="host_details_hide">Details ausblenden</string>
+    <string name="host_details_folded">Details ausgeblendet</string>
+    <string name="host_details_unfolded">Details sichtbar</string>
 </resources>

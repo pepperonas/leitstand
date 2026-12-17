@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.11.0] - 2026-12-17
+
+### Neu
+
+- Lebendig, solange du hinschaust, sparsam, wenn nicht. Ist die App vorne, kommen Tabs und ihr Status doppelt so schnell (alle 0,5 s), CPU/RAM/SSD alle 2 s (mit offenen Details jede Sekunde) und die Kontingente alle 30 s; Balken gleiten zu neuen Werten. Im Hintergrund prüft der Hilfsdienst Tabs nur alle 3 s, Kontingente werden alle 5 Minuten gelesen und Ressourcen gar nicht; beim Zurückkehren wird sofort alles aufgefrischt. Braucht Hilfsdienst 0.9.0 (ein Tippen auf „Aktualisieren“ auf der Host-Karte).
+- Antippen einer Host-Karte klappt ihre Details (Kontingente und Ressourcen) ein und wieder aus; die Karte merkt sich das, und ein eingeklappter Host wird nicht gemessen. Die Shell öffnet der neue Terminal-Knopf im Kartenkopf (er ersetzt den Tacho, dessen Aufgabe jetzt das Antippen übernimmt).
+
+### Geändert
+
+- Das „läuft…“-Abzeichen: Das Wort steht still, und ein weicher Lichtschein gleitet darüber, statt Buchstabe für Buchstabe umgefärbt zu werden (dabei zuckte der Text).
+- Einstellungen, Über: ein Coding-Agent statt des Erdmännchens.
+
 ## [0.10.1] - 2026-12-17
 
 ### Behoben

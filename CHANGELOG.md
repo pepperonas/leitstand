@@ -4,6 +4,18 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-17
+
+### New
+
+- Live while you look, frugal while you don't. With the app in front, tabs and their status arrive twice as fast (every 0.5 s), CPU/RAM/SSD every 2 s (every second with the details open) and the usage limits every 30 s; bars glide to new values. In the background the helper checks tabs only every 3 s, limits are read every 5 minutes and resources not at all; coming back refreshes everything at once. Needs helper 0.9.0 (one tap on "Update" on the host card).
+- Tapping a host card folds its details (usage limits and resources) away and back; the card remembers it, and a folded host is not measured. The shell opens with the new terminal button in the card header (it replaces the speedometer, whose job the tap now does).
+
+### Changed
+
+- The "running…" badge: the word stays still and a soft light glides over it, instead of letters being recoloured one by one (which made the text twitch).
+- Settings, About: a coding agent instead of the meerkat.
+
 ## [0.10.1] - 2026-12-17
 
 ### Fixed

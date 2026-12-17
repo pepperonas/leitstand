@@ -110,7 +110,7 @@ import io.celox.leitstand.ui.iterm.HistoryView
 import io.celox.leitstand.ui.iterm.MirrorHistory
 import io.celox.leitstand.ui.iterm.MirrorTitle
 import io.celox.leitstand.ui.iterm.PromptEditor
-import io.celox.leitstand.ui.settings.ABOUT_MASCOT_TAG
+import io.celox.leitstand.ui.settings.ABOUT_ART_TAG
 import io.celox.leitstand.ui.settings.SettingsScreen
 import io.celox.leitstand.ui.theme.LeitstandTheme
 import kotlinx.coroutines.CoroutineScope
@@ -679,7 +679,7 @@ abstract class ScreenshotTest {
     @Test
     fun settings() {
         compose.setContent { LeitstandTheme(darkTheme = true) { SettingsScreen(onBack = {}) } }
-        compose.onNodeWithTag(ABOUT_MASCOT_TAG).assertExists()
+        compose.onNodeWithTag(ABOUT_ART_TAG).assertExists()
         // The whole About card, the end of the list: the Updates card sits above it.
         compose.onNodeWithText(context.getString(R.string.about_donate_hint)).performScrollTo()
         shot("settings")

@@ -147,7 +147,7 @@ class SettingsScreenTest {
     @Test
     fun `about shows the mascot`() {
         show()
-        compose.onNodeWithTag(ABOUT_MASCOT_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(ABOUT_ART_TAG).performScrollTo().assertIsDisplayed()
         val src = java.io.File(
             (java.io.File("src/main").takeIf { it.exists() } ?: java.io.File("app/src/main")),
             "java/io/celox/leitstand/ui/settings/AboutSection.kt",

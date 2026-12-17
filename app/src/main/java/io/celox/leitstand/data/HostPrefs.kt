@@ -16,9 +16,24 @@ class HostPrefs(context: Context) {
         prefs.edit { if (enabled) putBoolean("tmux_$hostId", true) else remove("tmux_$hostId") }
     }
 
-    fun forget(hostId: Long) = prefs.edit { remove("tmux_$hostId") }
+    /** Whether the host card shows only its header (usage and resources folded away). */
+    fun detailsHidden(hostId: Long): Boolean = hostId in hiddenDetails()
+
+    fun hiddenDetails(): Set<Long> =
+        prefs.getStringSet(HIDDEN, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+    fun setDetailsHidden(hostId: Long, hidden: Boolean) {
+        val next = if (hidden) hiddenDetails() + hostId else hiddenDetails() - hostId
+        prefs.edit { if (next.isEmpty()) remove(HIDDEN) else putStringSet(HIDDEN, next.map { it.toString() }.toSet()) }
+    }
+
+    fun forget(hostId: Long) {
+        prefs.edit { remove("tmux_$hostId") }
+        setDetailsHidden(hostId, false)
+    }
 
     companion object {
         const val PREFS = "leitstand_host_prefs"
+        private const val HIDDEN = "details_hidden"
     }
 }
