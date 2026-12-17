@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.5] - 2026-12-17
+
+### Changed
+
+- Mirror: phone format is now an icon toggle without text. It shows a phone while phone format is on and a monitor for the computer's window size; it is filled when on. The tab title gets more room.
+
 ## [0.6.4] - 2026-12-17
 
 ### New

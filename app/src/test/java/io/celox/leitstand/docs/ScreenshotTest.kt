@@ -19,6 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
+import io.celox.leitstand.ui.iterm.PhoneFormatToggle
 import io.celox.leitstand.ui.iterm.historyLineText
 import io.celox.leitstand.ui.iterm.monospaceCell
 import androidx.compose.foundation.layout.Box
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -366,12 +366,7 @@ abstract class ScreenshotTest {
                     },
                     actions = {
                         IconButton(onClick = {}) { Icon(Icons.Filled.Difference, stringResource(R.string.changes_open)) }
-                        FilterChip(
-                            selected = true, onClick = {},
-                            label = { Text(stringResource(R.string.mirror_phone_format)) },
-                            leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null, Modifier.size(18.dp)) },
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
+                        PhoneFormatToggle(on = true) {}
                     },
                 )
             },

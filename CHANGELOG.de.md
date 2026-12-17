@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.6.5] - 2026-12-17
+
+### Geändert
+
+- Spiegelansicht: Das Handy-Format schaltet jetzt ein Symbol ohne Text. Es zeigt ein Handy, solange das Handy-Format an ist, und einen Monitor für die Fenstergröße des Rechners; eingeschaltet ist der Knopf gefüllt. Der Titel des Tabs hat dadurch mehr Platz.
+
 ## [0.6.4] - 2026-12-17
 
 ### Neu

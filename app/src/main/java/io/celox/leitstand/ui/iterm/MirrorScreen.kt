@@ -19,6 +19,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +48,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -230,17 +231,10 @@ fun MirrorScreen(
                             Icon(Icons.Filled.Difference, contentDescription = stringResource(R.string.changes_open))
                         }
                     }
-                    FilterChip(
-                        selected = ui.phoneFormat,
-                        onClick = {
-                            val next = !ui.phoneFormat
-                            vm.setPhoneFormat(next)
-                            prefs.phoneFormat = next
-                        },
-                        label = { Text(stringResource(R.string.mirror_phone_format)) },
-                        leadingIcon = { Icon(Icons.Filled.PhoneAndroid, contentDescription = null, Modifier.size(18.dp)) },
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
+                    PhoneFormatToggle(ui.phoneFormat) { next ->
+                        vm.setPhoneFormat(next)
+                        prefs.phoneFormat = next
+                    }
                 },
             )
         },
@@ -700,5 +694,25 @@ fun MirrorTabPicker(
                 )
             }
         }
+    }
+}
+
+const val MIRROR_PHONE_FORMAT_TAG = "mirror-phone-format"
+
+/**
+ * Phone format on or off, as an icon only: a phone while the mirror is cut to the phone, a monitor
+ * while it shows the computer's window size. Filled when on; the name is spoken, not shown.
+ */
+@Composable
+fun PhoneFormatToggle(on: Boolean, onChange: (Boolean) -> Unit) {
+    FilledTonalIconToggleButton(
+        checked = on,
+        onCheckedChange = onChange,
+        modifier = Modifier.padding(end = 4.dp).testTag(MIRROR_PHONE_FORMAT_TAG),
+    ) {
+        Icon(
+            if (on) Icons.Filled.PhoneAndroid else Icons.Outlined.DesktopWindows,
+            contentDescription = stringResource(R.string.mirror_phone_format),
+        )
     }
 }
