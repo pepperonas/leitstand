@@ -441,4 +441,23 @@
     <string name="shortcut_example_commit_label">Committen</string>
     <string name="shortcut_example_commit_text">Committe die Änderungen mit einer kurzen, klaren Nachricht.</string>
     <string name="changes_unsafe_config">Die Einstellungen dieses Repositorys nennen einen ungewöhnlichen Filter, der beim Lesen ein Programm starten könnte. Zur Sicherheit liest Leitstand es nicht.</string>
+    <string name="widget_label">Leitstand-Agenten</string>
+    <string name="widget_description">Wie viele Agenten auf dich warten oder arbeiten.</string>
+    <string name="status_offline">Nicht verbunden</string>
+    <string name="status_offline_hint">Leitstand öffnen, um deine Agenten zu sehen</string>
+    <string name="status_quiet">Alles ruhig</string>
+    <string name="status_as_of">Stand %1$s</string>
+    <string name="status_also_running">%1$d weitere arbeiten · %2$s</string>
+    <string name="status_short_offline">Nicht verbunden</string>
+    <string name="status_short_waiting">%1$d warten</string>
+    <string name="status_short_running">%1$d arbeiten</string>
+    <string name="status_short_quiet">Alles ruhig</string>
+    <plurals name="status_waiting">
+        <item quantity="one">%d Agent wartet auf dich</item>
+        <item quantity="other">%d Agenten warten auf dich</item>
+    </plurals>
+    <plurals name="status_running">
+        <item quantity="one">%d Agent arbeitet</item>
+        <item quantity="other">%d Agenten arbeiten</item>
+    </plurals>
 </resources>

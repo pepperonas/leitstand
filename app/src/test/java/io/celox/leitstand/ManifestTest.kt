@@ -117,8 +117,18 @@ class ManifestTest {
      */
     @Test
     fun updateReceiversAreNotExported() {
-        val receivers = Regex("""<receiver\b[\s\S]*?(?:/>|</receiver>)""").findAll(manifest).map { it.value }.toList()
-        val names = receivers.map { Regex("""android:name="([^"]+)"""").find(it)!!.groupValues[1] }
+        val all = Regex("""<receiver\b[\s\S]*?(?:/>|</receiver>)""").findAll(manifest).map { it.value }.toList()
+        fun nameOf(block: String) = Regex("""android:name="([^"]+)"""").find(block)!!.groupValues[1]
+        // The home-screen widget must be exported (the launcher's host sends to it): it hears
+        // only the widget update and draws counts, nothing else.
+        val widget = all.single { nameOf(it) == ".status.AgentWidget" }
+        assertTrue(widget.contains("""android:exported="true""""))
+        assertEquals(
+            listOf("android.appwidget.action.APPWIDGET_UPDATE"),
+            Regex("""<action\s+android:name="([^"]+)"""").findAll(widget).map { it.groupValues[1] }.toList(),
+        )
+        val receivers = all - widget
+        val names = receivers.map(::nameOf)
         assertEquals(listOf(".notify.AgentReplyReceiver", ".update.InstallResultReceiver", ".update.PackageReplacedReceiver"), names)
         receivers.forEach { assertTrue("exported: $it", it.contains("""android:exported="false"""")) }
         // The answer buttons of agent notifications: no intent filter, only our own PendingIntents reach it.
@@ -129,8 +139,15 @@ class ManifestTest {
             Regex("""<action\s+android:name="([^"]+)"""").findAll(replaced).map { it.groupValues[1] }.toList(),
         )
         val services = Regex("""<service\b[\s\S]*?(?:/>|</service>)""").findAll(manifest).map { it.value }.toList()
-        assertEquals("only SessionService", 1, services.size)
-        val service = services.single()
+        // The Quick Settings tile is exported, but only the system can bind it.
+        val tile = services.single { it.contains("""android:name=".status.AgentTileService"""") }
+        assertTrue(tile.contains("""android:permission="android.permission.BIND_QUICK_SETTINGS_TILE""""))
+        assertEquals(
+            listOf("android.service.quicksettings.action.QS_TILE"),
+            Regex("""<action\s+android:name="([^"]+)"""").findAll(tile).map { it.groupValues[1] }.toList(),
+        )
+        assertEquals("SessionService and the tile", 2, services.size)
+        val service = (services - tile).single()
         assertTrue(service.contains("""android:name=".session.SessionService""""))
         assertTrue(service.contains("""android:exported="false""""))
         assertTrue(service.contains("""android:foregroundServiceType="specialUse""""))

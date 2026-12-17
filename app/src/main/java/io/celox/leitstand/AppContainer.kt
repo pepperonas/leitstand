@@ -7,6 +7,9 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.celox.leitstand.agents.AgentCommands
 import io.celox.leitstand.agents.Shortcuts
+import io.celox.leitstand.status.AgentStatus
+import io.celox.leitstand.status.AgentTileService
+import io.celox.leitstand.status.AgentWidget
 import io.celox.leitstand.iterm.AgentExcerpt
 import io.celox.leitstand.iterm.PromptExcerpt
 import io.celox.leitstand.notify.AgentNotifications
@@ -144,6 +147,7 @@ class AppContainer(context: Context) {
                 }
             },
             onAgentLeftWaiting = { hostId, tab -> AgentNotifications.cancelWaiting(appContext, hostId, tab.id) },
+            onSummary = agentStatus::update,
         ).also { sup ->
             if (registryLazy.isInitialized()) sup.attachRegistry(bridgeRegistry)
         }
@@ -190,6 +194,12 @@ class AppContainer(context: Context) {
 
     /** The command each agent is started with (Settings → „Agenten-Befehle“). */
     val agentCommands: AgentCommands by lazy { AgentCommands(appContext) }
+
+    /** Counts for the home-screen widget and the Quick Settings tile. */
+    val agentStatus = AgentStatus { s ->
+        AgentWidget.push(appContext, s)
+        AgentTileService.push(appContext)
+    }
 
     /** The user's prompt shortcuts for the mirror (Settings → Agenten). */
     val shortcuts: Shortcuts by lazy { Shortcuts(appContext) }

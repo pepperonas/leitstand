@@ -188,6 +188,7 @@ class BackgroundSupervisorTest {
         try {
             val sessions = SessionManager(FakeSshClient(), testScope.backgroundScope, FakeBackendFactory(), releaseOnMain = { it.run() })
             val left = mutableListOf<String>()
+            val summaries = mutableListOf<io.celox.leitstand.status.AgentSummary>()
             val sup = BackgroundSupervisor(
                 scope = testScope.backgroundScope,
                 sessions = sessions,
@@ -197,6 +198,7 @@ class BackgroundSupervisorTest {
                 onServiceState = {},
                 onAgentWaiting = { _, _ -> },
                 onAgentLeftWaiting = { _, tab -> left += tab.id },
+                onSummary = { summaries += it },
             )
             sup.attachRegistry(registry)
             sup.onStop()
@@ -217,6 +219,9 @@ class BackgroundSupervisorTest {
             while (bridge.state.value !is BridgeState.Ready && System.currentTimeMillis() < deadline) Thread.sleep(10)
             testScope.runCurrent()
             assertTrue("held: nothing runs, yet the bridge stays", registry.bridges.value.isNotEmpty())
+            val waiting = summaries.last()
+            assertEquals(io.celox.leitstand.status.AgentSummary.Kind.Waiting, waiting.kind)
+            assertEquals(host.id to "t1", waiting.onlyWaiting)
 
             tabs("running") // the answer went through, the agent works again
             val d2 = System.currentTimeMillis() + 5_000
@@ -233,6 +238,7 @@ class BackgroundSupervisorTest {
             release() // twice releases once
             testScope.runCurrent()
             assertTrue("released, nothing running: closed", registry.bridges.value.isEmpty())
+            assertEquals("closed bridges are not watching", io.celox.leitstand.status.AgentSummary.Kind.Offline, summaries.last().kind)
         } finally {
             registry.closeAll()
             helpers.forEach { runCatching { it.remote.close() } }

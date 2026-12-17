@@ -3,6 +3,7 @@ package io.celox.leitstand.session
 import io.celox.leitstand.iterm.BridgeRegistry
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.status.AgentSummary
 import io.celox.leitstand.iterm.Status
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +50,9 @@ class BackgroundSupervisor(
     private val onAgentDone: (hostId: Long, tab: ItermTab) -> Unit = { _, _ -> },
     /** A tab that was waiting goes on (answered at the Mac or from a notification). */
     private val onAgentLeftWaiting: (hostId: Long, tab: ItermTab) -> Unit = { _, _ -> },
+    /** Counts for the widget and the tile, on every change of an open bridge's tabs. */
+    private val onSummary: (AgentSummary) -> Unit = {},
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val inBackground = MutableStateFlow(false)
     /** Work that needs the bridges open in the background (an answer from a notification). */
@@ -84,6 +88,7 @@ class BackgroundSupervisor(
         scope.launch {
             combine(openSessions, bridgeTabs, inBackground, backgroundCapReached, holds) { ssh, tabsByHost, bg, capped, held ->
                 updateTabTransitions(tabsByHost, notify = bg)
+                onSummary(AgentSummary.of(tabsByHost, clock()))
                 val anyRunning = tabsByHost.values.any { tabs -> tabs.any { it.status == Status.Running } }
                 if (bg && gracePassed && (!anyRunning || capped) && held == 0) {
                     registryProvider()?.closeAll()
@@ -126,9 +131,10 @@ class BackgroundSupervisor(
     private fun registryFlow(): Flow<Map<Long, List<ItermTab>>> = registryReady.flatMapLatest { reg ->
         reg?.bridges?.flatMapLatest { map ->
             if (map.isEmpty()) flowOf(emptyMap())
+            // Only bridges that are Ready: a host still connecting is not "connected, all quiet".
             else combine(map.map { (hostId, b) ->
-                b.state.map { st -> hostId to ((st as? BridgeState.Ready)?.tabs ?: emptyList()) }
-            }) { it.toMap() }
+                b.state.map { st -> hostId to (st as? BridgeState.Ready)?.tabs }
+            }) { pairs -> pairs.mapNotNull { (h, tabs) -> tabs?.let { h to it } }.toMap() }
         } ?: flowOf(emptyMap())
     }
 

@@ -455,4 +455,23 @@
     <string name="shortcut_example_commit_label">Commit</string>
     <string name="shortcut_example_commit_text">Commit the changes with a short, clear message.</string>
     <string name="changes_unsafe_config">This repository\'s settings name an unusual filter that could run a program while reading. For safety, Leitstand does not read it.</string>
+    <string name="widget_label">Leitstand agents</string>
+    <string name="widget_description">How many agents are waiting for you or working.</string>
+    <string name="status_offline">Not watching</string>
+    <string name="status_offline_hint">Open Leitstand to see your agents</string>
+    <string name="status_quiet">All quiet</string>
+    <string name="status_as_of">As of %1$s</string>
+    <string name="status_also_running">%1$d more working · %2$s</string>
+    <string name="status_short_offline">Not watching</string>
+    <string name="status_short_waiting">%1$d waiting</string>
+    <string name="status_short_running">%1$d working</string>
+    <string name="status_short_quiet">All quiet</string>
+    <plurals name="status_waiting">
+        <item quantity="one">%d agent is waiting for you</item>
+        <item quantity="other">%d agents are waiting for you</item>
+    </plurals>
+    <plurals name="status_running">
+        <item quantity="one">%d agent is working</item>
+        <item quantity="other">%d agents are working</item>
+    </plurals>
 </resources>

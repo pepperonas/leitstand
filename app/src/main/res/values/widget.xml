@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#FFEEF2F6</color>
+    <color name="widget_text">#FF161C20</color>
+    <color name="widget_text_dim">#FF41484D</color>
+    <color name="widget_badge">#FF1A6B8A</color>
+    <color name="widget_on_badge">#FFFFFFFF</color>
+    <dimen name="widget_radius">24dp</dimen>
+</resources>
