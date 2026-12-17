@@ -6,6 +6,7 @@ import io.celox.leitstand.files.SshFilesOpener
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.security.AppLock
 import io.celox.leitstand.agents.LaunchPrefs
 import io.celox.leitstand.data.HostPrefs
 import io.celox.leitstand.data.HostRepository
@@ -138,6 +139,9 @@ class AppContainer(context: Context) {
             if (registryLazy.isInitialized()) bridgeRegistry.onNetworkChanged()
         }
     }
+
+    /** The optional fingerprint lock of the app's screens (Settings → Sicherheit). */
+    val appLock: AppLock by lazy { AppLock(appContext) }
 
     /** The command each agent is started with (Settings → „Agenten-Befehle“). */
     val agentCommands: AgentCommands by lazy { AgentCommands(appContext) }

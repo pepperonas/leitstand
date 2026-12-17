@@ -1,19 +1,28 @@
 package io.celox.leitstand
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.fragment.app.FragmentActivity
 import io.celox.leitstand.images.shareUris
 import io.celox.leitstand.ui.AppNav
+import io.celox.leitstand.ui.security.AppLockGate
 import io.celox.leitstand.ui.theme.LeitstandTheme
 
-class MainActivity : ComponentActivity() {
+/** A [FragmentActivity] (not just a ComponentActivity) because Android's unlock prompt needs one. */
+class MainActivity : FragmentActivity() {
     /** Counts the shares handled by this instance; AppNav returns to the host list on each. Not saved: recreation does not replay. */
     private var shareSignal by mutableIntStateOf(0)
     private var sessionTarget by mutableStateOf<String?>(null)
@@ -27,14 +36,27 @@ class MainActivity : ComponentActivity() {
         mirrorTarget = mirrorTargetFrom(intent)
         // A recreated activity gets the original intent again: its share was handled the first time.
         if (savedInstanceState == null) intent?.let(::handleShare)
+        val lock = container.appLock
         setContent {
+            val enabled by lock.enabled.collectAsState()
+            val locked by lock.locked.collectAsState()
+            // With the lock on, Recents shows a blank card instead of the last screen (Android 13+).
+            LaunchedEffect(enabled) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!enabled)
+            }
             LeitstandTheme {
-                AppNav(
-                    initialSessionId = sessionTarget,
-                    initialMirror = mirrorTarget,
-                    navSignal = navSignal,
-                    shareSignal = shareSignal,
-                )
+                Box(Modifier.fillMaxSize()) {
+                    // Composed underneath so navigation keeps its place, but hidden from TalkBack while locked.
+                    Box(if (locked) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
+                        AppNav(
+                            initialSessionId = sessionTarget,
+                            initialMirror = mirrorTarget,
+                            navSignal = navSignal,
+                            shareSignal = shareSignal,
+                        )
+                    }
+                    if (locked) AppLockGate(onUnlocked = lock::unlocked, onLeave = { moveTaskToBack(true) })
+                }
             }
         }
     }

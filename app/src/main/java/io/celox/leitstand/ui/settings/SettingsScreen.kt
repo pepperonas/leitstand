@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.celox.leitstand.R
 import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.security.AppLock
 import io.celox.leitstand.container
 import io.celox.leitstand.session.NotificationPrefs
 import io.celox.leitstand.update.UpdateControls
@@ -59,6 +60,7 @@ fun SettingsScreen(
     controls: UpdateControls = LocalContext.current.container.updateControls,
     agentCommands: AgentCommands = LocalContext.current.container.agentCommands,
     notificationPrefs: NotificationPrefs = LocalContext.current.container.notificationPrefs,
+    appLock: AppLock = LocalContext.current.container.appLock,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -117,6 +119,7 @@ fun SettingsScreen(
             }
             SettingsCard(stringResource(R.string.settings_updates)) { UpdateSection(controls, onOpenFailed) }
             SettingsCard(stringResource(R.string.settings_notifications)) { NotificationsSection(notificationPrefs, onOpenFailed) }
+            SettingsCard(stringResource(R.string.settings_security)) { SecuritySection(appLock) }
             SettingsCard(stringResource(R.string.settings_agents)) { AgentCommandsSection(agentCommands) }
             SettingsCard(stringResource(R.string.settings_about)) { AboutSection(onOpenFailed) }
         }

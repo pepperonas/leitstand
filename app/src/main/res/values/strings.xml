@@ -388,4 +388,14 @@
     <string name="files_conflict_replace">Replace</string>
     <string name="files_conflict_skip">Skip</string>
     <string name="files_conflict_go">Upload</string>
+    <string name="settings_security">Security</string>
+    <string name="lock_settings_title">Lock with fingerprint</string>
+    <string name="lock_settings_hint">Asks for your fingerprint, face or screen lock when Leitstand opens and after a minute in the background. Recents shows no screen content.</string>
+    <string name="lock_settings_unavailable">Set up a screen lock on this phone first.</string>
+    <string name="lock_settings_failed">That did not work. The setting stays as it was.</string>
+    <string name="lock_title">Leitstand is locked</string>
+    <string name="lock_body">Unlock with your fingerprint or screen lock.</string>
+    <string name="lock_failed">Unlocking did not work. Try again.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock Leitstand</string>
 </resources>

@@ -30,10 +30,12 @@ class LeitstandApp : Application() {
         // via SessionService, restores resized Mac windows after 30 s, and closes idle bridges.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
+                container.appLock.onForeground()
                 container.backgroundSupervisor.onStart()
                 container.networkReconnect.onStart()
             }
             override fun onStop(owner: LifecycleOwner) {
+                container.appLock.onBackground()
                 container.networkReconnect.onStop()
                 container.backgroundSupervisor.onStop()
             }

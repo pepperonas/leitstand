@@ -375,4 +375,14 @@
     <string name="files_conflict_replace">Ersetzen</string>
     <string name="files_conflict_skip">Überspringen</string>
     <string name="files_conflict_go">Hochladen</string>
+    <string name="settings_security">Sicherheit</string>
+    <string name="lock_settings_title">Mit Fingerabdruck sperren</string>
+    <string name="lock_settings_hint">Fragt nach Fingerabdruck, Gesicht oder Displaysperre, wenn Leitstand öffnet und nach einer Minute im Hintergrund. Die Übersicht der letzten Apps zeigt keinen Bildschirminhalt.</string>
+    <string name="lock_settings_unavailable">Richte zuerst eine Displaysperre auf diesem Handy ein.</string>
+    <string name="lock_settings_failed">Das hat nicht geklappt. Die Einstellung bleibt, wie sie war.</string>
+    <string name="lock_title">Leitstand ist gesperrt</string>
+    <string name="lock_body">Entsperre mit Fingerabdruck oder Displaysperre.</string>
+    <string name="lock_failed">Entsperren hat nicht geklappt. Versuch es noch einmal.</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_prompt_title">Leitstand entsperren</string>
 </resources>

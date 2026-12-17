@@ -3,6 +3,7 @@ package io.celox.leitstand
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -36,6 +37,21 @@ class MainActivityTest {
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
             val title = ApplicationProvider.getApplicationContext<LeitstandApp>().getString(R.string.app_name)
             compose.onNodeWithText(title).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun withTheLockOnTheAppOpensCoveredAndTalkBackSeesNothingBehind() {
+        val app = ApplicationProvider.getApplicationContext<LeitstandApp>()
+        app.getSharedPreferences(io.celox.leitstand.security.AppLock.PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("enabled", true).commit()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithTag(io.celox.leitstand.ui.security.LOCK_SCREEN_TAG).assertExists()
+            compose.onNodeWithText(app.getString(R.string.lock_title)).assertIsDisplayed()
+            // The host list is composed underneath but cleared from semantics.
+            compose.onNodeWithText(app.getString(R.string.app_name)).assertDoesNotExist()
+            app.container.appLock.unlocked()
+            compose.onNodeWithText(app.getString(R.string.app_name)).assertIsDisplayed()
         }
     }
 
