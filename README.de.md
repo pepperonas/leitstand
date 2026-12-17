@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.8.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-907-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-19.7k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-13.8k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.9.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-926-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-20.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-14.1k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -46,16 +46,17 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/de-hosts.webp" alt="Hostliste: ein Mac mit vier iTerm2-Tabs, einer wartet" width="200"></td>
-    <td><img src="docs/screenshots/de-mirror.webp" alt="Spiegelansicht eines Claude-Code-Tabs mit zwei Bildern und einem Prompt" width="200"></td>
-    <td><img src="docs/screenshots/de-history.webp" alt="Verlauf des Tabs, eingefroren, mit Zurück zu live" width="200"></td>
-    <td><img src="docs/screenshots/de-launch.webp" alt="Agent starten: Claude Code, Codex oder Antigravity in einem Ordner" width="200"></td>
+    <td><img src="docs/screenshots/de-hosts.webp" alt="Hostliste: ein Mac mit vier iTerm2-Tabs, einer wartet, und die Kontingente seiner KI-Werkzeuge" width="160"></td>
+    <td><img src="docs/screenshots/de-usage.webp" alt="Kontingente von Claude Code, Codex und Antigravity mit Zurücksetzen, Kurven und Prognose" width="160"></td>
+    <td><img src="docs/screenshots/de-mirror.webp" alt="Spiegelansicht eines Claude-Code-Tabs mit zwei Bildern und einem Prompt" width="160"></td>
+    <td><img src="docs/screenshots/de-history.webp" alt="Verlauf des Tabs, eingefroren, mit Zurück zu live" width="160"></td>
+    <td><img src="docs/screenshots/de-launch.webp" alt="Agent starten: Claude Code, Codex oder Antigravity in einem Ordner" width="160"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/de-changes.webp" alt="Änderungen: was ein Agent im Projekt geändert hat, mit farbigem Diff und letzten Commits" width="200"></td>
-    <td><img src="docs/screenshots/de-files.webp" alt="Dateien: ein Projektordner am Mac mit Ordnern, Markdown, PDF und Bild" width="200"></td>
-    <td><img src="docs/screenshots/de-markdown.webp" alt="Eine README im eingebauten Markdown-Viewer mit Liste, Code und Tabelle" width="200"></td>
-    <td><img src="docs/screenshots/de-settings.webp" alt="Einstellungen mit der Karte Über" width="200"></td>
+    <td><img src="docs/screenshots/de-changes.webp" alt="Änderungen: was ein Agent im Projekt geändert hat, mit farbigem Diff und letzten Commits" width="160"></td>
+    <td><img src="docs/screenshots/de-files.webp" alt="Dateien: ein Projektordner am Mac mit Ordnern, Markdown, PDF und Bild" width="160"></td>
+    <td><img src="docs/screenshots/de-markdown.webp" alt="Eine README im eingebauten Markdown-Viewer mit Liste, Code und Tabelle" width="160"></td>
+    <td><img src="docs/screenshots/de-settings.webp" alt="Einstellungen mit der Karte Über" width="160"></td>
   </tr>
 </table>
 
@@ -90,6 +91,13 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Live-Ressourcen.** Kompakte Live-Balken für CPU, RAM und Speicher direkt auf jeder Host-Karte;
   Antippen klappt Radial-Anzeigen, ein Live-Verlaufsdiagramm (CPU/RAM), Systemlast, Laufzeit und
   die aktivsten Prozesse auf (läuft per SSH auf macOS und Linux ohne Zusatzprogramme).
+- **Kontingente.** Wie viel von den Limits von Claude Code, Codex und Antigravity verbraucht ist,
+  direkt auf der Host-Karte: je Werkzeug sein Logo und zwei Balken, 5 Stunden und Woche, grün,
+  ab 80 % bernstein, ab 95 % rot. Antippen öffnet das Blatt mit allen Limits (auch je Modell),
+  dem Zeitpunkt des Zurücksetzens, einer 24-Stunden-Kurve und einer Prognose („bei diesem Tempo
+  aufgebraucht um etwa 16:40“). Eine Benachrichtigung warnt bei 80 % und wenn ein Limit
+  aufgebraucht ist, je Limit und Zeitraum einmal. Der Hilfsdienst liest die Zahlen am Rechner;
+  Claudes Anmeldung bleibt dort, aufs Handy kommen nur Prozentwerte.
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen
   weiter, wenn du das Handy drehst oder zur Hostliste zurückgehst.
@@ -107,7 +115,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
   oder Abschicken. Im ⋮-Menü liegen die Änderungen,
-  Umbenennen des Tabs, seine Farbe und ganz unten das Auto-Format (standardmäßig an), das das Fenster auf das Handy umstellt und ihm danach
+  Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an), das das Fenster auf das Handy umstellt und ihm danach
   seine Größe zurückgibt.
 - **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
   Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
@@ -358,6 +366,10 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
 - Der Hilfsdienst am Mac lauscht nur auf einem Unix-Socket (0600), nie auf einem Netzwerk-Port, und
   bedient nur Verbindungen, die über SSH kommen. Auf Linux lauscht er gar nicht; er läuft nur als
   Teil der SSH-Verbindung.
+- Für die Kontingente fragt der Hilfsdienst (nicht das Handy) Anthropics Nutzungs-Endpunkt mit
+  Claude Codes eigener Anmeldung aus dem Schlüsselbund, höchstens alle 5 Minuten und nur solange
+  die App offen ist. Die Anmeldung bleibt auf dem Rechner; aufs Handy kommen nur Prozentwerte und
+  Zeiten.
 - Widget und Kachel zeigen nur Zahlen. Benachrichtigungen zeigen auf dem Sperrbildschirm nur
   ihren Titel, und ihre Antwortknöpfe verlangen ein entsperrtes Handy.
 - Eine Sicherheitslücke melden: [SECURITY.md](SECURITY.md).

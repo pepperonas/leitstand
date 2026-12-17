@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 6,
+ "asset_version": 7,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -190,6 +190,7 @@
    "SSH terminal (termlib on libvterm, sshj) with Ed25519 keys made in the app or imported Ed25519 and RSA keys, sealed in the Android Keystore",
    "Trust on first use for host keys: a changed host key is refused with both fingerprints",
    "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime and top processes",
+   "Usage limits of Claude Code, Codex and Antigravity on every host card: 5-hour and weekly bars in traffic-light colours, a sheet with every limit, reset times, a 24-hour curve and a forecast, and a warning at 80 % and when a limit is used up",
    "iTerm2 tabs of a Mac, or tmux windows of a Linux server, with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
    "Background notifications when an agent waits or finishes, showing its question and choices; answer with a number, Enter or text right from the notification",
    "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), Tab-to-editor adoption for suggested prompts, quick tab switcher and a prompt field for long, dictated prompts",
@@ -313,6 +314,22 @@
      "es": "Cuando un agente espera, la notificación muestra su pregunta y las opciones: toca «1 · Sí», Enter o responde con texto. Leitstand comprueba antes que la pestaña sigue preguntando exactamente eso. Un widget y un mosaico de ajustes rápidos muestran cuántos agentes esperan o trabajan.",
      "it": "Quando un agente aspetta, la notifica mostra la domanda e le opzioni: tocca «1 · Sì», Invio o rispondi con un testo. Leitstand controlla prima che la scheda chieda ancora esattamente quello. Un widget e un riquadro delle impostazioni rapide mostrano quanti agenti aspettano o lavorano.",
      "fr": "Quand un agent attend, la notification affiche sa question et les choix : touchez « 1 · Oui », Entrée ou répondez par un texte. Leitstand vérifie d'abord que l'onglet pose toujours exactement cette question. Un widget et une tuile des réglages rapides indiquent combien d'agents attendent ou travaillent."
+    }
+   },
+   {
+    "t": {
+     "en": "See how much is left",
+     "de": "Sehen, wie viel noch übrig ist",
+     "es": "Ver cuánto queda",
+     "it": "Vedere quanto resta",
+     "fr": "Voir ce qu'il reste"
+    },
+    "p": {
+     "en": "The host card shows how much of Claude Code's, Codex's and Antigravity's limits is used, per tool for 5 hours and the week, green, amber from 80 %, red from 95 %. Tap for every limit, when it resets, the last 24 hours and a forecast, and get a notification before one runs out. The helper reads the numbers on the computer; Claude's sign-in stays there, only percentages reach the phone.",
+     "de": "Die Host-Karte zeigt, wie viel von den Limits von Claude Code, Codex und Antigravity verbraucht ist, je Werkzeug für 5 Stunden und die Woche, grün, ab 80 % bernstein, ab 95 % rot. Antippen zeigt jedes Limit, wann es zurückgesetzt wird, die letzten 24 Stunden und eine Prognose, und eine Benachrichtigung kommt, bevor eines ausgeht. Der Hilfsdienst liest die Zahlen am Rechner; Claudes Anmeldung bleibt dort, aufs Handy kommen nur Prozentwerte.",
+     "es": "La tarjeta del host muestra cuánto se ha usado de los límites de Claude Code, Codex y Antigravity, por herramienta para 5 horas y la semana, en verde, ámbar desde el 80 % y rojo desde el 95 %. Al tocarla ves cada límite, cuándo se reinicia, las últimas 24 horas y una previsión, y recibes un aviso antes de que se agote. El ayudante lee las cifras en el ordenador; el inicio de sesión de Claude se queda allí y al teléfono solo llegan porcentajes.",
+     "it": "La scheda dell'host mostra quanto è stato usato dei limiti di Claude Code, Codex e Antigravity, per strumento per 5 ore e per la settimana, in verde, ambra dall'80 % e rosso dal 95 %. Toccandola vedi ogni limite, quando si azzera, le ultime 24 ore e una previsione, e ricevi una notifica prima che finisca. L'helper legge i numeri sul computer; l'accesso di Claude resta lì, al telefono arrivano solo percentuali.",
+     "fr": "La carte de l'hôte montre quelle part des limites de Claude Code, Codex et Antigravity est utilisée, par outil sur 5 heures et sur la semaine, en vert, ambre dès 80 % et rouge dès 95 %. Un appui affiche chaque limite, sa remise à zéro, les dernières 24 heures et une prévision, et une notification arrive avant qu'une limite ne s'épuise. L'assistant lit les chiffres sur l'ordinateur ; la connexion de Claude y reste, le téléphone ne reçoit que des pourcentages."
     }
    },
    {
@@ -447,11 +464,28 @@
      "fr": "Tous les onglets d'un Mac"
     },
     "p": {
-     "en": "One Mac with four iTerm2 tabs. The waiting one is on top, in amber.",
-     "de": "Ein Mac mit vier iTerm2-Tabs. Der wartende steht oben, in Bernstein.",
-     "es": "Un Mac con cuatro pestañas de iTerm2. La que espera está arriba, en ámbar.",
-     "it": "Un Mac con quattro schede di iTerm2. Quella in attesa è in cima, in ambra.",
-     "fr": "Un Mac avec quatre onglets iTerm2. Celui qui attend est en haut, en ambre."
+     "en": "One Mac with four iTerm2 tabs and the usage limits of its AI tools. The waiting tab is on top, in amber.",
+     "de": "Ein Mac mit vier iTerm2-Tabs und den Kontingenten seiner KI-Werkzeuge. Der wartende Tab steht oben, in Bernstein.",
+     "es": "Un Mac con cuatro pestañas de iTerm2 y los límites de uso de sus herramientas de IA. La que espera está arriba, en ámbar.",
+     "it": "Un Mac con quattro schede di iTerm2 e i limiti di utilizzo dei suoi strumenti di IA. Quella in attesa è in cima, in ambra.",
+     "fr": "Un Mac avec quatre onglets iTerm2 et les limites d'utilisation de ses outils d'IA. Celui qui attend est en haut, en ambre."
+    }
+   },
+   {
+    "id": "usage",
+    "t": {
+     "en": "Usage limits",
+     "de": "Kontingente",
+     "es": "Límites de uso",
+     "it": "Limiti di utilizzo",
+     "fr": "Limites d'utilisation"
+    },
+    "p": {
+     "en": "Every limit of Claude Code, Codex and Antigravity: how full, when it resets, the last 24 hours and the pace.",
+     "de": "Jedes Limit von Claude Code, Codex und Antigravity: wie voll, wann es zurückgesetzt wird, die letzten 24 Stunden und das Tempo.",
+     "es": "Cada límite de Claude Code, Codex y Antigravity: cuánto se ha usado, cuándo se reinicia, las últimas 24 horas y el ritmo.",
+     "it": "Ogni limite di Claude Code, Codex e Antigravity: quanto è pieno, quando si azzera, le ultime 24 ore e il ritmo.",
+     "fr": "Chaque limite de Claude Code, Codex et Antigravity : son remplissage, sa remise à zéro, les dernières 24 heures et le rythme."
     }
    },
    {

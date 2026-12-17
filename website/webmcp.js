@@ -29,6 +29,7 @@
       "SSH terminal (termlib on libvterm, sshj) with Ed25519 keys made in the app or imported Ed25519 and RSA keys, sealed in the Android Keystore",
       "Trust on first use for host keys: a changed host key is refused with both fingerprints",
       "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime and top processes",
+      "Usage limits of Claude Code, Codex and Antigravity on every host card: 5-hour and weekly bars in traffic-light colours, a sheet with every limit, reset times, a 24-hour curve and a forecast, and a warning at 80 % and when a limit is used up",
       "iTerm2 tabs of a Mac, or tmux windows of a Linux server, with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
       "Background notifications when an agent waits or finishes, showing its question and choices; answer with a number, Enter or text right from the notification",
       "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), Tab-to-editor adoption for suggested prompts, quick tab switcher and a prompt field for long, dictated prompts",

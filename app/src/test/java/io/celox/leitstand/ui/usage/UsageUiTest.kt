@@ -1,0 +1,103 @@
+package io.celox.leitstand.ui.usage
+
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.celox.leitstand.iterm.ProviderUsage
+import io.celox.leitstand.iterm.Tool
+import io.celox.leitstand.iterm.UsageBucket
+import io.celox.leitstand.iterm.UsagePoint
+import io.celox.leitstand.iterm.UsageState
+import io.celox.leitstand.iterm.UsageWindow
+import io.celox.leitstand.ui.theme.LeitstandTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+
+/** The host card strip and the sheet with every limit. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class UsageUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val now = 1_800_000_000_000L
+    private val min = 60_000L
+
+    private fun codex(five: Float, week: Float) = ProviderUsage(Tool.Codex, UsageState.Ok, now - 2 * min, buckets = listOf(
+        UsageBucket("primary", UsageWindow.FiveHours, five, resetsAt = now + 90 * min),
+        UsageBucket("secondary", UsageWindow.Week, week, resetsAt = now + 3 * 24 * 60 * min),
+    ), plan = "plus")
+
+    private val claudeLogin = ProviderUsage(Tool.Claude, UsageState.LoginNeeded)
+
+    private fun strip(list: List<ProviderUsage>, onOpen: () -> Unit = {}) = compose.setContent {
+        LeitstandTheme(darkTheme = true) { UsageStrip(list, onOpen) }
+    }
+
+    @Test fun stripShowsBothWindowsAndSpeaksThem() {
+        var opened = 0
+        strip(listOf(codex(0.3f, 0.98f), claudeLogin)) { opened++ }
+        compose.onNodeWithTag(usageBarTag("codex", UsageWindow.FiveHours), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(usageBarTag("codex", UsageWindow.Week), useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("98 %", useUnmergedTree = true).assertExists()
+        // The strip is one button; TalkBack reads one sentence per tool.
+        val spoken = compose.onNodeWithTag(USAGE_STRIP_TAG).fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
+        assertEquals(listOf("Codex: 5 hours 30 percent used, Week 98 percent used", "Claude Code: sign-in needed on the computer"), spoken)
+        compose.onNodeWithTag(USAGE_STRIP_TAG).performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun nothingWithoutReadings() {
+        strip(emptyList())
+        compose.onNodeWithTag(USAGE_STRIP_TAG).assertDoesNotExist()
+    }
+
+    /** The bar's filled part, sampled near its left end. */
+    private fun barPixel(): Int {
+        val img = compose.onNodeWithTag(usageBarTag("codex", UsageWindow.Week), useUnmergedTree = true).captureToImage().toPixelMap()
+        val c = img[2, img.height / 2]
+        return ((c.red * 255).toInt() shl 16) or ((c.green * 255).toInt() shl 8) or (c.blue * 255).toInt()
+    }
+
+    @Test fun barColourFollowsTheTrafficLight() {
+        strip(listOf(codex(0.1f, 0.98f)))
+        val red = barPixel()
+        assertTrue("red #%06x".format(red), (red shr 16 and 0xFF) > 200 && (red shr 8 and 0xFF) < 120)
+    }
+
+    @Test fun barColourIsGreenWhenThereIsRoom() {
+        strip(listOf(codex(0.1f, 0.4f)))
+        val green = barPixel()
+        assertTrue("green #%06x".format(green), (green shr 8 and 0xFF) > 150 && (green shr 16 and 0xFF) < 120)
+    }
+
+    @Test fun sheetExplainsEachTool() {
+        val rising = codex(0.6f, 0.5f).let { p ->
+            p.copy(buckets = listOf(p.buckets[0].copy(history = listOf(UsagePoint(now - 30 * min, 0.4f), UsagePoint(now, 0.6f))), p.buckets[1]))
+        }
+        compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(rising, claudeLogin), "mac", now) } }
+        compose.onNodeWithTag(usageCardTag("codex")).assertExists()
+        compose.onNodeWithText("Plus").assertExists()
+        compose.onNodeWithText("60 % used").assertExists()
+        compose.onNodeWithTag(USAGE_FORECAST_TAG).assertExists() // full in 60 min, before the 90-min reset
+        compose.onNodeWithText("Open Claude Code on the computer and sign in; then the numbers appear here.").assertExists()
+        compose.onNodeWithText("As of the last Codex request, 2 min ago").assertExists()
+    }
+
+    @Test fun fullestGroupFirstAndDisabledLast() {
+        fun b(id: String, w: UsageWindow, used: Float, scope: String?, disabled: Boolean = false) = UsageBucket(id, w, used, scope, disabled = disabled)
+        val got = ordered(listOf(
+            b("cw", UsageWindow.Week, 0.2f, "Claude and GPT"), b("c5", UsageWindow.FiveHours, 0.1f, "Claude and GPT"),
+            b("g5", UsageWindow.FiveHours, 0.04f, "Gemini", disabled = true), b("gw", UsageWindow.Week, 1f, "Gemini"),
+        )).map { it.id }
+        assertEquals(listOf("gw", "c5", "cw", "g5"), got)
+    }
+}

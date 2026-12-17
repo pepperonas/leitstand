@@ -133,6 +133,16 @@ class HostsViewModel(
             else combine(map.map { (id, b) -> b.caps.map { id to it } }) { it.toMap() }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /** The AI tools' usage limits per host, as its helper last read them. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val bridgeUsage: StateFlow<Map<Long, List<io.celox.leitstand.iterm.ProviderUsage>>> =
+        (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptyMap())
+            else combine(map.map { (id, b) -> b.usage.map { id to it } }) { pairs ->
+                pairs.mapNotNull { (id, u) -> u?.let { id to it } }.toMap()
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     /** iTerm2 or tmux per host, from its helper's hello. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val bridgeBackends: StateFlow<Map<Long, io.celox.leitstand.iterm.Backend>> =

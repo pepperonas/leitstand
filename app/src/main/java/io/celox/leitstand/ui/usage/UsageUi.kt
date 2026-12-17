@@ -1,0 +1,378 @@
+package io.celox.leitstand.ui.usage
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import io.celox.leitstand.R
+import io.celox.leitstand.iterm.ProviderUsage
+import io.celox.leitstand.iterm.UsageBucket
+import io.celox.leitstand.iterm.UsageState
+import io.celox.leitstand.iterm.UsageWindow
+import io.celox.leitstand.ui.iterm.toolColor
+import io.celox.leitstand.ui.iterm.toolName
+import io.celox.leitstand.ui.iterm.toolStyle
+import io.celox.leitstand.usage.UsageForecast
+import io.celox.leitstand.usage.UsageLevel
+import io.celox.leitstand.usage.UsageMath
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+const val USAGE_STRIP_TAG = "usage-strip"
+fun usageBarTag(tool: String, window: UsageWindow) = "usage-bar-$tool-${window.wire}"
+fun usageCardTag(tool: String) = "usage-card-$tool"
+const val USAGE_FORECAST_TAG = "usage-forecast"
+
+/** Traffic-light colours, readable on a dark and a light card. */
+@Composable
+fun levelColor(level: UsageLevel): Color {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    return when (level) {
+        UsageLevel.Ok -> if (dark) Color(0xFF3FB950) else Color(0xFF1A7F37)
+        UsageLevel.Warn -> if (dark) Color(0xFFF5A524) else Color(0xFFB45309)
+        UsageLevel.Critical, UsageLevel.Exhausted -> if (dark) Color(0xFFF85149) else Color(0xFFCF222E)
+    }
+}
+
+fun percent(used: Float): Int = (used * 100).roundToInt().coerceIn(0, 100)
+
+@Composable
+fun windowLabel(b: UsageBucket): String {
+    val w = when (b.window) {
+        UsageWindow.FiveHours -> stringResource(R.string.usage_window_5h)
+        UsageWindow.Week -> stringResource(R.string.usage_window_week)
+        UsageWindow.Month -> stringResource(R.string.usage_window_month)
+        UsageWindow.Other -> stringResource(R.string.usage_window_other)
+    }
+    return when (val s = b.scope) {
+        null -> w
+        "extra" -> stringResource(R.string.usage_extra)
+        else -> "$w · $s"
+    }
+}
+
+/** „in 2 h 14 min · 16:40“, with the weekday when it is not today. */
+fun resetText(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
+    val mins = ((at - now) / 60_000L).coerceAtLeast(0)
+    val span = when {
+        mins >= 48 * 60 -> "${mins / (24 * 60)} d ${(mins % (24 * 60)) / 60} h"
+        mins >= 60 -> "${mins / 60} h ${mins % 60} min"
+        else -> "$mins min"
+    }
+    val t = Instant.ofEpochMilli(at).atZone(zone)
+    val sameDay = t.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val clock = t.format(DateTimeFormatter.ofPattern(if (sameDay) "HH:mm" else "EEE HH:mm", locale))
+    return "$span · $clock"
+}
+
+fun clockText(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
+    val t = Instant.ofEpochMilli(at).atZone(zone)
+    val sameDay = t.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    return t.format(DateTimeFormatter.ofPattern(if (sameDay) "HH:mm" else "EEE HH:mm", locale))
+}
+
+/** A slim rounded bar, filled to [used] in [color]. */
+@Composable
+fun UsageBar(used: Float, color: Color, modifier: Modifier = Modifier, height: Int = 6) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    Canvas(modifier.height(height.dp).clip(RoundedCornerShape(50))) {
+        drawRect(track)
+        drawRect(color, size = size.copy(width = size.width * used.coerceIn(0f, 1f)))
+    }
+}
+
+// --- host card strip ---------------------------------------------------------------------------
+
+/**
+ * The host card's quick view: per tool its logo and two bars, 5 hours and week (the fullest limit of
+ * each). Tap for the sheet with everything. Nothing is shown without readings.
+ */
+@Composable
+fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    if (providers.isEmpty()) return
+    Column(
+        modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.usage_open), onClick = onOpen)
+            .testTag(USAGE_STRIP_TAG).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        providers.forEach { p -> StripRow(p) }
+    }
+}
+
+@Composable
+private fun StripRow(p: ProviderUsage) {
+    val name = stringResource(toolName(p.tool))
+    val windows = listOf(UsageWindow.FiveHours, UsageWindow.Week)
+    val labels = windows.map { stringResource(if (it == UsageWindow.FiveHours) R.string.usage_window_5h_short else R.string.usage_window_week_short) }
+    val spokenLabels = windows.map { stringResource(if (it == UsageWindow.FiveHours) R.string.usage_window_5h else R.string.usage_window_week) }
+    val buckets = windows.map { UsageMath.worst(p, it) }
+    val stateText = when (p.state) {
+        UsageState.LoginNeeded -> stringResource(R.string.usage_login_short)
+        UsageState.Unavailable -> stringResource(R.string.usage_unavailable_short)
+        UsageState.Ok -> null
+    }
+    val partTemplate = stringResource(R.string.usage_spoken_part)
+    val spoken = stateText?.let { "$name: $it" } ?: ("$name: " + windows.indices.mapNotNull { i ->
+        buckets[i]?.let { partTemplate.format(spokenLabels[i], percent(it.used)) }
+    }.joinToString(", "))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.heightIn(min = 24.dp).clearAndSetSemantics { contentDescription = spoken },
+    ) {
+        Icon(toolStyle(p.tool).icon, contentDescription = null, tint = toolColor(p.tool), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        if (stateText != null) {
+            Text(stateText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@Row
+        }
+        windows.forEachIndexed { i, w ->
+            if (i > 0) Spacer(Modifier.width(12.dp))
+            Text(labels[i], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.widthIn(min = 22.dp))
+            Spacer(Modifier.width(4.dp))
+            val b = buckets[i]
+            if (b == null) {
+                Text("–", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f))
+            } else {
+                val color = levelColor(UsageMath.level(b.used))
+                UsageBar(b.used, color, Modifier.weight(1f).testTag(usageBarTag(p.tool.wire, w)))
+                Spacer(Modifier.width(6.dp))
+                Text("${percent(b.used)} %", style = MaterialTheme.typography.labelMedium, color = color,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 38.dp))
+            }
+        }
+    }
+}
+
+// --- the sheet ---------------------------------------------------------------------------------
+
+/** Everything about the limits of one machine: one card per tool. */
+@Composable
+fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding()
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.usage_title, host), style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+        if (providers.isEmpty()) {
+            Text(stringResource(R.string.usage_none), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        providers.forEach { ProviderCard(it, now) }
+        Text(stringResource(R.string.usage_footer), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+    }
+}
+
+@Composable
+private fun ProviderCard(p: ProviderUsage, now: Long) {
+    val name = stringResource(toolName(p.tool))
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().testTag(usageCardTag(p.tool.wire)),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val crit = UsageMath.critical(p)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(toolStyle(p.tool).icon, contentDescription = null, tint = toolColor(p.tool), modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, style = MaterialTheme.typography.titleMedium)
+                        p.plan?.let {
+                            Spacer(Modifier.width(8.dp))
+                            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
+                                Text(it.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                            }
+                        }
+                    }
+                    p.measuredAt?.let {
+                        val ago = ((now - it) / 60_000L).coerceAtLeast(0)
+                        Text(
+                            stringResource(if (p.tool.wire == "codex") R.string.usage_measured_codex else R.string.usage_measured, agoText(ago)),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (p.state == UsageState.Ok && crit != null) Ring(crit.used, levelColor(UsageMath.level(crit.used)))
+            }
+            when (p.state) {
+                UsageState.LoginNeeded -> Text(stringResource(R.string.usage_login_needed, name),
+                    style = MaterialTheme.typography.bodyMedium)
+                UsageState.Unavailable -> Text(stringResource(R.string.usage_unavailable, name),
+                    style = MaterialTheme.typography.bodyMedium)
+                UsageState.Ok -> ordered(p.buckets).forEach { BucketRow(it, now) }
+            }
+            p.message?.takeIf { p.state == UsageState.Ok }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Limits that apply first; within them the fullest model group first, then 5 h before week. */
+internal fun ordered(buckets: List<UsageBucket>): List<UsageBucket> {
+    val groupMax = buckets.filter { !it.disabled }.groupBy { it.scope }.mapValues { (_, l) -> l.maxOf { it.used } }
+    return buckets.sortedWith(
+        compareBy<UsageBucket>({ it.disabled }, { -(groupMax[it.scope] ?: 0f) }, { it.scope.orEmpty() }, { it.window.ordinal }),
+    )
+}
+
+@Composable
+private fun agoText(minutes: Long): String = when {
+    minutes < 1 -> stringResource(R.string.usage_ago_now)
+    minutes < 60 -> stringResource(R.string.usage_ago_min, minutes)
+    minutes < 48 * 60 -> stringResource(R.string.usage_ago_h, minutes / 60)
+    else -> stringResource(R.string.usage_ago_d, minutes / (24 * 60))
+}
+
+/** The fullest limit as a ring with its percentage in the middle. */
+@Composable
+private fun Ring(used: Float, color: Color) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(56.dp)) {
+            val stroke = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+            val inset = stroke.width / 2
+            val arcSize = size.copy(width = size.width - stroke.width, height = size.height - stroke.width)
+            drawArc(track, -90f, 360f, false, topLeft = Offset(inset, inset), size = arcSize, style = stroke)
+            drawArc(color, -90f, 360f * used.coerceIn(0f, 1f), false, topLeft = Offset(inset, inset), size = arcSize, style = stroke)
+        }
+        Text("${percent(used)}%", style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun BucketRow(b: UsageBucket, now: Long) {
+    val level = UsageMath.level(b.used)
+    val color = if (b.disabled) MaterialTheme.colorScheme.onSurfaceVariant else levelColor(level)
+    val label = windowLabel(b)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Text(
+                if (level == UsageLevel.Exhausted) stringResource(R.string.usage_used_up) else stringResource(R.string.usage_used, percent(b.used)),
+                style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.SemiBold,
+            )
+        }
+        UsageBar(b.used, color, Modifier.fillMaxWidth(), height = 8)
+        val sub = buildList {
+            if (b.disabled) add(stringResource(R.string.usage_not_applying))
+            if (b.note == "reset") add(stringResource(R.string.usage_reset_since))
+            b.resetsAt?.takeIf { it > now }?.let { add(stringResource(R.string.usage_resets, resetText(it, now))) }
+        }
+        if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!b.disabled) when (val f = UsageMath.forecast(b, now)) {
+            is UsageForecast.FullAt -> Text(stringResource(R.string.usage_forecast_full, clockText(f.at, now)),
+                style = MaterialTheme.typography.bodySmall, color = levelColor(UsageLevel.Critical), fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag(USAGE_FORECAST_TAG))
+            UsageForecast.LastsUntilReset -> Text(stringResource(R.string.usage_forecast_ok),
+                style = MaterialTheme.typography.bodySmall, color = levelColor(UsageLevel.Ok),
+                modifier = Modifier.testTag(USAGE_FORECAST_TAG))
+            null -> Unit
+        }
+        if (b.history.size >= 2) Sparkline(b, now, color)
+        b.note?.takeIf { it != "reset" }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The last 24 h: the used share as a line, gaps without readings left open, 80 % dashed. */
+@Composable
+private fun Sparkline(b: UsageBucket, now: Long, color: Color) {
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val warn = levelColor(UsageLevel.Warn)
+    val from = now - 24 * 3600_000L
+    val desc = stringResource(R.string.usage_trend_cd)
+    Canvas(Modifier.fillMaxWidth().height(40.dp).semantics { contentDescription = desc }) {
+        val x = { t: Long -> ((t - from).toFloat() / (now - from)).coerceIn(0f, 1f) * size.width }
+        val y = { u: Float -> size.height * (1f - u.coerceIn(0f, 1f)) }
+        drawLine(grid, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
+        drawLine(warn.copy(alpha = 0.6f), Offset(0f, y(UsageMath.WARN)), Offset(size.width, y(UsageMath.WARN)),
+            strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+        val pts = b.history.filter { it.time >= from }.sortedBy { it.time }
+        val solid = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
+        val faint = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f)))
+        // Readings close together are joined solid; across a stretch nobody was watching, dashed.
+        pts.zipWithNext().forEach { (a, c) ->
+            val seg = Path().apply { moveTo(x(a.time), y(a.used)); lineTo(x(c.time), y(c.used)) }
+            if (c.time - a.time > GAP_MS) drawPath(seg, color.copy(alpha = 0.45f), style = faint)
+            else drawPath(seg, color, style = solid)
+        }
+        pts.lastOrNull()?.let { drawCircle(color, 3.dp.toPx(), Offset(x(it.time), y(it.used))) }
+    }
+}
+
+/** Readings further apart than this are not joined (the app was not watching). */
+private const val GAP_MS = 30 * 60_000L
+
+/** The sheet with every limit of one machine; refreshes its clock every 30 s. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun UsageSheet(providers: List<ProviderUsage>, host: String, onDismiss: () -> Unit) {
+    var now by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        UsageSheetContent(providers, host, now)
+    }
+}

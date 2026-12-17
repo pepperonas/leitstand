@@ -20,6 +20,28 @@ class NotificationPrefs(context: Context) {
     private val _agentDone = MutableStateFlow(prefs.getBoolean(KEY_DONE, true))
     val agentDone: StateFlow<Boolean> = _agentDone.asStateFlow()
 
+    private val _usageAlerts = MutableStateFlow(prefs.getBoolean(KEY_USAGE, true))
+
+    /** Warn when an AI tool's limit passes 80 % and when it is used up. */
+    val usageAlerts: StateFlow<Boolean> = _usageAlerts.asStateFlow()
+
+    fun setUsageAlerts(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_USAGE, enabled) }
+        _usageAlerts.value = enabled
+    }
+
+    /** Limit warnings already shown (tool/limit/reset/step), so each shows once. */
+    @Synchronized
+    fun usageWarned(): Set<String> = prefs.getStringSet(KEY_USAGE_SEEN, emptySet()).orEmpty().toSet()
+
+    /** Remembers [keys] as warned; keeps the newest [USAGE_SEEN_MAX] (old reset periods drop out). */
+    @Synchronized
+    fun markUsageWarned(keys: Collection<String>) {
+        if (keys.isEmpty()) return
+        val all = (usageWarned() + keys).toList()
+        prefs.edit { putStringSet(KEY_USAGE_SEEN, all.takeLast(USAGE_SEEN_MAX).toSet()) }
+    }
+
     fun setAgentWaiting(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_WAITING, enabled) }
         _agentWaiting.value = enabled
@@ -42,5 +64,8 @@ class NotificationPrefs(context: Context) {
         private const val KEY_WAITING = "agent_waiting"
         private const val KEY_DONE = "agent_done"
         private const val KEY_ASKED = "agent_permission_asked"
+        private const val KEY_USAGE = "usage_alerts"
+        private const val KEY_USAGE_SEEN = "usage_warned"
+        const val USAGE_SEEN_MAX = 200
     }
 }

@@ -133,13 +133,13 @@ def test_bad_dirs_and_launch(obj):
 
 
 def test_hello_names_caps():
-    assert protocol.hello("3.7.4") == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color"]}
+    assert protocol.hello("3.7.4") == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
 
 
 def test_hello_names_the_tmux_backend_and_keeps_iterm_empty():
     assert protocol.hello("tmux 3.8", "tmux") == {
         "op": "hello", "version": 1, "backend": "tmux", "iterm": "", "tmux": "tmux 3.8",
-        "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color"]}
+        "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
 
 
 def test_hello_refuses_an_unknown_backend():

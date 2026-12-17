@@ -21,6 +21,7 @@ Files in the current release:
 - **Every tab at a glance** — Every iTerm2 tab on your Mac, or every tmux window on a Linux server, with its official tool logo, title, folder and state: waiting, running or done — plus live CPU, RAM and disk telemetry right on the host card.
 - **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.
 - **Answer without opening the app** — When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.
+- **See how much is left** — The host card shows how much of Claude Code's, Codex's and Antigravity's limits is used, per tool for 5 hours and the week, green, amber from 80 %, red from 95 %. Tap for every limit, when it resets, the last 24 hours and a forecast, and get a notification before one runs out. The helper reads the numbers on the computer; Claude's sign-in stays there, only percentages reach the phone.
 - **What did the agent change?** — From the mirror, one button shows the tab's project: uncommitted changes and new files with line numbers, syntax colours and the changed words marked, and whether the branch is pushed, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.
 - **Start agents** — Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.
 - **Send images, files and voice** — Attach photos, any file or a voice recording made in the app to a prompt, or share images into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.
@@ -38,7 +39,8 @@ Counted from the source code, updated with every change:
 ### On the phone
 
 - **Watch, answer, start** — The host list with the Mac's tabs, the mirror of a waiting agent and the sheet that starts a new one. Drawn by the app's own screens, with invented hosts and text. ([image](https://leitstand.celox.io/assets/gallery/overview.jpg))
-- **All tabs of a Mac** — One Mac with four iTerm2 tabs. The waiting one is on top, in amber. ([image](https://leitstand.celox.io/assets/gallery/hosts.jpg))
+- **All tabs of a Mac** — One Mac with four iTerm2 tabs and the usage limits of its AI tools. The waiting tab is on top, in amber. ([image](https://leitstand.celox.io/assets/gallery/hosts.jpg))
+- **Usage limits** — Every limit of Claude Code, Codex and Antigravity: how full, when it resets, the last 24 hours and the pace. ([image](https://leitstand.celox.io/assets/gallery/usage.jpg))
 - **Answer with text and images** — The mirror of a Claude Code tab: the key bar, two attached screenshots and the prompt. ([image](https://leitstand.celox.io/assets/gallery/mirror.jpg))
 - **Scroll back** — The tab's last 1000 lines, held still while you read. One tap brings you back to live. ([image](https://leitstand.celox.io/assets/gallery/history.jpg))
 - **Start an agent** — Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab. ([image](https://leitstand.celox.io/assets/gallery/launch.jpg))

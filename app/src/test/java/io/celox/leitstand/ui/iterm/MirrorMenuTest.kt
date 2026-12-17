@@ -52,11 +52,25 @@ class MirrorMenuTest {
 
     /** Auto-Format is the last entry of the menu. */
     @Test fun autoFormatIsAtTheBottom() {
-        compose.setContent { MirrorMenu(true, onPhoneFormat = {}, onOpenChanges = {}, onRename = {}, onColor = {}) }
+        compose.setContent { MirrorMenu(true, onPhoneFormat = {}, onOpenChanges = {}, onRename = {}, onColor = {}, onUsage = {}) }
         compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
         val top = { tag: String -> compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top }
         val auto = top(MIRROR_PHONE_FORMAT_TAG)
-        listOf(MIRROR_CHANGES_TAG, MIRROR_RENAME_TAG, MIRROR_COLOR_TAG).forEach { assertTrue(it, top(it) < auto) }
+        listOf(MIRROR_CHANGES_TAG, MIRROR_RENAME_TAG, MIRROR_COLOR_TAG, MIRROR_USAGE_TAG).forEach { assertTrue(it, top(it) < auto) }
         compose.onNodeWithText("Auto format").assertExists()
+    }
+
+    /** „Kontingente“ only when the helper reads limits; it opens the sheet. */
+    @Test fun usageEntryOnlyWithReadings() {
+        var opened = 0
+        var has by mutableStateOf(false)
+        compose.setContent { MirrorMenu(false, onPhoneFormat = {}, onOpenChanges = null, onRename = null, onUsage = if (has) ({ opened++ }) else null) }
+        compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
+        compose.onNodeWithTag(MIRROR_USAGE_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(MIRROR_PHONE_FORMAT_TAG).performClick()
+        has = true
+        compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
+        compose.onNodeWithTag(MIRROR_USAGE_TAG).performClick()
+        assertEquals(1, opened)
     }
 }

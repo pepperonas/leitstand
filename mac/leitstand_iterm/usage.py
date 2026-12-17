@@ -1,0 +1,409 @@
+"""Usage limits of the AI tools on this machine (`usage`): Claude Code, Codex, Antigravity.
+
+Each tool is read where it keeps its numbers:
+
+- Codex writes ``rate_limits`` into every session log (``~/.codex/sessions/…/rollout-*.jsonl``);
+  the newest entry is the state after the last Codex request.
+- Antigravity answers ``agy usage --json``.
+- Claude Code has no local copy: the numbers come from Anthropic's usage endpoint, with the login
+  token Claude Code keeps in the keychain (Linux: ``~/.claude/.credentials.json``). The token is
+  held in memory for the one request and never logged or sent to the phone.
+
+Nothing runs on a timer: a request reads what is older than its tool's freshness, so the tools are
+only asked while the app is watching. Every read adds a point to a 24-hour history per bucket,
+kept in a small JSON file so it survives restarts (only numbers and times, nothing secret).
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable
+
+HISTORY_SECONDS = 24 * 3600
+HISTORY_MAX_POINTS = 300
+CLAUDE_URL = "https://api.anthropic.com/api/oauth/usage"
+CLAUDE_KEYCHAIN_SERVICE = "Claude Code-credentials"
+FRESH = {"codex": 30.0, "agy": 300.0, "claude": 300.0}  # seconds a reading is reused
+
+
+@dataclass
+class Bucket:
+    id: str
+    window: str               # "5h" | "week" | "month" | "other"
+    used: float               # 0..1
+    scope: str | None = None  # a model or model group the limit is for; None: all
+    resets_at: float | None = None  # unix seconds
+    disabled: bool = False
+    note: str | None = None
+
+
+@dataclass
+class Provider:
+    tool: str                 # "claude" | "codex" | "agy" (the app's tool names)
+    state: str                # "ok" | "unavailable" | "login_needed"
+    measured_at: float | None = None
+    buckets: list[Bucket] = field(default_factory=list)
+    plan: str | None = None
+    message: str | None = None
+
+
+# --- time helpers ----------------------------------------------------------------------------
+
+def _iso(s: Any) -> float | None:
+    if not isinstance(s, str) or not s:
+        return None
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _num(v: Any) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _window(minutes: Any) -> str:
+    m = _num(minutes)
+    if m is None:
+        return "other"
+    if abs(m - 300) < 1:
+        return "5h"
+    if abs(m - 10080) < 1:
+        return "week"
+    return "other"
+
+
+def _clamp(x: float) -> float:
+    return max(0.0, min(1.0, x))
+
+
+# --- Codex -----------------------------------------------------------------------------------
+
+def codex_from_rate_limits(rl: dict, measured_at: float | None, now: float) -> Provider:
+    buckets: list[Bucket] = []
+    for key in ("primary", "secondary"):
+        b = rl.get(key)
+        if not isinstance(b, dict):
+            continue
+        used = _num(b.get("used_percent"))
+        if used is None:
+            continue
+        resets = _num(b.get("resets_at"))
+        note = None
+        if resets is not None and resets <= now:
+            used, note = 0.0, "reset"  # the window ended after the last Codex request
+        buckets.append(Bucket(id=key, window=_window(b.get("window_minutes")), used=_clamp(used / 100),
+                              resets_at=resets, note=note))
+    plan = rl.get("plan_type") if isinstance(rl.get("plan_type"), str) else None
+    return Provider("codex", "ok", measured_at, buckets, plan=plan)
+
+
+def _last_rate_limits(path: Path, tail_bytes: int = 512 * 1024) -> tuple[dict, float | None] | None:
+    """The last ``rate_limits`` entry of a session log, read from its end."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - tail_bytes))
+            data = f.read()
+    except OSError:
+        return None
+    for line in reversed(data.split(b"\n")):
+        if b'"rate_limits"' not in line:
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue  # the cut first line, or a line being written
+        rl = (obj.get("payload") or {}).get("rate_limits") if isinstance(obj, dict) else None
+        if isinstance(rl, dict):
+            return rl, _iso(obj.get("timestamp"))
+    return None
+
+
+def codex_usage(home: str, now: float, max_files: int = 8) -> Provider | None:
+    """None: Codex has never run here (no session folder)."""
+    root = Path(home, ".codex", "sessions")
+    if not root.is_dir():
+        return None
+    files: list[tuple[float, Path]] = []
+    for p in root.glob("*/*/*/rollout-*.jsonl"):
+        try:
+            files.append((p.stat().st_mtime, p))
+        except OSError:
+            pass
+    best: tuple[dict, float | None] | None = None
+    for _, p in sorted(files, reverse=True)[:max_files]:
+        got = _last_rate_limits(p)
+        if got and (best is None or (got[1] or 0) > (best[1] or 0)):
+            best = got
+    if best is None:
+        return Provider("codex", "unavailable", message="no_data")
+    return codex_from_rate_limits(best[0], best[1], now)
+
+
+# --- Antigravity -----------------------------------------------------------------------------
+
+def agy_from_json(doc: dict, now: float) -> Provider:
+    data = ((doc.get("command") or {}).get("data") or {}) if isinstance(doc, dict) else {}
+    buckets: list[Bucket] = []
+    for g in data.get("groups") or []:
+        if not isinstance(g, dict):
+            continue
+        scope = g.get("name") if isinstance(g.get("name"), str) else None
+        for b in g.get("buckets") or []:
+            if not isinstance(b, dict):
+                continue
+            rem = _num(b.get("remaining_fraction"))
+            if rem is None:
+                continue
+            window = {"weekly": "week", "5h": "5h"}.get(b.get("window"), "other")
+            note = b.get("description") if isinstance(b.get("description"), str) else None
+            buckets.append(Bucket(id=str(b.get("id") or f"{scope}-{window}"), window=window,
+                                  used=_clamp(1 - rem), scope=scope, resets_at=_iso(b.get("reset_time")),
+                                  disabled=bool(b.get("disabled")), note=note))
+    if not buckets:
+        return Provider("agy", "unavailable", now, message="no_data")
+    msg = data.get("description") if isinstance(data.get("description"), str) else None
+    return Provider("agy", "ok", now, buckets, message=msg)
+
+
+def agy_binary() -> str | None:
+    found = shutil.which("agy")
+    if found:
+        return found
+    for p in (Path.home() / ".local/bin/agy", Path("/opt/homebrew/bin/agy"), Path("/usr/local/bin/agy")):
+        if p.is_file() and os.access(p, os.X_OK):
+            return str(p)
+    return None
+
+
+def agy_usage(now: float, run: Callable[..., Any] = subprocess.run) -> Provider | None:
+    exe = agy_binary()
+    if exe is None:
+        return None
+    try:
+        r = run([exe, "usage", "--json"], capture_output=True, text=True, timeout=20,
+                stdin=subprocess.DEVNULL)
+        doc = json.loads(r.stdout)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return Provider("agy", "unavailable", message="no_answer")
+    return agy_from_json(doc, now)
+
+
+# --- Claude Code -----------------------------------------------------------------------------
+
+_CLAUDE_WINDOWS = {"five_hour": "5h", "session": "5h", "weekly": "week", "seven_day": "week"}
+
+
+def claude_from_json(doc: dict, now: float) -> Provider:
+    buckets: list[Bucket] = []
+    limits = doc.get("limits") if isinstance(doc, dict) else None
+    if isinstance(limits, list) and limits:
+        for lim in limits:
+            if not isinstance(lim, dict):
+                continue
+            pct = _num(lim.get("percent_precise"))
+            pct = pct if pct is not None else _num(lim.get("percent"))
+            if pct is None:
+                continue
+            kind = str(lim.get("kind") or "limit")
+            scope_obj = lim.get("scope") or {}
+            model = (scope_obj.get("model") or {}) if isinstance(scope_obj, dict) else {}
+            scope = model.get("display_name") if isinstance(model.get("display_name"), str) else None
+            window = _CLAUDE_WINDOWS.get(str(lim.get("group") or ""), _CLAUDE_WINDOWS.get(kind, "other"))
+            key = lim.get("scope_key") if isinstance(lim.get("scope_key"), str) else None
+            buckets.append(Bucket(id=kind + (f"-{key}" if key else ""), window=window, used=_clamp(pct / 100),
+                                  scope=scope, resets_at=_iso(lim.get("resets_at")),
+                                  disabled=lim.get("is_active") is False and scope is not None))
+    else:  # older answer: the fields by name
+        for key, window, scope in (("five_hour", "5h", None), ("seven_day", "week", None),
+                                   ("seven_day_opus", "week", "Opus"), ("seven_day_sonnet", "week", "Sonnet")):
+            v = doc.get(key) if isinstance(doc, dict) else None
+            if isinstance(v, dict) and _num(v.get("utilization")) is not None:
+                buckets.append(Bucket(id=key, window=window, used=_clamp(_num(v["utilization"]) / 100),
+                                      scope=scope, resets_at=_iso(v.get("resets_at"))))
+    extra = doc.get("extra_usage") if isinstance(doc, dict) else None
+    if isinstance(extra, dict) and extra.get("is_enabled") and _num(extra.get("utilization")) is not None:
+        buckets.append(Bucket(id="extra", window="month", used=_clamp(_num(extra["utilization"]) / 100),
+                              scope="extra"))
+    if not buckets:
+        return Provider("claude", "unavailable", now, message="no_data")
+    return Provider("claude", "ok", now, buckets)
+
+
+def _claude_token(read_keychain: Callable[[], str | None], home: str) -> tuple[str | None, str | None]:
+    """(token, plan) from the keychain (macOS) or the credentials file (Linux)."""
+    raw = read_keychain() if sys.platform == "darwin" else None
+    if raw is None:
+        try:
+            raw = Path(home, ".claude", ".credentials.json").read_text()
+        except OSError:
+            return None, None
+    try:
+        o = json.loads(raw).get("claudeAiOauth") or {}
+    except (ValueError, AttributeError):
+        return None, None
+    token = o.get("accessToken") if isinstance(o.get("accessToken"), str) else None
+    plan = o.get("subscriptionType") if isinstance(o.get("subscriptionType"), str) else None
+    return token, plan
+
+
+def _keychain() -> str | None:
+    try:
+        r = subprocess.run(["security", "find-generic-password", "-s", CLAUDE_KEYCHAIN_SERVICE, "-w"],
+                           capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _fetch(token: str) -> dict:
+    req = urllib.request.Request(CLAUDE_URL, headers={
+        "Authorization": "Bearer " + token, "anthropic-beta": "oauth-2025-04-20",
+        "User-Agent": "leitstand-iterm", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 - fixed https URL
+        return json.load(r)
+
+
+def claude_usage(home: str, now: float, *, read_keychain: Callable[[], str | None] = _keychain,
+                 fetch: Callable[[str], dict] = _fetch) -> Provider | None:
+    """None: Claude Code is not set up here."""
+    if not Path(home, ".claude").is_dir():
+        return None
+    token, plan = _claude_token(read_keychain, home)
+    if token is None:
+        return Provider("claude", "login_needed", message="no_login")
+    try:
+        doc = fetch(token)
+    except urllib.error.HTTPError as e:
+        state = "login_needed" if e.code in (401, 403) else "unavailable"
+        return Provider("claude", state, message=f"http_{e.code}")
+    except Exception:  # noqa: BLE001 - network, timeout, bad JSON: the others still show
+        return Provider("claude", "unavailable", message="no_answer")
+    finally:
+        token = None  # noqa: F841 - not kept beyond the request
+    p = claude_from_json(doc, now)
+    p.plan = plan
+    return p
+
+
+# --- history and the collector ---------------------------------------------------------------
+
+class History:
+    """Per tool/bucket the used fraction over the last 24 h, as (unix seconds, used) pairs."""
+
+    def __init__(self, path: Path | None) -> None:
+        self.path = path
+        self.points: dict[str, list[list[float]]] = {}
+        if path is not None:
+            try:
+                raw = json.loads(path.read_text())
+                if isinstance(raw, dict):
+                    self.points = {k: [[float(t), float(u)] for t, u in v]
+                                   for k, v in raw.items() if isinstance(v, list)}
+            except (OSError, ValueError, TypeError):
+                self.points = {}
+
+    def add(self, key: str, t: float, used: float) -> None:
+        pts = self.points.setdefault(key, [])
+        if pts and abs(pts[-1][0] - t) < 1:
+            pts[-1] = [t, used]  # the same reading again
+        else:
+            pts.append([t, used])
+
+    def prune(self, now: float) -> None:
+        for key in list(self.points):
+            pts = [p for p in self.points[key] if now - p[0] <= HISTORY_SECONDS][-HISTORY_MAX_POINTS:]
+            if pts:
+                self.points[key] = pts
+            else:
+                del self.points[key]
+
+    def get(self, key: str) -> list[list[float]]:
+        return self.points.get(key, [])
+
+    def save(self) -> None:
+        if self.path is None:
+            return
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.points))
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, self.path)
+        except OSError:
+            pass
+
+
+def default_history_path() -> Path:
+    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"), "leitstand", "usage-history.json")
+
+
+class UsageCollector:
+    """Reads each tool when its last reading is older than ``FRESH``; one read at a time."""
+
+    def __init__(self, home: str, *, history: History | None = None,
+                 readers: dict[str, Callable[[str, float], Provider | None]] | None = None,
+                 clock: Callable[[], float] = time.time) -> None:
+        self.home = home
+        self.history = history if history is not None else History(default_history_path())
+        self.readers = readers if readers is not None else {
+            "claude": lambda h, now: claude_usage(h, now),
+            "codex": lambda h, now: codex_usage(h, now),
+            "agy": lambda h, now: agy_usage(now),
+        }
+        self.clock = clock
+        self._last: dict[str, tuple[float, Provider | None]] = {}
+        self._lock = asyncio.Lock()
+
+    async def snapshot(self) -> list[dict]:
+        async with self._lock:
+            now = self.clock()
+            changed = False
+            for tool, read in self.readers.items():
+                last = self._last.get(tool)
+                if last is not None and now - last[0] < FRESH.get(tool, 300.0):
+                    continue
+                try:
+                    p = await asyncio.to_thread(read, self.home, now)
+                except Exception:  # noqa: BLE001 - one tool must not hide the others
+                    p = Provider(tool, "unavailable", message="failed")
+                self._last[tool] = (now, p)
+                if p is not None and p.state == "ok":
+                    t = p.measured_at or now
+                    for b in p.buckets:
+                        if b.note != "reset":  # a window that ended since: no measurement
+                            self.history.add(f"{tool}/{b.id}", t, b.used)
+                    changed = True
+            if changed:
+                self.history.prune(now)
+                await asyncio.to_thread(self.history.save)
+            return [self._encode(p) for _, p in self._last.values() if p is not None]
+
+    def _encode(self, p: Provider) -> dict:
+        out = asdict(p)
+        for b in out["buckets"]:
+            b["history"] = self.history.get(f"{p.tool}/{b['id']}")
+        return out
+
+
+_shared: UsageCollector | None = None
+
+
+def shared(home: str) -> UsageCollector:
+    """One collector per process: the daemon's clients share its history and freshness."""
+    global _shared
+    if _shared is None:
+        _shared = UsageCollector(home)
+    return _shared

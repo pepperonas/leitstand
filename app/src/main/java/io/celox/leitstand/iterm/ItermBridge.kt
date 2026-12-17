@@ -153,6 +153,10 @@ class ItermBridge(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     /** Called on every state change (any thread, keep it cheap). */
     private val onState: (BridgeState) -> Unit = {},
+    /** Called with every new reading of the AI tools' limits (any thread). */
+    private val onUsage: (List<ProviderUsage>) -> Unit = {},
+    /** How often the limits are read while the bridge runs. */
+    private val usageIntervalMs: Long = USAGE_INTERVAL_MS,
     /** Without a tab list this long after the helper started, the bridge gives up. */
     private val readyTimeoutMs: Long = READY_TIMEOUT_MS,
     private val uploader: ImageUploader = ImageUploader(),
@@ -164,6 +168,20 @@ class ItermBridge(
 
     /** What the helper offers beyond the first v1 set (from its hello); empty until then. */
     val caps: StateFlow<Set<String>> = _caps.asStateFlow()
+
+    private val _usage = MutableStateFlow<List<ProviderUsage>?>(null)
+
+    /** The AI tools' limits on this machine; null until read (or the helper cannot tell). */
+    val usage: StateFlow<List<ProviderUsage>?> = _usage.asStateFlow()
+
+    /** Reads the limits now; false if the helper did not answer. */
+    suspend fun refreshUsage(timeoutMs: Long = USAGE_TIMEOUT_MS): Boolean {
+        val r = request(CAP_USAGE, timeoutMs) { BridgeRequest.Usage(it) }
+        val e = (r as? Reply.Answer)?.event as? BridgeEvent.Usage ?: return false
+        _usage.value = e.providers
+        onUsage(e.providers)
+        return true
+    }
 
     private val _backend = MutableStateFlow(Backend.Iterm2)
 
@@ -581,6 +599,13 @@ class ItermBridge(
                     write(BridgeRequest.List)
                     ids.forEach { write(BridgeRequest.Watch(it)) }
                 }
+                // The limits change slowly; read them now and then once a minute while the bridge runs.
+                if (CAP_USAGE in e.caps) work.launch {
+                    while (true) {
+                        refreshUsage()
+                        delay(usageIntervalMs)
+                    }
+                }
             }
             is BridgeEvent.Tabs -> {
                 val next = BridgeState.Ready(sorted(e.tabs))
@@ -602,6 +627,7 @@ class ItermBridge(
             is BridgeEvent.Closed -> resolveReply(e.req, e)
             is BridgeEvent.Moved -> resolveReply(e.req, e)
             is BridgeEvent.Colored -> resolveReply(e.req, e)
+            is BridgeEvent.Usage -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
             is BridgeEvent.Error -> if (e.req != null) {
                 resolveReply(e.req, e)
@@ -690,6 +716,10 @@ class ItermBridge(
         const val CAP_CLOSE = "close"
         const val CAP_MOVE = "move"
         const val CAP_COLOR = "color"
+        const val CAP_USAGE = "usage"
+        const val USAGE_INTERVAL_MS = 60_000L
+        /** Claude's endpoint and `agy usage` may take a while (the helper allows 10 s and 20 s). */
+        const val USAGE_TIMEOUT_MS = 40_000L
 
         /** A name that is empty once cleaned ([TabName.clean]); never sent. */
         const val CODE_BAD_REQUEST = "bad_request"

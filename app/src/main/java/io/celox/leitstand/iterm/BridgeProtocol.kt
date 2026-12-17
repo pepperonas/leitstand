@@ -98,6 +98,8 @@ sealed interface BridgeEvent {
     data class Moved(val req: String, val id: String) : BridgeEvent
     /** Reply to [BridgeRequest.SetColor]: the tab of session [id] has its colour. */
     data class Colored(val req: String, val id: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Usage]: the AI tools' limits on that machine. */
+    data class Usage(val req: String, val providers: List<ProviderUsage>) : BridgeEvent
     /**
      * [code]: bad_request, no_such_tab, no_such_dir, outside_home, iterm_unavailable, internal (or a
      * future code). [req] names the `dirs`/`launch`/`mkdir`/`rename`/`close` request it answers.
@@ -133,6 +135,8 @@ sealed interface BridgeRequest {
     data class Move(val id: String, val to: String, val before: Boolean, val req: String) : BridgeRequest
     /** Sets the tab colour of session [id] to 0xRRGGBB [color], or removes it (null). */
     data class SetColor(val id: String, val color: Int?, val req: String) : BridgeRequest
+    /** The usage limits of Claude Code, Codex and Antigravity on the machine. */
+    data class Usage(val req: String) : BridgeRequest
 }
 
 /** A tab name as the helper accepts it (the same rule as `clean_name` in mac/leitstand_iterm/protocol.py). */
@@ -215,6 +219,7 @@ object BridgeProtocol {
                 "closed" -> BridgeEvent.Closed(o.str("req"), o.str("id"))
                 "moved" -> BridgeEvent.Moved(o.str("req"), o.str("id"))
                 "colored" -> BridgeEvent.Colored(o.str("req"), o.str("id"))
+                "usage" -> BridgeEvent.Usage(o.str("req"), UsageWire.providers(o.optJSONArray("providers")))
                 "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
                 else -> BridgeEvent.Unknown(op)
             }
@@ -242,6 +247,7 @@ object BridgeProtocol {
             is BridgeRequest.Close -> o.put("op", "close").put("id", req.id).put("req", req.req)
             is BridgeRequest.Move -> o.put("op", "move").put("id", req.id).put("to", req.to)
                 .put("place", if (req.before) "before" else "after").put("req", req.req)
+            is BridgeRequest.Usage -> o.put("op", "usage").put("req", req.req)
             is BridgeRequest.SetColor -> o.put("op", "color").put("id", req.id)
                 .put("color", req.color?.let(TabColor::format) ?: JSONObject.NULL).put("req", req.req)
         }

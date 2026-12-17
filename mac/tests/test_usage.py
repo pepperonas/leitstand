@@ -1,0 +1,243 @@
+"""Usage limits of the AI tools (`usage`): readers, history, collector, protocol."""
+import asyncio
+import json
+import os
+import urllib.error
+
+import pytest
+
+from leitstand_iterm import usage
+from leitstand_iterm.protocol import ProtocolError, parse_request
+from leitstand_iterm.usage import History, Provider, UsageCollector
+
+NOW = 1797400000.0
+
+
+def parse(obj):
+    return parse_request(json.dumps(obj))
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+# --- Codex ------------------------------------------------------------------------
+
+def _rollout(path, lines):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
+def _rl_line(ts, p5, pw, r5=NOW + 3600, rw=NOW + 86400):
+    return json.dumps({"timestamp": ts, "type": "event_msg", "payload": {"type": "token_count", "rate_limits": {
+        "primary": {"used_percent": p5, "window_minutes": 300, "resets_at": r5},
+        "secondary": {"used_percent": pw, "window_minutes": 10080, "resets_at": rw},
+        "plan_type": "plus"}}})
+
+
+def test_codex_takes_the_newest_entry_of_the_newest_logs(tmp_path):
+    day = tmp_path / ".codex/sessions/2026/12/16"
+    _rollout(day / "rollout-a.jsonl", [_rl_line("2026-12-16T10:00:00Z", 10, 50), "{broken", _rl_line("2026-12-16T11:00:00Z", 30, 98)])
+    _rollout(day / "rollout-b.jsonl", [_rl_line("2026-12-16T09:00:00Z", 99, 99), '{"type":"other"}'])
+    os.utime(day / "rollout-b.jsonl", (NOW, NOW))  # newer file, older entry
+    p = usage.codex_usage(str(tmp_path), NOW)
+    assert p.state == "ok" and p.plan == "plus"
+    assert [(b.window, round(b.used, 2)) for b in p.buckets] == [("5h", 0.3), ("week", 0.98)]
+    assert p.measured_at == usage._iso("2026-12-16T11:00:00Z")
+
+
+def test_codex_window_that_ended_counts_as_reset(tmp_path):
+    _rollout(tmp_path / ".codex/sessions/2026/12/16/rollout-a.jsonl", [_rl_line("2026-12-16T11:00:00Z", 70, 40, r5=NOW - 10)])
+    five = usage.codex_usage(str(tmp_path), NOW).buckets[0]
+    assert (five.used, five.note) == (0.0, "reset")
+
+
+def test_codex_not_set_up_or_without_numbers(tmp_path):
+    assert usage.codex_usage(str(tmp_path), NOW) is None
+    _rollout(tmp_path / ".codex/sessions/2026/12/16/rollout-a.jsonl", ['{"type":"x"}'])
+    assert usage.codex_usage(str(tmp_path), NOW).state == "unavailable"
+
+
+# --- Antigravity ------------------------------------------------------------------
+
+AGY = {"status": "SUCCESS", "command": {"name": "usage", "data": {
+    "description": "Within each group, models share a weekly limit and a 5-hour limit.",
+    "groups": [
+        {"name": "Gemini Models", "buckets": [
+            {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0, "reset_time": "2026-12-20T01:59:06Z",
+             "description": "You have hit your weekly limit"},
+            {"id": "gemini-5h", "window": "5h", "disabled": True, "remaining_fraction": 0.9566}]},
+        {"name": "Claude and GPT models", "buckets": [
+            {"id": "3p-weekly", "window": "weekly", "remaining_fraction": 1},
+            {"id": "3p-5h", "window": "5h", "remaining_fraction": 0.75}]}]}}}
+
+
+def test_agy_buckets_are_used_fractions_per_group():
+    p = usage.agy_from_json(AGY, NOW)
+    assert p.state == "ok" and p.message.startswith("Within each group")
+    got = {b.id: (b.window, round(b.used, 4), b.scope, b.disabled) for b in p.buckets}
+    assert got["gemini-weekly"] == ("week", 1.0, "Gemini Models", False)
+    assert got["gemini-5h"] == ("5h", 0.0434, "Gemini Models", True)
+    assert got["3p-5h"] == ("5h", 0.25, "Claude and GPT models", False)
+    assert p.buckets[0].resets_at == usage._iso("2026-12-20T01:59:06Z")
+
+
+def test_agy_answer_that_is_not_json_or_has_no_buckets(monkeypatch):
+    monkeypatch.setattr(usage, "agy_binary", lambda: "/x/agy")
+
+    class R:
+        stdout = "not json"
+    assert usage.agy_usage(NOW, run=lambda *a, **k: R()).state == "unavailable"
+    assert usage.agy_from_json({"command": {"data": {"groups": []}}}, NOW).state == "unavailable"
+    monkeypatch.setattr(usage, "agy_binary", lambda: None)
+    assert usage.agy_usage(NOW) is None
+
+
+# --- Claude -----------------------------------------------------------------------
+
+CLAUDE = {"five_hour": None, "seven_day": {"utilization": 81.0, "resets_at": "2026-12-19T23:00:00+00:00"},
+          "extra_usage": {"is_enabled": True, "utilization": 12.5},
+          "limits": [
+              {"kind": "session", "group": "session", "percent": 40, "percent_precise": 39.6,
+               "resets_at": "2026-12-17T15:00:00+00:00", "scope": None, "is_active": True},
+              {"kind": "weekly_all", "group": "weekly", "percent": 81, "percent_precise": 80.3,
+               "resets_at": "2026-12-19T23:00:00+00:00", "scope": None, "is_active": True},
+              {"kind": "weekly_scoped", "group": "weekly", "percent": 50, "percent_precise": 49.9,
+               "resets_at": "2026-12-19T23:00:00+00:00", "scope": {"model": {"display_name": "Fable"}},
+               "is_active": False, "scope_key": "fable"}]}
+
+
+def test_claude_limits_list_is_read():
+    p = usage.claude_from_json(CLAUDE, NOW)
+    got = [(b.id, b.window, round(b.used, 3), b.scope, b.disabled) for b in p.buckets]
+    assert got == [("session", "5h", 0.396, None, False), ("weekly_all", "week", 0.803, None, False),
+                   ("weekly_scoped-fable", "week", 0.499, "Fable", True), ("extra", "month", 0.125, "extra", False)]
+
+
+def test_claude_older_answer_by_field_names():
+    p = usage.claude_from_json({"five_hour": {"utilization": 20, "resets_at": None},
+                                "seven_day_opus": {"utilization": 90}}, NOW)
+    assert [(b.window, b.scope, b.used) for b in p.buckets] == [("5h", None, 0.2), ("week", "Opus", 0.9)]
+
+
+def _home(tmp_path):
+    (tmp_path / ".claude").mkdir()
+    return str(tmp_path)
+
+
+TOKEN = "sk-ant-oat01-SECRET-do-not-leak"
+
+
+def _cred(token=TOKEN):
+    return json.dumps({"claudeAiOauth": {"accessToken": token, "subscriptionType": "max"}})
+
+
+def test_claude_reads_the_token_and_never_hands_it_on(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(usage.sys, "platform", "darwin")
+    seen = []
+    p = usage.claude_usage(_home(tmp_path), NOW, read_keychain=_cred, fetch=lambda t: seen.append(t) or CLAUDE)
+    assert seen == [TOKEN] and p.state == "ok" and p.plan == "max"
+    c = UsageCollector(str(tmp_path), history=History(None), readers={"claude": lambda h, n: p}, clock=lambda: NOW)
+    out = json.dumps(run(c.snapshot()))
+    assert TOKEN not in out and "SECRET" not in out
+    assert "SECRET" not in capsys.readouterr().out + capsys.readouterr().err
+
+
+@pytest.mark.parametrize("err, state", [(401, "login_needed"), (403, "login_needed"), (500, "unavailable")])
+def test_claude_http_errors(tmp_path, monkeypatch, err, state):
+    monkeypatch.setattr(usage.sys, "platform", "darwin")
+
+    def fail(t):
+        raise urllib.error.HTTPError(usage.CLAUDE_URL, err, "x", {}, None)
+    assert usage.claude_usage(_home(tmp_path), NOW, read_keychain=_cred, fetch=fail).state == state
+
+
+def test_claude_without_login_or_network(tmp_path, monkeypatch):
+    monkeypatch.setattr(usage.sys, "platform", "darwin")
+    home = _home(tmp_path)
+    assert usage.claude_usage(home, NOW, read_keychain=lambda: None).state == "login_needed"
+
+    def timeout(t):
+        raise TimeoutError()
+    assert usage.claude_usage(home, NOW, read_keychain=_cred, fetch=timeout).state == "unavailable"
+    assert usage.claude_usage(str(tmp_path / "nohome"), NOW) is None
+
+
+def test_claude_on_linux_reads_the_credentials_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(usage.sys, "platform", "linux")
+    home = _home(tmp_path)
+    (tmp_path / ".claude/.credentials.json").write_text(_cred("linux-token"))
+    seen = []
+    usage.claude_usage(home, NOW, read_keychain=lambda: pytest.fail("no keychain on Linux"),
+                       fetch=lambda t: seen.append(t) or CLAUDE)
+    assert seen == ["linux-token"]
+
+
+# --- history and collector ----------------------------------------------------------
+
+def test_history_keeps_24_hours_and_survives_a_restart(tmp_path):
+    path = tmp_path / "h.json"
+    h = History(path)
+    h.add("codex/primary", NOW - 90000, 0.1)
+    h.add("codex/primary", NOW - 60, 0.2)
+    h.add("codex/primary", NOW - 60, 0.25)  # same moment: replaced
+    h.prune(NOW)
+    h.save()
+    again = History(path)
+    assert again.get("codex/primary") == [[NOW - 60, 0.25]]
+    assert oct(path.stat().st_mode & 0o777) == "0o600"
+    path.write_text("garbage")
+    assert History(path).points == {}
+
+
+def test_collector_reuses_fresh_readings_and_keeps_the_others_when_one_fails(tmp_path):
+    t = [NOW]
+    calls = {"codex": 0, "claude": 0}
+
+    def codex(h, now):
+        calls["codex"] += 1
+        return Provider("codex", "ok", now, [usage.Bucket("primary", "5h", 0.3)])
+
+    def claude(h, now):
+        calls["claude"] += 1
+        raise RuntimeError("boom")
+    c = UsageCollector(str(tmp_path), history=History(None), readers={"codex": codex, "claude": claude},
+                       clock=lambda: t[0])
+    first = run(c.snapshot())
+    assert {p["tool"]: p["state"] for p in first} == {"codex": "ok", "claude": "unavailable"}
+    assert first[0]["buckets"][0]["history"] == [[NOW, 0.3]]
+    t[0] += 10
+    run(c.snapshot())
+    assert calls == {"codex": 1, "claude": 1}  # both still fresh
+    t[0] += 301
+    run(c.snapshot())
+    assert calls == {"codex": 2, "claude": 2}
+
+
+def test_a_tool_that_is_not_installed_is_left_out(tmp_path):
+    c = UsageCollector(str(tmp_path), history=History(None), readers={"agy": lambda h, n: None}, clock=lambda: NOW)
+    assert run(c.snapshot()) == []
+
+
+# --- protocol / server --------------------------------------------------------------
+
+def test_usage_parse():
+    assert parse({"op": "usage", "req": "u1"}) == {"op": "usage", "req": "u1"}
+    with pytest.raises(ProtocolError):
+        parse({"op": "usage"})
+
+
+def test_server_answers_usage():
+    from test_server import Harness, two_tabs  # noqa: PLC0415
+
+    class Fake:
+        async def snapshot(self):
+            return [{"tool": "codex", "state": "ok", "buckets": []}]
+
+    async def t():
+        h = Harness(two_tabs(), usage=Fake())
+        h.req(op="usage", req="u1")
+        await h.until(lambda: h.ops("usage"))
+        assert h.ops("usage")[0] == {"op": "usage", "req": "u1", "providers": [{"tool": "codex", "state": "ok", "buckets": []}]}
+        await h.eof()
+    run(t())

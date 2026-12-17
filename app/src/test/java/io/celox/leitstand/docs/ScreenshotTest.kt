@@ -61,6 +61,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import io.celox.leitstand.iterm.UsageWire
+import io.celox.leitstand.ui.usage.USAGE_STRIP_TAG
+import io.celox.leitstand.ui.usage.UsageSheetContent
+import io.celox.leitstand.ui.usage.usageCardTag
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -203,7 +207,7 @@ abstract class ScreenshotTest {
         registry.ensure(saved)
         val helper = helpers.last()
         fun remote(line: String) { helper.remote.write((line + "\n").toByteArray(Charsets.UTF_8)); helper.remote.flush() }
-        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","rename","close","move","color"]}""")
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","rename","close","move","color","usage"]}""")
         remote("""{"op":"tabs","tabs":[${tabs.joinToString(",")}]}""")
         val sessions = SessionManager(FakeSshClient(), main, FakeBackendFactory())
         return HostsViewModel(
@@ -224,6 +228,42 @@ abstract class ScreenshotTest {
                 cpuHistory = listOf(14f, 18f, 25f, 32f, 29f, 21f, 24f, 38f, 34f, 28f),
             )
         }
+    }
+
+    /** Invented limits, history over the last hours ending at [now]. */
+    private fun usageJson(now: Long): String {
+        val s = now / 1000.0
+        // Anchors joined every 10 minutes, as a helper that is asked once a minute records them.
+        fun hist(vararg p: Pair<Int, Double>) = p.toList().zipWithNext().flatMap { (a, b) ->
+            (a.first downTo b.first + 1 step 10).map { m -> m to a.second + (b.second - a.second) * (a.first - m) / (a.first - b.first) }
+        }.plus(p.last()).joinToString(",", "[", "]") { (minAgo, u) -> "[${s - minAgo * 60},$u]" }
+        fun b(id: String, w: String, used: Double, resetMin: Int?, scope: String? = null, disabled: Boolean = false, history: String = "[]") =
+            """{"id":"$id","window":"$w","used":$used,"scope":${scope?.let { "\"$it\"" } ?: "null"},"resets_at":${resetMin?.let { s + it * 60 } ?: "null"},"disabled":$disabled,"note":null,"history":$history}"""
+        val claude = """{"tool":"claude","state":"ok","measured_at":$s,"plan":"max","message":null,"buckets":[""" +
+            b("session", "5h", 0.42, 154, history = hist(300 to 0.0, 240 to 0.08, 180 to 0.15, 120 to 0.22, 60 to 0.31, 30 to 0.36, 0 to 0.42)) + "," +
+            b("weekly_all", "week", 0.71, 3 * 24 * 60 + 200, history = hist(1440 to 0.52, 1080 to 0.57, 720 to 0.6, 360 to 0.64, 120 to 0.68, 0 to 0.71)) + "]}"
+        val codex = """{"tool":"codex","state":"ok","measured_at":${s - 240},"plan":"plus","message":null,"buckets":[""" +
+            b("primary", "5h", 0.18, 61, history = hist(200 to 0.02, 120 to 0.09, 4 to 0.18)) + "," +
+            b("secondary", "week", 0.86, 2 * 24 * 60 + 75, history = hist(1440 to 0.7, 900 to 0.76, 400 to 0.82, 4 to 0.86)) + "]}"
+        val agy = """{"tool":"agy","state":"ok","measured_at":$s,"plan":null,"message":"Within each group, models share a weekly limit and a 5-hour limit.","buckets":[""" +
+            b("gemini-weekly", "week", 1.0, 2 * 24 * 60 + 15 * 60, scope = "Gemini Models") + "," +
+            b("3p-weekly", "week", 0.2, 5 * 24 * 60, scope = "Claude and GPT models") + "," +
+            b("3p-5h", "5h", 0.05, 280, scope = "Claude and GPT models") + "]}"
+        return "[$claude,$codex,$agy]"
+    }
+
+    /** Answers the bridge's usage request with [usageJson]. */
+    private fun answerUsage() {
+        val helper = helpers.last()
+        var req: String? = null
+        waitFor("usage request") {
+            req = String(helper.sent, Charsets.UTF_8).split('\n').filter { it.contains("\"usage\"") }
+                .firstOrNull()?.let { org.json.JSONObject(it).getString("req") }
+            req != null
+        }
+        helper.remote.write(("""{"op":"usage","req":"$req","providers":${usageJson(System.currentTimeMillis())}}""" + "\n").toByteArray())
+        helper.remote.flush()
+        waitFor("usage") { registry.bridges.value.values.any { it.usage.value != null } }
     }
 
     private fun waitForTabs() = waitFor("tab list") {
@@ -430,7 +470,24 @@ abstract class ScreenshotTest {
         waitForTabs()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("fix flaky test")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(context.getString(R.string.iterm_start_agent), useUnmergedTree = true).assertExists()
+        answerUsage()
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(USAGE_STRIP_TAG)).fetchSemanticsNodes().isNotEmpty() }
         shot("hosts")
+    }
+
+    @Test
+    fun usage() {
+        val now = System.currentTimeMillis()
+        val providers = UsageWire.providers(org.json.JSONArray(usageJson(now)))
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
+                    UsageSheetContent(providers, host.label, now, Modifier.padding(top = 16.dp))
+                }
+            }
+        }
+        compose.onNodeWithTag(usageCardTag("claude")).assertExists()
+        shot("usage")
     }
 
     @Test

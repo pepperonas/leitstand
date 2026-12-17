@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.Button
@@ -214,6 +215,7 @@ fun MirrorScreen(
     val canSwitch = ui.tabs.size > 1
     /** „Tab umbenennen“ from the ⋮ menu: the rename dialog for this tab. */
     var renaming by remember { mutableStateOf(TabDialog.None) }
+    var usageOpen by remember { mutableStateOf(false) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -244,6 +246,7 @@ fun MirrorScreen(
                         onOpenChanges = if (onOpenChanges != null && cwd != null) ({ onOpenChanges(cwd) }) else null,
                         onRename = if (ItermBridge.CAP_RENAME in ui.caps) ({ renaming = TabDialog.Rename }) else null,
                         onColor = if (ItermBridge.CAP_COLOR in ui.caps) ({ renaming = TabDialog.Color }) else null,
+                        onUsage = if (ui.usage != null) ({ usageOpen = true }) else null,
                     )
                 },
             )
@@ -377,6 +380,9 @@ fun MirrorScreen(
         )
     }
 
+    if (usageOpen) ui.usage?.let { u ->
+        io.celox.leitstand.ui.usage.UsageSheet(u, ui.hostname ?: "") { usageOpen = false }
+    }
     if (renaming != TabDialog.None) {
         val current = ui.tabs.firstOrNull { it.id == vm.tabId }?.title?.ifBlank { null } ?: ui.title.orEmpty()
         val mine = ui.tabs.firstOrNull { it.id == vm.tabId }
@@ -728,6 +734,7 @@ const val MIRROR_MENU_TAG = "mirror-menu"
 const val MIRROR_PHONE_FORMAT_TAG = "mirror-phone-format"
 const val MIRROR_RENAME_TAG = "mirror-rename"
 const val MIRROR_COLOR_TAG = "mirror-color"
+const val MIRROR_USAGE_TAG = "mirror-usage"
 
 /**
  * The ⋮ menu of the mirror: changes of the tab's folder, renaming and colouring the tab, and
@@ -740,6 +747,7 @@ fun MirrorMenu(
     onOpenChanges: (() -> Unit)?,
     onRename: (() -> Unit)?,
     onColor: (() -> Unit)? = null,
+    onUsage: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -764,6 +772,12 @@ fun MirrorMenu(
                 leadingIcon = { Icon(Icons.Filled.Palette, contentDescription = null) },
                 onClick = { open = false; onColor() },
                 modifier = Modifier.testTag(MIRROR_COLOR_TAG),
+            )
+            if (onUsage != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.usage_menu)) },
+                leadingIcon = { Icon(Icons.Filled.DataUsage, contentDescription = null) },
+                onClick = { open = false; onUsage() },
+                modifier = Modifier.testTag(MIRROR_USAGE_TAG),
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.mirror_phone_format)) },

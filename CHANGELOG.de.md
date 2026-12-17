@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.9.0] - 2026-12-17
+
+### Neu
+
+- Kontingente von Claude Code, Codex und Antigravity. Die Host-Karte zeigt je Werkzeug sein Logo und zwei Balken, 5 Stunden und Woche, grün, ab 80 % bernstein, ab 95 % rot. Antippen (oder „Kontingente“ im ⋮-Menü der Spiegelansicht) öffnet das Blatt: jedes Limit, auch je Modell, wie voll es ist, wann es zurückgesetzt wird, eine Kurve der letzten 24 Stunden und eine Prognose („bei diesem Tempo aufgebraucht um etwa 16:40“, oder dass es bis zum Zurücksetzen reicht). Aktualisiert jede Minute, solange die App offen ist.
+- Eine Benachrichtigung warnt, wenn ein Limit 80 % überschreitet und wenn es aufgebraucht ist, je Limit und Zeitraum einmal. Abschalten unter Einstellungen → Benachrichtigungen.
+
+Die Zahlen kommen vom Rechner: Codex aus seinen Sitzungsprotokollen, Antigravity aus `agy usage`, Claude Code bei Anthropic mit Claude Codes eigener Anmeldung. Diese Anmeldung bleibt auf dem Rechner; aufs Handy kommen nur Prozentwerte. Dafür braucht es den Hilfsdienst 0.7.0 (er enthält auch die Tab-Farben aus 0.6.0). Im Ordner, in den du Leitstand geklont hast: `git pull && mac/install.sh`.
+
 ## [0.8.0] - 2026-12-17
 
 ### Neu

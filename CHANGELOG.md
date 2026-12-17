@@ -4,6 +4,15 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-17
+
+### New
+
+- Usage limits of Claude Code, Codex and Antigravity. The host card shows, per tool, its logo and two bars, 5 hours and week, green, amber from 80 %, red from 95 %. Tap them (or "Usage limits" in the mirror's ⋮ menu) for the sheet: every limit, also per model, how full it is, when it resets, a curve of the last 24 hours and a forecast ("at this pace used up at about 16:40", or that it lasts until the reset). Read every minute while the app is open.
+- A notification warns when a limit passes 80 % and when it is used up, once per limit and period. Switch it off in Settings → Notifications.
+
+The numbers come from the computer: Codex from its session logs, Antigravity from `agy usage`, Claude Code from Anthropic with Claude Code's own sign-in. That sign-in stays on the computer; the phone receives only percentages. This needs helper 0.7.0 (it includes the tab colours of 0.6.0). In the folder you cloned Leitstand into: `git pull && mac/install.sh`.
+
 ## [0.8.0] - 2026-12-17
 
 ### New

@@ -62,6 +62,8 @@ class ItermBridges(
     private val bridgeHosts: BridgeHosts,
     private val scope: CoroutineScope,
     private val uploader: ImageUploader = ImageUploader(),
+    /** Every new reading of a host's AI tool limits (for the warnings). */
+    private val onUsage: (Long, List<ProviderUsage>) -> Unit = { _, _ -> },
 ) {
     /**
      * [onHostKey] as in [SshClient.connect]; the default refuses unknown keys, so a background
@@ -73,7 +75,7 @@ class ItermBridges(
                 ?: throw NoKeyException()
             val pair = withContext(Dispatchers.Default) { keys.loadKeyPair(keyEntity) }
             client.connect(Target(host.hostname, host.port, host.username, pair), onHostKey)
-        }, scope, onState = { track(host.id, it) }, uploader = uploader)
+        }, scope, onState = { track(host.id, it) }, onUsage = { onUsage(host.id, it) }, uploader = uploader)
 
     private fun track(hostId: Long, s: BridgeState) {
         when (s) {

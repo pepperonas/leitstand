@@ -64,6 +64,11 @@ it hands a file to the installer.
   on the Mac cannot read or type into your tabs through it. It lists and enters folders
   only inside the user's home, also through symlinks, and refuses folder names and commands with
   control or format characters.
+- **Usage limits.** The helper reads Claude Code's sign-in from the keychain (Linux:
+  `~/.claude/.credentials.json`) only to ask Anthropic's usage endpoint over HTTPS, keeps it in
+  memory for that one request and never logs, stores or forwards it; the phone receives
+  percentages and times only. Codex and Antigravity are read locally (their session logs and
+  `agy usage`).
 - **Linux helper.** On Linux (`leitstand-iterm serve`, tmux) nothing listens: the helper runs only
   as the command of the SSH channel the app opened and ends with it.
 - **Answers from notifications.** The answer buttons require an unlocked phone

@@ -17,9 +17,9 @@
   <meta name="color-scheme" content="dark">
   <meta name="format-detection" content="telephone=no">
   <link rel="canonical" href="https://leitstand.celox.io/">
-  <link rel="icon" href="assets/mark.svg?v=6" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=6">
-  <link rel="preload" as="image" type="image/webp" imagesrcset="assets/hero-1400.webp?v=6 1400w, assets/hero-2400.webp?v=6 2400w" imagesizes="100vw">
+  <link rel="icon" href="assets/mark.svg?v=7" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=7">
+  <link rel="preload" as="image" type="image/webp" imagesrcset="assets/hero-1400.webp?v=7 1400w, assets/hero-2400.webp?v=7 2400w" imagesizes="100vw">
   <!-- For agents and tools: machine-readable facts about the app and its newest release. -->
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json">
   <link rel="alternate" type="text/markdown" href="/llms.txt" title="Leitstand for LLMs and agents">
@@ -37,8 +37,8 @@
   <meta property="og:locale:alternate" content="es_ES">
   <meta property="og:locale:alternate" content="it_IT">
   <meta property="og:locale:alternate" content="fr_FR">
-  <meta property="og:image" content="https://leitstand.celox.io/assets/og.jpg?v=6">
-  <meta property="og:image:secure_url" content="https://leitstand.celox.io/assets/og.jpg?v=6">
+  <meta property="og:image" content="https://leitstand.celox.io/assets/og.jpg?v=7">
+  <meta property="og:image:secure_url" content="https://leitstand.celox.io/assets/og.jpg?v=7">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -46,7 +46,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Leitstand — your coding agents, in your pocket.">
   <meta name="twitter:description" content="Open-source Android SSH terminal that mirrors your Mac&#x27;s iTerm2 tabs. See which coding agent is waiting and answer it. No ads, no account.">
-  <meta name="twitter:image" content="https://leitstand.celox.io/assets/og.jpg?v=6">
+  <meta name="twitter:image" content="https://leitstand.celox.io/assets/og.jpg?v=7">
   <meta name="twitter:image:alt" content="An alert meerkat keeps watch over four terminal windows in a dark control room.">
 
   <script type="application/ld+json">
@@ -58,7 +58,7 @@
   "name": "Leitstand",
   "description": "Leitstand is a free, open-source (MIT) SSH terminal for Android 8 and later. It connects to your own machines over SSH, with Ed25519 or RSA keys sealed under a key in the Android Keystore, and displays live host resources (CPU, RAM, disk, sparkline chart and top processes) right on each host card. With a small helper on the Mac it mirrors the iTerm2 tabs there: each tab with its official tool logo (Claude Code, Codex, Antigravity, shell) and its state (waiting, running, done), with optional notifications when an agent waits or finishes while the app is in the background. You can watch a tab, type into it, send a long prompt or images, scroll back through its last 1000 lines and start a new agent from the floating action button. There is no server of ours in between: the phone speaks SSH directly to your machine. No account, no ads, no tracking; the optional daily update check asks leitstand.celox.io/latest.json without any device identifier.",
   "url": "https://leitstand.celox.io/",
-  "image": "https://leitstand.celox.io/assets/og.jpg?v=6",
+  "image": "https://leitstand.celox.io/assets/og.jpg?v=7",
   "operatingSystem": "Android 8.0 or later",
   "applicationCategory": "DeveloperApplication",
   "downloadUrl": "https://leitstand.celox.io/download",
@@ -93,6 +93,7 @@
    "SSH terminal (termlib on libvterm, sshj) with Ed25519 keys made in the app or imported Ed25519 and RSA keys, sealed in the Android Keystore",
    "Trust on first use for host keys: a changed host key is refused with both fingerprints",
    "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime and top processes",
+   "Usage limits of Claude Code, Codex and Antigravity on every host card: 5-hour and weekly bars in traffic-light colours, a sheet with every limit, reset times, a 24-hour curve and a forecast, and a warning at 80 % and when a limit is used up",
    "iTerm2 tabs of a Mac, or tmux windows of a Linux server, with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
    "Background notifications when an agent waits or finishes, showing its question and choices; answer with a number, Enter or text right from the notification",
    "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), Tab-to-editor adoption for suggested prompts, quick tab switcher and a prompt field for long, dictated prompts",
@@ -119,15 +120,16 @@
   },
   "applicationSubCategory": "SSH terminal",
   "screenshot": [
-   "https://leitstand.celox.io/assets/gallery/overview.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/hosts.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/mirror.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/history.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/launch.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/changes.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/files.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/markdown.jpg?v=6",
-   "https://leitstand.celox.io/assets/gallery/settings.jpg?v=6"
+   "https://leitstand.celox.io/assets/gallery/overview.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/hosts.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/usage.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/mirror.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/history.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/launch.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/changes.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/files.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/markdown.jpg?v=7",
+   "https://leitstand.celox.io/assets/gallery/settings.jpg?v=7"
   ]
  },
  {
@@ -230,20 +232,20 @@
 ]
   </script>
 
-  <link rel="stylesheet" href="styles.css?v=6">
-  <link rel="stylesheet" href="page.css?v=6">
-  <script src="i18n.js?v=6" defer></script>
-  <script src="app.js?v=6" defer></script>
-  <script src="changelog.js?v=6" defer></script>
-  <script src="webmcp.js?v=6" defer></script>
-  <script src="page.js?v=6" defer></script>
+  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="page.css?v=7">
+  <script src="i18n.js?v=7" defer></script>
+  <script src="app.js?v=7" defer></script>
+  <script src="changelog.js?v=7" defer></script>
+  <script src="webmcp.js?v=7" defer></script>
+  <script src="page.js?v=7" defer></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
   <header class="bar">
     <a class="brand" href="#top" aria-label="Leitstand">
-      <img src="assets/mark.svg?v=6" alt="" width="28" height="28">
+      <img src="assets/mark.svg?v=7" alt="" width="28" height="28">
       <span>Leitstand</span>
     </a>
     <nav class="bar-links" aria-label="Main">
@@ -276,8 +278,8 @@
     <section class="hero" id="top">
       <picture class="hero-bg" aria-hidden="true">
         <source type="image/webp" sizes="100vw"
-                srcset="assets/hero-1400.webp?v=6 1400w, assets/hero-2400.webp?v=6 2400w">
-        <img src="assets/hero.jpg?v=6" alt="" width="2912" height="1440" fetchpriority="high">
+                srcset="assets/hero-1400.webp?v=7 1400w, assets/hero-2400.webp?v=7 2400w">
+        <img src="assets/hero.jpg?v=7" alt="" width="2912" height="1440" fetchpriority="high">
       </picture>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="hero-extra" aria-hidden="true">
@@ -375,28 +377,32 @@
           <p data-i18n="f3.p">When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.</p>
         </article>
         <article class="card">
-          <h3 data-i18n="f4.t">What did the agent change?</h3>
-          <p data-i18n="f4.p">From the mirror, one button shows the tab's project: uncommitted changes and new files with line numbers, syntax colours and the changed words marked, and whether the branch is pushed, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.</p>
+          <h3 data-i18n="f4.t">See how much is left</h3>
+          <p data-i18n="f4.p">The host card shows how much of Claude Code's, Codex's and Antigravity's limits is used, per tool for 5 hours and the week, green, amber from 80 %, red from 95 %. Tap for every limit, when it resets, the last 24 hours and a forecast, and get a notification before one runs out. The helper reads the numbers on the computer; Claude's sign-in stays there, only percentages reach the phone.</p>
         </article>
         <article class="card">
-          <h3 data-i18n="f5.t">Start agents</h3>
-          <p data-i18n="f5.p">Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.</p>
+          <h3 data-i18n="f5.t">What did the agent change?</h3>
+          <p data-i18n="f5.p">From the mirror, one button shows the tab's project: uncommitted changes and new files with line numbers, syntax colours and the changed words marked, and whether the branch is pushed, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.</p>
         </article>
         <article class="card">
-          <h3 data-i18n="f6.t">Send images, files and voice</h3>
-          <p data-i18n="f6.p">Attach photos, any file or a voice recording made in the app to a prompt, or share images into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.</p>
+          <h3 data-i18n="f6.t">Start agents</h3>
+          <p data-i18n="f6.p">Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.</p>
         </article>
         <article class="card">
-          <h3 data-i18n="f7.t">Files back and forth</h3>
-          <p data-i18n="f7.p">Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.</p>
+          <h3 data-i18n="f7.t">Send images, files and voice</h3>
+          <p data-i18n="f7.p">Attach photos, any file or a voice recording made in the app to a prompt, or share images into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.</p>
         </article>
         <article class="card">
-          <h3 data-i18n="f8.t">A real SSH terminal</h3>
-          <p data-i18n="f8.p">A full terminal (termlib on libvterm) over SSH to any machine with an SSH server. Keys made in the app or imported; a changed host key is refused with both fingerprints.</p>
+          <h3 data-i18n="f8.t">Files back and forth</h3>
+          <p data-i18n="f8.p">Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.</p>
         </article>
         <article class="card">
-          <h3 data-i18n="f9.t">Nothing in between</h3>
-          <p data-i18n="f9.p">No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port. If you like, a fingerprint locks the app.</p>
+          <h3 data-i18n="f9.t">A real SSH terminal</h3>
+          <p data-i18n="f9.p">A full terminal (termlib on libvterm) over SSH to any machine with an SSH server. Keys made in the app or imported; a changed host key is refused with both fingerprints.</p>
+        </article>
+        <article class="card">
+          <h3 data-i18n="f10.t">Nothing in between</h3>
+          <p data-i18n="f10.p">No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port. If you like, a fingerprint locks the app.</p>
         </article>
       </div>
     </section>
@@ -407,8 +413,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="overview" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/overview.webp?v=6" type="image/webp">
-              <img src="assets/gallery/overview.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/overview.webp?v=7" type="image/webp">
+              <img src="assets/gallery/overview.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g1.t" alt="Watch, answer, start">
             </picture>
           </button>
@@ -417,90 +423,100 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="hosts" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/hosts.webp?v=6" type="image/webp">
-              <img src="assets/gallery/hosts.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/hosts.webp?v=7" type="image/webp">
+              <img src="assets/gallery/hosts.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g2.t" alt="All tabs of a Mac">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g2.t">All tabs of a Mac</h3><p data-i18n="g2.p">One Mac with four iTerm2 tabs. The waiting one is on top, in amber.</p></figcaption>
+          <figcaption><h3 data-i18n="g2.t">All tabs of a Mac</h3><p data-i18n="g2.p">One Mac with four iTerm2 tabs and the usage limits of its AI tools. The waiting tab is on top, in amber.</p></figcaption>
+        </figure>
+        <figure class="shot">
+          <button type="button" class="shot-open" data-shot="usage" data-i18n-aria="g.zoom" aria-label="Enlarge">
+            <picture>
+              <source srcset="assets/gallery/usage.webp?v=7" type="image/webp">
+              <img src="assets/gallery/usage.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g3.t" alt="Usage limits">
+            </picture>
+          </button>
+          <figcaption><h3 data-i18n="g3.t">Usage limits</h3><p data-i18n="g3.p">Every limit of Claude Code, Codex and Antigravity: how full, when it resets, the last 24 hours and the pace.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="mirror" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/mirror.webp?v=6" type="image/webp">
-              <img src="assets/gallery/mirror.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
-                   data-i18n-alt="g3.t" alt="Answer with text and images">
+              <source srcset="assets/gallery/mirror.webp?v=7" type="image/webp">
+              <img src="assets/gallery/mirror.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g4.t" alt="Answer with text and images">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g3.t">Answer with text and images</h3><p data-i18n="g3.p">The mirror of a Claude Code tab: the key bar, two attached screenshots and the prompt.</p></figcaption>
+          <figcaption><h3 data-i18n="g4.t">Answer with text and images</h3><p data-i18n="g4.p">The mirror of a Claude Code tab: the key bar, two attached screenshots and the prompt.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="history" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/history.webp?v=6" type="image/webp">
-              <img src="assets/gallery/history.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
-                   data-i18n-alt="g4.t" alt="Scroll back">
+              <source srcset="assets/gallery/history.webp?v=7" type="image/webp">
+              <img src="assets/gallery/history.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g5.t" alt="Scroll back">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g4.t">Scroll back</h3><p data-i18n="g4.p">The tab's last 1000 lines, held still while you read. One tap brings you back to live.</p></figcaption>
+          <figcaption><h3 data-i18n="g5.t">Scroll back</h3><p data-i18n="g5.p">The tab's last 1000 lines, held still while you read. One tap brings you back to live.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="launch" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/launch.webp?v=6" type="image/webp">
-              <img src="assets/gallery/launch.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
-                   data-i18n-alt="g5.t" alt="Start an agent">
+              <source srcset="assets/gallery/launch.webp?v=7" type="image/webp">
+              <img src="assets/gallery/launch.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g6.t" alt="Start an agent">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g5.t">Start an agent</h3><p data-i18n="g5.p">Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab.</p></figcaption>
+          <figcaption><h3 data-i18n="g6.t">Start an agent</h3><p data-i18n="g6.p">Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="changes" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/changes.webp?v=6" type="image/webp">
-              <img src="assets/gallery/changes.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
-                   data-i18n-alt="g6.t" alt="What changed">
+              <source srcset="assets/gallery/changes.webp?v=7" type="image/webp">
+              <img src="assets/gallery/changes.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g7.t" alt="What changed">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g6.t">What changed</h3><p data-i18n="g6.p">The agent's work in the project: changed and new files, a coloured diff and the recent commits.</p></figcaption>
+          <figcaption><h3 data-i18n="g7.t">What changed</h3><p data-i18n="g7.p">The agent's work in the project: changed and new files, a coloured diff and the recent commits.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="files" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/files.webp?v=6" type="image/webp">
-              <img src="assets/gallery/files.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
-                   data-i18n-alt="g7.t" alt="The Mac&#x27;s files">
+              <source srcset="assets/gallery/files.webp?v=7" type="image/webp">
+              <img src="assets/gallery/files.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g8.t" alt="The Mac&#x27;s files">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g7.t">The Mac's files</h3><p data-i18n="g7.p">A project folder over SFTP: folders first, then files with size and date, and an Upload button for files from the phone.</p></figcaption>
+          <figcaption><h3 data-i18n="g8.t">The Mac's files</h3><p data-i18n="g8.p">A project folder over SFTP: folders first, then files with size and date, and an Upload button for files from the phone.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="markdown" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/markdown.webp?v=6" type="image/webp">
-              <img src="assets/gallery/markdown.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
-                   data-i18n-alt="g8.t" alt="Markdown, rendered">
+              <source srcset="assets/gallery/markdown.webp?v=7" type="image/webp">
+              <img src="assets/gallery/markdown.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g9.t" alt="Markdown, rendered">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g8.t">Markdown, rendered</h3><p data-i18n="g8.p">A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser.</p></figcaption>
+          <figcaption><h3 data-i18n="g9.t">Markdown, rendered</h3><p data-i18n="g9.p">A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="settings" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/settings.webp?v=6" type="image/webp">
-              <img src="assets/gallery/settings.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
-                   data-i18n-alt="g9.t" alt="Settings and About">
+              <source srcset="assets/gallery/settings.webp?v=7" type="image/webp">
+              <img src="assets/gallery/settings.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
+                   data-i18n-alt="g10.t" alt="Settings and About">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g9.t">Settings and About</h3><p data-i18n="g9.p">Updates, notifications, the agent commands, and the About card with the version, the source and the licence.</p></figcaption>
+          <figcaption><h3 data-i18n="g10.t">Settings and About</h3><p data-i18n="g10.p">Updates, notifications, the agent commands, and the About card with the version, the source and the licence.</p></figcaption>
         </figure>
       </div>
     </section>
 
     <section class="section showcase" aria-labelledby="sc-h">
       <picture class="sc-art">
-        <source srcset="assets/showcase/how.webp?v=6" type="image/webp">
-        <img src="assets/showcase/how.jpg?v=6" width="1200" height="900"
+        <source srcset="assets/showcase/how.webp?v=7" type="image/webp">
+        <img src="assets/showcase/how.jpg?v=7" width="1200" height="900"
              loading="lazy" decoding="async" data-i18n-alt="sc.alt" alt="Diagram: a phone joined to a laptop by one locked line, a crossed-out cloud above it, a meerkat keeping watch">
       </picture>
       <div class="sc-text">
@@ -668,8 +684,8 @@ THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRES
       <ul class="egg-list">
       <li class="egg">
         <picture>
-          <source srcset="assets/eggs/colony.webp?v=6" type="image/webp">
-          <img src="assets/eggs/colony.jpg?v=6" width="1120" height="800" loading="lazy" decoding="async"
+          <source srcset="assets/eggs/colony.webp?v=7" type="image/webp">
+          <img src="assets/eggs/colony.jpg?v=7" width="1120" height="800" loading="lazy" decoding="async"
                data-i18n-alt="egg1.t" alt="The colony">
         </picture>
         <div class="egg-text"><h3><span data-i18n="egg1.t">The colony</span> <code>meerkat</code></h3>

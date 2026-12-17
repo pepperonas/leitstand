@@ -13,6 +13,7 @@ import io.celox.leitstand.status.AgentWidget
 import io.celox.leitstand.iterm.AgentExcerpt
 import io.celox.leitstand.iterm.PromptExcerpt
 import io.celox.leitstand.notify.AgentNotifications
+import io.celox.leitstand.notify.UsageNotifications
 import io.celox.leitstand.notify.AgentReplier
 import io.celox.leitstand.notify.BridgeReplyChannel
 import io.celox.leitstand.notify.ReplyAction
@@ -106,7 +107,9 @@ class AppContainer(context: Context) {
     val bridgeHosts: BridgeHosts by lazy { BridgeHosts(appContext) }
 
     /** Opens iTerm2 bridges with the same connect path (keys, host key policy) as sessions. */
-    val bridges: ItermBridges by lazy { ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader) }
+    val bridges: ItermBridges by lazy { ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader) { _, providers ->
+            UsageNotifications.check(appContext, notificationPrefs, providers)
+        } }
 
     private val registryLazy: Lazy<BridgeRegistry> = lazy {
         BridgeRegistry({ host, onHostKey -> bridges.open(host, onHostKey) }).also {

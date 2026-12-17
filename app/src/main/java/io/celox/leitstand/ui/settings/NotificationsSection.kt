@@ -40,6 +40,7 @@ import io.celox.leitstand.session.NotificationPrefs
 
 internal const val NOTIFICATION_WAITING_SWITCH_TAG = "notification-waiting-switch"
 internal const val NOTIFICATION_DONE_SWITCH_TAG = "notification-done-switch"
+internal const val NOTIFICATION_USAGE_SWITCH_TAG = "notification-usage-switch"
 internal const val NOTIFICATION_ALLOW_TAG = "notification-allow-button"
 
 @Composable
@@ -91,10 +92,22 @@ fun NotificationsSection(prefs: NotificationPrefs, onOpenFailed: () -> Unit) {
         },
     )
 
+    val usage by prefs.usageAlerts.collectAsStateWithLifecycle()
+    NotificationToggleRow(
+        title = stringResource(R.string.settings_notify_usage),
+        hint = stringResource(R.string.settings_notify_usage_summary),
+        checked = usage,
+        tag = NOTIFICATION_USAGE_SWITCH_TAG,
+        onToggle = { enable ->
+            prefs.setUsageAlerts(enable)
+            if (enable) askIfNeeded()
+        },
+    )
+
     // Show the warning/action only when Android actually blocks notifications (disabled in system
     // settings, or the runtime permission was already asked and denied).
     val blocked = !appEnabled || (prefs.agentPermissionAsked && !permitted)
-    if ((waiting || done) && blocked) {
+    if ((waiting || done || usage) && blocked) {
         Text(
             stringResource(R.string.notifications_blocked_hint),
             style = MaterialTheme.typography.bodySmall,

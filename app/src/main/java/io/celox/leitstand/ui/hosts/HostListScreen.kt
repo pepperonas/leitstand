@@ -81,6 +81,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.celox.leitstand.R
+import io.celox.leitstand.ui.usage.UsageSheet
+import io.celox.leitstand.ui.usage.UsageStrip
 import io.celox.leitstand.data.HostEntity
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.DirsResult
@@ -118,6 +120,8 @@ fun HostListScreen(
     val editing by vm.editing.collectAsStateWithLifecycle()
     val groups by vm.bridgeGroups.collectAsStateWithLifecycle()
     val caps by vm.bridgeCaps.collectAsStateWithLifecycle()
+    val usage by vm.bridgeUsage.collectAsStateWithLifecycle()
+    var usageSheetHost by remember { mutableStateOf<Long?>(null) }
     val backends by vm.bridgeBackends.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val telemetry by vm.telemetry.collectAsStateWithLifecycle()
@@ -298,6 +302,8 @@ fun HostListScreen(
                                         onFindTabs = if (hasGroup) null else ({ vm.findItermTabs(row.host) }),
                                         onToggleTelemetry = { vm.toggleTelemetry(row.host) },
                                         onOpenFiles = { onOpenFiles(row.host.id) },
+                                        usage = usage[row.host.id],
+                                        onOpenUsage = { usageSheetHost = row.host.id },
                                     )
                                     if (hasGroup) {
                                         ItermTabsSection(
@@ -371,6 +377,12 @@ fun HostListScreen(
                 }
             },
         )
+    }
+
+    usageSheetHost?.let { id ->
+        val providers = usage[id]
+        val host = rows?.firstOrNull { it.host.id == id }?.host
+        if (providers != null && host != null) UsageSheet(providers, host.label.ifBlank { host.hostname }) { usageSheetHost = null }
     }
 
     editing?.let { form ->
@@ -470,6 +482,8 @@ private fun HostCard(
     onFindTabs: (() -> Unit)?,
     onToggleTelemetry: () -> Unit,
     onOpenFiles: () -> Unit = {},
+    usage: List<io.celox.leitstand.iterm.ProviderUsage>? = null,
+    onOpenUsage: () -> Unit = {},
 ) {
     val connected = row.sessionState is TerminalSession.State.Open
     val ended = row.sessionState as? TerminalSession.State.Closed
@@ -551,6 +565,7 @@ private fun HostCard(
                     }
                 }
             }
+            usage?.let { UsageStrip(it, onOpen = onOpenUsage) }
             HostResourcesSection(
                 hostId = row.host.id,
                 hostname = row.host.hostname,

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from . import classify, paths, protocol
+from . import usage as usage_mod
 from .output import FRAME_BACKLOG_LIMIT
 from .iterm_api import Backend, ItermUnavailable, Screen, TabGone
 from .protocol import ProtocolError
@@ -112,10 +113,13 @@ class Server:
                  backlog: Callable[[], int] = lambda: 0,
                  registry: WindowRegistry | None = None,
                  clock: Callable[[], float] = time.monotonic,
-                 home: str | None = None) -> None:
+                 home: str | None = None,
+                 usage: Any = None) -> None:
         self.backend = backend
         # `dirs` and `launch` never leave this folder (tests pass a temporary one).
         self.home = home if home is not None else paths.user_home()
+        # Usage limits of the AI tools (`usage`); by default the process-wide collector.
+        self._usage = usage
         # A phone in airplane mode does not close its TCP connection, and sshd may not notice
         # for hours, so stdin EOF never comes. While a window is resized the app pings every
         # 15 s; after idle_restore_after seconds without any request, sizes are restored.
@@ -479,6 +483,11 @@ class Server:
         await self.backend.move_tab(req["id"], req["to"], req["place"] == "before")
         # The new order reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "moved", "req": req["req"], "id": req["id"]})
+
+    async def _op_usage(self, req: dict) -> None:
+        collector = self._usage if self._usage is not None else usage_mod.shared(self.home)
+        providers = await collector.snapshot()
+        self._send({"op": "usage", "req": req["req"], "providers": providers})
 
     async def _op_color(self, req: dict) -> None:
         await self._known_session(req["id"])

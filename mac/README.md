@@ -73,7 +73,7 @@ so `async_create` never runs the blocking AppleScript on the event loop.
 ## Protocol v1
 
 One JSON object per line, UTF-8, every message has `op`. On start the helper sends
-`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move"]}`.
+`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move","color","usage"]}`.
 `backend` is `iterm2` or `tmux`; with tmux, `iterm` is `""` and `tmux` holds tmux's version
 (`"tmux":"tmux 3.8"`). An app that does not know `backend` reads it as iTerm2. `caps` names the requests
 added after the first v1 helper (an app that sees no `caps` talks to an older helper and must not
@@ -96,6 +96,7 @@ send them); if iTerm2 cannot be reached it sends
 | `{"op":"move","id":S,"to":T,"place":"before"\|"after","req":R}` | `{"op":"moved","req":R,"id":S}`: moves the tab holding session `S` right before or after the tab holding `T`, into that tab's window if it is another one (`Window.async_set_tabs`; tmux: `move-window -b/-a`). Both ids must be in the current list. The new order arrives with the next `tabs` |
 | `{"op":"color","id":S,"color":"#rrggbb"\|null,"req":R}` | `{"op":"colored","req":R,"id":S,"color":<as set>}`: sets the tab colour of the session (profile keys `Use Tab Color`/`Tab Color` and their Light/Dark variants, session-local) or removes it (`null`); tmux keeps it in the window option `@leitstand-color` and colours the window's status entry. Each entry of `tabs` carries `"color"`: the colour iTerm2 shows (for separate light/dark colours the one of the current appearance) or `null` |
 | `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
+| `{"op":"usage","req":R}` | `{"op":"usage","req":R,"providers":[Provider…]}`: the usage limits of the AI tools on this machine, see [Usage limits](#usage-limits) |
 | `{"op":"ping"}` | `{"op":"pong"}`; like every request it counts as a sign of life |
 
 Remembered sizes are also restored on stdin EOF, SIGTERM, SIGHUP and SIGINT, and after 45 s
@@ -235,6 +236,35 @@ still-connected client that had resized it then gets `{"op":"restored"}` (the on
 cannot interrupt the restore, and a window is forgotten only after its frame was set (a failed
 window answers `restore` with `error internal "restore incomplete"` and is retried next time).
 
+## Usage limits
+
+`usage` answers how much of Claude Code's, Codex's and Antigravity's limits is used. Each tool is
+read where it keeps its numbers, nothing is guessed:
+
+- **Codex** writes `rate_limits` into every session log (`~/.codex/sessions/…/rollout-*.jsonl`).
+  The helper reads the newest entry of the newest logs from their end. That is the state after
+  Codex's last request: a window that has ended since then is reported as reset (`used` 0,
+  `note` `"reset"`).
+- **Antigravity**: `agy usage --json` (looked up on `PATH` and in `~/.local/bin`, 20 s limit).
+- **Claude Code** keeps no local copy. The helper asks Anthropic's usage endpoint
+  (`api.anthropic.com/api/oauth/usage`) with the sign-in Claude Code keeps in the keychain
+  (`Claude Code-credentials`; on Linux `~/.claude/.credentials.json`). The token is held in memory
+  for that one request; it is never logged, stored or sent to the phone. macOS may ask once
+  whether `security` may read the entry. A refused or expired sign-in gives `login_needed`.
+
+A tool that is not set up on the machine is left out. Nothing runs on a timer: a request reads a
+tool again only when its last reading is older than 30 s (Codex) or 5 min (Claude, Antigravity),
+so Anthropic is only asked while the app is open. Every reading adds a point to a 24-hour history
+per limit in `~/.local/share/leitstand/usage-history.json` (0600; numbers and times only).
+
+- `Provider`: `{"tool","state","measured_at","plan","message","buckets":[Bucket…]}`. `tool` is
+  `claude`, `codex` or `agy`; `state` `ok`, `unavailable` or `login_needed`; `measured_at` unix
+  seconds (Codex: its last request).
+- `Bucket`: `{"id","window","used","scope","resets_at","disabled","note","history"}`. `window` is
+  `5h`, `week`, `month` or `other`; `used` 0–1; `scope` the model or model group the limit is for
+  (`null` for all, `"extra"` for Claude's paid extra usage); `resets_at` unix seconds or `null`;
+  `disabled` a limit that does not apply now; `history` `[[unix seconds, used]…]` of the last 24 h.
+
 ## Tests
 
 ```sh
@@ -252,4 +282,6 @@ a busy tab into a pipe nobody reads, `test_daemon.py` covers the socket daemon a
 and the new tab, also for the real backend against a stand-in of the `iterm2` library.
 `test_tmux.py` covers the SGR parser and runs the tmux backend (and the `Server` on it) against
 a real tmux server on its own socket (`-L leitstand-test-<id>`, never the default one); those
-tests are skipped without tmux.
+tests are skipped without tmux. `test_usage.py` reads the three tools from fixtures with the
+shapes the real ones answer, a fake keychain and a fake HTTP call, and checks that the token
+appears in no answer.

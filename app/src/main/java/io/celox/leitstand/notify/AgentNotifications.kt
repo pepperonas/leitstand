@@ -132,6 +132,13 @@ object AgentNotifications {
     private fun publicVersion(app: Context, channel: String, title: String) =
         NotificationCompat.Builder(app, channel).setSmallIcon(R.drawable.ic_stat_leitstand).setContentTitle(title).build()
 
+    /** Opens the app at its start screen. */
+    fun openApp(app: Context, requestCode: Int): PendingIntent {
+        val intent = Intent(app, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(app, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
     private fun openMirror(app: Context, hostId: Long, tabId: String, requestCode: Int): PendingIntent {
         val intent = Intent(app, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

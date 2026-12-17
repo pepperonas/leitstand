@@ -131,6 +131,8 @@ data class MirrorUi(
     val tabs: List<ItermTab> = emptyList(),
     /** Requests the helper offers beyond v1 (`rename`, `close` …); empty while not connected. */
     val caps: Set<String> = emptySet(),
+    /** The AI tools' usage limits on this host; null until the helper read them. */
+    val usage: List<io.celox.leitstand.iterm.ProviderUsage>? = null,
 )
 
 /**
@@ -298,6 +300,7 @@ class MirrorViewModel(
         _ui.update { it.copy(status = MirrorStatus.Connecting) }
         coroutineScope {
             val caps = launch { b.caps.collect { c -> _ui.update { it.copy(caps = c) } } }
+            val usage = launch { b.usage.collect { u -> if (u != null) _ui.update { it.copy(usage = u) } } }
             val titles = launch {
                 b.state.collect { st ->
                     if (st is BridgeState.Ready) {
@@ -331,6 +334,7 @@ class MirrorViewModel(
             }
             titles.cancel()
             caps.cancel()
+            usage.cancel()
         }
     }
 
