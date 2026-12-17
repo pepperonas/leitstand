@@ -133,6 +133,14 @@ class HostsViewModel(
             else combine(map.map { (id, b) -> b.caps.map { id to it } }) { it.toMap() }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /** iTerm2 or tmux per host, from its helper's hello. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val bridgeBackends: StateFlow<Map<Long, io.celox.leitstand.iterm.Backend>> =
+        (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptyMap())
+            else combine(map.map { (id, b) -> b.backend.map { id to it } }) { it.toMap() }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 

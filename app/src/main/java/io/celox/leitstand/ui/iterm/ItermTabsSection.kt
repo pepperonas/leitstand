@@ -52,6 +52,7 @@ import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.ItermTab
 import io.celox.leitstand.iterm.NoKeyException
+import io.celox.leitstand.iterm.Backend
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.iterm.UnavailableReason
@@ -59,13 +60,23 @@ import io.celox.leitstand.ui.UiText
 import io.celox.leitstand.ui.connect.connectErrorText
 
 fun itermTabTag(id: String) = "iterm-tab-$id"
+
+/** The helper's message when tmux is missing (leitstand_iterm/tmux_backend.py). */
+internal const val TMUX_MISSING = "tmux is not installed"
 const val ITERM_MESSAGE_TAG = "iterm-message"
+
+fun backendTitle(backend: Backend): Int = when (backend) {
+    Backend.Iterm2 -> R.string.iterm_section_title
+    Backend.Tmux -> R.string.iterm_section_title_tmux
+}
 
 /** Readable text for a bridge that ended; [host] names the machine in connect errors. */
 fun unavailableText(state: BridgeState.Unavailable, host: String): UiText = when (state.reason) {
     UnavailableReason.NotInstalled -> UiText(R.string.iterm_not_installed, INSTALL_COMMAND)
     UnavailableReason.ItermNotRunning -> when (val m = state.message) {
         null -> UiText(R.string.iterm_not_running, INSTALL_COMMAND)
+        // A Linux helper without tmux says so in its own words.
+        TMUX_MISSING -> UiText(R.string.iterm_tmux_missing)
         else -> UiText(R.string.iterm_not_running_reason, INSTALL_COMMAND, m)
     }
     UnavailableReason.Unreachable -> UiText(R.string.iterm_unreachable)
@@ -111,13 +122,15 @@ fun ItermTabsSection(
     onRenameTab: ((ItermTab, String) -> Unit)? = null,
     /** Long press „Schließen“ (after a confirmation); null (no cap `close`) hides it. */
     onCloseTab: ((ItermTab) -> Unit)? = null,
+    /** Names the section: „iTerm2“ or „tmux“. */
+    backend: Backend = Backend.Iterm2,
 ) {
     Column(modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val tabs = (state as? BridgeState.Ready)?.tabs?.let(ItermBridge::sorted)
         val waiting = tabs?.count { it.status == Status.Waiting } ?: 0
         Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.iterm_section_title),
+                stringResource(backendTitle(backend)),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )

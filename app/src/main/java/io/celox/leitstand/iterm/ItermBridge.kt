@@ -165,6 +165,11 @@ class ItermBridge(
     /** What the helper offers beyond the first v1 set (from its hello); empty until then. */
     val caps: StateFlow<Set<String>> = _caps.asStateFlow()
 
+    private val _backend = MutableStateFlow(Backend.Iterm2)
+
+    /** iTerm2 or tmux, from the helper's hello (iTerm2 until then and for older helpers). */
+    val backend: StateFlow<Backend> = _backend.asStateFlow()
+
     private val _restores = MutableStateFlow(0)
 
     /**
@@ -562,6 +567,7 @@ class ItermBridge(
                     return
                 }
                 _caps.value = e.caps
+                _backend.value = e.backend
                 val ids = synchronized(lock) { helloSeen = true; watchers.keys.toList() }
                 work.launch {
                     write(BridgeRequest.List)

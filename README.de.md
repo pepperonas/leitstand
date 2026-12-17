@@ -270,6 +270,7 @@ Mac abschalten.
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | offene SSH-Shells und laufende Agenten-Überwachung im Hintergrund verbunden halten |
 | `ACCESS_NETWORK_STATE`, `WAKE_LOCK` | Neuverbinden bei Netzwechsel; tägliche Update-Prüfung über WorkManager |
 | `RECORD_AUDIO` | Sprachaufnahmen als Anhang; erst beim ersten Aufnehmen gefragt |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | von AndroidX Biometric für die optionale App-Sperre mitgebracht: Sie erlauben nur, Androids eigenen Fingerabdruck-Dialog zu zeigen |
 | `RECEIVE_BOOT_COMPLETED` | von WorkManager mitgebracht, nicht im eigenen Manifest der App |
 
 Bilder und Dateien brauchen keine Berechtigung: Die Fotoauswahl, die Dateiauswahl von Android und

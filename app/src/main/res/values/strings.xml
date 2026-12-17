@@ -105,8 +105,8 @@
     <string name="iterm_tool_codex" translatable="false">Codex</string>
     <string name="iterm_tool_agy" translatable="false">Antigravity</string>
     <string name="iterm_tool_shell" translatable="false">Shell</string>
-    <string name="iterm_find">Find iTerm2 tabs</string>
-    <string name="iterm_connecting">Connecting to iTerm2…</string>
+    <string name="iterm_find">Find agent tabs</string>
+    <string name="iterm_connecting">Connecting to the helper…</string>
     <plurals name="iterm_waiting_count">
         <item quantity="one">%d waiting</item>
         <item quantity="other">%d waiting</item>
@@ -114,12 +114,12 @@
     <string name="iterm_status_waiting">waiting</string>
     <string name="iterm_status_running">running…</string>
     <string name="iterm_status_done">done</string>
-    <string name="iterm_no_tabs">No iTerm2 tabs open.</string>
-    <string name="iterm_not_installed">The Leitstand helper is not installed on this Mac. Run it there: %1$s</string>
+    <string name="iterm_no_tabs">No tabs open.</string>
+    <string name="iterm_not_installed">The Leitstand helper is not installed on this computer. Run it there: %1$s</string>
     <string name="iterm_not_running">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s</string>
     <string name="iterm_not_running_reason">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s\nThe Mac says: %2$s</string>
-    <string name="iterm_unreachable">Mac not reachable. Is it awake and on the network?</string>
-    <string name="iterm_failed">The iTerm2 bridge failed.</string>
+    <string name="iterm_unreachable">Computer not reachable. Is it awake and on the network?</string>
+    <string name="iterm_failed">The connection to the helper failed.</string>
     <string name="iterm_retry">Retry</string>
     <string name="iterm_copy_install">Copy command</string>
     <string name="iterm_command_copied">Command copied.</string>
@@ -130,9 +130,9 @@
         <item quantity="other">%d other tabs waiting</item>
     </plurals>
     <string name="mirror_tab_gone">Tab closed</string>
-    <string name="mirror_tab_gone_body">The tab was closed on the Mac.</string>
+    <string name="mirror_tab_gone_body">The tab was closed on the computer.</string>
     <string name="mirror_disconnected">Disconnected</string>
-    <string name="mirror_send_failed">Not sent — the connection to the Mac is gone. Your text is kept.</string>
+    <string name="mirror_send_failed">Not sent — the connection to the computer is gone. Your text is kept.</string>
     <string name="history_load_failed">History not loaded</string>
     <string name="history_back_to_live">Back to live</string>
     <string name="history_agent_waiting">Agent is waiting</string>
@@ -274,23 +274,23 @@
     <string name="agent_warning_text">The agent changes files and runs commands in this folder without asking you first. Only start it in projects where that is fine.</string>
     <string name="agent_warning_confirm">Understood, start</string>
     <string name="agent_error_no_such_dir">This folder no longer exists.</string>
-    <string name="agent_error_outside_home">This folder is outside your home folder on the Mac.</string>
+    <string name="agent_error_outside_home">This folder is outside your home folder on the computer.</string>
     <string name="agent_error_bad_request">The helper refused the request. Check the command in Settings → Agent commands.</string>
-    <string name="agent_error_internal">The helper on the Mac hit an error.</string>
-    <string name="agent_error_unavailable">No connection to the helper on the Mac.</string>
-    <string name="agent_error_timeout">The helper on the Mac does not answer.</string>
-    <string name="agent_helper_too_old">The helper on this Mac cannot start agents yet. Update it there: %1$s</string>
+    <string name="agent_error_internal">The helper on the computer hit an error.</string>
+    <string name="agent_error_unavailable">No connection to the helper on the computer.</string>
+    <string name="agent_error_timeout">The helper on the computer does not answer.</string>
+    <string name="agent_helper_too_old">The helper on this computer cannot start agents yet. Update it there: %1$s</string>
     <string name="settings_agents">Agent commands</string>
-    <string name="settings_agents_intro">The app starts each agent with this full command in a new iTerm2 tab. Empty means the default.</string>
+    <string name="settings_agents_intro">The app starts each agent with this full command in a new tab (iTerm2 on a Mac, tmux on Linux). Empty means the default.</string>
     <string name="settings_agents_unattended">Without confirmations</string>
     <string name="settings_agents_unattended_hint">The defaults let agents change files and run commands without asking first. Off: the agent asks.</string>
     <string name="settings_agents_reset">Reset</string>
     <string name="settings_agents_default">Default: %1$s</string>
     <string name="agent_launch_unclear">Start unclear: check the tab list before trying again.</string>
     <string name="agent_truncated">Only the first 500 folders — pick a narrower base folder.</string>
-    <string name="agent_pick_mac_title">Choose Mac</string>
-    <string name="agent_no_host_yet">Add a Mac host with iTerm2 first.</string>
-    <string name="agent_connecting_iterm">Connecting to iTerm2 on %1$s…</string>
+    <string name="agent_pick_mac_title">Choose computer</string>
+    <string name="agent_no_host_yet">Add a host with the Leitstand helper first (a Mac with iTerm2 or a Linux server with tmux).</string>
+    <string name="agent_connecting_iterm">Connecting to %1$s…</string>
     <string name="agent_parent_folder">Parent folder</string>
     <string name="agent_open_subfolders">Browse subfolders</string>
     <string name="agent_open_subfolders_cd">Open subfolders of %1$s</string>
@@ -303,7 +303,7 @@
     <string name="agent_new_folder_create">Create</string>
     <string name="agent_error_already_exists">A file with that name already exists.</string>
     <string name="agent_error_invalid_folder_name">Enter a valid folder name (not starting with a dot or slash).</string>
-    <string name="agent_mkdir_too_old">Update the Mac helper to create folders from the app: %1$s</string>
+    <string name="agent_mkdir_too_old">Update the helper to create folders from the app: %1$s</string>
     <string name="settings_hosts">Hosts</string>
     <string name="settings_hosts_intro">Add a new SSH server or Mac host, or manage your existing SSH keys.</string>
     <!-- Live host resources -->
@@ -329,8 +329,8 @@
     <string name="tab_rename_failed">The tab could not be renamed.</string>
     <string name="tab_close_failed">The tab could not be closed.</string>
     <string name="tab_manage_gone">This tab no longer exists.</string>
-    <string name="tab_manage_unavailable">No connection to iTerm2 on the Mac.</string>
-    <string name="tab_manage_too_old">Update the helper on the Mac: %1$s</string>
+    <string name="tab_manage_unavailable">No connection to the helper.</string>
+    <string name="tab_manage_too_old">Update the helper on the computer: %1$s</string>
     <!-- Files (read-only SFTP browser) -->
     <string name="files_open_cd">Files on %1$s</string>
     <string name="files_title">Files</string>
@@ -409,4 +409,6 @@
     <string name="agent_reply_tab_gone">The tab was closed.</string>
     <string name="agent_reply_unreachable">No connection to the helper. Open the tab when you are back online.</string>
     <string name="agent_reply_failed">The helper did not take the answer. Open the tab and answer there.</string>
+    <string name="iterm_section_title_tmux" translatable="false">tmux</string>
+    <string name="iterm_tmux_missing">tmux is not installed on this computer. Install it there (e.g. sudo apt install tmux), then pull to refresh.</string>
 </resources>

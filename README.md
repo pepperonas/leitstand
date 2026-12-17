@@ -255,6 +255,7 @@ Mac.
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | keep open SSH shells and running agent checks alive while the app is in the background |
 | `ACCESS_NETWORK_STATE`, `WAKE_LOCK` | reconnect after network changes; WorkManager daily update check |
 | `RECORD_AUDIO` | voice recordings as attachments; asked the first time you record |
+| `USE_BIOMETRIC`, `USE_FINGERPRINT` | brought in by AndroidX Biometric for the optional app lock: they let the app show Android's own fingerprint prompt, nothing else |
 | `RECEIVE_BOOT_COMPLETED` | brought in by WorkManager, not in the app's own manifest |
 
 Images and files need no permission: Android's photo picker, file picker and the share sheet hand

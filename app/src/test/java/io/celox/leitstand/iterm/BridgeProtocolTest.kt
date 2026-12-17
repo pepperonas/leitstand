@@ -116,6 +116,14 @@ class BridgeProtocolTest {
     }
 
     @Test
+    fun helloNamesTheBackendAndOlderHelpersMeanITerm2() {
+        val tmux = BridgeProtocol.parse("""{"op":"hello","version":1,"backend":"tmux","iterm":"","tmux":"tmux 3.4","caps":[]}""") as BridgeEvent.Hello
+        assertEquals(Backend.Tmux, tmux.backend)
+        assertEquals(Backend.Iterm2, (BridgeProtocol.parse("""{"op":"hello","version":1,"iterm":"3.7"}""") as BridgeEvent.Hello).backend)
+        assertEquals(Backend.Iterm2, (BridgeProtocol.parse("""{"op":"hello","version":1,"iterm":"3.7","backend":"wezterm"}""") as BridgeEvent.Hello).backend)
+    }
+
+    @Test
     fun helloCaps() {
         assertEquals(
             BridgeEvent.Hello(1, "3.7.4", setOf("dirs", "launch")),

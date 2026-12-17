@@ -3,6 +3,15 @@ package io.celox.leitstand.iterm
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** What the helper drives on its machine: iTerm2 on a Mac, tmux on Linux. Older helpers say nothing: iTerm2. */
+enum class Backend(val wire: String) {
+    Iterm2("iterm2"), Tmux("tmux");
+
+    companion object {
+        fun of(wire: String?): Backend = entries.firstOrNull { it.wire == wire } ?: Iterm2
+    }
+}
+
 /** Agent / program a tab runs, as classified by the helper. Unknown values degrade to [Shell]. */
 enum class Tool(val wire: String) { Claude("claude"), Codex("codex"), Agy("agy"), Shell("shell") }
 
@@ -59,7 +68,12 @@ data class DirEntry(val name: String, val path: String)
 /** Messages from the helper (protocol v1). */
 sealed interface BridgeEvent {
     /** [caps]: requests added after the first v1 helper (`dirs`, `launch`); empty for older helpers. */
-    data class Hello(val version: Int, val iterm: String, val caps: Set<String> = emptySet()) : BridgeEvent
+    data class Hello(
+        val version: Int,
+        val iterm: String,
+        val caps: Set<String> = emptySet(),
+        val backend: Backend = Backend.Iterm2,
+    ) : BridgeEvent
     data class Tabs(val tabs: List<ItermTab>) : BridgeEvent
     data class FrameEvent(val frame: Frame) : BridgeEvent
     data class Sent(val id: String) : BridgeEvent
@@ -141,7 +155,10 @@ object BridgeProtocol {
         val op = o.opt("op") as? String ?: return BridgeEvent.Unknown(null)
         return try {
             when (op) {
-                "hello" -> BridgeEvent.Hello(o.int("version"), o.optString("iterm", ""), caps(o.opt("caps")))
+                "hello" -> BridgeEvent.Hello(
+                    o.int("version"), o.optString("iterm", ""), caps(o.opt("caps")),
+                    Backend.of(o.optString("backend", "").ifEmpty { null }),
+                )
                 "tabs" -> BridgeEvent.Tabs(o.getJSONArray("tabs").objects().map(::tab))
                 "frame" -> BridgeEvent.FrameEvent(frame(o))
                 "sent" -> BridgeEvent.Sent(o.str("id"))

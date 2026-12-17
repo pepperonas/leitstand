@@ -142,11 +142,11 @@ class ItermTabsSectionTest {
     @Test fun unreachableAndEmptyAndConnecting() {
         var state by mutableStateOf<BridgeState?>(BridgeState.Unavailable(UnavailableReason.Unreachable))
         compose.setContent { ItermTabsSection(state, host = "mac", onOpenTab = {}, onRetry = {}) }
-        compose.onNodeWithText("Mac not reachable", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Computer not reachable", substring = true).assertIsDisplayed()
         state = BridgeState.Ready(emptyList())
-        compose.onNodeWithText("No iTerm2 tabs open.").assertIsDisplayed()
+        compose.onNodeWithText("No tabs open.").assertIsDisplayed()
         state = null
-        compose.onNodeWithText("Connecting to iTerm2…").assertIsDisplayed()
+        compose.onNodeWithText("Connecting to the helper…").assertIsDisplayed()
         assertTrue(tabTagsInOrder().isEmpty())
     }
 
@@ -163,5 +163,25 @@ class ItermTabsSectionTest {
         val gap = with(compose.density) { (badge.left - path.right).toDp() }
         // Text to text: the spacer (8 dp) plus the badge's inner padding (8 dp).
         assertTrue("gap $gap", gap >= 16.dp)
+    }
+
+    @Test fun aLinuxHostIsCalledTmux() {
+        compose.setContent {
+            ItermTabsSection(BridgeState.Ready(listOf(tab("%1", 0, 0, Status.Waiting))), host = "box", onOpenTab = {}, onRetry = {}, backend = io.celox.leitstand.iterm.Backend.Tmux)
+        }
+        compose.onNodeWithText("tmux").assertIsDisplayed()
+        compose.onNodeWithText("iTerm2").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "de")
+    fun aLinuxHostWithoutTmuxSaysHowToInstallIt() {
+        compose.setContent {
+            ItermTabsSection(
+                BridgeState.Unavailable(UnavailableReason.ItermNotRunning, message = "tmux is not installed"),
+                host = "box", onOpenTab = {}, onRetry = {},
+            )
+        }
+        compose.onNodeWithText("apt install tmux", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("iTerm2 läuft nicht", substring = true).assertDoesNotExist()
     }
 }

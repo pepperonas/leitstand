@@ -118,6 +118,7 @@ fun HostListScreen(
     val editing by vm.editing.collectAsStateWithLifecycle()
     val groups by vm.bridgeGroups.collectAsStateWithLifecycle()
     val caps by vm.bridgeCaps.collectAsStateWithLifecycle()
+    val backends by vm.bridgeBackends.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val telemetry by vm.telemetry.collectAsStateWithLifecycle()
     val expandedTelemetry by vm.expandedTelemetry.collectAsStateWithLifecycle()
@@ -304,6 +305,7 @@ fun HostListScreen(
                                             onStartAgent = null,
                                             onRenameTab = if (ItermBridge.CAP_RENAME in caps[row.host.id].orEmpty()) ({ t, name -> vm.renameTab(row.host.id, t.id, name) }) else null,
                                             onCloseTab = if (ItermBridge.CAP_CLOSE in caps[row.host.id].orEmpty()) ({ t -> vm.closeTab(row.host.id, t.id) }) else null,
+                                            backend = backends[row.host.id] ?: io.celox.leitstand.iterm.Backend.Iterm2,
                                         )
                                     }
                                 }
