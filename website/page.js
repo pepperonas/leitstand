@@ -1,7 +1,6 @@
 // Leitstand — the page's own behaviour (site.json extra.js), after the kit's app.js.
 // 1. Gallery pictures follow the language (German screenshots for de, English for the rest).
-// 2. The colony: a click on the terminal prompt, or typing "meerkat", opens the kit's #eggs dialog.
-// 3. Before the first release (no latest.json yet) the download button says so instead of leading to a 404.
+// 2. Before the first release (no latest.json yet) the download button says so instead of leading to a 404.
 // Texts come from hidden spans in hero.html (data-i18n="x.…"), which the kit's app.js translates.
 (function () {
   'use strict';
@@ -17,52 +16,22 @@
   }
 
   // 1. Gallery: assets/gallery/<id>.* (English) or assets/gallery/de/<id>.* (German).
-  var shots = Array.prototype.slice.call(document.querySelectorAll('.shot-open'));
+  var shots = Array.prototype.slice.call(document.querySelectorAll('.shot-open, .sc-art'));
   onLanguage(function (lang) {
-    var dir = lang === 'de' ? 'assets/gallery/de/' : 'assets/gallery/';
+    var dir = lang === 'de' ? 'de/' : '';
     shots.forEach(function (b) {
       var id = b.getAttribute('data-shot');
+      var base = id ? 'assets/gallery/' + dir + id : 'assets/showcase/' + dir + 'how';
       var img = b.querySelector('img');
       var src = b.querySelector('source');
       var v = (img.getAttribute('src').split('?')[1] || '');
       var q = v ? '?' + v : '';
-      if (src) src.srcset = dir + id + '.webp' + q;
-      img.src = dir + id + '.jpg' + q;
+      if (src) src.srcset = base + '.webp' + q;
+      img.src = base + '.jpg' + q;
     });
   });
 
-  // 2. The colony.
-  var eggs = document.getElementById('eggs');
-  function openColony() {
-    if (eggs && typeof eggs.showModal === 'function' && !eggs.open) eggs.showModal();
-  }
-  var hero = document.querySelector('.hero');
-  if (hero && eggs) {
-    var hit = document.createElement('div');
-    hit.className = 'lx-hit';
-    var frame = document.createElement('div');
-    frame.className = 'lx-frame';
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'lx-prompt';
-    btn.setAttribute('aria-haspopup', 'dialog');
-    btn.addEventListener('click', openColony);
-    frame.appendChild(btn);
-    hit.appendChild(frame);
-    var content = hero.querySelector('.hero-content');
-    hero.insertBefore(hit, content);
-    onLanguage(function () { btn.setAttribute('aria-label', text('x.wake', 'Wake the colony')); });
-  }
-  var typed = '';
-  document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
-    var t = e.target;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    typed = (typed + e.key.toLowerCase()).slice(-7);
-    if (typed === 'meerkat') { typed = ''; openColony(); }
-  });
-
-  // 3. No release yet: latest.json answers 404 until the server timer has seen the first one.
+  // 2. No release yet: latest.json answers 404 until the server timer has seen the first one.
   var dl = document.getElementById('dl');
   var meta = document.getElementById('dl-meta');
   if (!dl || !window.fetch) return;

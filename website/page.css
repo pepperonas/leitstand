@@ -98,10 +98,10 @@ h1 {
 .hero-content { position: relative; z-index: 1; }
 .lead { color: var(--on-variant); }
 
-/* The art box: hero-extra (and the prompt button's twin box) get the image's own frame, so
+/* The art box: hero-extra gets the image's own frame, so
    children are placed in percent of the painting. Mirrors object-fit: cover with the kit's
    object-position (18% 50% on desktop, centred on phones). The painting is 2912 x 1440. */
-.hero-extra, .lx-hit { container-type: size; --ox: .18; }
+.hero-extra { container-type: size; --ox: .18; }
 .lx-frame {
   position: absolute;
   width: max(100cqw, calc(100cqh * 2912 / 1440));
@@ -110,21 +110,7 @@ h1 {
   top: calc((100cqh - max(100cqh, calc(100cqw * 1440 / 2912))) * .5);
   container-type: inline-size;
 }
-@media (max-width: 860px) { .hero-extra, .lx-hit { --ox: .5; } }
-
-/* The prompt button: same box as the hero picture, only the prompt is clickable. */
-.lx-hit { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-@media (min-width: 861px) { .lx-hit { top: calc(env(safe-area-inset-top) + 64px); } }
-@media (max-width: 860px) { .lx-hit { top: calc(env(safe-area-inset-top) + 60px); height: 49.45vw; bottom: auto; } }
-.lx-prompt {
-  position: absolute; left: 19.2%; top: 33%; width: 11.4%; height: 16%;
-  padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto;
-  transition: box-shadow .25s;
-}
-.lx-prompt:hover {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cy) 70%, transparent), 0 0 36px 6px color-mix(in srgb, var(--amber) 35%, transparent);
-}
-.lx-prompt:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; border-radius: 50%; }
+@media (max-width: 860px) { .hero-extra { --ox: .5; } }
 
 /* ---------- the agent-tab strip over the painted terminals ---------- */
 .lx-tabs { margin: 0; padding: 0; list-style: none; }
@@ -233,11 +219,5 @@ h1 {
   background: var(--surface-high); color: var(--on-bg); cursor: default;
   border: 1px dashed var(--outline);
 }
-
-/* ---------- the colony dialog ---------- */
-.eggs { width: min(760px, calc(100vw - 32px)); }
-.eggs .egg-list { grid-template-columns: 1fr; }
-.eggs .egg-text code { color: var(--amber); }
-#eggs-title { font: 700 1.4rem/1.2 var(--font); letter-spacing: -.01em; }
 
 .sc-text code { white-space: nowrap; }
