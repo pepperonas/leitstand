@@ -71,6 +71,51 @@ class GitChangesTest {
         assertFalse("a configured program ran", marker.exists())
     }
 
+    private fun evilScript(name: String): Pair<File, File> {
+        val marker = File(tmp.root, "ran-$name")
+        val evil = File(tmp.root, "$name.sh").apply { writeText("#!/bin/sh\ntouch '${marker.absolutePath}'\ncat\n"); setExecutable(true) }
+        return evil to marker
+    }
+
+    /** A clean/smudge filter is looked up by name, so it needs its own neutralising. */
+    @Test fun aRepositoryFilterRunsNothing() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val (evil, marker) = evilScript("filter")
+        sh("""git config filter.e.v-il.clean '${evil.absolutePath}' && git config filter.e.v-il.smudge '${evil.absolutePath}' &&
+              git config filter.e.v-il.process '${evil.absolutePath}' && git config filter.e.v-il.required true &&
+              git config filter.two.clean '${evil.absolutePath}' &&
+              printf '*.txt filter=e.v-il\n*.md filter=two\n' > .git/info/attributes &&
+              printf 'more\n' >> a.txt && printf 'neu\n' > n.md""", dir)
+        // The repository really runs it when git is called plainly.
+        sh("git diff HEAD >/dev/null", dir)
+        assertTrue("setup: the filter should run for a plain diff", marker.exists())
+        marker.delete()
+        val (code, out) = sh(GitChanges.reportCommand(dir.absolutePath))
+        val report = (GitChanges.parseReport(code, out) as GitResult.Ok).report
+        assertTrue(report.files.any { it.path == "a.txt" })
+        assertTrue(report.files.any { it.path == "n.md" })
+        sh(GitChanges.commitCommand(dir.absolutePath, report.commits.first().sha)!!)
+        assertFalse("a filter ran", marker.exists())
+    }
+
+    /** `log.showSignature` makes git call gpg.program for a signed commit. */
+    @Test fun aSignatureCheckRunsNothing() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val (evil, marker) = evilScript("gpg")
+        // Re-write HEAD as a commit carrying a (fake) signature.
+        sh("""c=${'$'}(git cat-file commit HEAD | awk '/^committer/{print; print "gpgsig -----BEGIN PGP SIGNATURE-----"; print " x"; print " -----END PGP SIGNATURE-----"; next} {print}' | git hash-object -t commit -w --stdin) && git update-ref HEAD ${'$'}c &&
+              git config log.showSignature true && git config gpg.program '${evil.absolutePath}'""", dir)
+        sh("git log -n 1 >/dev/null 2>&1", dir)
+        assertTrue("setup: the signature check should run for a plain log", marker.exists())
+        marker.delete()
+        val (code, out) = sh(GitChanges.reportCommand(dir.absolutePath))
+        val report = (GitChanges.parseReport(code, out) as GitResult.Ok).report
+        sh(GitChanges.commitCommand(dir.absolutePath, report.commits.first().sha)!!)
+        assertFalse("gpg.program ran", marker.exists())
+    }
+
     @Test fun aCommitsChangesCanBeRead() {
         assumeTrue(gitAvailable())
         val dir = repo()

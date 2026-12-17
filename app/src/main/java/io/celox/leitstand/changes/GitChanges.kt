@@ -55,13 +55,32 @@ object GitChanges {
     private const val SEP = '\u001e'
     private const val FIELD = '\u001f'
 
-    /** git without anything a repository could configure to run. */
+    /**
+     * git without anything a repository could configure to run: fsmonitor, hooks, external diff,
+     * signature checks, and (through `"$@"`, filled by [FILTERS]) every clean/smudge filter.
+     */
     private const val GIT = "git -c core.fsmonitor=false -c core.hooksPath=/dev/null " +
-        "-c diff.external= -c core.quotepath=off -c color.ui=false"
+        "-c diff.external= -c core.quotepath=off -c color.ui=false " +
+        "-c log.showSignature=false -c gpg.program=false -c gpg.ssh.program=false -c gpg.x509.program=false \"\$@\""
+
+    /**
+     * Filters are looked up by name, so no fixed `-c` switches them off: read every configured
+     * `filter.<name>.*` and override that name's commands with empty ones (an empty command is no
+     * filter; checked against git 2.56). Collected into the positional parameters [GIT] passes on.
+     */
+    private val FILTERS = listOf(
+        "set --",
+        "while IFS= read -r k; do",
+        "  n=\${k#filter.}; n=\${n%.*}",
+        "  [ -n \"\$n\" ] && set -- \"\$@\" -c \"filter.\$n.clean=\" -c \"filter.\$n.smudge=\" -c \"filter.\$n.process=\" -c \"filter.\$n.required=false\"",
+        "done <<LEITSTAND_FILTERS",
+        "\$(git config --name-only --get-regexp '^filter[.]' 2>/dev/null)",
+        "LEITSTAND_FILTERS",
+    ).joinToString("\n")
 
     /** Before any git call: no pager, no external diff from the environment. */
     private const val ENV = "export GIT_PAGER=cat PAGER=cat; unset GIT_EXTERNAL_DIFF GIT_DIFF_OPTS"
-    private const val DIFF_FLAGS = "--no-color --no-ext-diff --no-textconv"
+    private const val DIFF_FLAGS = "--no-color --no-ext-diff --no-textconv --ignore-submodules=all"
 
     private val SHA = Regex("[0-9a-f]{7,40}")
 
@@ -74,9 +93,10 @@ object GitChanges {
             $ENV
             cd -- ${quote(cwd)} 2>/dev/null || exit 3
             command -v git >/dev/null 2>&1 || exit 5
+            $FILTERS
             $GIT rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 4
             printf '${SEP}BRANCH\n'; $GIT rev-parse --abbrev-ref HEAD 2>/dev/null
-            printf '${SEP}LOG\n'; $GIT log -n $COMMITS --format='%h${FIELD}%s${FIELD}%ct' 2>/dev/null
+            printf '${SEP}LOG\n'; $GIT log --no-show-signature -n $COMMITS --format='%h${FIELD}%s${FIELD}%ct' 2>/dev/null
             printf '${SEP}DIFF\n'
             if $GIT rev-parse --verify -q HEAD >/dev/null 2>&1; then
               $GIT diff $DIFF_FLAGS HEAD -- 2>/dev/null | head -c $MAX_TRACKED_BYTES
@@ -96,7 +116,8 @@ object GitChanges {
         val script = """
             $ENV
             cd -- ${quote(cwd)} 2>/dev/null || exit 3
-            $GIT show $DIFF_FLAGS --format= $sha -- 2>/dev/null | head -c $MAX_TRACKED_BYTES
+            $FILTERS
+            $GIT show $DIFF_FLAGS --no-show-signature --format= $sha -- 2>/dev/null | head -c $MAX_TRACKED_BYTES
         """.trimIndent()
         return "sh -c " + quote(script)
     }
