@@ -2,6 +2,7 @@
 """Artwork and launcher icons for Leitstand, from one deterministic script.
 
     python3 scripts/art.py             # launcher vectors, SVGs, mascot, banner, hero, colony
+    python3 scripts/art.py --mobile    # German and English stories and feed images
     python3 scripts/art.py --marketing # hero, README banner, GitHub and Open Graph previews
     python3 scripts/art.py --check     # exit 1 if a generated SVG/XML differs from the committed one
     python3 scripts/art.py --screens   # docs/screenshots/*.webp + overview strips from ScreenshotTest PNGs
@@ -477,6 +478,50 @@ def wordmark(x, y, scale):
     </g>"""
 
 
+def mobile_marketing():
+    """Story, portrait feed and a second story showing the actual Android terminal."""
+    import base64
+
+    out = ROOT / "docs/marketing"
+    out.mkdir(exist_ok=True)
+    for lang, claim, demo in [
+        ("de", "Deine Coding-Agenten in der Tasche.", "Direkt im Terminal antworten."),
+        ("en", "Your coding agents, in your pocket.", "Reply right in the terminal."),
+    ]:
+        shot = ROOT / f"docs/screenshots/{lang}-mirror.webp"
+        data = base64.b64encode(shot.read_bytes()).decode()
+        for name, height, title_y, center, scale in [
+            ("story", 1920, 495, 1030, .90),
+            ("feed", 1350, 272, 745, .79),
+            ("story-terminal", 1920, 359, 1015, .86),
+        ]:
+            live = name == "story-terminal"
+            body = backdrop(1080, height, 540, center, 720)
+            if live:
+                body += f"""
+                  <g transform="translate(540 {center}) scale({scale})">
+                    <rect x="-290" y="-605" width="580" height="1210" rx="66"
+                          fill="#05090C" stroke="#688592" stroke-width="5"/>
+                    <clipPath id="screen"><rect x="-270" y="-585" width="540" height="1171" rx="48"/></clipPath>
+                    <image x="-270" y="-585" width="540" height="1171" clip-path="url(#screen)"
+                           href="data:image/webp;base64,{data}"/>
+                  </g>"""
+            else:
+                body += mobile_terminal(540, center, scale)
+            footer = height - (265 if height == 1920 else 115)
+            body += f"""
+              <g text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif">
+                <text x="540" y="{title_y - 151}" fill="{CYAN}" font-size="31"
+                      font-weight="600" letter-spacing="6">SSH FOR ANDROID</text>
+                <text x="540" y="{title_y}" fill="#F2F7FA" font-weight="700"
+                      font-size="155" letter-spacing="-7">Leitstand</text>
+                <text x="540" y="{title_y + 72}" fill="#D6E4EA" font-size="47">{demo if live else claim}</text>
+                <text x="540" y="{footer}" fill="{AMBER}" font-family="Menlo,monospace"
+                      font-size="41" font-weight="bold">leitstand.celox.io</text>
+              </g>"""
+            render(svg_doc(1080, height, body), 1080, height, out / f"{name}-{lang}.png")
+
+
 def marketing():
     webp(banner(), 1600, 520, ROOT / "docs/banner.webp", 90)
     render(hero(), 2912, 1440, ROOT / "docs/hero.png")
@@ -807,6 +852,9 @@ def site():
 
 
 def main():
+    if "--mobile" in sys.argv:
+        mobile_marketing()
+        return
     if "--marketing" in sys.argv:
         marketing()
         return
