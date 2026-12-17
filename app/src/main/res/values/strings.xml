@@ -411,4 +411,27 @@
     <string name="agent_reply_failed">The helper did not take the answer. Open the tab and answer there.</string>
     <string name="iterm_section_title_tmux" translatable="false">tmux</string>
     <string name="iterm_tmux_missing">tmux is not installed on this computer. Install it there (e.g. sudo apt install tmux), then pull to refresh.</string>
+    <string name="changes_title">Changes</string>
+    <string name="changes_open">Changes</string>
+    <string name="changes_refresh">Refresh</string>
+    <string name="changes_retry">Try again</string>
+    <string name="changes_uncommitted">Not committed</string>
+    <string name="changes_recent_commits">Recent commits</string>
+    <string name="changes_clean">No open changes. Everything is committed.</string>
+    <string name="changes_truncated">Very large diff: only the beginning is shown.</string>
+    <string name="changes_stale">Could not refresh; this is the last state read.</string>
+    <string name="changes_file_cut">Only the first 2,000 lines of this file are shown.</string>
+    <string name="changes_renamed_from">was %1$s</string>
+    <string name="changes_kind_new">new</string>
+    <string name="changes_kind_deleted">deleted</string>
+    <string name="changes_kind_renamed">renamed</string>
+    <string name="changes_kind_binary">binary</string>
+    <string name="changes_not_a_repo">%1$s is not a Git repository.</string>
+    <string name="changes_no_folder">The folder %1$s does not exist (any more).</string>
+    <string name="changes_no_git">Git is not installed on this computer.</string>
+    <string name="changes_failed">Could not read the changes. Is the connection still there?</string>
+    <plurals name="changes_files">
+        <item quantity="one">%d changed file</item>
+        <item quantity="other">%d changed files</item>
+    </plurals>
 </resources>

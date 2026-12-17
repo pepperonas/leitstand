@@ -1,0 +1,125 @@
+package io.celox.leitstand.changes
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+class GitChangesTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private fun sh(command: String, dir: File? = null): Pair<Int, String> {
+        val p = ProcessBuilder("sh", "-c", command).apply { if (dir != null) directory(dir) }.redirectErrorStream(false).start()
+        val out = p.inputStream.readBytes().toString(Charsets.UTF_8)
+        p.waitFor(30, TimeUnit.SECONDS)
+        return p.exitValue() to out
+    }
+
+    private fun gitAvailable() = runCatching { sh("git --version").first == 0 }.getOrDefault(false)
+
+    private fun repo(): File {
+        val dir = tmp.newFolder("proj 'quoted' \$x")
+        sh("""git init -q && git config user.email t@t && git config user.name t &&
+              printf 'one\ntwo\nthree\n' > a.txt && printf 'gone\n' > old.txt &&
+              git add . && git commit -q -m 'Start: erste Fassung' """, dir)
+        return dir
+    }
+
+    @Test fun readsBranchCommitsChangesAndNewFilesOfARealRepository() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        sh("printf 'one\nTWO\nthree\nfour\n' > a.txt && rm old.txt && printf 'Übersicht\n' > neu.md && mkdir -p node_modules && printf x > node_modules/x && printf 'node_modules/\n' > .gitignore", dir)
+        val (code, out) = sh(GitChanges.reportCommand(dir.absolutePath))
+        val r = (GitChanges.parseReport(code, out) as GitResult.Ok).report
+        assertTrue(r.branch == "main" || r.branch == "master")
+        assertEquals("Start: erste Fassung", r.commits.single().subject)
+        assertTrue(r.commits.single().time > 1_600_000_000L)
+        val byPath = r.files.associateBy { it.path }
+        val a = byPath.getValue("a.txt")
+        assertEquals(DiffFile.Kind.Modified, a.kind)
+        assertEquals(2 to 1, a.added to a.removed)
+        assertTrue(a.lines.any { it.kind == DiffLine.Kind.Add && it.text == "TWO" })
+        assertEquals(DiffFile.Kind.Deleted, byPath.getValue("old.txt").kind)
+        val neu = byPath.getValue("neu.md")
+        assertEquals(DiffFile.Kind.Added, neu.kind)
+        assertEquals("Übersicht", neu.lines.last().text)
+        assertTrue(".gitignore is new too", ".gitignore" in byPath)
+        assertFalse("ignored files stay out", byPath.keys.any { it.startsWith("node_modules") })
+        assertFalse(r.truncated)
+    }
+
+    /** A repository can name programs for git to run; reading it must not run any of them. */
+    @Test fun aHostileRepositoryConfigRunsNothing() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val marker = File(tmp.root, "ran")
+        val evil = File(tmp.root, "evil.sh").apply { writeText("#!/bin/sh\ntouch '${marker.absolutePath}'\n"); setExecutable(true) }
+        sh("""git config core.fsmonitor '${evil.absolutePath}' && git config diff.external '${evil.absolutePath}' &&
+              git config diff.evil.textconv '${evil.absolutePath}' && printf '*.txt diff=evil\n' > .gitattributes &&
+              git config core.pager '${evil.absolutePath}' && mkdir -p .git/hooks && cp '${evil.absolutePath}' .git/hooks/post-checkout &&
+              printf 'changed\n' >> a.txt""", dir)
+        val (code, out) = sh("GIT_EXTERNAL_DIFF='${evil.absolutePath}' " + GitChanges.reportCommand(dir.absolutePath))
+        assertTrue(GitChanges.parseReport(code, out) is GitResult.Ok)
+        val sha = ((GitChanges.parseReport(code, out) as GitResult.Ok).report.commits.single().sha)
+        sh(GitChanges.commitCommand(dir.absolutePath, sha)!!)
+        assertFalse("a configured program ran", marker.exists())
+    }
+
+    @Test fun aCommitsChangesCanBeRead() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        sh("printf 'x\n' >> a.txt && git commit -q -am 'Zweite'", dir)
+        val (_, report) = sh(GitChanges.reportCommand(dir.absolutePath))
+        val sha = (GitChanges.parseReport(0, report) as GitResult.Ok).report.commits.first().sha
+        val (_, out) = sh(GitChanges.commitCommand(dir.absolutePath, sha)!!)
+        assertEquals(listOf("a.txt"), GitChanges.parseDiff(out).map { it.path })
+    }
+
+    @Test fun aFolderThatIsNoRepositoryOrGoneIsSaid() {
+        assumeTrue(gitAvailable())
+        val plain = tmp.newFolder("plain")
+        val (c1, o1) = sh(GitChanges.reportCommand(plain.absolutePath))
+        // Inside the temp folder there is no repository above either.
+        assertEquals(GitResult.NotARepo, GitChanges.parseReport(c1, o1))
+        val (c2, o2) = sh(GitChanges.reportCommand(File(tmp.root, "missing").absolutePath))
+        assertEquals(GitResult.NoFolder, GitChanges.parseReport(c2, o2))
+    }
+
+    @Test fun onlyAHashBecomesACommitCommand() {
+        assertNull(GitChanges.commitCommand("/x", "HEAD; rm -rf ~"))
+        assertNull(GitChanges.commitCommand("/x", "--output=/tmp/x"))
+        assertTrue(GitChanges.commitCommand("/x", "a41c2e9") != null)
+    }
+
+    @Test fun quotingKeepsEveryCharacterLiteral() {
+        assertEquals("'it'\\''s \$(rm)'", GitChanges.quote("it's \$(rm)"))
+    }
+
+    @Test fun renamedBinaryAndCutFilesAreRecognised() {
+        val text = buildString {
+            append("diff --git a/x.png b/x.png\nindex 1..2 100644\nBinary files a/x.png and b/x.png differ\n")
+            append("diff --git a/old name.kt b/new name.kt\nsimilarity index 90%\nrename from old name.kt\nrename to new name.kt\n@@ -1 +1 @@\n-a\n+b\n")
+            append("diff --git a/big.txt b/big.txt\n@@ -0,0 +1,3000 @@\n")
+            repeat(3000) { append("+l$it\n") }
+        }
+        val files = GitChanges.parseDiff(text)
+        assertEquals(DiffFile.Kind.Binary, files[0].kind)
+        assertEquals(DiffFile.Kind.Renamed, files[1].kind)
+        assertEquals("old name.kt", files[1].oldPath)
+        assertEquals("new name.kt", files[1].path)
+        assertEquals(3000, files[2].added)
+        assertTrue(files[2].cut)
+        assertEquals(GitChanges.MAX_LINES_PER_FILE, files[2].lines.size)
+    }
+
+    @Test fun controlCharactersInADiffAreDropped() {
+        val f = GitChanges.parseDiff("diff --git a/a b/a\n@@ -1 +1 @@\n+x\u001b]0;pwned\u0007y\n").single()
+        assertEquals("x]0;pwnedy", f.lines.last().text)
+    }
+}

@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -108,6 +109,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.calculateCentroid
 import kotlin.math.abs
 
+const val MIRROR_CHANGES_TAG = "mirror-changes"
 const val MIRROR_TERMINAL_TAG = "mirror-terminal"
 const val MIRROR_CONTENT_TAG = "mirror-content"
 
@@ -128,6 +130,8 @@ fun MirrorScreen(
     vm: MirrorViewModel,
     onBack: () -> Unit,
     onSwitchTab: (tabId: String) -> Unit = {},
+    /** „Änderungen“ for the tab's folder; null hides the button. */
+    onOpenChanges: ((cwd: String) -> Unit)? = null,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val terminal by vm.terminal.collectAsStateWithLifecycle()
@@ -210,6 +214,12 @@ fun MirrorScreen(
                     }
                 },
                 actions = {
+                    val cwd = ui.tabs.firstOrNull { it.id == vm.tabId }?.cwd
+                    if (onOpenChanges != null && cwd != null) {
+                        IconButton(onClick = { onOpenChanges(cwd) }, modifier = Modifier.testTag(MIRROR_CHANGES_TAG)) {
+                            Icon(Icons.Filled.Difference, contentDescription = stringResource(R.string.changes_open))
+                        }
+                    }
                     FilterChip(
                         selected = ui.phoneFormat,
                         onClick = {

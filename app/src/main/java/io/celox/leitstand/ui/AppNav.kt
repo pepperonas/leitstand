@@ -16,6 +16,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.celox.leitstand.container
+import io.celox.leitstand.ui.changes.ChangesScreen
+import io.celox.leitstand.ui.changes.ChangesViewModel
 import io.celox.leitstand.ui.files.FilesScreen
 import io.celox.leitstand.ui.files.FilesViewModel
 import io.celox.leitstand.ui.hosts.HostListScreen
@@ -39,6 +41,8 @@ object Routes {
     fun mirror(hostId: Long, tabId: String) = "iterm/$hostId/${Uri.encode(tabId)}"
     const val FILES = "files/{${FilesViewModel.ARG_HOST}}"
     fun files(hostId: Long) = "files/$hostId"
+    const val CHANGES = "changes/{${ChangesViewModel.ARG_HOST}}?${ChangesViewModel.ARG_CWD}={${ChangesViewModel.ARG_CWD}}"
+    fun changes(hostId: Long, cwd: String) = "changes/$hostId?${ChangesViewModel.ARG_CWD}=${Uri.encode(cwd)}"
 }
 
 /**
@@ -99,6 +103,15 @@ fun AppNav(
             FilesScreen(vm = viewModel(factory = FilesViewModel.factory(container)), onBack = { nav.popBackStack() })
         }
         composable(
+            Routes.CHANGES,
+            arguments = listOf(
+                navArgument(ChangesViewModel.ARG_HOST) { type = NavType.LongType },
+                navArgument(ChangesViewModel.ARG_CWD) { type = NavType.StringType },
+            ),
+        ) {
+            ChangesScreen(vm = viewModel(factory = ChangesViewModel.factory(container)), onBack = { nav.popBackStack() })
+        }
+        composable(
             Routes.MIRROR,
             arguments = listOf(
                 navArgument(MirrorViewModel.ARG_HOST) { type = NavType.LongType },
@@ -109,6 +122,7 @@ fun AppNav(
             MirrorScreen(
                 vm = mirrorVm,
                 onBack = { nav.popBackStack() },
+                onOpenChanges = { cwd -> nav.navigate(Routes.changes(mirrorVm.hostId, cwd)) { launchSingleTop = true } },
                 onSwitchTab = { newTabId ->
                     nav.navigate(Routes.mirror(mirrorVm.hostId, newTabId)) {
                         popUpTo(Routes.HOSTS) { inclusive = false }

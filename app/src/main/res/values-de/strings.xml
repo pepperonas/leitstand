@@ -397,4 +397,27 @@
     <string name="agent_reply_unreachable">Keine Verbindung zum Hilfsdienst. Öffne den Tab, sobald du wieder online bist.</string>
     <string name="agent_reply_failed">Der Hilfsdienst hat die Antwort nicht angenommen. Öffne den Tab und antworte dort.</string>
     <string name="iterm_tmux_missing">tmux ist auf diesem Rechner nicht installiert. Installiere es dort (z. B. sudo apt install tmux) und zieh dann zum Aktualisieren.</string>
+    <string name="changes_title">Änderungen</string>
+    <string name="changes_open">Änderungen</string>
+    <string name="changes_refresh">Aktualisieren</string>
+    <string name="changes_retry">Erneut versuchen</string>
+    <string name="changes_uncommitted">Nicht committet</string>
+    <string name="changes_recent_commits">Letzte Commits</string>
+    <string name="changes_clean">Keine offenen Änderungen. Alles ist committet.</string>
+    <string name="changes_truncated">Sehr große Änderung: Nur der Anfang wird gezeigt.</string>
+    <string name="changes_stale">Aktualisieren hat nicht geklappt; das ist der zuletzt gelesene Stand.</string>
+    <string name="changes_file_cut">Von dieser Datei werden nur die ersten 2.000 Zeilen gezeigt.</string>
+    <string name="changes_renamed_from">war %1$s</string>
+    <string name="changes_kind_new">neu</string>
+    <string name="changes_kind_deleted">gelöscht</string>
+    <string name="changes_kind_renamed">umbenannt</string>
+    <string name="changes_kind_binary">binär</string>
+    <string name="changes_not_a_repo">%1$s ist kein Git-Repository.</string>
+    <string name="changes_no_folder">Den Ordner %1$s gibt es nicht (mehr).</string>
+    <string name="changes_no_git">Git ist auf diesem Rechner nicht installiert.</string>
+    <string name="changes_failed">Die Änderungen konnten nicht gelesen werden. Steht die Verbindung noch?</string>
+    <plurals name="changes_files">
+        <item quantity="one">%d geänderte Datei</item>
+        <item quantity="other">%d geänderte Dateien</item>
+    </plurals>
 </resources>
