@@ -54,6 +54,31 @@ class GitChangesTest {
         assertFalse(r.truncated)
     }
 
+    /** Pushed or not, from what the computer knows of the remote branch. */
+    @Test fun saysWhatIsPushed() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val read = { (GitChanges.parseReport(sh(GitChanges.reportCommand(dir.absolutePath)).first, sh(GitChanges.reportCommand(dir.absolutePath)).second) as GitResult.Ok).report }
+        val noRemote = read()
+        assertNull("no remote branch", noRemote.push)
+        assertNull(noRemote.commits.single().pushed)
+
+        val remote = tmp.newFolder("remote.git")
+        sh("git init -q --bare .", remote)
+        sh("git remote add origin '${remote.absolutePath}' && git push -q -u origin HEAD 2>/dev/null", dir)
+        val pushed = read()
+        assertEquals(0, pushed.push!!.ahead)
+        assertEquals(0, pushed.push!!.behind)
+        assertTrue(pushed.push!!.upstream.startsWith("origin/"))
+        assertEquals(true, pushed.commits.single().pushed)
+
+        sh("printf x > b.txt && git add b.txt && git commit -q -m 'Lokal: noch nicht oben'", dir)
+        val ahead = read()
+        assertEquals(1, ahead.push!!.ahead)
+        assertEquals(false, ahead.commits.first { it.subject.startsWith("Lokal") }.pushed)
+        assertEquals(true, ahead.commits.first { it.subject.startsWith("Start") }.pushed)
+    }
+
     /** A repository can name programs for git to run; reading it must not run any of them. */
     @Test fun aHostileRepositoryConfigRunsNothing() {
         assumeTrue(gitAvailable())

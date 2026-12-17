@@ -486,4 +486,15 @@
     <string name="changes_hunk_line">Line %1$d</string>
     <string name="changes_line_added">Line %1$d added: %2$s</string>
     <string name="changes_line_removed">Line %1$d removed: %2$s</string>
+    <string name="changes_push_done">Pushed to %1$s</string>
+    <string name="changes_push_none">No remote branch, not pushed</string>
+    <string name="changes_commit_unpushed">Not pushed</string>
+    <plurals name="changes_push_ahead">
+        <item quantity="one">%1$d commit not pushed to %2$s</item>
+        <item quantity="other">%1$d commits not pushed to %2$s</item>
+    </plurals>
+    <plurals name="changes_push_behind">
+        <item quantity="one">%1$d new there</item>
+        <item quantity="other">%1$d new there</item>
+    </plurals>
 </resources>

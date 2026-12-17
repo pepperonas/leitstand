@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.4] - 2026-12-17
+
+### New
+
+- Changes: a quiet line under the counts says whether the branch is pushed ("Pushed to origin/main", "2 commits not pushed to origin/main" or "No remote branch"), plus how many new commits are there. Commits not pushed carry a small cloud mark in the list. Leitstand does not ask the server for this; it goes by the last push or fetch on the computer.
+
 ## [0.6.3] - 2026-12-17
 
 ### Security

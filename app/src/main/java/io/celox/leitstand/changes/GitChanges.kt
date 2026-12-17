@@ -20,8 +20,14 @@ data class DiffFile(
     enum class Kind { Modified, Added, Deleted, Renamed, Binary }
 }
 
-/** [time]: commit time, seconds since 1970. */
-data class Commit(val sha: String, val subject: String, val time: Long)
+/** [time]: commit time, seconds since 1970. [pushed]: on the remote branch; null without one. */
+data class Commit(val sha: String, val subject: String, val time: Long, val pushed: Boolean? = null)
+
+/**
+ * The branch against its remote branch, as the computer knows it (last push or fetch; Leitstand
+ * never goes to the network). [ahead]: own commits not pushed; [behind]: remote commits not here.
+ */
+data class PushState(val upstream: String, val ahead: Int, val behind: Int)
 
 /** What the folder's repository looks like now. */
 data class GitReport(
@@ -31,6 +37,8 @@ data class GitReport(
     val files: List<DiffFile>,
     /** Some output was cut at the size limits. */
     val truncated: Boolean,
+    /** Null: the branch has no remote branch (never pushed, or detached HEAD). */
+    val push: PushState? = null,
 )
 
 sealed interface GitResult {
@@ -103,6 +111,9 @@ object GitChanges {
             $GIT rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 4
             printf '${SEP}BRANCH\n'; $GIT rev-parse --abbrev-ref HEAD 2>/dev/null
             printf '${SEP}LOG\n'; $GIT log --no-show-signature -n $COMMITS --format='%h${FIELD}%s${FIELD}%ct' 2>/dev/null
+            printf '${SEP}UPSTREAM\n'; $GIT rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null
+            printf '${SEP}AHEAD\n'; $GIT rev-list --left-right --count 'HEAD...@{upstream}' 2>/dev/null
+            printf '${SEP}UNPUSHED\n'; $GIT log --no-show-signature -n $COMMITS --format=%h 'HEAD' '^@{upstream}' 2>/dev/null
             printf '${SEP}DIFF\n'
             if $GIT rev-parse --verify -q HEAD >/dev/null 2>&1; then
               $GIT diff $DIFF_FLAGS HEAD -- 2>/dev/null | head -c $MAX_TRACKED_BYTES
@@ -137,15 +148,28 @@ object GitChanges {
             val sections = sections(stdout)
             val tracked = sections["DIFF"].orEmpty()
             val new = sections["NEW"].orEmpty()
+            val push = pushState(sections["UPSTREAM"], sections["AHEAD"])
+            val unpushed = sections["UNPUSHED"].orEmpty().lines().map { it.trim() }.filter { SHA.matches(it) }.toSet()
             GitResult.Ok(
                 GitReport(
                     branch = sections["BRANCH"].orEmpty().trim().ifEmpty { "?" },
-                    commits = sections["LOG"].orEmpty().lines().mapNotNull(::commit),
+                    commits = sections["LOG"].orEmpty().lines().mapNotNull(::commit)
+                        .map { c -> c.copy(pushed = push?.let { c.sha !in unpushed }) },
                     files = parseDiff(tracked) + parseDiff(new),
                     truncated = tracked.length >= MAX_TRACKED_BYTES || new.length >= MAX_NEW_BYTES || "END" !in sections,
+                    push = push,
                 ),
             )
         }
+    }
+
+    /** `origin/main` and `2\t0` (ahead, behind); null without a remote branch. */
+    private fun pushState(upstream: String?, counts: String?): PushState? {
+        val name = clean(upstream.orEmpty().trim())
+        if (name.isEmpty() || name == "@{upstream}") return null
+        val n = counts.orEmpty().trim().split(Regex("\\s+")).mapNotNull { it.toIntOrNull() }
+        if (n.size != 2) return null
+        return PushState(name, ahead = n[0], behind = n[1])
     }
 
     private fun sections(out: String): Map<String, String> {

@@ -422,7 +422,9 @@ abstract class ScreenshotTest {
         }
         val new = "diff --git a/test/total.test.ts b/test/total.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/test/total.test.ts\n" +
             "@@ -0,0 +1,3 @@\n+test('coupon never below zero', () => {\n+  expect(total(cartWith(5, 'TEN'))).toEqual(money(0))\n+})\n"
-        return "\u001eBRANCH\nfix/checkout-total\n\u001eLOG\n$log\n\u001eDIFF\n$diff\n\u001eNEW\n$new\n\u001eEND\n"
+        return "\u001eBRANCH\nfix/checkout-total\n\u001eLOG\n$log\n" +
+            "\u001eUPSTREAM\norigin/fix/checkout-total\n\u001eAHEAD\n1\t0\n\u001eUNPUSHED\na41c2e9\n" +
+            "\u001eDIFF\n$diff\n\u001eNEW\n$new\n\u001eEND\n"
     }
 
     // --- the shots -------------------------------------------------------------------------------

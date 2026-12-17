@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.6.4] - 2026-12-17
+
+### Neu
+
+- Änderungen: Unter den Zählern steht dezent, ob der Branch gepusht ist („Gepusht nach origin/main“, „2 Commits nicht nach origin/main gepusht“ oder „Kein Remote-Branch“), dazu wie viele neue Commits dort liegen. Nicht gepushte Commits tragen in der Liste ein kleines Wolken-Symbol. Leitstand fragt dafür nicht beim Server nach, es zählt der Stand des letzten Push oder Fetch auf dem Rechner.
+
 ## [0.6.3] - 2026-12-17
 
 ### Sicherheit

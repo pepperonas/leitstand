@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 4,
+ "asset_version": 5,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -324,11 +324,11 @@
      "fr": "Qu'a changé l'agent ?"
     },
     "p": {
-     "en": "From the mirror, one button shows the tab's project: uncommitted changes and new files with line numbers, syntax colours and the changed words marked, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.",
-     "de": "Aus der Spiegelansicht zeigt ein Knopf das Projekt des Tabs: nicht committete Änderungen und neue Dateien mit Zeilennummern, Syntaxfarben und markierten geänderten Wörtern, dazu die letzten Commits. Nur lesend, über dieselbe SSH-Verbindung, und git so eingestellt, dass ein Repository keine eigenen Programme starten kann.",
-     "es": "Desde el reflejo, un botón muestra el proyecto de la pestaña: cambios sin confirmar y archivos nuevos con números de línea, colores de sintaxis y las palabras cambiadas marcadas, y los últimos commits. Solo lectura, por la misma conexión SSH, con git configurado para que un repositorio no pueda lanzar programas propios.",
-     "it": "Dal riflesso, un pulsante mostra il progetto della scheda: modifiche non committate e file nuovi con numeri di riga, colori della sintassi e le parole cambiate evidenziate, poi gli ultimi commit. Solo lettura, sulla stessa connessione SSH, con git impostato in modo che un repository non possa avviare programmi propri.",
-     "fr": "Depuis le reflet, un bouton montre le projet de l'onglet : modifications non commitées et nouveaux fichiers avec numéros de ligne, coloration syntaxique et mots modifiés surlignés, puis les derniers commits. En lecture seule, par la même connexion SSH, avec git réglé pour qu'un dépôt ne puisse lancer aucun programme à lui."
+     "en": "From the mirror, one button shows the tab's project: uncommitted changes and new files with line numbers, syntax colours and the changed words marked, and whether the branch is pushed, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.",
+     "de": "Aus der Spiegelansicht zeigt ein Knopf das Projekt des Tabs: nicht committete Änderungen und neue Dateien mit Zeilennummern, Syntaxfarben und markierten geänderten Wörtern, dazu ob der Branch gepusht ist, dazu die letzten Commits. Nur lesend, über dieselbe SSH-Verbindung, und git so eingestellt, dass ein Repository keine eigenen Programme starten kann.",
+     "es": "Desde el reflejo, un botón muestra el proyecto de la pestaña: cambios sin confirmar y archivos nuevos con números de línea, colores de sintaxis y las palabras cambiadas marcadas, y si la rama está subida, y los últimos commits. Solo lectura, por la misma conexión SSH, con git configurado para que un repositorio no pueda lanzar programas propios.",
+     "it": "Dal riflesso, un pulsante mostra il progetto della scheda: modifiche non committate e file nuovi con numeri di riga, colori della sintassi e le parole cambiate evidenziate, e se il branch è stato pushato, poi gli ultimi commit. Solo lettura, sulla stessa connessione SSH, con git impostato in modo che un repository non possa avviare programmi propri.",
+     "fr": "Depuis le reflet, un bouton montre le projet de l'onglet : modifications non commitées et nouveaux fichiers avec numéros de ligne, coloration syntaxique et mots modifiés surlignés, et si la branche est poussée, puis les derniers commits. En lecture seule, par la même connexion SSH, avec git réglé pour qu'un dépôt ne puisse lancer aucun programme à lui."
     }
    },
    {

@@ -38,6 +38,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +74,8 @@ import io.celox.leitstand.ui.files.FileTypeTile
 const val CHANGES_LIST_TAG = "changes-list"
 fun changesFileTag(path: String) = "changes-file-$path"
 fun changesCommitTag(sha: String) = "changes-commit-$sha"
+fun changesUnpushedTag(sha: String) = "changes-unpushed-$sha"
+const val CHANGES_PUSH_TAG = "changes-push"
 
 /** Added and removed lines on any surface: tinted, never relying on colour alone (+ / − stay). */
 private val AddBg = Color(0x3329A346)
@@ -225,11 +231,35 @@ private fun Summary(report: GitReport, stale: Boolean) {
                 Text("+$added", color = AddFg, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                 Text("−$removed", color = RemoveFg, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
             }
+            PushLine(report)
             if (report.truncated) Text(stringResource(R.string.changes_truncated), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (stale) Text(stringResource(R.string.changes_stale), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error)
         }
+    }
+}
+
+/**
+ * Whether the branch is pushed, quietly: one small line under the counts. Known from the last
+ * push or fetch on the computer; Leitstand does not ask the remote.
+ */
+@Composable
+private fun PushLine(report: GitReport) {
+    val push = report.push
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    val (icon, tint, text) = when {
+        push == null -> Triple(Icons.Outlined.CloudOff, dim, stringResource(R.string.changes_push_none))
+        push.ahead > 0 -> Triple(Icons.Outlined.CloudUpload, MaterialTheme.colorScheme.tertiary,
+            pluralStringResource(R.plurals.changes_push_ahead, push.ahead, push.ahead, push.upstream))
+        else -> Triple(Icons.Outlined.CloudDone, dim, stringResource(R.string.changes_push_done, push.upstream))
+    }
+    val behind = push?.behind?.takeIf { it > 0 }
+        ?.let { pluralStringResource(R.plurals.changes_push_behind, it, it) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag(CHANGES_PUSH_TAG)) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(listOfNotNull(text, behind).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = dim)
     }
 }
 
@@ -326,11 +356,15 @@ private fun CommitRow(c: Commit, onClick: () -> Unit) {
     ) {
         Text(c.sha, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.tertiary)
+
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(c.subject, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(age.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // Only commits not on the remote branch get a mark; pushed ones stay as they were.
+        if (c.pushed == false) Icon(Icons.Outlined.CloudUpload, contentDescription = stringResource(R.string.changes_commit_unpushed),
+            tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(start = 8.dp).size(18.dp).testTag(changesUnpushedTag(c.sha)))
         Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

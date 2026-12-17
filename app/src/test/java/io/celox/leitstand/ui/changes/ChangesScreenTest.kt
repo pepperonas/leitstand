@@ -80,4 +80,18 @@ class ChangesScreenTest {
         compose.onNodeWithText("2 changed files").assertIsDisplayed()
         assertEquals(1, (conn as Fake).commands.size)
     }
+
+    /** Not pushed: one quiet line in the summary and a mark on the commit; pushed ones stay plain. */
+    @Test fun showsWhatIsNotPushed() {
+        val withPush = report.replace("\u001eLOG\na41c2e9\u001fCart: apply coupons\u001f1700000000\n",
+            "\u001eLOG\na41c2e9\u001fCart: apply coupons\u001f1700000000\nb52d3f0\u001fOlder\u001f1690000000\n" +
+                "\u001eUPSTREAM\norigin/main\n\u001eAHEAD\n1\t0\n\u001eUNPUSHED\na41c2e9\n")
+        assertTrue(withPush != report)
+        val vm = ChangesViewModel(1, "/Users/m/shop") { Fake { ExecResult(0, withPush, "") } }
+        compose.setContent { ChangesScreen(vm, onBack = {}) }
+        compose.onNodeWithText("1 commit not pushed to origin/main").assertIsDisplayed()
+        compose.onNodeWithTag(CHANGES_LIST_TAG).performScrollToNode(hasTestTag(changesCommitTag("b52d3f0")))
+        compose.onNodeWithTag(changesUnpushedTag("a41c2e9"), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(changesUnpushedTag("b52d3f0"), useUnmergedTree = true).assertDoesNotExist()
+    }
 }

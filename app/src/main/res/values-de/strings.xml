@@ -472,4 +472,15 @@
     <string name="changes_hunk_line">Zeile %1$d</string>
     <string name="changes_line_added">Zeile %1$d hinzugefügt: %2$s</string>
     <string name="changes_line_removed">Zeile %1$d entfernt: %2$s</string>
+    <string name="changes_push_done">Gepusht nach %1$s</string>
+    <string name="changes_push_none">Kein Remote-Branch, nicht gepusht</string>
+    <string name="changes_commit_unpushed">Nicht gepusht</string>
+    <plurals name="changes_push_ahead">
+        <item quantity="one">%1$d Commit nicht nach %2$s gepusht</item>
+        <item quantity="other">%1$d Commits nicht nach %2$s gepusht</item>
+    </plurals>
+    <plurals name="changes_push_behind">
+        <item quantity="one">%1$d neuer dort</item>
+        <item quantity="other">%1$d neue dort</item>
+    </plurals>
 </resources>
