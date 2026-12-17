@@ -1,7 +1,9 @@
 package io.celox.leitstand.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,7 +73,7 @@ fun ShortcutsSection(shortcuts: Shortcuts) {
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-                Text(sc.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(sc.label, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     sc.text.replace('\n', ' '), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -85,7 +87,11 @@ fun ShortcutsSection(shortcuts: Shortcuts) {
             }
         }
     }
-    Row {
+    // Wraps: at a large font size the two buttons do not fit side by side.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (list.size < Shortcuts.MAX) FilledTonalButton(
             onClick = { editing = NEW },
             modifier = Modifier.heightIn(min = 48.dp).testTag(SHORTCUTS_ADD_TAG),
@@ -95,7 +101,6 @@ fun ShortcutsSection(shortcuts: Shortcuts) {
             Text(stringResource(R.string.shortcut_add))
         }
         if (list.isEmpty()) {
-            Spacer(Modifier.width(8.dp))
             OutlinedButton(
                 onClick = { shortcuts.addExamples(examples) },
                 modifier = Modifier.heightIn(min = 48.dp).testTag(SHORTCUTS_EXAMPLES_TAG),

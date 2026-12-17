@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.6.1] - 2026-12-17
+
+### Behoben
+
+- Einstellungen → Kurzbefehle bei großer Schrift: „Beispiele hinzufügen“ stand gequetscht neben „Kurzbefehl hinzufügen“ und brach Buchstabe für Buchstabe um; die Knöpfe stehen jetzt untereinander, wenn der Platz nicht reicht. Namen von Kurzbefehlen dürfen zwei Zeilen haben, statt abgeschnitten zu werden.
+
 ## [0.6.0] - 2026-12-17
 
 ### Hinzugefügt

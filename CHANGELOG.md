@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-17
+
+### Fixed
+
+- Settings → Shortcuts with a large font: "Add examples" sat squeezed next to "Add shortcut" and broke letter by letter; the buttons now go below each other when there is no room. Shortcut names may take two lines instead of being cut off.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added
