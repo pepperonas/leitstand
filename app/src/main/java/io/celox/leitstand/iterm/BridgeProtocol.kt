@@ -134,6 +134,24 @@ object TabName {
     /** Code points, not UTF-16 units. */
     const val MAX = 80
 
+    /**
+     * [raw] without the symbols a program puts in front of its title: Claude Code writes „✳ “
+     * (and spinning Braille dots while it works). The app shows the tool's own coloured logo
+     * instead. A title that is nothing but symbols stays as it is.
+     */
+    fun withoutMark(raw: String): String {
+        var i = 0
+        while (i < raw.length) {
+            val cp = raw.codePointAt(i)
+            val type = Character.getType(cp).toByte()
+            val mark = Character.isWhitespace(cp) || cp == 0xFE0F || type == Character.OTHER_SYMBOL ||
+                type == Character.MATH_SYMBOL || type == Character.MODIFIER_SYMBOL || type == Character.SURROGATE
+            if (!mark) break
+            i += Character.charCount(cp)
+        }
+        return if (i < raw.length) raw.substring(i) else raw
+    }
+
     /** Without control and format characters (escape sequences, zero-width and bidi marks), trimmed, at most [MAX]. */
     fun clean(raw: String): String {
         val kept = StringBuilder()
@@ -220,7 +238,7 @@ object BridgeProtocol {
         id = o.str("id"),
         window = o.int("window"),
         tab = o.int("tab"),
-        title = o.optString("title", ""),
+        title = TabName.withoutMark(o.optString("title", "")),
         cwd = o.opt("cwd") as? String,
         tool = Tool.entries.firstOrNull { it.wire == o.opt("tool") } ?: Tool.Shell,
         status = Status.entries.firstOrNull { it.wire == o.opt("status") } ?: Status.Unknown,

@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.1] - 2026-12-17
+
+### Changed
+
+- Tabs: the mark Claude Code puts in front of the title ("✳", changing dots while it works) is no longer shown, not in the list, the mirror or when renaming. Only the tool's coloured logo stands before the name.
+
 ## [0.7.0] - 2026-12-17
 
 ### New

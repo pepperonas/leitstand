@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.7.1] - 2026-12-17
+
+### Geändert
+
+- Tabs: Das Zeichen, das Claude Code vor den Titel setzt („✳“, beim Arbeiten wechselnde Punkte), zeigt die App nicht mehr, weder in der Liste noch in der Spiegelansicht oder beim Umbenennen. Vor dem Namen steht nur noch das farbige Logo des Werkzeugs.
+
 ## [0.7.0] - 2026-12-17
 
 ### Neu

@@ -177,4 +177,17 @@ class ItermBridgeManageTest {
         assertTrue(requests().none { it.getString("op") == "move" })
         b.close()
     }
+
+    /** Claude Code's „✳ “ and spinner dots are not shown; the coloured tool logo stands for it. */
+    @Test fun theTitleMarkOfAProgramIsLeftOut() {
+        assertEquals("leitstand", TabName.withoutMark("✳ leitstand"))
+        assertEquals("fix tests", TabName.withoutMark("⠐ fix tests"))
+        assertEquals("Release", TabName.withoutMark("🚀 Release"))
+        assertEquals("-zsh", TabName.withoutMark("-zsh"))
+        assertEquals("a ✳ b", TabName.withoutMark("a ✳ b"))
+        assertEquals("✳", TabName.withoutMark("✳"))
+        assertEquals("", TabName.withoutMark(""))
+        val t = BridgeProtocol.parse("""{"op":"tabs","tabs":[{"id":"S1","window":0,"tab":0,"title":"✳ leitstand","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24}]}""")
+        assertEquals("leitstand", (t as BridgeEvent.Tabs).tabs.single().title)
+    }
 }
