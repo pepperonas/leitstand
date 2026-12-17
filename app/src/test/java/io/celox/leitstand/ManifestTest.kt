@@ -53,6 +53,10 @@ class ManifestTest {
     /** WorkManager's own addition, present in the APK although not declared here. */
     private val mergedByWorkManager = setOf(
         "android.permission.RECEIVE_BOOT_COMPLETED",
+        // androidx.biometric, for the optional app lock: normal permissions, no prompt, only the
+        // right to show Android's own fingerprint dialog.
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
     )
 
     @Test
@@ -115,9 +119,11 @@ class ManifestTest {
     fun updateReceiversAreNotExported() {
         val receivers = Regex("""<receiver\b[\s\S]*?(?:/>|</receiver>)""").findAll(manifest).map { it.value }.toList()
         val names = receivers.map { Regex("""android:name="([^"]+)"""").find(it)!!.groupValues[1] }
-        assertEquals(listOf(".update.InstallResultReceiver", ".update.PackageReplacedReceiver"), names)
+        assertEquals(listOf(".notify.AgentReplyReceiver", ".update.InstallResultReceiver", ".update.PackageReplacedReceiver"), names)
         receivers.forEach { assertTrue("exported: $it", it.contains("""android:exported="false"""")) }
-        val replaced = receivers[1]
+        // The answer buttons of agent notifications: no intent filter, only our own PendingIntents reach it.
+        assertTrue(!receivers[0].contains("<intent-filter"))
+        val replaced = receivers[2]
         assertEquals(
             listOf("android.intent.action.MY_PACKAGE_REPLACED"),
             Regex("""<action\s+android:name="([^"]+)"""").findAll(replaced).map { it.groupValues[1] }.toList(),
@@ -152,7 +158,7 @@ class ManifestTest {
     /** In the built APK too: our receivers stay unexported after merging. */
     @Test
     fun updateReceiversAreNotExportedInTheBuiltApk() {
-        for (name in listOf("io.celox.leitstand.update.InstallResultReceiver", "io.celox.leitstand.update.PackageReplacedReceiver")) {
+        for (name in listOf("io.celox.leitstand.notify.AgentReplyReceiver", "io.celox.leitstand.update.InstallResultReceiver", "io.celox.leitstand.update.PackageReplacedReceiver")) {
             val block = Regex("""<receiver\b[^>]*android:name="${Regex.escape(name)}"[^>]*>""").find(merged)?.value
                 ?: error("$name missing in merged manifest")
             assertTrue("exported: $block", block.contains("""android:exported="false""""))
