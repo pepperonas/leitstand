@@ -159,7 +159,8 @@ def convert_line(lc: Any) -> Line:
         prev = ch
         if ch == "" or ch == "\x00":
             ch = " "
-        cells.append((ch, _style(lc.style_at(x))))
+        # NFC: a decomposed "U" + U+0308 becomes one "Ü" (a renderer may drop the mark).
+        cells.append((unicodedata.normalize("NFC", ch), _style(lc.style_at(x))))
     return protocol.line(cells)
 
 

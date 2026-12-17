@@ -79,8 +79,9 @@ def test_empty_cell_at_line_start_is_a_space():
 
 
 def test_combining_mark_stays_in_its_cell():
+    # The mark stays with its base and the cell is composed (NFC): "é" as one code point.
     cells = ["é", "x"]
-    assert convert_line(make_line(cells, plain(2))) == [{"t": "éx"}]
+    assert convert_line(make_line(cells, plain(2))) == [{"t": "\u00e9x"}]
 
 
 def test_box_and_braille():
@@ -139,3 +140,9 @@ class _NoProtoLine:
 
 def test_fallback_without_protobuf():
     assert convert_line(_NoProtoLine(["漢", "", "a", "\x00", "b"])) == [{"t": "漢a b"}]
+
+
+def test_decomposed_umlaut_cell_arrives_composed():
+    # macOS often hands out "U" + U+0308; a renderer that drops the mark would show "U".
+    line = make_line(["Ü", "b"], plain(2))
+    assert convert_line(line) == [{"t": "Üb"}]

@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -145,7 +146,8 @@ class Server:
         poll = asyncio.ensure_future(self._poll_loop())
         watchdog = asyncio.ensure_future(self._watchdog_loop())
         try:
-            self._send(protocol.hello(await self.backend.version()))
+            self._send(protocol.hello(await self.backend.version(),
+                                      getattr(self.backend, "name", "iterm2")))
             reading = asyncio.ensure_future(self._read_loop(reader))
             done, _ = await asyncio.wait({reading, self._fatal},
                                          return_when=asyncio.FIRST_COMPLETED)
@@ -296,8 +298,12 @@ class Server:
                     self._status_age[t.id] = 0
             elif t.id in self._status_watchers or t.id in self._status_cache:
                 self._drop_status(t.id)
-            tabs.append({"id": t.id, "window": t.window, "tab": t.tab, "title": t.title,
-                         "cwd": t.cwd, "tool": tool, "status": status,
+            # NFC: macOS often stores umlauts decomposed (U + U+0308); a renderer that drops the
+            # combining mark would show a bare "U".
+            tabs.append({"id": t.id, "window": t.window, "tab": t.tab,
+                         "title": unicodedata.normalize("NFC", t.title),
+                         "cwd": unicodedata.normalize("NFC", t.cwd) if t.cwd else t.cwd,
+                         "tool": tool, "status": status,
                          "cols": t.cols, "rows": t.rows})
         for sid in set(self._status_watchers) | set(self._status_cache):
             if sid not in seen:

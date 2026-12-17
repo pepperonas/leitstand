@@ -1,6 +1,9 @@
 """Entry point.
 
-- ``leitstand-iterm serve``: what the app runs over SSH; a byte pipe to the daemon.
+- ``leitstand-iterm serve``: what the app runs over SSH. On macOS a byte pipe to the daemon;
+  elsewhere (Linux) the tmux backend in this process.
+- ``leitstand-iterm serve --tmux``: the tmux backend in this process, on any platform (a Mac
+  without iTerm2).
 - ``leitstand-iterm serve --direct``: the old in-process mode (talks to iTerm2 itself;
   only reliable when started inside the user's GUI session).
 - ``leitstand-iterm daemon``: the LaunchAgent; holds the iTerm2 connection.
@@ -20,17 +23,24 @@ from .iterm_api import ItermBackend, ItermUnavailable
 from .output import stdout_output
 from .proxy import proxy
 from .server import EXIT_ITERM_UNAVAILABLE, EXIT_OK, Server
+from .tmux_backend import TmuxBackend, default_socket_args
 
-USAGE = "usage: leitstand-iterm serve [--direct] | daemon | --version"
+USAGE = "usage: leitstand-iterm serve [--direct | --tmux] | daemon | --version"
 READ_LIMIT = 4 * 1024 * 1024  # longest accepted request line
 SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
 
 
-async def _serve_direct() -> int:
+async def _connect_tmux() -> TmuxBackend:
+    return await TmuxBackend.connect(socket_args=default_socket_args())
+
+
+async def _serve_direct(connect=None) -> int:
+    """The Server in this process, on stdin/stdout, with the backend ``connect`` returns
+    (iTerm2 by default)."""
     out = await stdout_output()
     try:
         try:
-            backend = await ItermBackend.connect()
+            backend = await (connect or ItermBackend.connect)()
         except ItermUnavailable as e:
             out.send(protocol.error("iterm_unavailable", str(e)))
             return EXIT_ITERM_UNAVAILABLE
@@ -79,7 +89,11 @@ def main(argv: list[str] | None = None) -> int:
         print(__version__)
         return 0
     if args == ["serve"]:
-        return proxy(socket_path())
+        if sys.platform == "darwin":
+            return proxy(socket_path())
+        return asyncio.run(_serve_direct(_connect_tmux))
+    if args == ["serve", "--tmux"]:
+        return asyncio.run(_serve_direct(_connect_tmux))
     if args == ["serve", "--direct"]:
         return asyncio.run(_serve_direct())
     if args == ["daemon"]:

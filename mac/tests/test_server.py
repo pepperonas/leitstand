@@ -62,7 +62,7 @@ def test_hello_first():
     async def t():
         h = Harness(two_tabs())
         await h.until(lambda: h.out)
-        assert h.out[0] == {"op": "hello", "version": 1, "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close"]}
+        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close"]}
         assert await h.eof() == 0
     run(t())
 
@@ -87,6 +87,19 @@ def test_list_reports_tabs_and_only_resends_on_change():
         b.add("S3", window_key="w2")
         await h.until(lambda: len(h.ops("tabs")) == 3)
         assert [x["id"] for x in h.ops("tabs")[2]["tabs"]] == ["S1", "S2", "S3"]
+        await h.eof()
+    run(t())
+
+
+def test_tab_title_and_cwd_arrive_composed():
+    async def t():
+        b = FakeBackend()
+        b.add("S1", title="Mu\u0308nchen", cwd="/Users/m/U\u0308bung")
+        h = Harness(b)
+        h.req(op="list")
+        await h.until(lambda: h.ops("tabs"))
+        tab = h.ops("tabs")[0]["tabs"][0]
+        assert tab["title"] == "M\u00fcnchen" and tab["cwd"] == "/Users/m/\u00dcbung"
         await h.eof()
     run(t())
 

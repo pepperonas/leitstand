@@ -2,7 +2,8 @@
 
 Mac-side helper for Leitstand. It exposes the live iTerm2 tabs as JSON lines on
 stdin/stdout, so the app can list, watch and type into them over one SSH channel
-(no port, no PTY). It talks to iTerm2 through its Python API.
+(no port, no PTY). It talks to iTerm2 through its Python API. On Linux (and on a Mac
+without iTerm2) it talks to tmux instead, see [Linux / tmux](#linux--tmux).
 
 ## How it runs
 
@@ -72,7 +73,9 @@ so `async_create` never runs the blocking AppleScript on the event loop.
 ## Protocol v1
 
 One JSON object per line, UTF-8, every message has `op`. On start the helper sends
-`{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close"]}`; `caps` names the requests
+`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close"]}`.
+`backend` is `iterm2` or `tmux`; with tmux, `iterm` is `""` and `tmux` holds tmux's version
+(`"tmux":"tmux 3.8"`). An app that does not know `backend` reads it as iTerm2. `caps` names the requests
 added after the first v1 helper (an app that sees no `caps` talks to an older helper and must not
 send them); if iTerm2 cannot be reached it sends
 `{"op":"error","code":"iterm_unavailable",…}` and exits with code 3.
@@ -120,6 +123,51 @@ contents. Output never blocks: it goes through a non-blocking asyncio transport,
 stalls (phone off the network, full SSH pipe) cannot freeze the helper. While more than 1 MB is
 waiting, no screen frames are sent (the latest one follows when the reader catches up); protocol
 messages (`restored`, `tabs`, errors, replies) always go out.
+
+## Linux / tmux
+
+On Linux `leitstand-iterm serve` drives **tmux** in its own process: no daemon, no LaunchAgent,
+no iTerm2. `serve --tmux` does the same on any system, e.g. a Mac without iTerm2. All requests
+work as above.
+
+Install on the server (needs `python3` with `venv` and `tmux`; on Debian/Ubuntu
+`apt install python3-venv tmux`):
+
+```sh
+git clone https://github.com/pepperonas/leitstand.git ~/leitstand
+~/leitstand/mac/install.sh              # venv + launcher ~/.local/bin/leitstand-iterm, no daemon
+~/leitstand/mac/install.sh --uninstall  # removes launcher and venv
+```
+
+The script warns if `tmux` is missing; `serve` then answers `error iterm_unavailable`
+("tmux is not installed") and exits 3. On Linux the `iterm2` package is not installed.
+
+How tmux maps onto the protocol:
+
+- **A tab is a tmux pane** of any session of your user on the default tmux server
+  (`LEITSTAND_TMUX_SOCKET=<path>` selects another one). `id` is the pane id (`%3`). `window` is
+  the index of the pane's tmux session, `tab` the pane's position inside that session (windows
+  by index, then panes), in tmux's own order.
+- **Title**: a name you gave the window (`rename`, `new-window -n`) wins; otherwise a title the
+  program set (Claude Code sets one); otherwise tmux's automatic window name. `cwd` is the pane's
+  current folder; the tool is recognised from the pane's foreground process.
+- **launch** opens a new tmux window in the most recently used session, or a new detached
+  session `leitstand` if you have none; the folder is the window's start directory (`-c`, never
+  typed), then the command and Enter are typed. Attach with `tmux attach -t leitstand`.
+- **rename** renames the pane's tmux window; **close** kills the pane.
+- **send** sends every UTF-8 byte unchanged (`send-keys -H`), so control characters, escape
+  sequences, paste markers and `\r` arrive as typed.
+
+Limits:
+
+- tmux has no push for screen changes. A watched pane is captured every 250 ms and a frame is
+  sent when the capture changed.
+- **resize** resizes the pane's tmux *window*; tmux then sets that window's `window-size` to
+  `manual`, so an attached terminal shows it small too, as with iTerm2. A split pane gets its
+  share, not exactly the phone's size. Restoring sets the recorded size again and puts the
+  window's own `window-size` back (usually unset, so the window follows its clients again). The
+  original size is also stored on the window (`@leitstand-orig`), so two app connections that
+  resize the same window do not take the small size for the original.
 
 ## Project folders and starting agents
 
@@ -198,3 +246,6 @@ a busy tab into a pipe nobody reads, `test_daemon.py` covers the socket daemon a
 (also a proxy killed with SIGKILL), `test_auth.py` a hanging or stale AppleScript authentication,
 `test_launch.py` the path rules, the shell line (run through `/bin/sh` for awkward folder names)
 and the new tab, also for the real backend against a stand-in of the `iterm2` library.
+`test_tmux.py` covers the SGR parser and runs the tmux backend (and the `Server` on it) against
+a real tmux server on its own socket (`-L leitstand-test-<id>`, never the default one); those
+tests are skipped without tmux.

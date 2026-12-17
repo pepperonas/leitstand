@@ -1,10 +1,13 @@
 #!/bin/sh
 # Install leitstand-iterm for the current user. Idempotent: run it again to
 # update. Touches only ~/.local/share/leitstand/venv, ~/.local/bin/leitstand-iterm
-# and the LaunchAgent ~/Library/LaunchAgents/io.celox.leitstand-iterm.plist.
+# and (macOS only) the LaunchAgent ~/Library/LaunchAgents/io.celox.leitstand-iterm.plist.
 #
-#   mac/install.sh               install or update, (re)start the daemon
+#   mac/install.sh               install or update, (re)start the daemon (macOS)
 #   mac/install.sh --uninstall   stop the daemon, remove launcher, LaunchAgent and venv
+#
+# On Linux (any system that is not macOS) there is no daemon: `serve` drives tmux in its
+# own process, so only the venv and the launcher are installed.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -17,6 +20,7 @@ LABEL=io.celox.leitstand-iterm
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/leitstand-iterm.log"
 DOMAIN="gui/$(id -u)"
+OS=$(uname -s)
 
 stop_agent() {
     # Not loaded is fine. bootout can return before launchd has forgotten the job, and a
@@ -28,6 +32,13 @@ stop_agent() {
         i=$((i + 1))
     done
 }
+
+if [ "${1:-}" = "--uninstall" ] && [ "$OS" != Darwin ]; then
+    rm -f "$LAUNCHER"
+    rm -rf "$VENV"
+    echo "uninstalled"
+    exit 0
+fi
 
 if [ "${1:-}" = "--uninstall" ]; then
     stop_agent
@@ -59,6 +70,18 @@ exec "\$HOME/.local/share/leitstand/venv/bin/python" -m leitstand_iterm "\$@"
 LAUNCH
 chmod 755 "$TMP"
 mv -f "$TMP" "$LAUNCHER"
+
+if [ "$OS" != Darwin ]; then
+    # No LaunchAgent and no daemon: the app's `serve` runs the tmux backend in-process.
+    if command -v tmux >/dev/null 2>&1; then
+        TMUXV=$(tmux -V)
+    else
+        TMUXV="not found"
+        echo "warning: tmux is not installed; install it (e.g. apt install tmux) before using the app" >&2
+    fi
+    echo "installed: $LAUNCHER ($("$LAUNCHER" --version)), venv $VENV, tmux: $TMUXV"
+    exit 0
+fi
 
 # The daemon runs in the GUI session (Aqua), where iTerm2's AppleScript
 # authentication works; the app's `serve` over SSH only talks to its socket.

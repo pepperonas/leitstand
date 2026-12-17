@@ -54,8 +54,20 @@ def error(code: str, message: str, id: str | None = None, req: str | None = None
     return msg
 
 
-def hello(iterm_version: str) -> dict:
-    return {"op": "hello", "version": PROTOCOL_VERSION, "iterm": iterm_version, "caps": list(CAPS)}
+BACKENDS = ("iterm2", "tmux")
+
+
+def hello(backend_version: str, backend: str = "iterm2") -> dict:
+    """``backend`` names what the helper talks to. ``iterm`` stays for older apps: the iTerm2
+    version, or "" for tmux (whose version is in ``tmux``)."""
+    if backend not in BACKENDS:
+        raise ValueError(backend)
+    msg: dict[str, Any] = {"op": "hello", "version": PROTOCOL_VERSION, "backend": backend,
+                           "iterm": backend_version if backend == "iterm2" else ""}
+    if backend == "tmux":
+        msg["tmux"] = backend_version
+    msg["caps"] = list(CAPS)
+    return msg
 
 
 def encode(msg: dict) -> str:
