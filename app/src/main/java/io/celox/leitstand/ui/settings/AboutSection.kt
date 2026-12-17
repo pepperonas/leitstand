@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,7 +105,11 @@ fun AboutSection(onOpenFailed: () -> Unit) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    TextButton(onClick = { showNotices = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+    TextButton(
+        onClick = { showNotices = true },
+        contentPadding = PaddingValues(start = 0.dp, end = 12.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) {
         Icon(Icons.AutoMirrored.Outlined.LibraryBooks, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
         Text(stringResource(R.string.about_open_source))
@@ -197,6 +202,5 @@ private fun LinkChip(label: String, icon: ImageVector, onClick: () -> Unit) {
         onClick = onClick,
         label = { Text(label) },
         leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
-        modifier = Modifier.heightIn(min = 48.dp),
     )
 }

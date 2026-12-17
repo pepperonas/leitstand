@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.1] - 2026-12-17
+
+### Fixed
+
+- Settings, About: the link chips no longer touch from row to row, and "Open-source licences" lines up with the text above it.
+
 ## [0.10.0] - 2026-12-17
 
 ### New

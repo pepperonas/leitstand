@@ -69,6 +69,7 @@ import io.celox.leitstand.ui.usage.usageCardTag
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.celox.leitstand.BuildConfig
 import io.celox.leitstand.R
 import io.celox.leitstand.agents.AgentCommands
 import io.celox.leitstand.agents.LaunchPrefs
@@ -208,7 +209,8 @@ abstract class ScreenshotTest {
         registry.ensure(saved)
         val helper = helpers.last()
         fun remote(line: String) { helper.remote.write((line + "\n").toByteArray(Charsets.UTF_8)); helper.remote.flush() }
-        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","rename","close","move","color","usage"]}""")
+        // A current helper: an outdated one would put the update hint on every picture.
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4","helper":"${BuildConfig.EXPECTED_HELPER}","caps":["dirs","launch","rename","close","move","color","usage","update"]}""")
         remote("""{"op":"tabs","tabs":[${tabs.joinToString(",")}]}""")
         val sessions = SessionManager(FakeSshClient(), main, FakeBackendFactory())
         return HostsViewModel(

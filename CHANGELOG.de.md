@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.10.1] - 2026-12-17
+
+### Behoben
+
+- Einstellungen, Über: Die Link-Chips kleben nicht mehr Zeile an Zeile aneinander, und „Open-Source-Lizenzen“ fluchtet mit dem Text darüber.
+
 ## [0.10.0] - 2026-12-17
 
 ### Neu
