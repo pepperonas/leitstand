@@ -92,6 +92,8 @@ sealed interface BridgeEvent {
     data class Renamed(val req: String, val id: String, val name: String) : BridgeEvent
     /** Reply to [BridgeRequest.Close]: the session [id] was closed. */
     data class Closed(val req: String, val id: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Move]: the tab of session [id] was moved. */
+    data class Moved(val req: String, val id: String) : BridgeEvent
     /**
      * [code]: bad_request, no_such_tab, no_such_dir, outside_home, iterm_unavailable, internal (or a
      * future code). [req] names the `dirs`/`launch`/`mkdir`/`rename`/`close` request it answers.
@@ -123,6 +125,8 @@ sealed interface BridgeRequest {
     data class Rename(val id: String, val name: String, val req: String) : BridgeRequest
     /** Closes session [id] in iTerm2 without iTerm2's own confirmation; needs cap `close`. */
     data class Close(val id: String, val req: String) : BridgeRequest
+    /** Moves the tab holding session [id] right before ([before]) or after the tab holding [to]. */
+    data class Move(val id: String, val to: String, val before: Boolean, val req: String) : BridgeRequest
 }
 
 /** A tab name as the helper accepts it (the same rule as `clean_name` in mac/leitstand_iterm/protocol.py). */
@@ -176,6 +180,7 @@ object BridgeProtocol {
                 "mkdir" -> BridgeEvent.Mkdir(o.str("req"), o.str("path"))
                 "renamed" -> BridgeEvent.Renamed(o.str("req"), o.str("id"), o.str("name"))
                 "closed" -> BridgeEvent.Closed(o.str("req"), o.str("id"))
+                "moved" -> BridgeEvent.Moved(o.str("req"), o.str("id"))
                 "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
                 else -> BridgeEvent.Unknown(op)
             }
@@ -201,6 +206,8 @@ object BridgeProtocol {
             is BridgeRequest.Mkdir -> o.put("op", "mkdir").put("parent", req.parent).put("name", req.name).put("req", req.req)
             is BridgeRequest.Rename -> o.put("op", "rename").put("id", req.id).put("name", req.name).put("req", req.req)
             is BridgeRequest.Close -> o.put("op", "close").put("id", req.id).put("req", req.req)
+            is BridgeRequest.Move -> o.put("op", "move").put("id", req.id).put("to", req.to)
+                .put("place", if (req.before) "before" else "after").put("req", req.req)
         }
         // org.json escapes control characters and line separators, so the line holds no raw '\n'.
         return o.toString() + "\n"

@@ -28,7 +28,7 @@ import org.junit.runner.RunWith
 class ItermTabManageTest {
     @get:Rule val compose = createComposeRule()
 
-    private val tab = ItermTab("S1", 0, 0, "claude work", "/Users/m/p", Tool.Claude, Status.Done, 80, 24)
+    private var tab = ItermTab("S1", 0, 0, "claude work", "/Users/m/p", Tool.Claude, Status.Done, 80, 24)
 
     private val renamed = mutableListOf<Pair<String, String>>()
     private val closed = mutableListOf<String>()
@@ -64,6 +64,15 @@ class ItermTabManageTest {
         assertEquals(listOf("S1" to "Build"), renamed)
         assertTrue(opened.isEmpty())
         compose.onNodeWithTag(TAB_RENAME_FIELD_TAG).assertDoesNotExist()
+    }
+
+    /** iTerm2 titles the tab "Build (claude)"; the field starts with the name alone. */
+    @Test fun theRenameFieldLeavesOutTheJobName() {
+        tab = tab.copy(title = "Build (claude)")
+        section()
+        longPress()
+        compose.onNodeWithTag(TAB_MENU_RENAME_TAG).performClick()
+        assertEquals("Build", compose.onNodeWithTag(TAB_RENAME_FIELD_TAG).fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
     }
 
     @Test fun longPressClosesAfterConfirming() {

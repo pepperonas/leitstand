@@ -500,3 +500,20 @@ def test_nothing_imports_iterm2_at_import_time():
     out = subprocess.run([os.sys.executable, "-c", code], capture_output=True, text=True,
                          cwd=root, check=True).stdout
     assert out.split() == ["False", "False"]
+
+
+@needs_tmux
+def test_move_reorders_windows(tmux_server):
+    first = start(tmux_server)
+
+    async def t():
+        b = TmuxBackend(TMUX, tmux_server)
+        second = await b.new_tab("/tmp", "")
+        def order(tabs):
+            return [x.id for x in sorted(tabs, key=lambda x: (x.window, x.tab))]
+        assert order(await b.list_tabs()) == [first, second]
+        await b.move_tab(second, first, before=True)
+        assert order(await b.list_tabs()) == [second, first]
+        await b.move_tab(second, first, before=False)
+        assert order(await b.list_tabs()) == [first, second]
+    run(t())

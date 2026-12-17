@@ -30,6 +30,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +67,10 @@ import io.celox.leitstand.ui.UiText
 import io.celox.leitstand.ui.connect.connectErrorText
 
 fun itermTabTag(id: String) = "iterm-tab-$id"
+fun itermMoveUpTag(id: String) = "iterm-move-up-$id"
+fun itermMoveDownTag(id: String) = "iterm-move-down-$id"
+const val ITERM_MOVE_MODE_TAG = "iterm-move-mode"
+const val ITERM_COLLAPSE_TAG = "iterm-collapse"
 
 /** The helper's message when tmux is missing (leitstand_iterm/tmux_backend.py). */
 internal const val TMUX_MISSING = "tmux is not installed"
@@ -106,7 +117,7 @@ fun toolName(tool: Tool): Int = when (tool) {
 }
 
 /**
- * The „iTerm2“ group under a host card: the tabs (waiting ones first) with tool, title, folder and
+ * The „iTerm2“ group under a host card: the tabs in iTerm2's order with tool, title, folder and
  * status, or why there are none. [state] null = the bridge is about to be opened.
  */
 @Composable
@@ -124,11 +135,20 @@ fun ItermTabsSection(
     onCloseTab: ((ItermTab) -> Unit)? = null,
     /** Names the section: „iTerm2“ or „tmux“. */
     backend: Backend = Backend.Iterm2,
+    /** Folded to its header line (the waiting count stays visible). */
+    collapsed: Boolean = false,
+    /** Fold or unfold; null hides the button. */
+    onToggleCollapsed: (() -> Unit)? = null,
+    /** Moves a tab in iTerm2 itself (cap `move`); null hides the reorder toggle. */
+    onMoveTab: ((TabMoveStep) -> Unit)? = null,
 ) {
+    var moving by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val tabs = (state as? BridgeState.Ready)?.tabs?.let(ItermBridge::sorted)
         val waiting = tabs?.count { it.status == Status.Waiting } ?: 0
-        Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        val canMove = onMoveTab != null && !collapsed && (tabs?.size ?: 0) > 1
+        if (!canMove) moving = false
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(backendTitle(backend)),
                 style = MaterialTheme.typography.labelLarge,
@@ -141,8 +161,29 @@ fun ItermTabsSection(
                     MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
+            Spacer(Modifier.weight(1f))
+            if (canMove) {
+                IconToggleButton(
+                    checked = moving, onCheckedChange = { moving = it },
+                    modifier = Modifier.testTag(ITERM_MOVE_MODE_TAG),
+                ) {
+                    Icon(
+                        Icons.Filled.SwapVert, contentDescription = stringResource(R.string.tab_move_mode),
+                        tint = if (moving) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (onToggleCollapsed != null) {
+                IconButton(onClick = onToggleCollapsed, modifier = Modifier.testTag(ITERM_COLLAPSE_TAG)) {
+                    Icon(
+                        if (collapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
+                        contentDescription = stringResource(if (collapsed) R.string.tab_list_expand else R.string.tab_list_collapse),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
-        when (state) {
+        if (!collapsed) when (state) {
             null, BridgeState.Connecting -> Row(verticalAlignment = Alignment.CenterVertically) {
                 LoadingIndicator(Modifier.size(32.dp))
                 Spacer(Modifier.width(8.dp))
@@ -158,11 +199,26 @@ fun ItermTabsSection(
                 } else {
                     tabs.forEach { t ->
                         key(t.id) {
-                            TabRow(t, onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab))
+                            if (moving && onMoveTab != null) {
+                                val up = TabMove.step(tabs, t.id, up = true)
+                                val down = TabMove.step(tabs, t.id, up = false)
+                                TabRow(t, onClick = {}, trailing = {
+                                    IconButton(onClick = { up?.let(onMoveTab) }, enabled = up != null,
+                                        modifier = Modifier.testTag(itermMoveUpTag(t.id))) {
+                                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.tab_move_up))
+                                    }
+                                    IconButton(onClick = { down?.let(onMoveTab) }, enabled = down != null,
+                                        modifier = Modifier.testTag(itermMoveDownTag(t.id))) {
+                                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.tab_move_down))
+                                    }
+                                })
+                            } else {
+                                TabRow(t, onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab))
+                            }
                         }
                     }
                 }
-                if (onStartAgent != null) {
+                if (onStartAgent != null && !moving) {
                     FilledTonalButton(onClick = onStartAgent, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -220,6 +276,8 @@ internal fun TabRow(
     tagPrefix: String = "iterm-tab-",
     /** Long press / accessibility actions; null: a plain tap target. */
     actions: TabActions? = null,
+    /** Replaces the status badge (the move buttons in reorder mode). */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val waiting = tab.status == Status.Waiting
     var dialog by remember { mutableStateOf(TabDialog.None) }
@@ -276,6 +334,7 @@ internal fun TabRow(
                 }
             }
             // The texts ellipsize before the badge, never under it.
+            if (trailing != null) trailing() else {
             if (tab.status != Status.Unknown) Spacer(Modifier.width(8.dp))
             when (tab.status) {
                 Status.Waiting -> StatusBadge(
@@ -292,6 +351,7 @@ internal fun TabRow(
                     MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Status.Unknown -> Unit
+            }
             }
         }
     }

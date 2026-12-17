@@ -73,7 +73,7 @@ so `async_create` never runs the blocking AppleScript on the event loop.
 ## Protocol v1
 
 One JSON object per line, UTF-8, every message has `op`. On start the helper sends
-`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close"]}`.
+`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move"]}`.
 `backend` is `iterm2` or `tmux`; with tmux, `iterm` is `""` and `tmux` holds tmux's version
 (`"tmux":"tmux 3.8"`). An app that does not know `backend` reads it as iTerm2. `caps` names the requests
 added after the first v1 helper (an app that sees no `caps` talks to an older helper and must not
@@ -92,7 +92,8 @@ send them); if iTerm2 cannot be reached it sends
 | `{"op":"dirs","base":P,"req"?:R}` | `{"op":"dirs","req"?:R,"base":<resolved>,"dirs":[{"name","path"}…],"truncated"?:true}`: direct, visible sub-folders, at most 500, sorted by name ignoring case; `truncated` when there were more |
 | `{"op":"mkdir","parent":P,"name":N,"req":R}` | `{"op":"mkdir","req":R,"path":<resolved>}`: creates visible sub-folder `N` (or relative sub-path `a/b`) inside `parent` (within home) |
 | `{"op":"launch","cwd":P,"command":C,"req":R}` | `{"op":"launched","req":R,"id":S}`: a **new** tab (front window, or a new window when none is open) whose session starts in `cwd` (initial working directory); then only `<command>` plus a newline is typed, nothing for an empty command. `S` is the new session's id |
-| `{"op":"rename","id":S,"name":N,"req":R}` | `{"op":"renamed","req":R,"id":S,"name":<cleaned>}`: sets the session's name (`Session.async_set_name`, as Edit Session does); `N` loses control and format characters and surrounding blanks and is cut to 80 characters, empty is `bad_request`. The new title arrives with the next `tabs` |
+| `{"op":"rename","id":S,"name":N,"req":R}` | `{"op":"renamed","req":R,"id":S,"name":<cleaned>}`: sets the session's name (`Session.async_set_name`, as Edit Session does) and the tab title to exactly that name (`Tab.async_set_title`, backslashes doubled so nothing is interpolated), so iTerm2 shows no " (job)" suffix; `N` loses control and format characters and surrounding blanks and is cut to 80 characters, empty is `bad_request`. The new title arrives with the next `tabs` |
+| `{"op":"move","id":S,"to":T,"place":"before"\|"after","req":R}` | `{"op":"moved","req":R,"id":S}`: moves the tab holding session `S` right before or after the tab holding `T`, into that tab's window if it is another one (`Window.async_set_tabs`; tmux: `move-window -b/-a`). Both ids must be in the current list. The new order arrives with the next `tabs` |
 | `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
 | `{"op":"ping"}` | `{"op":"pong"}`; like every request it counts as a sign of life |
 
@@ -154,7 +155,8 @@ How tmux maps onto the protocol:
 - **launch** opens a new tmux window in the most recently used session, or a new detached
   session `leitstand` if you have none; the folder is the window's start directory (`-c`, never
   typed), then the command and Enter are typed. Attach with `tmux attach -t leitstand`.
-- **rename** renames the pane's tmux window; **close** kills the pane.
+- **rename** renames the pane's tmux window; **close** kills the pane; **move** moves the pane's
+  window before or after another window (`move-window -b/-a`, also into another session).
 - **send** sends every UTF-8 byte unchanged (`send-keys -H`), so control characters, escape
   sequences, paste markers and `\r` arrive as typed.
 

@@ -483,4 +483,12 @@
         <item quantity="one">%1$d neuer dort</item>
         <item quantity="other">%1$d neue dort</item>
     </plurals>
+    <string name="tab_move_failed">Der Tab konnte nicht verschoben werden.</string>
+    <string name="tab_move_mode">Tabs sortieren</string>
+    <string name="tab_move_up">Nach oben</string>
+    <string name="tab_move_down">Nach unten</string>
+    <string name="tab_list_collapse">Tabs einklappen</string>
+    <string name="tab_list_expand">Tabs aufklappen</string>
+    <string name="mirror_more">Mehr</string>
+    <string name="mirror_rename">Tab umbenennen</string>
 </resources>

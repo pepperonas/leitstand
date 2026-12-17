@@ -456,6 +456,14 @@ class HostsViewModel(
         }
     }
 
+    /** Moves a tab in iTerm2 itself; the new order arrives with the next tab list. */
+    fun moveTab(hostId: Long, step: io.celox.leitstand.ui.iterm.TabMoveStep) {
+        viewModelScope.launch {
+            val r = bridge(hostId)?.moveTab(step.id, step.to, step.before) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, R.string.tab_move_failed)?.let { _messages.send(it) }
+        }
+    }
+
     /** Closes iTerm2 session [tabId] on [hostId]; it then leaves the tab list. */
     fun closeTab(hostId: Long, tabId: String) {
         viewModelScope.launch {

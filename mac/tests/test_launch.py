@@ -188,7 +188,7 @@ def test_hello_advertises_caps(home):
     async def t():
         h = harness(home)
         await h.until(lambda: h.out)
-        assert h.out[0]["caps"] == ["dirs", "launch", "mkdir", "rename", "close"]
+        assert h.out[0]["caps"] == ["dirs", "launch", "mkdir", "rename", "close", "move"]
         await h.eof()
     run(t())
 

@@ -19,8 +19,14 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
@@ -205,6 +211,8 @@ fun MirrorScreen(
         ui.tabs.count { it.id != vm.tabId && it.status == Status.Waiting }
     }
     val canSwitch = ui.tabs.size > 1
+    /** „Tab umbenennen“ from the ⋮ menu: the rename dialog for this tab. */
+    var renaming by remember { mutableStateOf(TabDialog.None) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -226,15 +234,15 @@ fun MirrorScreen(
                 },
                 actions = {
                     val cwd = ui.tabs.firstOrNull { it.id == vm.tabId }?.cwd
-                    if (onOpenChanges != null && cwd != null) {
-                        IconButton(onClick = { onOpenChanges(cwd) }, modifier = Modifier.testTag(MIRROR_CHANGES_TAG)) {
-                            Icon(Icons.Filled.Difference, contentDescription = stringResource(R.string.changes_open))
-                        }
-                    }
-                    PhoneFormatToggle(ui.phoneFormat) { next ->
-                        vm.setPhoneFormat(next)
-                        prefs.phoneFormat = next
-                    }
+                    MirrorMenu(
+                        phoneFormat = ui.phoneFormat,
+                        onPhoneFormat = { next ->
+                            vm.setPhoneFormat(next)
+                            prefs.phoneFormat = next
+                        },
+                        onOpenChanges = if (onOpenChanges != null && cwd != null) ({ onOpenChanges(cwd) }) else null,
+                        onRename = if (ItermBridge.CAP_RENAME in ui.caps) ({ renaming = TabDialog.Rename }) else null,
+                    )
                 },
             )
         },
@@ -365,6 +373,11 @@ fun MirrorScreen(
             onDelete = { shortcutStore.remove(it.id); editingShortcut = null },
             onDismiss = { editingShortcut = null },
         )
+    }
+
+    if (renaming != TabDialog.None && ItermBridge.CAP_RENAME in ui.caps) {
+        val current = ui.tabs.firstOrNull { it.id == vm.tabId }?.title?.ifBlank { null } ?: ui.title.orEmpty()
+        TabActionsUi(current, TabActions(onRename = { vm.renameTab(vm.tabId, it) }, onClose = null), renaming) { renaming = it }
     }
 
     if (tabSheetOpen && ui.tabs.isNotEmpty()) {
@@ -697,22 +710,46 @@ fun MirrorTabPicker(
     }
 }
 
+const val MIRROR_MENU_TAG = "mirror-menu"
 const val MIRROR_PHONE_FORMAT_TAG = "mirror-phone-format"
+const val MIRROR_RENAME_TAG = "mirror-rename"
 
 /**
- * Phone format on or off, as an icon only: a phone while the mirror is cut to the phone, a monitor
- * while it shows the computer's window size. Filled when on; the name is spoken, not shown.
+ * The ⋮ menu of the mirror: changes of the tab's folder, phone format (checked while on) and
+ * renaming the tab. Entries whose action is null are left out.
  */
 @Composable
-fun PhoneFormatToggle(on: Boolean, onChange: (Boolean) -> Unit) {
-    FilledTonalIconToggleButton(
-        checked = on,
-        onCheckedChange = onChange,
-        modifier = Modifier.padding(end = 4.dp).testTag(MIRROR_PHONE_FORMAT_TAG),
-    ) {
-        Icon(
-            if (on) Icons.Filled.PhoneAndroid else Icons.Outlined.DesktopWindows,
-            contentDescription = stringResource(R.string.mirror_phone_format),
-        )
+fun MirrorMenu(
+    phoneFormat: Boolean,
+    onPhoneFormat: (Boolean) -> Unit,
+    onOpenChanges: (() -> Unit)?,
+    onRename: (() -> Unit)?,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag(MIRROR_MENU_TAG)) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.mirror_more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onOpenChanges != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.changes_open)) },
+                leadingIcon = { Icon(Icons.Filled.Difference, contentDescription = null) },
+                onClick = { open = false; onOpenChanges() },
+                modifier = Modifier.testTag(MIRROR_CHANGES_TAG),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.mirror_phone_format)) },
+                leadingIcon = { Icon(if (phoneFormat) Icons.Filled.PhoneAndroid else Icons.Outlined.DesktopWindows, contentDescription = null) },
+                trailingIcon = { Checkbox(checked = phoneFormat, onCheckedChange = null) },
+                onClick = { open = false; onPhoneFormat(!phoneFormat) },
+                modifier = Modifier.testTag(MIRROR_PHONE_FORMAT_TAG).semantics { toggleableState = ToggleableState(phoneFormat) },
+            )
+            if (onRename != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.mirror_rename)) },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                onClick = { open = false; onRename() },
+                modifier = Modifier.testTag(MIRROR_RENAME_TAG),
+            )
+        }
     }
 }

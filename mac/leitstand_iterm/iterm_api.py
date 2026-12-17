@@ -70,9 +70,19 @@ class Backend(Protocol):
         starts in ``cwd``, types ``text`` into it (nothing if empty) and returns that session's
         id. Never an existing session."""
     async def rename_session(self, sid: str, name: str) -> None:
-        """Sets the session's name (as Edit Session does); the tab title follows it."""
+        """Sets the session's name (as Edit Session does) and the tab title to exactly that name,
+        without iTerm2's " (job)" suffix."""
     async def close_session(self, sid: str) -> None:
         """Closes the session without iTerm2's confirmation (a running program ends)."""
+    async def move_tab(self, sid: str, to: str, before: bool) -> None:
+        """Moves the tab holding session ``sid`` right before (or after) the tab holding ``to``,
+        into that tab's window if it is another one. Same tab: nothing happens."""
+
+
+def tab_title_literal(name: str) -> str:
+    """iTerm2 reads a tab title as an interpolated string: ``\\(var)`` would be evaluated. Doubling
+    every backslash keeps the typed name literal."""
+    return name.replace("\\", "\\\\")
 
 
 # --- real implementation ------------------------------------------------
@@ -401,7 +411,25 @@ class ItermBackend:
         return session.session_id
 
     async def rename_session(self, sid: str, name: str) -> None:
-        await self._call(self._session(sid).async_set_name(name))
+        session = self._session(sid)
+        await self._call(session.async_set_name(name))
+        # iTerm2's default tab title is "<session name> (<job>)", so the tab would read
+        # "Build (claude)". Setting the tab title as Edit Tab Title does shows the name alone.
+        tab = session.tab
+        if tab is not None:
+            await self._call(tab.async_set_title(tab_title_literal(name)))
+
+    async def move_tab(self, sid: str, to: str, before: bool) -> None:
+        src, dst = self._session(sid).tab, self._session(to).tab
+        if src is None or dst is None or src.tab_id == dst.tab_id:
+            return
+        window = self._app.get_window_for_tab(dst.tab_id)
+        if window is None:
+            raise TabGone(to)
+        tabs = [t for t in window.tabs if t.tab_id != src.tab_id]
+        i = next(n for n, t in enumerate(tabs) if t.tab_id == dst.tab_id)
+        tabs.insert(i if before else i + 1, src)
+        await self._call(window.async_set_tabs(tabs))
 
     async def close_session(self, sid: str) -> None:
         # force=True: no confirmation dialog on the Mac; the phone already asked.

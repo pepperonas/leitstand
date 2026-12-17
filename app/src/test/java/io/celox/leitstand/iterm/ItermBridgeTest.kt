@@ -69,7 +69,7 @@ class ItermBridgeTest {
         """{"id":"$id","window":$window,"tab":$tab,"title":"t","cwd":null,"tool":"claude","status":"$status","cols":80,"rows":24}"""
 
     @Test
-    fun helloThenListThenReadySortedWaitingFirst() = runBlocking {
+    fun helloThenListThenReadyInItermsOrder() = runBlocking {
         val b = bridge()
         assertEquals(BridgeState.Connecting, b.state.value)
         remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
@@ -77,7 +77,7 @@ class ItermBridgeTest {
         assertEquals("\"\$HOME/.local/bin/leitstand-iterm\" serve", openedCommand)
         remote("""{"op":"tabs","tabs":[${tab("A", 1, 1, "done")},${tab("B", 0, 1, "running")},${tab("C", 1, 0, "waiting")},${tab("D", 0, 0, "unknown")},${tab("E", 0, 2, "waiting")}]}""")
         val ready = withTimeout(5_000) { b.state.first { it is BridgeState.Ready } } as BridgeState.Ready
-        assertEquals(listOf("E", "C", "D", "B", "A"), ready.tabs.map { it.id })
+        assertEquals(listOf("D", "B", "E", "C", "A"), ready.tabs.map { it.id })
         // Later updates replace the list.
         remote("""{"op":"tabs","tabs":[${tab("A", 1, 1, "waiting")}]}""")
         withTimeout(5_000) { b.state.first { (it as? BridgeState.Ready)?.tabs?.map { t -> t.id } == listOf("A") } }

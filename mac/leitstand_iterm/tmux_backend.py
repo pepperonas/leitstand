@@ -460,6 +460,15 @@ class TmuxBackend:
         name stays and becomes the tab title)."""
         await self._run("rename-window", "-t", sid, _escape_format(name), sid=sid)
 
+    async def move_tab(self, sid: str, to: str, before: bool) -> None:
+        """Moves the pane's window right before or after the target pane's window (also into
+        another tmux session); tmux renumbers. Same window: nothing happens."""
+        src = await self._run("display-message", "-p", "-t", sid, "#{window_id}", sid=sid)
+        dst = await self._run("display-message", "-p", "-t", to, "#{window_id}", sid=to)
+        if src.strip() == dst.strip():
+            return
+        await self._run("move-window", "-d", "-b" if before else "-a", "-s", src.strip(), "-t", dst.strip(), sid=sid)
+
     async def close_session(self, sid: str) -> None:
         await self._run("kill-pane", "-t", sid, sid=sid)
 

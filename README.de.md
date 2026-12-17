@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.6.5-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-888-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-19.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-13.5k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.7.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-899-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-19.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-13.6k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -95,19 +95,24 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   weiter, wenn du das Handy drehst oder zur Hostliste zurückgehst.
 - **iTerm2- und tmux-Tabs.** Am Mac die Tabs von iTerm2, auf Linux-Servern (und Macs ohne iTerm2)
   die Fenster deiner tmux-Sitzungen. Jeder Tab mit dem originalen Logo seines Werkzeugs (Claude
-  Code, Codex, Antigravity, Shell), Titel, Ordner und Zustand: wartet, läuft oder fertig. Wartende
-  Tabs stehen oben, mit Zähler. Langes Drücken auf einen Tab benennt ihn um oder schließt ihn.
+  Code, Codex, Antigravity, Shell), Titel, Ordner und Zustand: wartet, läuft oder fertig. Die Tabs stehen
+  in der Reihenfolge von iTerm2, wartende werden gezählt. Der Pfeile-Knopf schaltet den
+  Sortiermodus ein: Verschieben ändert die Reihenfolge in iTerm2 selbst, und was du am Mac
+  verschiebst, steht auch auf dem Handy so. Der Pfeil klappt die Liste ein, jeder Host merkt sich
+  das. Langes Drücken auf einen Tab benennt ihn um oder schließt ihn; der neue Name steht allein, ohne
+  iTerm2s „(claude)“.
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
   Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
-  oder Abschicken. Der Handy-Format-Schalter (Handy- bzw. Monitor-Symbol oben rechts) stellt das Fenster auf das Handy um und gibt ihm danach
-  seine Größe zurück.
+  oder Abschicken. Im ⋮-Menü liegen die Änderungen,
+  Umbenennen des Tabs und das Handy-Format, das das Fenster auf das Handy umstellt und ihm danach
+  seine Größe zurückgibt.
 - **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
   Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
   je Kurzbefehl einstellbar; langes Drücken bearbeitet, „+“ legt neue an (auch unter
   Einstellungen → Kurzbefehle, dort mit Reihenfolge und Beispielen).
-- **Änderungen.** Ein Knopf in der Spiegelansicht zeigt, was im Ordner des Tabs passiert ist: die
+- **Änderungen.** Ein Eintrag im ⋮-Menü der Spiegelansicht zeigt, was im Ordner des Tabs passiert ist: die
   nicht committeten Änderungen und neuen Dateien mit `+`/`−`-Zählern, Zeilennummern, Syntaxfarben und
   markierten geänderten Wörtern, dazu ob der Branch gepusht ist, darunter
   die letzten Commits, jeder zum Aufklappen. Nur lesend, über dieselbe SSH-Verbindung; git läuft so,

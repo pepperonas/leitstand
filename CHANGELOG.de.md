@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.7.0] - 2026-12-17
+
+### Neu
+
+- Tabliste: Der Pfeile-Knopf neben „iTerm2“ schaltet den Sortiermodus ein. Mit den Pfeilen an jedem Tab verschiebst du ihn nach oben oder unten, und zwar in iTerm2 selbst (bei tmux die Fenster). Die Liste folgt umgekehrt immer der Reihenfolge am Mac: was du dort verschiebst, steht auch auf dem Handy so. Wartende Tabs stehen deshalb nicht mehr oben, der Zähler bleibt.
+- Tabliste: Der Pfeil rechts klappt die Tabs eines Hosts ein und aus. Offen ist der Standard, beim nächsten Start gilt für jeden Host der zuletzt gewählte Zustand.
+- Spiegelansicht: Oben rechts sitzt ein ⋮-Menü mit Änderungen, Handy-Format (abgehakt, solange es an ist) und „Tab umbenennen“.
+
+### Geändert
+
+- Umbenennen: Der neue Name steht in iTerm2 allein, ohne angehängtes „(claude)“. Das Eingabefeld startet entsprechend ohne den Werkzeugnamen.
+
+Für Sortieren und das Umbenennen ohne Zusatz braucht es den Hilfsdienst 0.5.0. Im Ordner, in den du Leitstand geklont hast: `git pull && mac/install.sh`.
+
 ## [0.6.5] - 2026-12-17
 
 ### Geändert

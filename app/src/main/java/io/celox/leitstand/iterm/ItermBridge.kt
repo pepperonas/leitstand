@@ -365,12 +365,16 @@ class ItermBridge(
     suspend fun closeTab(id: String, timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
         manageResult(request(CAP_CLOSE, timeoutMs) { BridgeRequest.Close(id, it) })
 
+    /** Moves the tab of session [id] right before or after the tab of [to], in iTerm2 itself. */
+    suspend fun moveTab(id: String, to: String, before: Boolean, timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
+        manageResult(request(CAP_MOVE, timeoutMs) { BridgeRequest.Move(id, to, before, it) })
+
     private fun manageResult(r: Reply): TabManageResult = when (r) {
         Reply.TooOld -> TabManageResult.HelperTooOld
         Reply.NotRunning -> TabManageResult.Failed(CODE_UNAVAILABLE)
         is Reply.TimedOut -> TabManageResult.Timeout
         is Reply.Answer -> when (val e = r.event) {
-            is BridgeEvent.Renamed, is BridgeEvent.Closed -> TabManageResult.Ok
+            is BridgeEvent.Renamed, is BridgeEvent.Closed, is BridgeEvent.Moved -> TabManageResult.Ok
             is BridgeEvent.Error -> TabManageResult.Failed(e.code)
             else -> TabManageResult.Failed(CODE_UNAVAILABLE)
         }
@@ -592,6 +596,7 @@ class ItermBridge(
             is BridgeEvent.Mkdir -> resolveReply(e.req, e)
             is BridgeEvent.Renamed -> resolveReply(e.req, e)
             is BridgeEvent.Closed -> resolveReply(e.req, e)
+            is BridgeEvent.Moved -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
             is BridgeEvent.Error -> if (e.req != null) {
                 resolveReply(e.req, e)
@@ -678,6 +683,7 @@ class ItermBridge(
         const val CAP_MKDIR = "mkdir"
         const val CAP_RENAME = "rename"
         const val CAP_CLOSE = "close"
+        const val CAP_MOVE = "move"
 
         /** A name that is empty once cleaned ([TabName.clean]); never sent. */
         const val CODE_BAD_REQUEST = "bad_request"
@@ -703,8 +709,8 @@ class ItermBridge(
         /** A line longer than this is skipped (a full 1000×1000 frame stays well below it). */
         const val MAX_LINE_BYTES = 8 * 1024 * 1024
 
-        val TAB_ORDER: Comparator<ItermTab> =
-            compareBy<ItermTab> { it.status != Status.Waiting }.thenBy { it.window }.thenBy { it.tab }
+        /** iTerm2's own order: window by window, tab by tab (moved tabs show where they are). */
+        val TAB_ORDER: Comparator<ItermTab> = compareBy<ItermTab> { it.window }.thenBy { it.tab }
 
         fun sorted(tabs: List<ItermTab>): List<ItermTab> = tabs.sortedWith(TAB_ORDER)
 

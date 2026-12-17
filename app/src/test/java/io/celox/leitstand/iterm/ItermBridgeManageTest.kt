@@ -149,4 +149,32 @@ class ItermBridgeManageTest {
         assertEquals(TabManageResult.Timeout, b.closeTab("S1", timeoutMs = 200))
         b.close()
     }
+
+    // --- move -------------------------------------------------------------------
+
+    @Test fun moveIsEncodedAndItsReplyParsed() {
+        val m = JSONObject(BridgeProtocol.encode(BridgeRequest.Move("S2", "S1", before = true, req = "m1")))
+        assertEquals(mapOf("op" to "move", "id" to "S2", "to" to "S1", "place" to "before", "req" to "m1"),
+            m.keys().asSequence().associateWith { m.getString(it) })
+        assertEquals("after", JSONObject(BridgeProtocol.encode(BridgeRequest.Move("S2", "S1", false, "m2"))).getString("place"))
+        assertEquals(BridgeEvent.Moved("m1", "S2"), BridgeProtocol.parse("""{"op":"moved","req":"m1","id":"S2"}"""))
+    }
+
+    @Test fun moveWaitsForTheReply() = runBlocking {
+        val b = bridge()
+        ready(b, ""","caps":["rename","close","move"]""")
+        val r = async { b.moveTab("S1", "S2", before = false) }
+        val req = awaitRequests("move").single()
+        remote("""{"op":"moved","req":"${req.getString("req")}","id":"S1"}""")
+        assertEquals(TabManageResult.Ok, withTimeout(5_000) { r.await() })
+        b.close()
+    }
+
+    @Test fun anOlderHelperCannotMove() = runBlocking {
+        val b = bridge()
+        ready(b)
+        assertEquals(TabManageResult.HelperTooOld, b.moveTab("S1", "S2", before = true))
+        assertTrue(requests().none { it.getString("op") == "move" })
+        b.close()
+    }
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -37,7 +38,7 @@ class ItermTabsSectionTest {
             n.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("iterm-tab-") == true
         }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
 
-    @Test fun waitingTabsStandOnTopAndAreCounted() {
+    @Test fun tabsFollowItermsOrderAndWaitingOnesAreCounted() {
         // Unsorted on purpose: the section must not rely on the bridge's order.
         val tabs = listOf(
             tab("A", 0, 0, Status.Running), tab("B", 0, 1, Status.Done),
@@ -48,9 +49,8 @@ class ItermTabsSectionTest {
         compose.setContent {
             ItermTabsSection(BridgeState.Ready(tabs), host = "mac", onOpenTab = { opened += it.id }, onRetry = {})
         }
-        val order = tabTagsInOrder()
-        assertEquals(setOf("iterm-tab-C", "iterm-tab-E"), order.take(2).toSet())
-        assertEquals(5, order.size)
+        // iTerm2's order (window, then tab), so moving a tab on the Mac shows here too.
+        assertEquals(listOf("A", "B", "C", "D", "E").map { "iterm-tab-$it" }, tabTagsInOrder())
         compose.onNodeWithText("2 waiting").assertIsDisplayed()
         compose.onNodeWithTag(itermTabTag("A")).performClick()
         assertEquals(listOf("A"), opened)
@@ -183,5 +183,51 @@ class ItermTabsSectionTest {
         }
         compose.onNodeWithText("apt install tmux", substring = true).assertIsDisplayed()
         compose.onNodeWithText("iTerm2 läuft nicht", substring = true).assertDoesNotExist()
+    }
+
+    /** Reorder mode: arrows per row move the tab in iTerm2; split panes of one tab move together. */
+    @Test fun reorderModeMovesTabsUpAndDown() {
+        val tabs = listOf(tab("A", 0, 0, Status.Done), tab("B", 0, 1, Status.Running), tab("B2", 0, 1, Status.Done), tab("C", 1, 0, Status.Waiting))
+        val steps = mutableListOf<TabMoveStep>()
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            ItermTabsSection(BridgeState.Ready(tabs), host = "mac", onOpenTab = { opened += it.id }, onRetry = {}, onMoveTab = { steps += it })
+        }
+        compose.onNodeWithTag(itermMoveUpTag("A")).assertDoesNotExist()
+        compose.onNodeWithTag(ITERM_MOVE_MODE_TAG).performClick()
+        compose.onNodeWithTag(itermMoveUpTag("A")).assertIsNotEnabled()
+        compose.onNodeWithTag(itermMoveDownTag("C")).assertIsNotEnabled()
+        compose.onNodeWithTag(itermMoveUpTag("B2")).performClick()
+        compose.onNodeWithTag(itermMoveDownTag("A")).performClick()
+        assertEquals(listOf(TabMoveStep("B2", "A", before = true), TabMoveStep("A", "B", before = false)), steps)
+        // In reorder mode a tap does not open the tab.
+        compose.onNodeWithTag(itermTabTag("C")).performClick()
+        assertTrue(opened.isEmpty())
+        compose.onNodeWithTag(ITERM_MOVE_MODE_TAG).performClick()
+        compose.onNodeWithTag(itermMoveUpTag("B2")).assertDoesNotExist()
+    }
+
+    @Test fun withoutTheMoveCapabilityThereIsNoReorderToggle() {
+        compose.setContent {
+            ItermTabsSection(BridgeState.Ready(listOf(tab("A", 0, 0, Status.Done), tab("B", 0, 1, Status.Done))), host = "mac", onOpenTab = {}, onRetry = {})
+        }
+        compose.onNodeWithTag(ITERM_MOVE_MODE_TAG).assertDoesNotExist()
+    }
+
+    /** Folded: only the header with the waiting count; unfolding brings the rows back. */
+    @Test fun theListFoldsAndUnfolds() {
+        var collapsed by mutableStateOf(false)
+        compose.setContent {
+            ItermTabsSection(
+                BridgeState.Ready(listOf(tab("A", 0, 0, Status.Waiting), tab("B", 0, 1, Status.Done))), host = "mac",
+                onOpenTab = {}, onRetry = {}, collapsed = collapsed, onToggleCollapsed = { collapsed = !collapsed },
+            )
+        }
+        compose.onNodeWithTag(itermTabTag("A")).assertIsDisplayed()
+        compose.onNodeWithTag(ITERM_COLLAPSE_TAG).performClick()
+        compose.onNodeWithTag(itermTabTag("A")).assertDoesNotExist()
+        compose.onNodeWithText("1 waiting").assertIsDisplayed()
+        compose.onNodeWithTag(ITERM_COLLAPSE_TAG).performClick()
+        compose.onNodeWithTag(itermTabTag("B")).assertIsDisplayed()
     }
 }

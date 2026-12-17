@@ -177,11 +177,20 @@ def test_a_session_gone_meanwhile_is_no_such_tab_with_req(msg):
 
 # --- the real backend against a stand-in of the iterm2 library ----------------
 
+class _Tab:
+    def __init__(self):
+        self.titles = []
+
+    async def async_set_title(self, title):
+        self.titles.append(title)
+
+
 class _Session:
     def __init__(self, sid):
         self.session_id = sid
         self.names = []
         self.closes = []
+        self.tab = _Tab()
 
     async def async_set_name(self, name):
         self.names.append(name)
@@ -204,6 +213,8 @@ def test_real_backend_sets_the_session_name():
         b = ItermBackend(object(), _App([s]))
         await b.rename_session("S1", "Build")
         assert s.names == ["Build"]
+        # The tab shows the name alone, not iTerm2's "Build (claude)".
+        assert s.tab.titles == ["Build"]
     run(t())
 
 
@@ -223,4 +234,112 @@ def test_real_backend_reports_a_missing_session():
             await b.rename_session("x", "n")
         with pytest.raises(TabGone):
             await b.close_session("x")
+    run(t())
+
+
+def test_tab_title_is_literal():
+    from leitstand_iterm.iterm_api import tab_title_literal
+    assert tab_title_literal("Build") == "Build"
+    # An interpolation like \(user.x) must not run; the backslash is doubled.
+    assert tab_title_literal("a \\(session.name) b") == "a \\\\(session.name) b"
+
+
+# --- move -------------------------------------------------------------------------
+
+def test_move_parse():
+    assert parse({"op": "move", "id": "S2", "to": "S1", "place": "before", "req": "m1"}) == \
+        {"op": "move", "id": "S2", "to": "S1", "place": "before", "req": "m1"}
+
+
+@pytest.mark.parametrize("obj", [
+    {"op": "move", "id": "S2", "to": "S1", "place": "before"},            # no req
+    {"op": "move", "id": "S2", "place": "after", "req": "m"},              # no target
+    {"op": "move", "id": "S2", "to": "S1", "place": "up", "req": "m"},     # bad place
+    {"op": "move", "id": "", "to": "S1", "place": "after", "req": "m"},
+])
+def test_bad_move(obj):
+    with pytest.raises(ProtocolError):
+        parse(obj)
+
+
+def test_move_reorders_and_the_list_shows_it():
+    async def t():
+        b = recording()
+        h = Harness(b)
+        h.req(op="list")
+        await h.until(lambda: h.ops("tabs"))
+        h.req(op="move", id="S2", to="S1", place="before", req="m1")
+        await h.until(lambda: h.ops("moved"))
+        assert h.ops("moved")[0] == {"op": "moved", "req": "m1", "id": "S2"}
+        def order():
+            tabs = h.ops("tabs")[-1]["tabs"]
+            return [t["id"] for t in sorted(tabs, key=lambda t: (t["window"], t["tab"]))]
+        await h.until(lambda: order() == ["S2", "S1"])
+        await h.eof()
+    run(t())
+
+
+def test_move_of_an_unknown_tab_is_refused():
+    async def t():
+        b = recording()
+        h = Harness(b)
+        h.req(op="move", id="S9", to="S1", place="after", req="m2")
+        await h.until(lambda: h.ops("error"))
+        assert h.ops("error")[0]["code"] == "no_such_tab"
+        await h.eof()
+    run(t())
+
+
+class _ITab:
+    def __init__(self, tid, sessions=()):
+        self.tab_id = tid
+
+
+class _IWindow:
+    def __init__(self, tabs):
+        self.tabs = tabs
+        self.set = []
+
+    async def async_set_tabs(self, tabs):
+        self.set.append([t.tab_id for t in tabs])
+        self.tabs = list(tabs)
+
+
+class _IApp:
+    def __init__(self, sessions, windows):
+        self.sessions = {s.session_id: s for s in sessions}
+        self.windows = windows
+
+    def get_session_by_id(self, sid):
+        return self.sessions.get(sid)
+
+    def get_window_for_tab(self, tid):
+        return next((w for w in self.windows if any(t.tab_id == tid for t in w.tabs)), None)
+
+
+def test_real_backend_moves_the_tab_within_its_window():
+    async def t():
+        a, b_, c = _ITab("A"), _ITab("B"), _ITab("C")
+        w = _IWindow([a, b_, c])
+        s1, s3 = _Session("S1"), _Session("S3")
+        s1.tab, s3.tab = a, c
+        be = ItermBackend(object(), _IApp([s1, s3], [w]))
+        await be.move_tab("S3", "S1", before=True)
+        assert w.set[-1] == ["C", "A", "B"]
+        await be.move_tab("S3", "S1", before=False)
+        assert w.set[-1] == ["A", "C", "B"]
+        await be.move_tab("S1", "S1", before=True)  # same tab: nothing
+        assert len(w.set) == 2
+    run(t())
+
+
+def test_real_backend_moves_a_tab_into_the_target_window():
+    async def t():
+        a, b_ = _ITab("A"), _ITab("B")
+        w1, w2 = _IWindow([a]), _IWindow([b_])
+        s1, s2 = _Session("S1"), _Session("S2")
+        s1.tab, s2.tab = a, b_
+        be = ItermBackend(object(), _IApp([s1, s2], [w1, w2]))
+        await be.move_tab("S1", "S2", before=False)
+        assert w2.set[-1] == ["B", "A"]
     run(t())

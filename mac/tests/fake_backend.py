@@ -144,6 +144,17 @@ class FakeBackend:
     async def rename_session(self, sid, name) -> None:
         self._get(sid).title = name
 
+    async def move_tab(self, sid, to, before) -> None:
+        """Within one window: the tab of ``sid`` goes right before/after the tab of ``to``."""
+        src, dst = self._get(sid), self._get(to)
+        order = sorted((s for s in self.sessions.values() if s.window_key == dst.window_key and s is not src),
+                       key=lambda s: s.tab)
+        i = order.index(dst)
+        order.insert(i if before else i + 1, src)
+        src.window_key = dst.window_key
+        for n, s in enumerate(order):
+            s.tab = n
+
     async def close_session(self, sid) -> None:
         self._get(sid)
         del self.sessions[sid]

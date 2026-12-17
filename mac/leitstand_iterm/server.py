@@ -473,6 +473,13 @@ class Server:
         # The new title reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "renamed", "req": req["req"], "id": req["id"], "name": req["name"]})
 
+    async def _op_move(self, req: dict) -> None:
+        await self._known_session(req["id"])
+        await self._known_session(req["to"])
+        await self.backend.move_tab(req["id"], req["to"], req["place"] == "before")
+        # The new order reaches the app through the next `tabs` message (poll loop).
+        self._send({"op": "moved", "req": req["req"], "id": req["id"]})
+
     async def _op_close(self, req: dict) -> None:
         await self._known_session(req["id"])
         await self.backend.close_session(req["id"])

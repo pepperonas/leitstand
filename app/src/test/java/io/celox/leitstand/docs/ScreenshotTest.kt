@@ -19,7 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
-import io.celox.leitstand.ui.iterm.PhoneFormatToggle
+import io.celox.leitstand.ui.iterm.MirrorMenu
 import io.celox.leitstand.ui.iterm.historyLineText
 import io.celox.leitstand.ui.iterm.monospaceCell
 import androidx.compose.foundation.layout.Box
@@ -203,7 +203,7 @@ abstract class ScreenshotTest {
         registry.ensure(saved)
         val helper = helpers.last()
         fun remote(line: String) { helper.remote.write((line + "\n").toByteArray(Charsets.UTF_8)); helper.remote.flush() }
-        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch"]}""")
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","rename","close","move"]}""")
         remote("""{"op":"tabs","tabs":[${tabs.joinToString(",")}]}""")
         val sessions = SessionManager(FakeSshClient(), main, FakeBackendFactory())
         return HostsViewModel(
@@ -365,8 +365,7 @@ abstract class ScreenshotTest {
                         IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                     },
                     actions = {
-                        IconButton(onClick = {}) { Icon(Icons.Filled.Difference, stringResource(R.string.changes_open)) }
-                        PhoneFormatToggle(on = true) {}
+                        MirrorMenu(true, onPhoneFormat = {}, onOpenChanges = {}, onRename = {})
                     },
                 )
             },

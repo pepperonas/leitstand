@@ -4,6 +4,20 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-17
+
+### New
+
+- Tab list: the arrows button next to "iTerm2" turns on reorder mode. The arrows on each tab move it up or down, in iTerm2 itself (tmux: the windows). The other way round, the list always follows the order on the Mac, so what you move there moves on the phone. Waiting tabs therefore no longer stand on top; the counter stays.
+- Tab list: the chevron folds and unfolds a host's tabs. Open is the default; at the next start each host gets its last fold state back.
+- Mirror: a ⋮ menu top right holds the changes view, phone format (checked while on) and "Rename tab".
+
+### Changed
+
+- Rename: the new name stands alone in iTerm2, without an appended " (claude)". The text field starts without the tool name accordingly.
+
+Reordering and renaming without the suffix need helper 0.5.0. In the folder you cloned Leitstand into: `git pull && mac/install.sh`.
+
 ## [0.6.5] - 2026-12-17
 
 ### Changed

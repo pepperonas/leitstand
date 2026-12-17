@@ -264,7 +264,7 @@ class MirrorViewModelTest {
         idleUntil("resized on start") { requests().any { it.getString("op") == "resize" } }
     }
 
-    @Test fun siblingTabsAreSortedWaitingFirstInUi() {
+    @Test fun siblingTabsAreInItermsOrderInUi() {
         val vm = connected()
         remote(
             """{"op":"tabs","tabs":[
@@ -274,7 +274,7 @@ class MirrorViewModelTest {
             ]}""".replace("\n", ""),
         )
         idleUntil("sibling tabs exposed") { vm.ui.value.tabs.size == 3 }
-        assertEquals(listOf("other-wait", tabId, "other-done"), vm.ui.value.tabs.map { it.id })
+        assertEquals(listOf(tabId, "other-done", "other-wait"), vm.ui.value.tabs.map { it.id })
     }
 
     @Test fun theCursorOfTheLastFrameIsExposedForPanning() {

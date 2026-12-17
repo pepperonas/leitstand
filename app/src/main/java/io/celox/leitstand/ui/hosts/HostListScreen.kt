@@ -130,6 +130,9 @@ fun HostListScreen(
     val noHostYetText = stringResource(R.string.agent_no_host_yet)
     val addHostActionText = stringResource(R.string.host_add)
     val context = LocalContext.current
+    val tabListPrefs = remember(context) { io.celox.leitstand.ui.iterm.TabListPrefs(context) }
+    // Open by default; each host's last fold state is restored at start.
+    var collapsedLists by remember { mutableStateOf(tabListPrefs.collapsed()) }
     val resources = LocalResources.current
     val listState = rememberLazyListState()
     var pickingMacForAgent by rememberSaveable { mutableStateOf(false) }
@@ -306,6 +309,13 @@ fun HostListScreen(
                                             onRenameTab = if (ItermBridge.CAP_RENAME in caps[row.host.id].orEmpty()) ({ t, name -> vm.renameTab(row.host.id, t.id, name) }) else null,
                                             onCloseTab = if (ItermBridge.CAP_CLOSE in caps[row.host.id].orEmpty()) ({ t -> vm.closeTab(row.host.id, t.id) }) else null,
                                             backend = backends[row.host.id] ?: io.celox.leitstand.iterm.Backend.Iterm2,
+                                            collapsed = row.host.id in collapsedLists,
+                                            onToggleCollapsed = {
+                                                val now = row.host.id !in collapsedLists
+                                                collapsedLists = if (now) collapsedLists + row.host.id else collapsedLists - row.host.id
+                                                tabListPrefs.setCollapsed(row.host.id, now)
+                                            },
+                                            onMoveTab = if (ItermBridge.CAP_MOVE in caps[row.host.id].orEmpty()) ({ step -> vm.moveTab(row.host.id, step) }) else null,
                                         )
                                     }
                                 }

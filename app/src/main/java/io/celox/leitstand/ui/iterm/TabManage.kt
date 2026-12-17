@@ -91,7 +91,7 @@ internal fun TabActionsUi(
 @Composable
 private fun RenameTabDialog(current: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        val start = TabName.clean(current)
+        val start = TabName.clean(TabMove.withoutJob(current))
         mutableStateOf(TextFieldValue(start, TextRange(start.length)))
     }
     val clean = TabName.clean(value.text)
@@ -123,13 +123,17 @@ private fun RenameTabDialog(current: String, onConfirm: (String) -> Unit, onDism
 }
 
 /** Snackbar text for a rename / close that did not work; null when it did. */
-fun tabManageFailure(result: TabManageResult, rename: Boolean): UiText? = when (result) {
+fun tabManageFailure(result: TabManageResult, rename: Boolean): UiText? =
+    tabManageFailure(result, if (rename) R.string.tab_rename_failed else R.string.tab_close_failed)
+
+/** Snackbar text for a tab change that did not work, [failed] for the plain failure; null when it did. */
+fun tabManageFailure(result: TabManageResult, failed: Int): UiText? = when (result) {
     TabManageResult.Ok -> null
     TabManageResult.HelperTooOld -> UiText(R.string.tab_manage_too_old, INSTALL_COMMAND)
     is TabManageResult.Failed -> when (result.code) {
         "no_such_tab" -> UiText(R.string.tab_manage_gone)
         ItermBridge.CODE_UNAVAILABLE -> UiText(R.string.tab_manage_unavailable)
-        else -> UiText(if (rename) R.string.tab_rename_failed else R.string.tab_close_failed)
+        else -> UiText(failed)
     }
-    TabManageResult.Timeout -> UiText(if (rename) R.string.tab_rename_failed else R.string.tab_close_failed)
+    TabManageResult.Timeout -> UiText(failed)
 }
