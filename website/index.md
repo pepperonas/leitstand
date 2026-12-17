@@ -18,13 +18,15 @@ Files in the current release:
 
 ## Features
 
-- **Every tab at a glance** — Every iTerm2 tab on your Mac with its official tool logo, title, folder and state: waiting, running or done — plus live CPU, RAM and disk telemetry right on the host card.
-- **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send.
+- **Every tab at a glance** — Every iTerm2 tab on your Mac, or every tmux window on a Linux server, with its official tool logo, title, folder and state: waiting, running or done — plus live CPU, RAM and disk telemetry right on the host card.
+- **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.
+- **Answer without opening the app** — When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.
+- **What did the agent change?** — From the mirror, one button shows the tab's project: uncommitted changes and new files with coloured lines, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.
 - **Start agents** — Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.
 - **Send images, files and voice** — Attach photos, any file or a voice recording made in the app to a prompt, or share images into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.
 - **Files back and forth** — Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.
 - **A real SSH terminal** — A full terminal (termlib on libvterm) over SSH to any machine with an SSH server. Keys made in the app or imported; a changed host key is refused with both fingerprints.
-- **Nothing in between** — No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port.
+- **Nothing in between** — No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port. If you like, a fingerprint locks the app.
 
 ### In numbers
 
@@ -40,6 +42,7 @@ Counted from the source code, updated with every change:
 - **Answer with text and images** — The mirror of a Claude Code tab: the key bar, two attached screenshots and the prompt. ([image](https://leitstand.celox.io/assets/gallery/mirror.jpg))
 - **Scroll back** — The tab's last 1000 lines, held still while you read. One tap brings you back to live. ([image](https://leitstand.celox.io/assets/gallery/history.jpg))
 - **Start an agent** — Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab. ([image](https://leitstand.celox.io/assets/gallery/launch.jpg))
+- **What changed** — The agent's work in the project: changed and new files, a coloured diff and the recent commits. ([image](https://leitstand.celox.io/assets/gallery/changes.jpg))
 - **The Mac's files** — A project folder over SFTP: folders first, then files with size and date, and an Upload button for files from the phone. ([image](https://leitstand.celox.io/assets/gallery/files.jpg))
 - **Markdown, rendered** — A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser. ([image](https://leitstand.celox.io/assets/gallery/markdown.jpg))
 - **Settings and About** — Updates, notifications, the agent commands, and the About card with the version, the source and the licence. ([image](https://leitstand.celox.io/assets/gallery/settings.jpg))
@@ -48,7 +51,7 @@ Counted from the source code, updated with every change:
 
 1. **Install the app** — Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.
 2. **Add a key and a host** — Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.
-3. **Set up the Mac helper** — Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.` By hand: `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh`. The terminal works without it.
+3. **Set up the Mac helper** — Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.` By hand: `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh`. The terminal works without it. On a Linux server the same two commands install it for tmux (needs `python3-venv` and `tmux`); there is no background service.
 
 ## Verify
 
@@ -62,7 +65,7 @@ Counted from the source code, updated with every change:
 
 **What do I need?** An Android phone with Android 8 or later and a machine you can reach over SSH. For the iTerm2 tabs: a Mac with iTerm2, its Python API switched on and the Leitstand helper installed. Away from home you need a way in, for example a mesh VPN such as Tailscale.
 
-**Does it work without a Mac?** The SSH terminal works with any machine that runs an SSH server. The tab list, the mirror and starting agents need iTerm2 on a Mac. Sending images needs a POSIX shell on the remote machine, so Windows hosts do not work.
+**Does it work without a Mac?** Yes. The SSH terminal works with any machine that runs an SSH server. On a Linux server, Leitstand mirrors the windows of your tmux sessions instead of iTerm2 tabs: tab list, mirror, starting agents and answers work the same. Attachments need a POSIX shell, so Windows hosts do not work.
 
 **What leaves my phone?** SSH to the hosts you add, and, if you leave it on, one update check a day at `leitstand.celox.io/latest.json` (fallback: GitHub's API). That request carries no device identifier; the server sees your IP address, as with any request. No analytics, no crash reports, no Google Play Services, no Firebase.
 
@@ -78,11 +81,11 @@ Counted from the source code, updated with every change:
 
 - Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.
 - Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.
-- The iTerm2 tabs, the mirror and starting agents need a Mac with iTerm2, its Python API switched on and the Leitstand helper running; the Mac has to be awake.
+- The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or a Linux server with tmux and the helper.
 - The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window.
 - The history shows the last 1000 lines, without search (long-press lines to copy them).
 - Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.
-- Sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on a real phone.
+- Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux and installing an update are covered by unit tests but have not all been tried on a real phone yet.
 
 ## Links
 

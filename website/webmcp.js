@@ -22,30 +22,35 @@
       "Antigravity",
       "Shell",
       "iTerm2 on macOS",
+      "tmux on Linux",
       "SSH"
     ],
     "features": [
       "SSH terminal (termlib on libvterm, sshj) with Ed25519 keys made in the app or imported Ed25519 and RSA keys, sealed in the Android Keystore",
       "Trust on first use for host keys: a changed host key is refused with both fingerprints",
       "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime and top processes",
-      "iTerm2 tabs of a Mac with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
-      "Background notifications when an agent waits for input or finishes a run (configurable in Settings)",
+      "iTerm2 tabs of a Mac, or tmux windows of a Linux server, with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
+      "Background notifications when an agent waits or finishes, showing its question and choices; answer with a number, Enter or text right from the notification",
       "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), Tab-to-editor adoption for suggested prompts, quick tab switcher and a prompt field for long, dictated prompts",
+      "Changes view: uncommitted changes, new files and recent commits of the tab's project, read-only over SSH",
+      "Own prompt shortcuts at the front of the mirror's key bar",
+      "Home-screen widget and Quick Settings tile with the number of waiting and working agents",
       "Phone format: resizes the iTerm2 window to fit the phone and restores it afterwards",
       "History: the last 1000 lines of a tab, with long-press multi-line copy",
       "Floating action button to browse folders and subfolders, create new folders and start Claude Code, Codex or Antigravity in a new iTerm2 tab on the Mac",
       "Send up to 10 images per prompt over the session's SSH connection, also from Android's share sheet",
+      "Optional app lock with fingerprint, face or screen lock",
       "Daily update check with SHA-256 verification before Android's installer, can be switched off",
       "English and German, dark theme, Material 3"
     ],
     "limits": [
       "Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.",
       "Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.",
-      "The iTerm2 tabs, the mirror and starting agents need a Mac with iTerm2, its Python API switched on and the Leitstand helper running; the Mac has to be awake.",
+      "The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or a Linux server with tmux and the helper.",
       "The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window.",
       "The history shows the last 1000 lines, without search (long-press lines to copy them).",
       "Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.",
-      "Sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on a real phone."
+      "Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux and installing an update are covered by unit tests but have not all been tried on a real phone yet."
     ],
     "targets": [
       "android"

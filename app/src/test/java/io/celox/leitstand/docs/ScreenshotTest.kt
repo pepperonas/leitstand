@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Difference
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -117,6 +118,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import io.celox.leitstand.agents.Shortcut
+import io.celox.leitstand.ssh.Connection
+import io.celox.leitstand.ssh.ExecResult
+import io.celox.leitstand.ssh.ShellChannel
+import io.celox.leitstand.ssh.CommandChannel
+import io.celox.leitstand.ssh.RemoteFiles
+import io.celox.leitstand.ui.changes.ChangesViewModel
+import io.celox.leitstand.ui.changes.ChangesScreen
 import java.io.File
 import java.util.Locale
 import io.celox.leitstand.iterm.Color as TermColor
@@ -356,6 +365,7 @@ abstract class ScreenshotTest {
                         IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                     },
                     actions = {
+                        IconButton(onClick = {}) { Icon(Icons.Filled.Difference, stringResource(R.string.changes_open)) }
                         FilterChip(
                             selected = true, onClick = {},
                             label = { Text(stringResource(R.string.mirror_phone_format)) },
@@ -372,7 +382,7 @@ abstract class ScreenshotTest {
                     else LiveLines(lines, fontSp = 11f)
                     HistoryOverlay(history, onClose = {})
                 }
-                AgentBar(onSend = {}, modifier = Modifier.padding(top = 4.dp))
+                AgentBar(onSend = {}, shortcuts = shortcuts(), onEditShortcut = {}, modifier = Modifier.padding(top = 4.dp))
                 AttachmentRow(images = images, upload = null, onRemove = {}, onCancel = {}, modifier = Modifier.padding(top = 4.dp))
                 PromptEditor(
                     onSend = {}, sentCount = 0, onImages = {}, onFiles = {}, hasAttachments = images.isNotEmpty(), busy = false,
@@ -380,6 +390,40 @@ abstract class ScreenshotTest {
                 )
             }
         }
+    }
+
+    private fun shortcuts() = listOf(
+        Shortcut("s1", if (de) "Tests laufen lassen" else "Run tests", "-", send = true),
+        Shortcut("s2", "/compact", "/compact", send = true),
+    )
+
+    /** An invented repository: what an agent changed while fixing the checkout. */
+    private fun changesReport(): String {
+        val now = System.currentTimeMillis() / 1000
+        val log = listOf(
+            "a41c2e9" to (if (de) "Checkout: Gutscheine anwenden" else "Checkout: apply coupons"),
+            "7d03b58" to (if (de) "Bezahlen-Knopf: Fußzeile frei lassen" else "Pay button: keep the footer clear"),
+            "c19e4a2" to (if (de) "Tests für leere Warenkörbe" else "Tests for empty carts"),
+        ).mapIndexed { i, (sha, msg) -> "$sha\u001f$msg\u001f${now - 1800 - i * 9000}" }.joinToString("\n")
+        val diff = buildString {
+            append("diff --git a/src/checkout/total.ts b/src/checkout/total.ts\n--- a/src/checkout/total.ts\n+++ b/src/checkout/total.ts\n")
+            append("@@ -12,9 +12,14 @@ export function total(cart: Cart): Money {\n")
+            append("   const items = cart.items.filter((i) => i.qty > 0)\n")
+            append("-  const sum = items.reduce((a, i) => a + i.price * i.qty, 0)\n")
+            append("-  return money(sum)\n")
+            append("+  const sum = items.reduce((a, i) => a + i.price * i.qty, 0)\n")
+            append("+  const off = cart.coupon ? discount(cart.coupon, sum) : 0\n")
+            append("+  if (off > sum) {\n")
+            append("+    return money(0)\n")
+            append("+  }\n")
+            append("+  return money(sum - off)\n")
+            append(" }\n")
+            append("diff --git a/src/checkout/PayButton.tsx b/src/checkout/PayButton.tsx\n--- a/src/checkout/PayButton.tsx\n+++ b/src/checkout/PayButton.tsx\n")
+            append("@@ -4,3 +4,3 @@\n-  position: fixed;\n+  position: sticky;\n   bottom: 0;\n")
+        }
+        val new = "diff --git a/test/total.test.ts b/test/total.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/test/total.test.ts\n" +
+            "@@ -0,0 +1,3 @@\n+test('coupon never below zero', () => {\n+  expect(total(cartWith(5, 'TEN'))).toEqual(money(0))\n+})\n"
+        return "\u001eBRANCH\nfix/checkout-total\n\u001eLOG\n$log\n\u001eDIFF\n$diff\n\u001eNEW\n$new\n\u001eEND\n"
     }
 
     // --- the shots -------------------------------------------------------------------------------
@@ -555,6 +599,25 @@ abstract class ScreenshotTest {
         compose.onNodeWithText("README.md").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("npm install\nnpm test -- checkout")).fetchSemanticsNodes().isNotEmpty() }
         shot("markdown")
+    }
+
+    @Test
+    fun changes() {
+        val report = changesReport()
+        val conn = object : Connection {
+            override suspend fun exec(command: String, timeoutMs: Long) = ExecResult(0, report, "")
+            override suspend fun openShell(cols: Int, rows: Int, command: String?): ShellChannel = error("unused")
+            override suspend fun openCommand(command: String): CommandChannel = error("unused")
+            override suspend fun openFiles(): RemoteFiles = error("unused")
+            override val isConnected = true
+            override fun close() {}
+        }
+        val vm = ChangesViewModel(1, "/Users/dev/projects/shop") { conn }
+        compose.setContent { LeitstandTheme(darkTheme = true) { ChangesScreen(vm, onBack = {}) } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("total.ts")).fetchSemanticsNodes().isNotEmpty() }
+        vm.toggle("f:src/checkout/total.ts")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("+ " + "  return money(sum - off)")).fetchSemanticsNodes().isNotEmpty() }
+        shot("changes")
     }
 
     @Test

@@ -140,14 +140,14 @@ private fun Overview(report: GitReport, ui: ChangesUi, vm: ChangesViewModel) {
     FileList(
         report.files, ui.expanded, vm::toggle,
         header = {
-            item(key = "summary") { Summary(report, ui.failed) }
+            item(key = "summary") { Gap { Summary(report, ui.failed) } }
             if (report.files.isEmpty()) item(key = "clean") { Clean() }
             else item(key = "h-open") { Heading(uncommitted) }
         },
         footer = {
             if (report.commits.isNotEmpty()) {
                 item(key = "h-commits") { Heading(recent) }
-                items(report.commits, key = { "c:" + it.sha }) { c -> CommitRow(c) { vm.openCommit(c) } }
+                items(report.commits, key = { "c:" + it.sha }) { c -> Gap { CommitRow(c) { vm.openCommit(c) } } }
             }
         },
     )
@@ -166,14 +166,18 @@ private fun FileList(
 ) {
     LazyColumn(
         Modifier.fillMaxSize().testTag(CHANGES_LIST_TAG),
+        // No spacing between items: a file's diff lines are items too and must read as one block.
+        // Cards, headings and commits bring their own gap ([Gap]).
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         header()
         files.forEach { f ->
             val key = keyPrefix + f.path
-            item(key = key) { FileRow(f, key in expanded) { onToggle(key) } }
-            if (key in expanded) items(f.lines.size, key = { "$key:$it" }) { i -> Line(f.lines[i]) }
+            item(key = key) { Gap { FileRow(f, key in expanded) { onToggle(key) } } }
+            if (key in expanded) {
+                items(f.lines.size, key = { "$key:$it" }) { i -> Line(f.lines[i]) }
+                item(key = "$key:end") { Spacer(Modifier.padding(bottom = 4.dp)) }
+            }
             if (key in expanded && f.cut) item(key = "$key:cut") {
                 Text(stringResource(R.string.changes_file_cut), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -207,6 +211,12 @@ private fun Summary(report: GitReport, stale: Boolean) {
                 color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** The space every card, heading and commit row keeps around itself. */
+@Composable
+private fun Gap(content: @Composable () -> Unit) {
+    Box(Modifier.padding(vertical = 4.dp)) { content() }
 }
 
 @Composable

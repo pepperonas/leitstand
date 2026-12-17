@@ -30,16 +30,16 @@ page itself, browsers with WebMCP expose the same data as the tools `get_latest_
 
 1. Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.
 2. Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.
-3. Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.` By hand: `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh`. The terminal works without it.
+3. Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.` By hand: `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh`. The terminal works without it. On a Linux server the same two commands install it for tmux (needs `python3-venv` and `tmux`); there is no background service.
 
 ## Limits
 
 - Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.
 - Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.
-- The iTerm2 tabs, the mirror and starting agents need a Mac with iTerm2, its Python API switched on and the Leitstand helper running; the Mac has to be awake.
+- The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or a Linux server with tmux and the helper.
 - The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window.
 - The history shows the last 1000 lines, without search (long-press lines to copy them).
 - Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.
-- Sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on a real phone.
+- Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux and installing an update are covered by unit tests but have not all been tried on a real phone yet.
 
 More: [product page](https://leitstand.celox.io/) · [Markdown version](https://leitstand.celox.io/index.md) · [changelog](https://leitstand.celox.io/changelog.md) · [source](https://github.com/pepperonas/leitstand)

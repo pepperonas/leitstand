@@ -228,7 +228,8 @@ h1 {
 .chip-2 { --c: #6EA8FF; }
 .chip-3 { --c: #B1CBD1; }
 .chip-4 { --c: #7FD8E8; }
-.chip-5 { --c: #F2B45A; }
+.chip-5 { --c: #A6E3A1; }
+.chip-6 { --c: #F2B45A; }
 .platforms { padding: 8px var(--gutter) 0; }
 .platforms ul {
   max-width: var(--measure); margin: 0 auto; padding: 0; list-style: none;

@@ -601,7 +601,7 @@ def check():
 
 SCREEN_SRC = ROOT / "app/build/screenshots"
 SCREEN_DIR = ROOT / "docs/screenshots"
-SCREENS = ["hosts", "mirror", "history", "launch", "files", "markdown", "settings"]
+SCREENS = ["hosts", "mirror", "history", "launch", "changes", "files", "markdown", "settings"]
 OVERVIEW = ["hosts", "mirror", "launch"]
 
 
@@ -638,7 +638,7 @@ def screens():
 
 
 SITE_DIR = ROOT / "website/assets"
-GALLERY = [("hosts", "top"), ("mirror", "bottom"), ("history", "bottom"), ("launch", "bottom"), ("files", "top"), ("markdown", "top"), ("settings", "top")]
+GALLERY = [("hosts", "top"), ("mirror", "bottom"), ("history", "bottom"), ("launch", "bottom"), ("changes", "top"), ("files", "top"), ("markdown", "top"), ("settings", "top")]
 
 
 def webp_jpg(svg, w, h, base, quality=82):

@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 2,
+ "asset_version": 3,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -75,6 +75,10 @@
   {
    "label": "iTerm2 on macOS",
    "color": "#7FD8E8"
+  },
+  {
+   "label": "tmux on Linux",
+   "color": "#A6E3A1"
   },
   {
    "label": "SSH",
@@ -186,24 +190,28 @@
    "SSH terminal (termlib on libvterm, sshj) with Ed25519 keys made in the app or imported Ed25519 and RSA keys, sealed in the Android Keystore",
    "Trust on first use for host keys: a changed host key is refused with both fingerprints",
    "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime and top processes",
-   "iTerm2 tabs of a Mac with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
-   "Background notifications when an agent waits for input or finishes a run (configurable in Settings)",
+   "iTerm2 tabs of a Mac, or tmux windows of a Linux server, with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
+   "Background notifications when an agent waits or finishes, showing its question and choices; answer with a number, Enter or text right from the notification",
    "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), Tab-to-editor adoption for suggested prompts, quick tab switcher and a prompt field for long, dictated prompts",
+   "Changes view: uncommitted changes, new files and recent commits of the tab's project, read-only over SSH",
+   "Own prompt shortcuts at the front of the mirror's key bar",
+   "Home-screen widget and Quick Settings tile with the number of waiting and working agents",
    "Phone format: resizes the iTerm2 window to fit the phone and restores it afterwards",
    "History: the last 1000 lines of a tab, with long-press multi-line copy",
    "Floating action button to browse folders and subfolders, create new folders and start Claude Code, Codex or Antigravity in a new iTerm2 tab on the Mac",
    "Send up to 10 images per prompt over the session's SSH connection, also from Android's share sheet",
+   "Optional app lock with fingerprint, face or screen lock",
    "Daily update check with SHA-256 verification before Android's installer, can be switched off",
    "English and German, dark theme, Material 3"
   ],
   "limits": [
    "Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.",
    "Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.",
-   "The iTerm2 tabs, the mirror and starting agents need a Mac with iTerm2, its Python API switched on and the Leitstand helper running; the Mac has to be awake.",
+   "The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or a Linux server with tmux and the helper.",
    "The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window.",
    "The history shows the last 1000 lines, without search (long-press lines to copy them).",
    "Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.",
-   "Sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on a real phone."
+   "Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux and installing an update are covered by unit tests but have not all been tried on a real phone yet."
   ],
   "agent_queries": [
    "Download the latest Leitstand APK",
@@ -216,6 +224,7 @@
    "ssh",
    "terminal",
    "iterm2",
+   "tmux",
    "coding-agents",
    "claude-code",
    "open-source",
@@ -267,11 +276,11 @@
      "fr": "Tous les onglets d'un coup d'œil"
     },
     "p": {
-     "en": "Every iTerm2 tab on your Mac with its official tool logo, title, folder and state: waiting, running or done — plus live CPU, RAM and disk telemetry right on the host card.",
-     "de": "Jeder iTerm2-Tab deines Macs mit originalem Werkzeug-Logo, Titel, Ordner und Zustand (wartet, läuft oder fertig) — samt ausklappbarer Live-Auslastung für CPU, RAM und Speicher auf der Host-Karte.",
-     "es": "Cada pestaña de iTerm2 de tu Mac con el logo de su herramienta, título, carpeta y estado (esperando, en marcha o terminada), además de recursos en vivo de CPU, RAM y disco en la tarjeta del host.",
-     "it": "Ogni scheda di iTerm2 del tuo Mac con logo dello strumento, titolo, cartella e stato (in attesa, in esecuzione o finita), più risorse CPU, RAM e disco in tempo reale sulla scheda dell'host.",
-     "fr": "Chaque onglet iTerm2 de votre Mac avec le logo de son outil, son titre, son dossier et son état (en attente, en cours ou terminé), ainsi que les ressources CPU, RAM et disque en direct sur la carte de l'hôte."
+     "en": "Every iTerm2 tab on your Mac, or every tmux window on a Linux server, with its official tool logo, title, folder and state: waiting, running or done — plus live CPU, RAM and disk telemetry right on the host card.",
+     "de": "Jeder iTerm2-Tab deines Macs oder jedes tmux-Fenster eines Linux-Servers, mit originalem Werkzeug-Logo, Titel, Ordner und Zustand (wartet, läuft oder fertig) — samt ausklappbarer Live-Auslastung für CPU, RAM und Speicher auf der Host-Karte.",
+     "es": "Cada pestaña de iTerm2 de tu Mac, o cada ventana de tmux de un servidor Linux, con el logo de su herramienta, título, carpeta y estado (esperando, en marcha o terminada), además de recursos en vivo de CPU, RAM y disco en la tarjeta del host.",
+     "it": "Ogni scheda di iTerm2 del tuo Mac, o ogni finestra tmux di un server Linux, con logo dello strumento, titolo, cartella e stato (in attesa, in esecuzione o finita), più risorse CPU, RAM e disco in tempo reale sulla scheda dell'host.",
+     "fr": "Chaque onglet iTerm2 de votre Mac, ou chaque fenêtre tmux d'un serveur Linux, avec le logo de son outil, son titre, son dossier et son état (en attente, en cours ou terminé), ainsi que les ressources CPU, RAM et disque en direct sur la carte de l'hôte."
     }
    },
    {
@@ -283,11 +292,43 @@
      "fr": "Refléter et répondre"
     },
     "p": {
-     "en": "A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send.",
-     "de": "Der Bildschirm eines Tabs auf dem Handy, mit Tasten für Enter, Esc, Tab, ⇧Tab, Strg+C und die Pfeile, und einem Feld für lange Prompts, die du diktieren kannst. Schlägt Shell oder Agent einen Prompt vor, holt Tab ihn zum Ergänzen oder Senden ins Eingabefeld.",
-     "es": "La pantalla de una pestaña en tu móvil, con teclas para Enter, Esc, Tab, ⇧Tab, Ctrl+C y las flechas, y un campo para prompts largos que puedes dictar. Si el shell o el agente sugiere un prompt, Tab lo copia al campo para editarlo o enviarlo.",
-     "it": "Lo schermo di una scheda sul telefono, con tasti per Invio, Esc, Tab, ⇧Tab, Ctrl+C e le frecce, e un campo per prompt lunghi che puoi dettare. Quando shell o agente suggeriscono un prompt, Tab lo copia nel campo per modificarlo o inviarlo.",
-     "fr": "L'écran d'un onglet sur votre téléphone, avec des touches pour Entrée, Échap, Tab, ⇧Tab, Ctrl+C et les flèches, et un champ pour les longs prompts que vous pouvez dicter. Si le shell ou l'agent suggère un prompt, Tab le copie dans le champ pour le compléter ou l'envoyer."
+     "en": "A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.",
+     "de": "Der Bildschirm eines Tabs auf dem Handy, mit Tasten für Enter, Esc, Tab, ⇧Tab, Strg+C und die Pfeile, und einem Feld für lange Prompts, die du diktieren kannst. Schlägt Shell oder Agent einen Prompt vor, holt Tab ihn zum Ergänzen oder Senden ins Eingabefeld. Eigene Kurzbefehle stehen vorn in der Tastenleiste: ein Tipp schickt „Lass die Tests laufen“ oder /compact.",
+     "es": "La pantalla de una pestaña en tu móvil, con teclas para Enter, Esc, Tab, ⇧Tab, Ctrl+C y las flechas, y un campo para prompts largos que puedes dictar. Si el shell o el agente sugiere un prompt, Tab lo copia al campo para editarlo o enviarlo. Tus propios atajos están al principio de la barra de teclas: un toque envía «Ejecuta los tests» o /compact.",
+     "it": "Lo schermo di una scheda sul telefono, con tasti per Invio, Esc, Tab, ⇧Tab, Ctrl+C e le frecce, e un campo per prompt lunghi che puoi dettare. Quando shell o agente suggeriscono un prompt, Tab lo copia nel campo per modificarlo o inviarlo. Le tue scorciatoie stanno all'inizio della barra dei tasti: un tocco invia «Esegui i test» o /compact.",
+     "fr": "L'écran d'un onglet sur votre téléphone, avec des touches pour Entrée, Échap, Tab, ⇧Tab, Ctrl+C et les flèches, et un champ pour les longs prompts que vous pouvez dicter. Si le shell ou l'agent suggère un prompt, Tab le copie dans le champ pour le compléter ou l'envoyer. Vos propres raccourcis sont en tête de la barre de touches : un appui envoie « Lance les tests » ou /compact."
+    }
+   },
+   {
+    "t": {
+     "en": "Answer without opening the app",
+     "de": "Antworten, ohne die App zu öffnen",
+     "es": "Responder sin abrir la app",
+     "it": "Rispondere senza aprire l'app",
+     "fr": "Répondre sans ouvrir l'app"
+    },
+    "p": {
+     "en": "When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.",
+     "de": "Wartet ein Agent, zeigt die Benachrichtigung seine Frage und die Auswahl: „1 · Ja“, Enter oder eine Antwort als Text. Leitstand prüft vorher, dass der Tab noch genau das fragt. Ein Widget und eine Kachel in den Schnelleinstellungen zeigen, wie viele Agenten warten oder arbeiten.",
+     "es": "Cuando un agente espera, la notificación muestra su pregunta y las opciones: toca «1 · Sí», Enter o responde con texto. Leitstand comprueba antes que la pestaña sigue preguntando exactamente eso. Un widget y un mosaico de ajustes rápidos muestran cuántos agentes esperan o trabajan.",
+     "it": "Quando un agente aspetta, la notifica mostra la domanda e le opzioni: tocca «1 · Sì», Invio o rispondi con un testo. Leitstand controlla prima che la scheda chieda ancora esattamente quello. Un widget e un riquadro delle impostazioni rapide mostrano quanti agenti aspettano o lavorano.",
+     "fr": "Quand un agent attend, la notification affiche sa question et les choix : touchez « 1 · Oui », Entrée ou répondez par un texte. Leitstand vérifie d'abord que l'onglet pose toujours exactement cette question. Un widget et une tuile des réglages rapides indiquent combien d'agents attendent ou travaillent."
+    }
+   },
+   {
+    "t": {
+     "en": "What did the agent change?",
+     "de": "Was hat der Agent geändert?",
+     "es": "¿Qué ha cambiado el agente?",
+     "it": "Cosa ha cambiato l'agente?",
+     "fr": "Qu'a changé l'agent ?"
+    },
+    "p": {
+     "en": "From the mirror, one button shows the tab's project: uncommitted changes and new files with coloured lines, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.",
+     "de": "Aus der Spiegelansicht zeigt ein Knopf das Projekt des Tabs: nicht committete Änderungen und neue Dateien mit farbigen Zeilen, dazu die letzten Commits. Nur lesend, über dieselbe SSH-Verbindung, und git so eingestellt, dass ein Repository keine eigenen Programme starten kann.",
+     "es": "Desde el reflejo, un botón muestra el proyecto de la pestaña: cambios sin confirmar y archivos nuevos con líneas en color, y los últimos commits. Solo lectura, por la misma conexión SSH, con git configurado para que un repositorio no pueda lanzar programas propios.",
+     "it": "Dal riflesso, un pulsante mostra il progetto della scheda: modifiche non committate e file nuovi con righe colorate, poi gli ultimi commit. Solo lettura, sulla stessa connessione SSH, con git impostato in modo che un repository non possa avviare programmi propri.",
+     "fr": "Depuis le reflet, un bouton montre le projet de l'onglet : modifications non commitées et nouveaux fichiers avec des lignes en couleur, puis les derniers commits. En lecture seule, par la même connexion SSH, avec git réglé pour qu'un dépôt ne puisse lancer aucun programme à lui."
     }
    },
    {
@@ -363,11 +404,11 @@
      "fr": "Rien entre les deux"
     },
     "p": {
-     "en": "No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port.",
-     "de": "Kein Konto, keine Werbung, keine Analyse. Private Schlüssel bleiben auf dem Handy, versiegelt unter einem nicht exportierbaren Schlüssel im Android Keystore. Der Hilfsdienst auf dem Mac hört auf einem Unix-Socket, nie auf einem Netzwerk-Port.",
-     "es": "Sin cuenta, sin anuncios, sin analítica. Las claves privadas se quedan en el móvil, selladas con una clave del Android Keystore que no se puede exportar. El ayudante del Mac escucha en un socket Unix, nunca en un puerto de red.",
-     "it": "Nessun account, nessuna pubblicità, nessuna analisi. Le chiavi private restano sul telefono, sigillate con una chiave dell'Android Keystore non esportabile. L'helper sul Mac ascolta su un socket Unix, mai su una porta di rete.",
-     "fr": "Pas de compte, pas de publicité, pas de mesure d'audience. Les clés privées restent sur le téléphone, scellées par une clé non exportable de l'Android Keystore. L'assistant du Mac écoute sur un socket Unix, jamais sur un port réseau."
+     "en": "No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port. If you like, a fingerprint locks the app.",
+     "de": "Kein Konto, keine Werbung, keine Analyse. Private Schlüssel bleiben auf dem Handy, versiegelt unter einem nicht exportierbaren Schlüssel im Android Keystore. Der Hilfsdienst auf dem Mac hört auf einem Unix-Socket, nie auf einem Netzwerk-Port. Auf Wunsch sperrt ein Fingerabdruck die App.",
+     "es": "Sin cuenta, sin anuncios, sin analítica. Las claves privadas se quedan en el móvil, selladas con una clave del Android Keystore que no se puede exportar. El ayudante del Mac escucha en un socket Unix, nunca en un puerto de red. Si quieres, una huella bloquea la app.",
+     "it": "Nessun account, nessuna pubblicità, nessuna analisi. Le chiavi private restano sul telefono, sigillate con una chiave dell'Android Keystore non esportabile. L'helper sul Mac ascolta su un socket Unix, mai su una porta di rete. Se vuoi, un'impronta blocca l'app.",
+     "fr": "Pas de compte, pas de publicité, pas de mesure d'audience. Les clés privées restent sur le téléphone, scellées par une clé non exportable de l'Android Keystore. L'assistant du Mac écoute sur un socket Unix, jamais sur un port réseau. Si vous le souhaitez, une empreinte verrouille l'app."
     }
    }
   ],
@@ -462,6 +503,23 @@
      "es": "Claude Code, Codex o Antigravity en una carpeta de proyecto del Mac, o una pestaña vacía.",
      "it": "Claude Code, Codex o Antigravity in una cartella di progetto sul Mac, oppure una scheda vuota.",
      "fr": "Claude Code, Codex ou Antigravity dans un dossier de projet du Mac, ou un onglet vide."
+    }
+   },
+   {
+    "id": "changes",
+    "t": {
+     "en": "What changed",
+     "de": "Was sich geändert hat",
+     "es": "Qué ha cambiado",
+     "it": "Cosa è cambiato",
+     "fr": "Ce qui a changé"
+    },
+    "p": {
+     "en": "The agent's work in the project: changed and new files, a coloured diff and the recent commits.",
+     "de": "Die Arbeit des Agenten im Projekt: geänderte und neue Dateien, ein farbiger Diff und die letzten Commits.",
+     "es": "El trabajo del agente en el proyecto: archivos cambiados y nuevos, un diff en color y los últimos commits.",
+     "it": "Il lavoro dell'agente nel progetto: file modificati e nuovi, un diff colorato e gli ultimi commit.",
+     "fr": "Le travail de l'agent dans le projet : fichiers modifiés et nouveaux, un diff en couleur et les derniers commits."
     }
    },
    {
@@ -584,11 +642,11 @@
      "fr": "Installez l'assistant sur le Mac"
     },
     "p": {
-     "en": "Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: <code>Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.</code> By hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. The terminal works without it.",
-     "de": "Nur für die iTerm2-Tabs: Schalte in iTerm2 die Python-API ein (Settings → General → Magic). Am einfachsten lässt du einen KI-Agenten wie Claude Code oder Codex im Terminal des Macs installieren, zum Beispiel mit: <code>Installiere den Leitstand-Hilfsdienst auf diesem Mac: Klone https://github.com/pepperonas/leitstand nach ~/leitstand, lies mac/README.md, führe mac/install.sh aus und prüfe, dass der LaunchAgent io.celox.leitstand-iterm läuft.</code> Von Hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Das Terminal geht auch ohne.",
-     "es": "Solo para las pestañas de iTerm2: activa la API de Python de iTerm2 (Settings → General → Magic). Lo más fácil es que un agente de programación como Claude Code o Codex lo instale en el terminal del Mac, por ejemplo con: <code>Instala el ayudante de Leitstand en este Mac: clona https://github.com/pepperonas/leitstand en ~/leitstand, lee mac/README.md, ejecuta mac/install.sh y comprueba que el LaunchAgent io.celox.leitstand-iterm está en marcha.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. El terminal funciona sin él.",
-     "it": "Solo per le schede di iTerm2: attiva l'API Python di iTerm2 (Settings → General → Magic). Il modo più semplice è far installare a un agente di programmazione come Claude Code o Codex nel terminale del Mac, per esempio con: <code>Installa l'helper di Leitstand su questo Mac: clona https://github.com/pepperonas/leitstand in ~/leitstand, leggi mac/README.md, esegui mac/install.sh e controlla che il LaunchAgent io.celox.leitstand-iterm sia attivo.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Il terminale funziona anche senza.",
-     "fr": "Seulement pour les onglets iTerm2 : activez l'API Python d'iTerm2 (Settings → General → Magic). Le plus simple est de laisser un agent de code comme Claude Code ou Codex l'installer dans le terminal du Mac, par exemple avec : <code>Installe l'assistant Leitstand sur ce Mac : clone https://github.com/pepperonas/leitstand dans ~/leitstand, lis mac/README.md, lance mac/install.sh et vérifie que le LaunchAgent io.celox.leitstand-iterm tourne.</code> À la main : <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Le terminal fonctionne sans."
+     "en": "Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: <code>Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.</code> By hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. The terminal works without it. On a Linux server the same two commands install it for tmux (needs <code>python3-venv</code> and <code>tmux</code>); there is no background service.",
+     "de": "Nur für die iTerm2-Tabs: Schalte in iTerm2 die Python-API ein (Settings → General → Magic). Am einfachsten lässt du einen KI-Agenten wie Claude Code oder Codex im Terminal des Macs installieren, zum Beispiel mit: <code>Installiere den Leitstand-Hilfsdienst auf diesem Mac: Klone https://github.com/pepperonas/leitstand nach ~/leitstand, lies mac/README.md, führe mac/install.sh aus und prüfe, dass der LaunchAgent io.celox.leitstand-iterm läuft.</code> Von Hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Das Terminal geht auch ohne. Auf einem Linux-Server installieren dieselben zwei Befehle ihn für tmux (braucht <code>python3-venv</code> und <code>tmux</code>); ein Hintergrunddienst entfällt.",
+     "es": "Solo para las pestañas de iTerm2: activa la API de Python de iTerm2 (Settings → General → Magic). Lo más fácil es que un agente de programación como Claude Code o Codex lo instale en el terminal del Mac, por ejemplo con: <code>Instala el ayudante de Leitstand en este Mac: clona https://github.com/pepperonas/leitstand en ~/leitstand, lee mac/README.md, ejecuta mac/install.sh y comprueba que el LaunchAgent io.celox.leitstand-iterm está en marcha.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. El terminal funciona sin él. En un servidor Linux, los mismos dos comandos lo instalan para tmux (necesita <code>python3-venv</code> y <code>tmux</code>); no hay servicio en segundo plano.",
+     "it": "Solo per le schede di iTerm2: attiva l'API Python di iTerm2 (Settings → General → Magic). Il modo più semplice è far installare a un agente di programmazione come Claude Code o Codex nel terminale del Mac, per esempio con: <code>Installa l'helper di Leitstand su questo Mac: clona https://github.com/pepperonas/leitstand in ~/leitstand, leggi mac/README.md, esegui mac/install.sh e controlla che il LaunchAgent io.celox.leitstand-iterm sia attivo.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Il terminale funziona anche senza. Su un server Linux gli stessi due comandi lo installano per tmux (servono <code>python3-venv</code> e <code>tmux</code>); non c'è alcun servizio in background.",
+     "fr": "Seulement pour les onglets iTerm2 : activez l'API Python d'iTerm2 (Settings → General → Magic). Le plus simple est de laisser un agent de code comme Claude Code ou Codex l'installer dans le terminal du Mac, par exemple avec : <code>Installe l'assistant Leitstand sur ce Mac : clone https://github.com/pepperonas/leitstand dans ~/leitstand, lis mac/README.md, lance mac/install.sh et vérifie que le LaunchAgent io.celox.leitstand-iterm tourne.</code> À la main : <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Le terminal fonctionne sans. Sur un serveur Linux, les deux mêmes commandes l'installent pour tmux (il faut <code>python3-venv</code> et <code>tmux</code>) ; aucun service en arrière-plan."
     }
    }
   ],
@@ -648,11 +706,11 @@
      "fr": "Ça marche sans Mac ?"
     },
     "a": {
-     "en": "The SSH terminal works with any machine that runs an SSH server. The tab list, the mirror and starting agents need iTerm2 on a Mac. Sending images needs a POSIX shell on the remote machine, so Windows hosts do not work.",
-     "de": "Das SSH-Terminal geht mit jedem Rechner, auf dem ein SSH-Server läuft. Tab-Liste, Spiegel und Agentenstart brauchen iTerm2 auf einem Mac. Bilder schicken braucht eine POSIX-Shell auf dem Rechner, Windows-Hosts gehen deshalb nicht.",
-     "es": "El terminal SSH funciona con cualquier máquina que tenga un servidor SSH. La lista de pestañas, el reflejo y el inicio de agentes necesitan iTerm2 en un Mac. Enviar imágenes necesita un shell POSIX en la máquina remota, así que los hosts Windows no funcionan.",
-     "it": "Il terminale SSH funziona con qualsiasi macchina che esegua un server SSH. L'elenco delle schede, il riflesso e l'avvio degli agenti richiedono iTerm2 su un Mac. L'invio di immagini richiede una shell POSIX sulla macchina remota, quindi gli host Windows non funzionano.",
-     "fr": "Le terminal SSH fonctionne avec toute machine qui fait tourner un serveur SSH. La liste des onglets, le reflet et le lancement d'agents demandent iTerm2 sur un Mac. L'envoi d'images demande un shell POSIX sur la machine distante, donc les hôtes Windows ne fonctionnent pas."
+     "en": "Yes. The SSH terminal works with any machine that runs an SSH server. On a Linux server, Leitstand mirrors the windows of your tmux sessions instead of iTerm2 tabs: tab list, mirror, starting agents and answers work the same. Attachments need a POSIX shell, so Windows hosts do not work.",
+     "de": "Ja. Das SSH-Terminal geht mit jedem Rechner, auf dem ein SSH-Server läuft. Auf einem Linux-Server spiegelt Leitstand die Fenster deiner tmux-Sitzungen statt iTerm2-Tabs: Tab-Liste, Spiegel, Agentenstart und Antworten gehen genauso. Anhänge brauchen eine POSIX-Shell, Windows-Hosts gehen deshalb nicht.",
+     "es": "Sí. El terminal SSH funciona con cualquier máquina que tenga un servidor SSH. En un servidor Linux, Leitstand refleja las ventanas de tus sesiones tmux en lugar de pestañas de iTerm2: la lista de pestañas, el reflejo, el inicio de agentes y las respuestas funcionan igual. Los adjuntos necesitan un shell POSIX, así que los hosts Windows no funcionan.",
+     "it": "Sì. Il terminale SSH funziona con qualsiasi macchina che esegua un server SSH. Su un server Linux, Leitstand rispecchia le finestre delle tue sessioni tmux invece delle schede di iTerm2: elenco delle schede, riflesso, avvio degli agenti e risposte funzionano allo stesso modo. Gli allegati richiedono una shell POSIX, quindi gli host Windows non funzionano.",
+     "fr": "Oui. Le terminal SSH fonctionne avec toute machine qui fait tourner un serveur SSH. Sur un serveur Linux, Leitstand reflète les fenêtres de vos sessions tmux au lieu des onglets iTerm2 : la liste des onglets, le reflet, le lancement d'agents et les réponses fonctionnent pareil. Les pièces jointes demandent un shell POSIX, donc les hôtes Windows ne fonctionnent pas."
     }
    },
    {
