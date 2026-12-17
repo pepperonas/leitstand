@@ -5,7 +5,7 @@ import time
 import pytest
 
 from leitstand_iterm.iterm_api import ItermUnavailable
-from leitstand_iterm import __version__
+from leitstand_iterm import __version__, updater
 from leitstand_iterm.server import Server
 
 from fake_backend import FakeBackend
@@ -63,7 +63,7 @@ def test_hello_first():
     async def t():
         h = Harness(two_tabs())
         await h.until(lambda: h.out)
-        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": __version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
+        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": __version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update"]}
         assert await h.eof() == 0
     run(t())
 
@@ -632,4 +632,68 @@ def test_explicit_restore_by_one_of_two_only_releases_and_tells_the_other_later(
         await a.until(lambda: len(a.ops("restored")) == 2)  # the actual restore
         await a.eof()
         await bb.eof()
+    run(t())
+
+
+# --- update -------------------------------------------------------------------
+
+def test_update_rejects_bad_tags():
+    async def t():
+        h = Harness(two_tabs(), updater=lambda tag: "0.8.0")
+        for tag in ("latest", "v1.0.0/../x"):
+            h.req(op="update", tag=tag, req="u")
+        await h.until(lambda: len(h.ops("error")) >= 2)
+        assert [e["code"] for e in h.ops("error")] == ["bad_request", "bad_request"]
+        assert await h.eof() == 0
+    run(t())
+
+
+def test_update_replies_before_restarting():
+    events = []
+
+    async def t():
+        h = Harness(two_tabs(), updater=lambda tag: events.append(("update", tag)) or "0.8.0",
+                    on_updated=lambda: events.append(("restart", len(h.ops("updated")))))
+        h.req(op="update", tag="v0.9.0", req="u1")
+        await h.until(lambda: ("restart", 1) in events)
+        assert h.ops("updated") == [{"op": "updated", "req": "u1", "version": "0.8.0"}]
+        assert events == [("update", "v0.9.0"), ("restart", 1)]
+        await h.eof()
+    run(t())
+
+
+def test_update_failure_does_not_restart():
+    restarted = []
+
+    def fail(tag):
+        raise updater.UpdateError("checksum does not match")
+
+    async def t():
+        h = Harness(two_tabs(), updater=fail, on_updated=lambda: restarted.append(1))
+        h.req(op="update", tag="v0.9.0", req="u1")
+        await h.until(lambda: h.ops("error"))
+        assert h.ops("error")[0] == {"op": "error", "code": "update_failed", "message": "checksum does not match", "req": "u1"}
+        assert restarted == []
+        await h.eof()
+    run(t())
+
+
+def test_second_update_while_one_runs_is_busy():
+    gate = __import__("threading").Event()
+
+    def slow(tag):
+        gate.wait(5)
+        return "0.8.0"
+
+    async def t():
+        h = Harness(two_tabs(), updater=slow)
+        h.req(op="update", tag="v0.9.0", req="a")
+        h.req(op="update", tag="v0.9.0", req="b")
+        await h.until(lambda: h.ops("error"))
+        assert h.ops("error")[0]["code"] == "update_failed" and h.ops("error")[0]["req"] == "b"
+        h.req(op="ping")
+        await h.until(lambda: h.ops("pong"))  # the connection is not blocked meanwhile
+        gate.set()
+        await h.until(lambda: h.ops("updated"))
+        await h.eof()
     run(t())

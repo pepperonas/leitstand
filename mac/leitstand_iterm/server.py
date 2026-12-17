@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from . import classify, paths, protocol
+from . import updater as updater_mod
 from . import usage as usage_mod
 from .output import FRAME_BACKLOG_LIMIT
 from .iterm_api import Backend, ItermUnavailable, Screen, TabGone
@@ -114,12 +115,18 @@ class Server:
                  registry: WindowRegistry | None = None,
                  clock: Callable[[], float] = time.monotonic,
                  home: str | None = None,
-                 usage: Any = None) -> None:
+                 usage: Any = None,
+                 updater: Callable[[str], str] | None = None,
+                 on_updated: Callable[[], None] | None = None) -> None:
         self.backend = backend
         # `dirs` and `launch` never leave this folder (tests pass a temporary one).
         self.home = home if home is not None else paths.user_home()
         # Usage limits of the AI tools (`usage`); by default the process-wide collector.
         self._usage = usage
+        # `update`: installs the helper of a release; on_updated ends the daemon (launchd restarts it).
+        self._updater = updater if updater is not None else updater_mod.update
+        self._on_updated = on_updated
+        self._update_task: asyncio.Task | None = None
         # A phone in airplane mode does not close its TCP connection, and sshd may not notice
         # for hours, so stdin EOF never comes. While a window is resized the app pings every
         # 15 s; after idle_restore_after seconds without any request, sizes are restored.
@@ -483,6 +490,32 @@ class Server:
         await self.backend.move_tab(req["id"], req["to"], req["place"] == "before")
         # The new order reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "moved", "req": req["req"], "id": req["id"]})
+
+    async def _op_update(self, req: dict) -> None:
+        # Runs aside: requests are handled one after another, a minutes-long pip run must not
+        # hold up pings and the rest of this connection.
+        if not updater_mod.try_begin():
+            raise ProtocolError("update_failed", "an update is already running")
+        self._update_task = asyncio.ensure_future(self._run_update(req["tag"], req["req"]))
+
+    async def _run_update(self, tag: str, rid: str) -> None:
+        try:
+            try:
+                version = await asyncio.to_thread(self._updater, tag)
+            except updater_mod.UpdateError as e:
+                self._send(protocol.error("update_failed", str(e), None, rid))
+                return
+            except Exception as e:  # noqa: BLE001
+                _log(f"update failed: {type(e).__name__}")
+                self._send(protocol.error("update_failed", type(e).__name__, None, rid))
+                return
+            self._send({"op": "updated", "req": rid, "version": version})
+            _log(f"updated to {version} from {tag}")
+            if self._on_updated is not None:
+                await asyncio.sleep(0.3)  # let the reply leave before the daemon ends
+                self._on_updated()
+        finally:
+            updater_mod.end()
 
     async def _op_usage(self, req: dict) -> None:
         collector = self._usage if self._usage is not None else usage_mod.shared(self.home)

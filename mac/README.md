@@ -73,7 +73,7 @@ so `async_create` never runs the blocking AppleScript on the event loop.
 ## Protocol v1
 
 One JSON object per line, UTF-8, every message has `op`. On start the helper sends
-`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move","color","usage"]}`.
+`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move","color","usage","update"]}`.
 `backend` is `iterm2` or `tmux`; with tmux, `iterm` is `""` and `tmux` holds tmux's version
 (`"tmux":"tmux 3.8"`). An app that does not know `backend` reads it as iTerm2. `caps` names the requests
 added after the first v1 helper (an app that sees no `caps` talks to an older helper and must not
@@ -96,6 +96,7 @@ send them); if iTerm2 cannot be reached it sends
 | `{"op":"move","id":S,"to":T,"place":"before"\|"after","req":R}` | `{"op":"moved","req":R,"id":S}`: moves the tab holding session `S` right before or after the tab holding `T`, into that tab's window if it is another one (`Window.async_set_tabs`; tmux: `move-window -b/-a`). Both ids must be in the current list. The new order arrives with the next `tabs` |
 | `{"op":"color","id":S,"color":"#rrggbb"\|null,"req":R}` | `{"op":"colored","req":R,"id":S,"color":<as set>}`: sets the tab colour of the session (profile keys `Use Tab Color`/`Tab Color` and their Light/Dark variants, session-local) or removes it (`null`); tmux keeps it in the window option `@leitstand-color` and colours the window's status entry. Each entry of `tabs` carries `"color"`: the colour iTerm2 shows (for separate light/dark colours the one of the current appearance) or `null` |
 | `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
+| `{"op":"update","tag":"vX.Y.Z","req":R}` | `{"op":"updated","req":R,"version":V}`: installs the helper of that Leitstand release, see [Update](#update); errors are `bad_request` (not a release tag) or `update_failed` |
 | `{"op":"usage","req":R}` | `{"op":"usage","req":R,"providers":[Provider…]}`: the usage limits of the AI tools on this machine, see [Usage limits](#usage-limits) |
 | `{"op":"ping"}` | `{"op":"pong"}`; like every request it counts as a sign of life |
 
@@ -235,6 +236,17 @@ still-connected client that had resized it then gets `{"op":"restored"}` (the on
 `restore`, on stdin EOF and on the first SIGTERM/SIGHUP/SIGINT; further signals are ignored so they
 cannot interrupt the restore, and a window is forgotten only after its frame was set (a failed
 window answers `restore` with `error internal "restore incomplete"` and is retried next time).
+
+## Update
+
+`hello` carries `"helper"`, the helper's own version; the app compares it with the version it was
+built with and offers an update. `update` downloads `SHA256SUMS.txt` and the one
+`leitstand_iterm-<version>-py3-none-any.whl` it lists from
+`github.com/pepperonas/leitstand/releases/download/<tag>/` (HTTPS, at most 20 MB each), checks the
+SHA-256, installs the wheel with the pip of its own venv and answers `updated`. Then the daemon ends
+and launchd starts it again on the new code (on Linux the next connection runs it). Only tags of the
+form `vX.Y.Z` are accepted, only one update runs at a time, and the connection keeps working while
+it runs. If that version is already installed, the answer comes at once and nothing restarts.
 
 ## Usage limits
 

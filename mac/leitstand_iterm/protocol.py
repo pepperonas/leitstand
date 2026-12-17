@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Union
 
 PROTOCOL_VERSION = 1
-CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]  # requests beyond the original v1 set; older apps ignore the field
+CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update"]  # requests beyond the original v1 set; older apps ignore the field
 MAX_HISTORY_LINES = 2000
 MAX_COLS = 1000
 MAX_ROWS = 1000
@@ -186,6 +186,14 @@ def parse_request(raw: str) -> dict:
         if place not in ("before", "after"):
             raise ProtocolError("bad_request", "'move' needs 'place' before or after", sid, rid)
         return {"op": op, "id": sid, "to": to, "place": place, "req": rid}
+    if op == "update":
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", "'update' needs a non-empty string 'req'")
+        tag = req.get("tag")
+        if not isinstance(tag, str) or re.fullmatch(r"v\d+\.\d+\.\d+", tag) is None:
+            raise ProtocolError("bad_request", "'update' needs a release tag like v1.2.3", None, rid)
+        return {"op": op, "tag": tag, "req": rid}
     if op == "usage":
         rid = req.get("req")
         if not isinstance(rid, str) or not rid:

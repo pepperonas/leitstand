@@ -156,7 +156,8 @@ class Daemon:
             if backend is None:
                 out.send(protocol.error("iterm_unavailable", self._last_error))
                 return
-            server = Server(backend, out.send, backlog=out.backlog, registry=self._windows)
+            server = Server(backend, out.send, backlog=out.backlog, registry=self._windows,
+                            on_updated=self.shutdown)
             rc = await server.run(reader)  # restores this client's windows when it ends
             if rc == EXIT_ITERM_UNAVAILABLE:
                 self._drop(backend)
