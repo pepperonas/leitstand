@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Artwork and launcher icons for Leitstand, from one deterministic script.
 
-    python3 scripts/art.py             # launcher vectors, SVGs, mascot, banner, hero, colony
+    python3 scripts/art.py             # launcher vectors, SVGs, mascot, banner, hero
     python3 scripts/art.py --mobile    # German and English stories and feed images
     python3 scripts/art.py --marketing # hero, README banner, GitHub and Open Graph previews
     python3 scripts/art.py --check     # exit 1 if a generated SVG/XML differs from the committed one
     python3 scripts/art.py --screens   # docs/screenshots/*.webp + overview strips from ScreenshotTest PNGs
-    python3 scripts/art.py --site      # website/assets: gallery cards (en, de), diagram, colony, touch icon
+    python3 scripts/art.py --site      # website/assets: gallery cards (en, de), agent showcase, touch icon
 
 Visual identity (matching Color.kt — "a control room at night"):
   - App logo / launcher icon / status-bar icon / website mark: the classic, clean terminal prompt
     mark `>_` (signal cyan `#7FD8E8` chevron + warm amber `#F2B45A` cursor) on deep slate `#0F1720`.
-  - Mascot (About card, colony): a calm, alert, natural meerkat
+  - Mascot (About card, lock screen): a calm, alert, natural meerkat
     sentinel keeping watch over terminals in the same dark-slate, cyan and amber palette.
 """
 import math
@@ -421,7 +421,7 @@ def backdrop(w, h, cx, cy, halo_r):
 
 
 def mascot_scene(size=1024):
-    """The watchful meerkat in its calm control room — About card and docs/mascot.webp."""
+    """The watchful meerkat in its calm control room — About card and lock screen."""
     s = size / 600
     fx = (size - 400 * s) / 2
     fy = size * 0.055
@@ -564,27 +564,6 @@ def hero():
     return svg_doc(W, H, body)
 
 
-COLONY = [  # centre x, top y, scale, flip, collar badge, gaze shift, paws
-    (128, 138, 0.78, False, CYAN, 4.0, "sides"),
-    (344, 96, 0.88, False, "#5BE38C", 2.5, "together"),
-    (560, 56, 0.98, False, AMBER, 0.0, "together"),
-    (776, 96, 0.88, True, "#6EA8FF", 2.5, "together"),
-    (992, 138, 0.78, True, "#FF8A4C", 4.0, "sides"),
-]
-
-
-def colony():
-    """The hidden extra: five lookout meerkats taking turns over a row of terminals."""
-    W, H = 1120, 800
-    body = backdrop(W, H, 560, 260, 420)
-    for cx, y, s, flip, badge, gaze, paws in COLONY:
-        body += svg_group(meerkat(badge=badge, head_turn=gaze, paws=paws), cx - 200 * s, y, s, flip=flip)
-    accents = [("#FF8A4C", None), ("#5BE38C", AMBER), ("#6EA8FF", None), ("#B1CBD1", None)]
-    for i, (c, st) in enumerate(accents):
-        body += terminal(30 + i * 270, 515, 250, 255, c, st, 6, i + 7)
-    return svg_doc(W, H, body)
-
-
 # --------------------------------------------------------------------------- Android vector drawables
 
 XML_HEAD = '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -689,7 +668,7 @@ def check():
 
 SCREEN_SRC = ROOT / "app/build/screenshots"
 SCREEN_DIR = ROOT / "docs/screenshots"
-SCREENS = ["hosts", "usage", "mirror", "history", "launch", "changes", "files", "markdown", "settings"]
+SCREENS = ["hosts", "usage", "mirror", "history", "launch", "changes", "files", "markdown"]
 OVERVIEW = ["hosts", "mirror", "launch"]
 
 
@@ -726,7 +705,7 @@ def screens():
 
 
 SITE_DIR = ROOT / "website/assets"
-GALLERY = [("hosts", "top"), ("usage", "top"), ("mirror", "bottom"), ("history", "bottom"), ("launch", "bottom"), ("changes", "top"), ("files", "top"), ("markdown", "top"), ("settings", "top")]
+GALLERY = [("hosts", "top"), ("usage", "top"), ("mirror", "bottom"), ("history", "bottom"), ("launch", "bottom"), ("changes", "top"), ("files", "top"), ("markdown", "top")]
 
 
 def webp_jpg(svg, w, h, base, quality=82):
@@ -770,85 +749,23 @@ def gallery_overview(lang):
     return svg_doc(W, H, backdrop(W, H, W / 2, H / 2, 420) + out)
 
 
-def laptop(x, y, w):
-    h = w * .62
-    out = [
-        f'<path d="{rrect_d(x, y, w, h, 22)}" fill="{SLATE_CARD}" stroke="{SLATE_EDGE}" stroke-width="5"/>',
-        f'<path d="{rrect_d(x + 14, y + 14, w - 28, h - 28, 12)}" fill="{NIGHT}"/>',
-        f'<path d="M{n(x - 42)},{n(y + h + 6)} h{n(w + 84)} l-34,32 h{n(-(w + 16))} z" fill="{SLATE_HEADER}" '
-        f'stroke="{SLATE_EDGE}" stroke-width="5" stroke-linejoin="round"/>',
-    ]
-    tw, th = (w - 28 - 3 * 14) / 2, (h - 28 - 3 * 14) / 2
-    for i, (c, st) in enumerate([("#FF8A4C", None), ("#5BE38C", AMBER), ("#6EA8FF", None), ("#B1CBD1", None)]):
-        out.append(terminal(x + 28 + (i % 2) * (tw + 14), y + 28 + (i // 2) * (th + 14), tw, th, c, st, 3, i + 20))
-    return "".join(out)
-
-
-def handset(x, y, w):
-    h = w * 2.05
-    out = [
-        f'<path d="{rrect_d(x, y, w, h, 38)}" fill="{NIGHT_DEEP}" stroke="{SLATE_EDGE}" stroke-width="5"/>',
-        f'<path d="{rrect_d(x + 12, y + 12, w - 24, h - 24, 28)}" fill="{SLATE_CARD}"/>',
-    ]
-    rows = [("#FF8A4C", AMBER), ("#5BE38C", "#263840"), ("#6EA8FF", "#263840"), ("#B1CBD1", "#1F362B")]
-    for i, (c, st) in enumerate(rows):
-        ry = y + 70 + i * 74
-        row_bg = "#2B2214" if i == 0 else SLATE_HEADER
-        out += [
-            f'<path d="{rrect_d(x + 28, ry, w - 56, 58, 16)}" fill="{row_bg}"/>',
-            f'<path d="{circle_d(x + 54, ry + 29, 10)}" fill="{c}"/>',
-            f'<path d="{rrect_d(x + 76, ry + 16, w * .24, 10, 5)}" fill="#DEE3E6" opacity=".82"/>',
-            f'<path d="{rrect_d(x + 76, ry + 34, w * .16, 8, 4)}" fill="#899295" opacity=".7"/>',
-            f'<path d="{rrect_d(x + w - 28 - 54, ry + 19, 42, 20, 10)}" fill="{st}"/>',
-        ]
-    return "".join(out)
-
-
-def padlock(cx, cy, s):
-    return (
-        f'<g transform="translate({n(cx)},{n(cy)}) scale({n(s)})">'
-        f'<path d="M-20,-6 v-14 a20,20 0 0 1 40,0 v14" fill="none" stroke="{OUTLINE}" stroke-width="11"/>'
-        f'<path d="M-20,-6 v-14 a20,20 0 0 1 40,0 v14" fill="none" stroke="{CYAN}" stroke-width="6"/>'
-        f'<path d="{rrect_d(-32, -8, 64, 52, 10)}" fill="{SLATE_HEADER}" stroke="{CYAN}" stroke-width="4"/>'
-        f'<path d="{circle_d(0, 15, 6)}" fill="{AMBER}"/>'
-        f'<path d="M0,18 v12" stroke="{AMBER}" stroke-width="5" stroke-linecap="round"/></g>'
-    )
-
-
-def no_cloud(cx, cy, s):
-    d = "M-70,30 a38,38 0 0 1 4,-74 a52,52 0 0 1 98,-10 a40,40 0 0 1 40,84 z"
-    return (
-        f'<g transform="translate({n(cx)},{n(cy)}) scale({n(s)})">'
-        f'<path d="{d}" fill="{SLATE_CARD}" stroke="#6F797C" stroke-width="5" stroke-dasharray="12 10" stroke-linejoin="round"/>'
-        f'<path d="M-86,56 L94,-76" stroke="{NIGHT_DEEP}" stroke-width="18" stroke-linecap="round"/>'
-        f'<path d="M-86,56 L94,-76" stroke="{AMBER}" stroke-width="9" stroke-linecap="round"/></g>'
-    )
-
-
-def how_it_works():
-    W, H = 1200, 900
-    body = (
-        backdrop(W, H, W / 2, 470, 360)
-        + f'<path d="M330,520 C480,440 700,600 820,520" fill="none" stroke="{NIGHT_DEEP}" stroke-width="20" stroke-linecap="round"/>'
-        + f'<path d="M330,520 C480,440 700,600 820,520" fill="none" stroke="{CYAN}" stroke-width="8" '
-          'stroke-dasharray="2 22" stroke-linecap="round"/>'
-        + padlock(575, 505, 1.25) + no_cloud(585, 210, 0.95)
-        + handset(110, 295, 230) + laptop(780, 325, 370)
-        + svg_group(meerkat(head_only=True, head_turn=2.0), 385, 610, 1.05)
-    )
-    return svg_doc(W, H, body)
+def agent_showcase(lang):
+    body = backdrop(1200, 900, 600, 450, 610)
+    for name, x, y in (("launch", 138, 108), ("mirror", 632, -150)):
+        src = (SCREEN_DIR / f"{lang}-{name}.webp").resolve().as_uri()
+        body += phone(x, y, 430, 932, src, name)
+    return svg_doc(1200, 900, body)
 
 
 def site():
     for lang in ("en", "de"):
         folder = SITE_DIR / "gallery" / ("" if lang == "en" else "de")
+        webp_jpg(agent_showcase(lang), 1200, 900, SITE_DIR / "showcase" / ("de" if lang == "de" else "") / "how")
         webp_jpg(gallery_overview(lang), 1120, 800, folder / "overview")
         for name, anchor in GALLERY:
             webp_jpg(gallery_card(lang, name, anchor), 1120, 800, folder / name)
-    webp_jpg(how_it_works(), 1200, 900, SITE_DIR / "showcase/how")
-    webp_jpg(colony(), 1120, 800, SITE_DIR / "eggs/colony")
     (SITE_DIR / "apple-touch-icon.png").write_bytes((ROOT / "docs/apple-touch-icon.png").read_bytes())
-    print("website/assets: gallery (en, de), showcase/how, eggs/colony, apple-touch-icon.png")
+    print("website/assets: gallery (en, de), showcase/how, apple-touch-icon.png")
 
 
 def main():
@@ -871,10 +788,8 @@ def main():
         path.write_text(text, encoding="utf-8")
     nodpi = ROOT / "app/src/main/res/drawable-nodpi"
     nodpi.mkdir(exist_ok=True)
-    webp(mascot_scene(1024), 1024, 1024, ROOT / "docs/mascot.webp", 84)
     webp(mascot_scene(1024), 1024, 1024, nodpi / "about_mascot.webp", 78, (384, 384))
     marketing()
-    webp(colony(), 1120, 800, ROOT / "docs/colony.webp", 84)
     render(svg_icon(flat=True, size=180), 180, 180, ROOT / "docs/apple-touch-icon.png")
     print("artwork written")
 

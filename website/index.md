@@ -47,7 +47,6 @@ Counted from the source code, updated with every change:
 - **What changed** — The agent's work in the project: changed and new files, a coloured diff and the recent commits. ([image](https://leitstand.celox.io/assets/gallery/changes.jpg))
 - **The Mac's files** — A project folder over SFTP: folders first, then files with size and date, and an Upload button for files from the phone. ([image](https://leitstand.celox.io/assets/gallery/files.jpg))
 - **Markdown, rendered** — A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser. ([image](https://leitstand.celox.io/assets/gallery/markdown.jpg))
-- **Settings and About** — Updates, notifications, the agent commands, and the About card with the version, the source and the licence. ([image](https://leitstand.celox.io/assets/gallery/settings.jpg))
 
 ## Install
 

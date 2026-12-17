@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 8,
+ "asset_version": 9,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -111,13 +111,6 @@
     "es": "terminado",
     "it": "finito",
     "fr": "terminé"
-   },
-   "x.wake": {
-    "en": "Wake the colony",
-    "de": "Kolonie wecken",
-    "es": "Despertar a la colonia",
-    "it": "Sveglia la colonia",
-    "fr": "Réveiller la colonie"
    },
    "x.soon": {
     "en": "First release coming soon",
@@ -247,11 +240,11 @@
    "fr": "Vos agents.<br>Dans votre poche."
   },
   "hero.lead": {
-   "en": "An SSH terminal for Android that mirrors the iTerm2 tabs on your Mac. You see which coding agent is waiting, answer it, start a new one and send it screenshots. The phone talks to your machine directly; no server of ours sits in between.",
-   "de": "Ein SSH-Terminal für Android, das die iTerm2-Tabs deines Macs spiegelt. Du siehst, welcher Coding-Agent wartet, antwortest ihm, startest einen neuen und schickst ihm Screenshots. Das Handy spricht direkt mit deinem Rechner; kein Server von uns sitzt dazwischen.",
-   "es": "Un terminal SSH para Android que refleja las pestañas de iTerm2 de tu Mac. Ves qué agente de programación está esperando, le respondes, inicias uno nuevo y le envías capturas. El móvil habla directamente con tu máquina; ningún servidor nuestro se interpone.",
-   "it": "Un terminale SSH per Android che rispecchia le schede di iTerm2 del tuo Mac. Vedi quale agente di programmazione è in attesa, gli rispondi, ne avvii uno nuovo e gli mandi screenshot. Il telefono parla direttamente con la tua macchina; nessun nostro server sta in mezzo.",
-   "fr": "Un terminal SSH pour Android qui reflète les onglets iTerm2 de votre Mac. Vous voyez quel agent de code attend, vous lui répondez, vous en lancez un nouveau et vous lui envoyez des captures. Le téléphone parle directement à votre machine ; aucun serveur à nous entre les deux."
+   "en": "Claude Code is waiting for an answer while Codex runs the tests. See both sessions on Android and reply over SSH, straight from your phone.",
+   "de": "Claude Code wartet auf deine Antwort, während Codex die Tests ausführt. Sieh beide Sitzungen auf deinem Android-Handy und antworte direkt per SSH.",
+   "es": "Claude Code espera tu respuesta mientras Codex ejecuta las pruebas. Consulta ambas sesiones en Android y responde por SSH desde el móvil.",
+   "it": "Claude Code aspetta una risposta mentre Codex esegue i test. Segui entrambe le sessioni su Android e rispondi via SSH dal telefono.",
+   "fr": "Claude Code attend votre réponse pendant que Codex lance les tests. Suivez les deux sessions sur Android et répondez en SSH depuis votre téléphone."
   },
   "pl.h": {
    "en": "Works with",
@@ -589,23 +582,6 @@
      "it": "Un README nel visualizzatore integrato: titoli, elenchi, codice e tabelle, disegnati dall'app senza browser.",
      "fr": "Un README dans la visionneuse intégrée : titres, listes, code et tableaux, dessinés par l'app sans navigateur."
     }
-   },
-   {
-    "id": "settings",
-    "t": {
-     "en": "Settings and About",
-     "de": "Einstellungen und Über",
-     "es": "Ajustes y Acerca de",
-     "it": "Impostazioni e Informazioni",
-     "fr": "Réglages et À propos"
-    },
-    "p": {
-     "en": "Updates, notifications, the agent commands, and the About card with the version, the source and the licence.",
-     "de": "Updates, Benachrichtigungen, die Agenten-Befehle und die Karte „Über“ mit Version, Quelltext und Lizenz.",
-     "es": "Actualizaciones, notificaciones, los comandos de los agentes y la tarjeta Acerca de, con la versión, el código y la licencia.",
-     "it": "Aggiornamenti, notifiche, i comandi degli agenti e la scheda Informazioni, con la versione, il codice e la licenza.",
-     "fr": "Mises à jour, notifications, les commandes des agents et la carte À propos, avec la version, le code source et la licence."
-    }
    }
   ],
   "showcase": {
@@ -613,25 +589,25 @@
    "width": 1200,
    "height": 900,
    "t": {
-    "en": "How it works",
-    "de": "So funktioniert es",
-    "es": "Cómo funciona",
-    "it": "Come funziona",
-    "fr": "Comment ça marche"
+    "en": "Start an agent and follow its work",
+    "de": "Einen Agenten starten und begleiten",
+    "es": "Inicia un agente y sigue su trabajo",
+    "it": "Avvia un agente e segui il suo lavoro",
+    "fr": "Lancez un agent et suivez son travail"
    },
    "p": {
-    "en": "Leitstand speaks SSH itself. For the tabs it runs <code>leitstand-iterm serve</code> on your Mac over that connection, without a PTY and without an open port; a small helper in your Mac session reads and drives iTerm2 through its Python API. Away from home, a mesh VPN such as Tailscale lets the same host entry work on mobile data. No server of ours is involved.",
-    "de": "Leitstand spricht SSH selbst. Für die Tabs startet es über diese Verbindung <code>leitstand-iterm serve</code> auf deinem Mac, ohne PTY und ohne offenen Port; ein kleiner Hilfsdienst in deiner Mac-Sitzung liest und steuert iTerm2 über dessen Python-API. Unterwegs sorgt ein Mesh-VPN wie Tailscale dafür, dass derselbe Host-Eintrag auch im Mobilfunk geht. Ein Server von uns ist nicht beteiligt.",
-    "es": "Leitstand habla SSH por sí mismo. Para las pestañas ejecuta <code>leitstand-iterm serve</code> en tu Mac por esa conexión, sin PTY y sin puerto abierto; un pequeño ayudante en tu sesión del Mac lee y maneja iTerm2 con su API de Python. Fuera de casa, una VPN en malla como Tailscale hace que la misma entrada de host funcione con datos móviles. No interviene ningún servidor nuestro.",
-    "it": "Leitstand parla SSH da solo. Per le schede avvia <code>leitstand-iterm serve</code> sul tuo Mac attraverso quella connessione, senza PTY e senza porte aperte; un piccolo helper nella tua sessione del Mac legge e comanda iTerm2 con la sua API Python. Fuori casa, una VPN mesh come Tailscale fa funzionare la stessa voce host anche con i dati mobili. Nessun nostro server è coinvolto.",
-    "fr": "Leitstand parle SSH lui-même. Pour les onglets, il lance <code>leitstand-iterm serve</code> sur votre Mac via cette connexion, sans PTY et sans port ouvert ; un petit assistant dans votre session Mac lit et pilote iTerm2 par son API Python. Hors de chez vous, un VPN maillé comme Tailscale permet à la même entrée d'hôte de fonctionner en données mobiles. Aucun serveur à nous n'intervient."
+    "en": "Pick a project folder and start Claude Code, Codex or Antigravity. When a test fails, open the tab, read the output and send a screenshot with your next instruction. The agent runs on your computer. Leitstand connects directly over SSH and mirrors iTerm2 tabs on macOS or tmux windows on Linux through a small helper.",
+    "de": "Wähle den Projektordner und starte Claude Code, Codex oder Antigravity. Schlägt ein Test fehl, öffne den Tab, lies die Ausgabe und schick dem Agenten einen Screenshot mit deiner nächsten Anweisung. Der Agent läuft auf deinem Rechner. Leitstand verbindet sich direkt per SSH und spiegelt über einen Hilfsdienst iTerm2-Tabs auf dem Mac oder tmux-Fenster unter Linux.",
+    "es": "Elige la carpeta del proyecto e inicia Claude Code, Codex o Antigravity. Si falla una prueba, abre la pestaña, lee el resultado y envía una captura con tu siguiente instrucción. El agente trabaja en tu equipo. Leitstand se conecta directamente por SSH y refleja las pestañas de iTerm2 en macOS o las ventanas de tmux en Linux mediante un pequeño servicio auxiliar.",
+    "it": "Scegli la cartella del progetto e avvia Claude Code, Codex o Antigravity. Se un test fallisce, apri la scheda, leggi il risultato e invia uno screenshot con la prossima istruzione. L’agente lavora sul tuo computer. Leitstand si collega direttamente via SSH e mostra le schede di iTerm2 su macOS o le finestre tmux su Linux tramite un piccolo servizio ausiliario.",
+    "fr": "Choisissez le dossier du projet et lancez Claude Code, Codex ou Antigravity. Si un test échoue, ouvrez l’onglet, lisez le résultat et envoyez une capture avec votre prochaine instruction. L’agent tourne sur votre ordinateur. Leitstand se connecte directement en SSH et affiche les onglets iTerm2 sur macOS ou les fenêtres tmux sur Linux grâce à un petit utilitaire."
    },
    "alt": {
-    "en": "Diagram: a phone joined to a laptop by one locked line, a crossed-out cloud above it, a meerkat keeping watch",
-    "de": "Schaubild: ein Handy, mit einem Laptop über eine verschlossene Leitung verbunden, darüber eine durchgestrichene Wolke, ein Erdmännchen hält Wache",
-    "es": "Esquema: un móvil unido a un portátil por una línea con candado, encima una nube tachada y un suricata vigilando",
-    "it": "Schema: un telefono collegato a un portatile da una linea con lucchetto, sopra una nuvola barrata, un suricato di guardia",
-    "fr": "Schéma : un téléphone relié à un portable par une ligne cadenassée, au-dessus un nuage barré, un suricate qui monte la garde"
+    "en": "Leitstand on Android showing the agent picker and a Claude Code terminal.",
+    "de": "Leitstand auf Android mit Agentenauswahl und einem Claude-Code-Terminal.",
+    "es": "Leitstand en Android con el selector de agentes y el terminal de Claude Code.",
+    "it": "Leitstand su Android con la scelta degli agenti e il terminale di Claude Code.",
+    "fr": "Leitstand sur Android avec le sélecteur d’agents et le terminal de Claude Code."
    }
   },
   "install": [
@@ -841,40 +817,6 @@
    "es": "El Mac tiene que estar despierto, con iTerm2 y el ayudante en marcha. El reflejo es un reflejo, no un PTY: una pestaña conserva su tamaño del Mac salvo que el formato automático cambie toda la ventana. El historial muestra las últimas 1000 líneas, sin búsqueda (mantén pulsada una línea para copiarla). La ruta de una imagen solo vale en la máquina donde termina la conexión SSH, y enviar desde un reflejo pulsa Enter. El terminal y las pestañas de iTerm2 se usan a diario en un móvil real; enviar imágenes, iniciar agentes, el historial e instalar una actualización están cubiertos por pruebas unitarias, pero aún no se han probado en uno.",
    "it": "Il Mac deve essere sveglio, con iTerm2 e l'helper in esecuzione. Il riflesso è un riflesso, non un PTY: una scheda mantiene la sua dimensione del Mac, a meno che il formato automatico non ridimensioni l'intera finestra. La cronologia mostra le ultime 1000 righe, senza ricerca (tieni premuta una riga per copiarla). Il percorso di un'immagine vale solo sulla macchina dove termina la connessione SSH, e inviare da un riflesso preme Invio. Il terminale e le schede di iTerm2 sono in uso ogni giorno su un telefono vero; l'invio di immagini, l'avvio degli agenti, la cronologia e l'installazione di un aggiornamento sono coperti da test unitari, ma non sono ancora stati provati su un telefono.",
    "fr": "Le Mac doit être réveillé, avec iTerm2 et l'assistant en marche. Le reflet est un reflet, pas un PTY : un onglet garde sa taille du Mac, sauf si le format automatique redimensionne toute la fenêtre. L'historique montre les 1000 dernières lignes, sans recherche (appui long pour copier des lignes). Le chemin d'une image n'est valable que sur la machine où se termine la connexion SSH, et envoyer depuis un reflet appuie sur Entrée. Le terminal et les onglets iTerm2 servent chaque jour sur un vrai téléphone ; l'envoi d'images, le lancement d'agents, l'historique et l'installation d'une mise à jour sont couverts par des tests unitaires, mais n'ont pas encore été essayés sur un téléphone."
-  },
-  "egg.h": {
-   "en": "The night shift",
-   "de": "Die Nachtschicht",
-   "es": "El turno de noche",
-   "it": "Il turno di notte",
-   "fr": "L'équipe de nuit"
-  },
-  "egg.lead": {
-   "en": "One meerkat keeps watch. The colony takes turns.",
-   "de": "Ein Erdmännchen hält Wache. Die Kolonie wechselt sich ab.",
-   "es": "Un suricata vigila. La colonia se turna.",
-   "it": "Un suricato fa la guardia. La colonia si dà il cambio.",
-   "fr": "Un suricate monte la garde. La colonie se relaie."
-  },
-  "eggs": [
-   {
-    "id": "colony",
-    "trigger": "meerkat",
-    "t": {
-     "en": "The colony",
-     "de": "Die Kolonie",
-     "es": "La colonia",
-     "it": "La colonia",
-     "fr": "La colonie"
-    },
-    "p": {
-     "en": "Hold the copyright, click the terminal symbol or type the word.",
-     "de": "Halte das Copyright gedrückt, klicke auf das Terminalsymbol oder tippe das Wort.",
-     "es": "Mantén pulsado el copyright, haz clic en el símbolo de terminal o escribe la palabra.",
-     "it": "Tieni premuto il copyright, clicca sul simbolo del terminale o digita la parola.",
-     "fr": "Maintenez le copyright, cliquez sur le symbole du terminal ou tapez le mot."
-    }
-   }
-  ]
+  }
  }
 }

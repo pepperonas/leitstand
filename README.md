@@ -42,6 +42,11 @@ screenshots. Open source, no ads, no tracking, no account.
 
 ## Screenshots
 
+Claude Code is waiting for an answer while Codex is still running tests. Open the waiting
+tab on your phone, send a screenshot with your question, then review the diff. To start
+another session in the project folder, choose **Start agent** and pick Claude Code, Codex
+or Antigravity.
+
 <p align="center"><img src="docs/screenshots/en-overview.webp" alt="Host list with iTerm2 tabs, the mirror of a waiting agent, and the agent start sheet" width="100%"></p>
 
 <table>
@@ -50,13 +55,12 @@ screenshots. Open source, no ads, no tracking, no account.
     <td><img src="docs/screenshots/en-usage.webp" alt="Usage limits of Claude Code, Codex and Antigravity with reset times, curves and a forecast" width="160"></td>
     <td><img src="docs/screenshots/en-mirror.webp" alt="Mirror of a Claude Code tab with two images and a prompt" width="160"></td>
     <td><img src="docs/screenshots/en-history.webp" alt="History of the tab, frozen, with Back to live" width="160"></td>
-    <td><img src="docs/screenshots/en-launch.webp" alt="Start agent: Claude Code, Codex or Antigravity in a folder" width="160"></td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/en-launch.webp" alt="Start agent: Claude Code, Codex or Antigravity in a folder" width="160"></td>
     <td><img src="docs/screenshots/en-changes.webp" alt="Changes: what an agent changed in the project, with a coloured diff and recent commits" width="160"></td>
     <td><img src="docs/screenshots/en-files.webp" alt="Files: a project folder on the Mac with folders, Markdown, PDF and an image" width="160"></td>
     <td><img src="docs/screenshots/en-markdown.webp" alt="A README in the built-in Markdown viewer with a list, code and a table" width="160"></td>
-    <td><img src="docs/screenshots/en-settings.webp" alt="Settings with the About card" width="160"></td>
   </tr>
 </table>
 
@@ -374,8 +378,9 @@ Without `LEITSTAND_SSHD` they are skipped. The helper on the Mac has its own tes
 
 Generated files:
 
-- `python3 scripts/art.py` draws the icon, banner, mascot and launcher vectors;
-  `--check` tells whether they are up to date.
+- `python3 scripts/art.py --check` checks the SVG and XML icon files.
+- `python3 scripts/art.py --marketing` generates the banner, hero and link preview.
+  `python3 scripts/art.py --mobile` builds the portrait images from the current screenshots.
 - `LEITSTAND_SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*Screenshot*Test'`, then
   `python3 scripts/art.py --screens`, makes the screenshots.
 - `python3 scripts/update-badges.py` updates the four numbers at the top.
@@ -412,6 +417,14 @@ runs tests and lint, builds and signs the APK, refuses a certificate other than 
 publishes `leitstand-vX.Y.Z.apk` with `SHA256SUMS.txt`. The release notes are the matching section
 of `CHANGELOG.md`. It needs the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
 `KEY_PASSWORD` and the repository variable `SIGNING_CERT_SHA256`.
+
+## Share Leitstand
+
+<a href="docs/marketing/feed-en.png"><img src="docs/marketing/feed-en.png" alt="Leitstand Instagram post" height="240"></a>
+<a href="docs/marketing/story-en.png"><img src="docs/marketing/story-en.png" alt="Leitstand WhatsApp status" height="240"></a>
+<a href="docs/marketing/story-terminal-en.png"><img src="docs/marketing/story-terminal-en.png" alt="Claude Code in the Android terminal" height="240"></a>
+
+[All images in English and German](docs/marketing) · [Link preview](docs/social-preview.png)
 
 ## Acknowledgements
 

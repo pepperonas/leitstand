@@ -42,6 +42,11 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 ## Bilder
 
+Claude Code wartet auf eine Antwort, während Codex noch Tests ausführt. Öffne den wartenden
+Tab auf dem Handy, schick einen Screenshot mit deiner Rückfrage und prüfe anschließend die
+Änderungen im Diff. Über **Agent starten** kannst du im Projektordner eine weitere Sitzung
+mit Claude Code, Codex oder Antigravity öffnen.
+
 <p align="center"><img src="docs/screenshots/de-overview.webp" alt="Hostliste mit iTerm2-Tabs, Spiegelansicht eines wartenden Agenten und das Blatt zum Agenten-Start" width="100%"></p>
 
 <table>
@@ -50,13 +55,12 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
     <td><img src="docs/screenshots/de-usage.webp" alt="Kontingente von Claude Code, Codex und Antigravity mit Zurücksetzen, Kurven und Prognose" width="160"></td>
     <td><img src="docs/screenshots/de-mirror.webp" alt="Spiegelansicht eines Claude-Code-Tabs mit zwei Bildern und einem Prompt" width="160"></td>
     <td><img src="docs/screenshots/de-history.webp" alt="Verlauf des Tabs, eingefroren, mit Zurück zu live" width="160"></td>
-    <td><img src="docs/screenshots/de-launch.webp" alt="Agent starten: Claude Code, Codex oder Antigravity in einem Ordner" width="160"></td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/de-launch.webp" alt="Agent starten: Claude Code, Codex oder Antigravity in einem Ordner" width="160"></td>
     <td><img src="docs/screenshots/de-changes.webp" alt="Änderungen: was ein Agent im Projekt geändert hat, mit farbigem Diff und letzten Commits" width="160"></td>
     <td><img src="docs/screenshots/de-files.webp" alt="Dateien: ein Projektordner am Mac mit Ordnern, Markdown, PDF und Bild" width="160"></td>
     <td><img src="docs/screenshots/de-markdown.webp" alt="Eine README im eingebauten Markdown-Viewer mit Liste, Code und Tabelle" width="160"></td>
-    <td><img src="docs/screenshots/de-settings.webp" alt="Einstellungen mit der Karte Über" width="160"></td>
   </tr>
 </table>
 
@@ -397,8 +401,9 @@ Ohne `LEITSTAND_SSHD` werden sie übersprungen. Der Hilfsdienst am Mac hat eigen
 
 Erzeugte Dateien:
 
-- `python3 scripts/art.py` zeichnet Icon, Banner, Maskottchen und die Launcher-Vektoren;
-  `--check` sagt, ob sie aktuell sind.
+- `python3 scripts/art.py --check` prüft die SVG- und XML-Dateien der App-Icons.
+- `python3 scripts/art.py --marketing` erzeugt Banner, Titelbild und Linkvorschau.
+  `python3 scripts/art.py --mobile` erzeugt die Hochformate aus den aktuellen Screenshots.
 - `LEITSTAND_SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*Screenshot*Test'`, danach
   `python3 scripts/art.py --screens`, erzeugt die Screenshots.
 - `python3 scripts/update-badges.py` aktualisiert die vier Zahlen oben.
@@ -435,6 +440,14 @@ führt Tests und Lint aus, baut und signiert die APK, lehnt jedes andere Zertifi
 genannte ab und veröffentlicht `leitstand-vX.Y.Z.apk` mit `SHA256SUMS.txt`. Die Release-Notizen
 sind der passende Abschnitt aus `CHANGELOG.md`. Es braucht die Secrets `KEYSTORE_BASE64`,
 `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` und die Repository-Variable `SIGNING_CERT_SHA256`.
+
+## Leitstand teilen
+
+<a href="docs/marketing/feed-de.png"><img src="docs/marketing/feed-de.png" alt="Leitstand als Instagram-Beitrag" height="240"></a>
+<a href="docs/marketing/story-de.png"><img src="docs/marketing/story-de.png" alt="Leitstand für den WhatsApp-Status" height="240"></a>
+<a href="docs/marketing/story-terminal-de.png"><img src="docs/marketing/story-terminal-de.png" alt="Claude Code im Android-Terminal" height="240"></a>
+
+[Alle Motive auf Deutsch und Englisch](docs/marketing) · [Linkvorschau](docs/social-preview.png)
 
 ## Dank
 
