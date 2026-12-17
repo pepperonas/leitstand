@@ -123,7 +123,7 @@
     <string name="iterm_retry">Retry</string>
     <string name="iterm_copy_install">Copy command</string>
     <string name="iterm_command_copied">Command copied.</string>
-    <string name="mirror_phone_format">Phone format</string>
+    <string name="mirror_phone_format">Auto format</string>
     <string name="mirror_switch_tab">Switch tab</string>
     <plurals name="mirror_other_waiting">
         <item quantity="one">%d other tab waiting</item>
@@ -505,4 +505,9 @@
     <string name="tab_list_expand">Show tabs</string>
     <string name="mirror_more">More</string>
     <string name="mirror_rename">Rename tab</string>
+    <string name="tab_color">Colour</string>
+    <string name="tab_color_title">Tab colour</string>
+    <string name="tab_color_none">No colour</string>
+    <string name="tab_color_failed">The tab colour could not be set.</string>
+    <string name="mirror_color">Tab colour</string>
 </resources>

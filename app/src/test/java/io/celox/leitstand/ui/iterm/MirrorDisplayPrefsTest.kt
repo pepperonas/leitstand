@@ -13,15 +13,15 @@ class MirrorDisplayPrefsTest {
 
     @Test fun defaultsWithoutAStoredValue() {
         val p = MirrorDisplayPrefs(context)
-        assertEquals(false, p.phoneFormat)
+        assertEquals("Auto-Format is on until switched off", true, p.phoneFormat)
         assertEquals(MirrorDisplayPrefs.DEFAULT_PHONE_FONT, p.phoneFont, 0f)
         assertEquals(1f, p.desktopZoom, 0f)
     }
 
     @Test fun chosenSizesSurviveANewInstance() {
-        MirrorDisplayPrefs(context).apply { phoneFormat = true; phoneFont = 13.5f; desktopZoom = 1.4f }
+        MirrorDisplayPrefs(context).apply { phoneFormat = false; phoneFont = 13.5f; desktopZoom = 1.4f }
         val again = MirrorDisplayPrefs(context)
-        assertEquals(true, again.phoneFormat)
+        assertEquals("switched off stays off", false, again.phoneFormat)
         assertEquals(13.5f, again.phoneFont, 0f)
         assertEquals(1.4f, again.desktopZoom, 0f)
         assertEquals(true, context.getSharedPreferences(MirrorDisplayPrefs.PREFS, Context.MODE_PRIVATE).contains("phone_font"))

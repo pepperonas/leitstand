@@ -62,7 +62,7 @@ def test_hello_first():
     async def t():
         h = Harness(two_tabs())
         await h.until(lambda: h.out)
-        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close", "move"]}
+        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color"]}
         assert await h.eof() == 0
     run(t())
 
@@ -76,7 +76,7 @@ def test_list_reports_tabs_and_only_resends_on_change():
         tabs = h.ops("tabs")[0]["tabs"]
         assert tabs[0] == {"id": "S1", "window": 0, "tab": 0, "title": "claude",
                            "cwd": "/Users/m/proj", "tool": "claude", "status": "done",
-                           "cols": 209, "rows": 45}
+                           "cols": 209, "rows": 45, "color": None}
         assert tabs[1]["tool"] == "shell" and tabs[1]["status"] == "unknown"
         assert tabs[1]["window"] == 1 and tabs[1]["cols"] == 100
         await asyncio.sleep(0.3)  # several polls, nothing changed

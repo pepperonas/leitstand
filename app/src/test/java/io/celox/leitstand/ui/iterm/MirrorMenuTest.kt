@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +25,7 @@ class MirrorMenuTest {
         var phone by mutableStateOf(false)
         val calls = mutableListOf<String>()
         compose.setContent {
-            MirrorMenu(phone, onPhoneFormat = { phone = it }, onOpenChanges = { calls += "changes" }, onRename = { calls += "rename" })
+            MirrorMenu(phone, onPhoneFormat = { phone = it }, onOpenChanges = { calls += "changes" }, onRename = { calls += "rename" }, onColor = { calls += "color" })
         }
         compose.onNodeWithTag(MIRROR_PHONE_FORMAT_TAG).assertDoesNotExist()
         compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
@@ -34,7 +36,9 @@ class MirrorMenuTest {
         compose.onNodeWithTag(MIRROR_CHANGES_TAG).performClick()
         compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
         compose.onNodeWithTag(MIRROR_RENAME_TAG).performClick()
-        assertEquals(listOf("changes", "rename"), calls)
+        compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
+        compose.onNodeWithTag(MIRROR_COLOR_TAG).performClick()
+        assertEquals(listOf("changes", "rename", "color"), calls)
     }
 
     @Test fun entriesWithoutAnActionAreLeftOut() {
@@ -42,6 +46,17 @@ class MirrorMenuTest {
         compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
         compose.onNodeWithTag(MIRROR_CHANGES_TAG).assertDoesNotExist()
         compose.onNodeWithTag(MIRROR_RENAME_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(MIRROR_COLOR_TAG).assertDoesNotExist()
         compose.onNodeWithTag(MIRROR_PHONE_FORMAT_TAG).assertExists()
+    }
+
+    /** Auto-Format is the last entry of the menu. */
+    @Test fun autoFormatIsAtTheBottom() {
+        compose.setContent { MirrorMenu(true, onPhoneFormat = {}, onOpenChanges = {}, onRename = {}, onColor = {}) }
+        compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
+        val top = { tag: String -> compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top }
+        val auto = top(MIRROR_PHONE_FORMAT_TAG)
+        listOf(MIRROR_CHANGES_TAG, MIRROR_RENAME_TAG, MIRROR_COLOR_TAG).forEach { assertTrue(it, top(it) < auto) }
+        compose.onNodeWithText("Auto format").assertExists()
     }
 }

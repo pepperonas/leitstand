@@ -15,6 +15,7 @@ Never logs screen contents.
 from __future__ import annotations
 
 import asyncio
+import re
 import hashlib
 import os
 import shutil
@@ -29,13 +30,15 @@ CALL_TIMEOUT = 5.0          # seconds per tmux command
 WATCH_INTERVAL = 0.25       # seconds between captures of a watched pane
 SEND_CHUNK = 1024           # bytes per send-keys call (2 hex digits + NUL each in argv)
 NEW_SESSION = "leitstand"   # created (detached) when the user has no tmux session at all
+COLOR_OPTION = "@leitstand-color"  # window user option holding the tab colour set from the phone
 ORIG_OPTION = "@leitstand-orig"  # window user option holding the size before our first resize
 
+_HEX = re.compile(r"#[0-9a-f]{6}")
 _SEP = "\x1f"  # field separator for -F formats; tmux refuses control characters in names
 
 _LIST_FIELDS = ("pane_id", "session_name", "window_id", "pane_width", "pane_height",
                 "pane_pid", "pane_current_command", "pane_current_path", "pane_title",
-                "window_name", "automatic-rename", "host", "host_short")
+                "window_name", "automatic-rename", "host", "host_short", "@leitstand-color")
 _LIST_FORMAT = _SEP.join("#{%s}" % f for f in _LIST_FIELDS)
 
 _GONE_MARKERS = ("can't find", "no server running", "error connecting to", "no such",
@@ -314,7 +317,8 @@ class TmuxBackend:
                 tab=per_session[sess], title=self._title(p), cwd=p["pane_current_path"] or None,
                 job_name=p["pane_current_command"] or None,
                 command_line=commands.get(p["pane_pid"]),
-                cols=int(p["pane_width"] or 0), rows=int(p["pane_height"] or 0)))
+                cols=int(p["pane_width"] or 0), rows=int(p["pane_height"] or 0),
+                color=p["@leitstand-color"] if _HEX.fullmatch(p["@leitstand-color"]) else None))
             per_session[sess] += 1
         return out
 
@@ -468,6 +472,16 @@ class TmuxBackend:
         if src.strip() == dst.strip():
             return
         await self._run("move-window", "-d", "-b" if before else "-a", "-s", src.strip(), "-t", dst.strip(), sid=sid)
+
+    async def set_tab_color(self, sid: str, color: str | None) -> None:
+        """tmux has no tab colour: the window keeps it in a user option, and its entry in the
+        status line gets it as background."""
+        if color is None:
+            await self._run("set-option", "-w", "-u", "-t", sid, COLOR_OPTION, sid=sid)
+            await self._run("set-option", "-w", "-u", "-t", sid, "window-status-style", sid=sid)
+        else:
+            await self._run("set-option", "-w", "-t", sid, COLOR_OPTION, color, sid=sid)
+            await self._run("set-option", "-w", "-t", sid, "window-status-style", f"bg={color}", sid=sid)
 
     async def close_session(self, sid: str) -> None:
         await self._run("kill-pane", "-t", sid, sid=sid)

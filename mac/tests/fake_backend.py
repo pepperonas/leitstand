@@ -21,6 +21,7 @@ class FakeSession:
     text: list[str] = field(default_factory=lambda: ["$"])
     history: list[str] = field(default_factory=list)
     sent: list[str] = field(default_factory=list)
+    color: str | None = None
 
 
 class FakeBackend:
@@ -79,7 +80,7 @@ class FakeBackend:
             out.append(TabInfo(id=s.id, window=self.window_order.index(s.window_key),
                                window_key=s.window_key, tab=s.tab, title=s.title,
                                cwd=s.cwd, job_name=s.job, command_line=s.cmd,
-                               cols=cols, rows=rows))
+                               cols=cols, rows=rows, color=s.color))
         return out
 
     async def screen(self, sid) -> Screen:
@@ -154,6 +155,9 @@ class FakeBackend:
         src.window_key = dst.window_key
         for n, s in enumerate(order):
             s.tab = n
+
+    async def set_tab_color(self, sid, color) -> None:
+        self._get(sid).color = color
 
     async def close_session(self, sid) -> None:
         self._get(sid)

@@ -304,7 +304,7 @@ class Server:
                          "title": unicodedata.normalize("NFC", t.title),
                          "cwd": unicodedata.normalize("NFC", t.cwd) if t.cwd else t.cwd,
                          "tool": tool, "status": status,
-                         "cols": t.cols, "rows": t.rows})
+                         "cols": t.cols, "rows": t.rows, "color": t.color})
         for sid in set(self._status_watchers) | set(self._status_cache):
             if sid not in seen:
                 self._drop_status(sid)
@@ -479,6 +479,12 @@ class Server:
         await self.backend.move_tab(req["id"], req["to"], req["place"] == "before")
         # The new order reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "moved", "req": req["req"], "id": req["id"]})
+
+    async def _op_color(self, req: dict) -> None:
+        await self._known_session(req["id"])
+        await self.backend.set_tab_color(req["id"], req["color"])
+        # The colour reaches the app through the next `tabs` message (poll loop).
+        self._send({"op": "colored", "req": req["req"], "id": req["id"], "color": req["color"]})
 
     async def _op_close(self, req: dict) -> None:
         await self._known_session(req["id"])

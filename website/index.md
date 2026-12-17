@@ -82,7 +82,7 @@ Counted from the source code, updated with every change:
 - Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.
 - Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.
 - The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or a Linux server with tmux and the helper.
-- The mirror is a mirror, not a PTY: a tab keeps its Mac size unless phone format resizes the whole window.
+- The mirror is a mirror, not a PTY: a tab keeps its Mac size unless auto format resizes the whole window.
 - The history shows the last 1000 lines, without search (long-press lines to copy them).
 - Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.
 - Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux and installing an update are covered by unit tests but have not all been tried on a real phone yet.

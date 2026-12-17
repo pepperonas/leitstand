@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.7.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-900-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-19.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-13.7k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.8.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-907-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-19.7k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-13.8k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -99,14 +99,15 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   in der Reihenfolge von iTerm2, wartende werden gezählt. Der Pfeile-Knopf schaltet den
   Sortiermodus ein: Verschieben ändert die Reihenfolge in iTerm2 selbst, und was du am Mac
   verschiebst, steht auch auf dem Handy so. Der Pfeil klappt die Liste ein, jeder Host merkt sich
-  das. Langes Drücken auf einen Tab benennt ihn um oder schließt ihn; der neue Name steht allein, ohne
-  iTerm2s „(claude)“.
+  das. Langes Drücken auf einen Tab benennt ihn um, gibt ihm eine Farbe oder schließt ihn; der neue Name
+  steht allein, ohne iTerm2s „(claude)“. Die Tab-Farben aus iTerm2 erscheinen als Rahmen der
+  Zeile, in beide Richtungen: eine Farbe vom Mac zeigt das Handy, eine vom Handy zeigt iTerm2.
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
   Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
   oder Abschicken. Im ⋮-Menü liegen die Änderungen,
-  Umbenennen des Tabs und das Handy-Format, das das Fenster auf das Handy umstellt und ihm danach
+  Umbenennen des Tabs, seine Farbe und ganz unten das Auto-Format (standardmäßig an), das das Fenster auf das Handy umstellt und ihm danach
   seine Größe zurückgibt.
 - **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
   Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
@@ -221,7 +222,7 @@ Fehler räumt den Zwischennamen weg. Ersetzt wird nur, wenn man „Ersetzen“ w
 
 ## Was geht und was nicht
 
-Terminal und iTerm2-Brücke (Tabliste, Spiegelansicht, Handy-Format, Prompts) sind auf einem echten
+Terminal und iTerm2-Brücke (Tabliste, Spiegelansicht, Auto-Format, Prompts) sind auf einem echten
 Handy im Alltag im Einsatz, im WLAN und über Mobilfunk per Tailscale; das war Version 0.2.1.
 
 Durch Unit-Tests abgedeckt, aber noch nicht auf einem Handy oder gegen ein echtes iTerm2
@@ -252,7 +253,7 @@ Grenzen:
 - Die Änderungen-Ansicht zeigt bis 1,5 MB Änderungen und 2000 Zeilen je Datei; Repositorys mit
   einem Filternamen, der `=` enthält, liest sie zur Sicherheit gar nicht.
 - Die Spiegelansicht spiegelt, sie ist kein PTY: Der Tab behält seine Mac-Größe, außer im
-  Handy-Format, und das stellt das ganze Fenster mit allen seinen Tabs um.
+  Auto-Format, und das stellt das ganze Fenster mit allen seinen Tabs um.
 - Der Verlauf zeigt die letzten 1000 Zeilen, ohne Suche; Zeilen lassen sich per langem Druck kopieren.
 - Ein Bildpfad gilt auf dem Rechner, auf dem die SSH-Verbindung endet. Läuft im Tab selbst ein
   `ssh` auf einen dritten Rechner, findet der Agent die Datei dort nicht, und die App merkt das

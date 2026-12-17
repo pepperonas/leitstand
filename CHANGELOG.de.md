@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.8.0] - 2026-12-17
+
+### Neu
+
+- Tab-Farben: Die Farben der Tabs aus iTerm2 erscheinen in der App als Rahmen der Zeile, in der Tabliste wie im Tab-Wechsel der Spiegelansicht. Eine Farbe setzt du per langem Drücken auf einen Tab („Farbe“) oder im ⋮-Menü der Spiegelansicht („Tab-Farbe“); sie gilt dann auch in iTerm2. Was du am Mac färbst, erscheint umgekehrt auf dem Handy. Neben neun Farben gibt es „Keine Farbe“. Bei tmux merkt sich das Fenster die Farbe und färbt seinen Eintrag in der Statuszeile.
+
+### Geändert
+
+- Spiegelansicht: Das Handy-Format heißt jetzt Auto-Format, steht ganz unten im ⋮-Menü und ist von Anfang an eingeschaltet, auch bei dir nach dem Update einmal. Schaltest du es aus, bleibt es aus.
+
+Dafür braucht es den Hilfsdienst 0.6.0. Im Ordner, in den du Leitstand geklont hast: `git pull && mac/install.sh`.
+
 ## [0.7.1] - 2026-12-17
 
 ### Geändert

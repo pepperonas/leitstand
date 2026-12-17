@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Any, Union
 
 PROTOCOL_VERSION = 1
-CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move"]  # requests beyond the original v1 set; older apps ignore the field
+CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color"]  # requests beyond the original v1 set; older apps ignore the field
 MAX_HISTORY_LINES = 2000
 MAX_COLS = 1000
 MAX_ROWS = 1000
 MIN_COLS = 10
 MIN_ROWS = 2
+_HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 MAX_NAME = 80  # characters of a session name set by `rename`
 
 Color = Union[str, int, None]  # "#rrggbb", palette index 0-255, or default
@@ -181,6 +183,16 @@ def parse_request(raw: str) -> dict:
         if place not in ("before", "after"):
             raise ProtocolError("bad_request", "'move' needs 'place' before or after", sid, rid)
         return {"op": op, "id": sid, "to": to, "place": place, "req": rid}
+    if op == "color":
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", "'color' needs a non-empty string 'req'")
+        sid, color = req.get("id"), req.get("color")
+        if not isinstance(sid, str) or not sid:
+            raise ProtocolError("bad_request", "'color' needs a non-empty string 'id'", req=rid)
+        if color is not None and not (isinstance(color, str) and _HEX_COLOR.fullmatch(color)):
+            raise ProtocolError("bad_request", "'color' needs '#rrggbb' or null", sid, rid)
+        return {"op": op, "id": sid, "color": color.lower() if color else None, "req": rid}
     if op in ("rename", "close"):
         rid = req.get("req")
         if not isinstance(rid, str) or not rid:

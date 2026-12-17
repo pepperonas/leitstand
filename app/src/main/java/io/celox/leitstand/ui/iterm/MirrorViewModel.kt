@@ -334,6 +334,14 @@ class MirrorViewModel(
         }
     }
 
+    /** Sets the tab colour of session [id] (0xRRGGBB) or removes it; the list brings it back. */
+    fun colorTab(id: String, color: Int?) {
+        viewModelScope.launch {
+            val r = registry.bridge(hostId)?.setTabColor(id, color) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, R.string.tab_color_failed)?.let { _messages.trySend(it) }
+        }
+    }
+
     /** Renames iTerm2 session [id] (this tab or another of the host); the title returns via the tab list. */
     fun renameTab(id: String, name: String) {
         viewModelScope.launch {

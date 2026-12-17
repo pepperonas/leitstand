@@ -343,3 +343,82 @@ def test_real_backend_moves_a_tab_into_the_target_window():
         await be.move_tab("S1", "S2", before=False)
         assert w2.set[-1] == ["B", "A"]
     run(t())
+
+
+# --- tab colour -----------------------------------------------------------------
+
+def test_color_parse():
+    assert parse({"op": "color", "id": "S1", "color": "#EBAF5A", "req": "c1"}) == \
+        {"op": "color", "id": "S1", "color": "#ebaf5a", "req": "c1"}
+    assert parse({"op": "color", "id": "S1", "color": None, "req": "c2"})["color"] is None
+
+
+@pytest.mark.parametrize("obj", [
+    {"op": "color", "id": "S1", "color": "#ebaf5a"},                 # no req
+    {"op": "color", "id": "S1", "color": "red", "req": "c"},
+    {"op": "color", "id": "S1", "color": "#ebaf5", "req": "c"},
+    {"op": "color", "id": "S1", "color": "#ebaf5a;x", "req": "c"},
+    {"op": "color", "color": "#ebaf5a", "req": "c"},
+])
+def test_bad_color(obj):
+    with pytest.raises(ProtocolError):
+        parse(obj)
+
+
+def test_color_sets_it_and_the_list_shows_it():
+    async def t():
+        b = recording()
+        h = Harness(b)
+        h.req(op="list")
+        await h.until(lambda: h.ops("tabs"))
+        h.req(op="color", id="S1", color="#ebaf5a", req="c1")
+        await h.until(lambda: h.ops("colored"))
+        assert h.ops("colored")[0] == {"op": "colored", "req": "c1", "id": "S1", "color": "#ebaf5a"}
+        await h.until(lambda: any(t["id"] == "S1" and t["color"] == "#ebaf5a" for t in h.ops("tabs")[-1]["tabs"]))
+        h.req(op="color", id="S1", color=None, req="c2")
+        await h.until(lambda: any(t["id"] == "S1" and t["color"] is None for t in h.ops("tabs")[-1]["tabs"]))
+        await h.eof()
+    run(t())
+
+
+def _color(r, g, b):
+    import json
+    return json.dumps({"Red Component": r, "Green Component": g, "Blue Component": b, "Color Space": "P3"})
+
+
+def test_the_shown_tab_color_is_read_from_the_profile():
+    from leitstand_iterm.iterm_api import tab_color_from_profile
+    assert tab_color_from_profile({"Use Tab Color": "1", "Tab Color": _color(1, 0.5, 0)}, dark=True) == "#ff8000"
+    assert tab_color_from_profile({"Use Tab Color": "0", "Tab Color": _color(1, 0, 0)}, dark=True) is None
+    assert tab_color_from_profile({}, dark=False) is None
+    separate = {"Use Separate Colors for Light and Dark Mode": "1",
+                "Use Tab Color": "1", "Tab Color": _color(1, 0, 0),
+                "Use Tab Color (Dark)": "1", "Tab Color (Dark)": _color(0, 0, 1),
+                "Use Tab Color (Light)": "0", "Tab Color (Light)": _color(0, 1, 0)}
+    assert tab_color_from_profile(separate, dark=True) == "#0000ff"
+    assert tab_color_from_profile(separate, dark=False) is None
+    assert tab_color_from_profile({"Use Tab Color": "1", "Tab Color": "garbage"}, dark=True) is None
+
+
+def test_real_backend_sets_and_clears_the_tab_color():
+    async def t():
+        s = _Session("S1")
+        changes = []
+
+        async def set_props(change):
+            changes.append(dict(change.values))
+        s.async_set_profile_properties = set_props
+        b = ItermBackend(object(), _App([s]))
+        await b.set_tab_color("S1", "#ff8000")
+        on = changes[-1]
+        for k in ("Use Tab Color", "Use Tab Color (Light)", "Use Tab Color (Dark)"):
+            assert on[k] == "true"
+        import json
+        for k in ("Tab Color", "Tab Color (Light)", "Tab Color (Dark)"):
+            c = json.loads(on[k])
+            assert (c["Red Component"], round(c["Green Component"] * 255), c["Blue Component"]) == (1.0, 128, 0.0)
+        await b.set_tab_color("S1", None)
+        off = changes[-1]
+        assert off["Use Tab Color"] == "false" and off["Use Tab Color (Dark)"] == "false"
+        assert "Tab Color" not in off
+    run(t())

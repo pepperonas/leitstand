@@ -94,6 +94,7 @@ send them); if iTerm2 cannot be reached it sends
 | `{"op":"launch","cwd":P,"command":C,"req":R}` | `{"op":"launched","req":R,"id":S}`: a **new** tab (front window, or a new window when none is open) whose session starts in `cwd` (initial working directory); then only `<command>` plus a newline is typed, nothing for an empty command. `S` is the new session's id |
 | `{"op":"rename","id":S,"name":N,"req":R}` | `{"op":"renamed","req":R,"id":S,"name":<cleaned>}`: sets the session's name (`Session.async_set_name`, as Edit Session does) and the tab title to exactly that name (`Tab.async_set_title`, backslashes doubled so nothing is interpolated), so iTerm2 shows no " (job)" suffix; `N` loses control and format characters and surrounding blanks and is cut to 80 characters, empty is `bad_request`. The new title arrives with the next `tabs` |
 | `{"op":"move","id":S,"to":T,"place":"before"\|"after","req":R}` | `{"op":"moved","req":R,"id":S}`: moves the tab holding session `S` right before or after the tab holding `T`, into that tab's window if it is another one (`Window.async_set_tabs`; tmux: `move-window -b/-a`). Both ids must be in the current list. The new order arrives with the next `tabs` |
+| `{"op":"color","id":S,"color":"#rrggbb"\|null,"req":R}` | `{"op":"colored","req":R,"id":S,"color":<as set>}`: sets the tab colour of the session (profile keys `Use Tab Color`/`Tab Color` and their Light/Dark variants, session-local) or removes it (`null`); tmux keeps it in the window option `@leitstand-color` and colours the window's status entry. Each entry of `tabs` carries `"color"`: the colour iTerm2 shows (for separate light/dark colours the one of the current appearance) or `null` |
 | `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
 | `{"op":"ping"}` | `{"op":"pong"}`; like every request it counts as a sign of life |
 
@@ -156,7 +157,8 @@ How tmux maps onto the protocol:
   session `leitstand` if you have none; the folder is the window's start directory (`-c`, never
   typed), then the command and Enter are typed. Attach with `tmux attach -t leitstand`.
 - **rename** renames the pane's tmux window; **close** kills the pane; **move** moves the pane's
-  window before or after another window (`move-window -b/-a`, also into another session).
+  window before or after another window (`move-window -b/-a`, also into another session); **color**
+  stores the colour in `@leitstand-color` and sets `window-status-style bg=…`.
 - **send** sends every UTF-8 byte unchanged (`send-keys -H`), so control characters, escape
   sequences, paste markers and `\r` arrive as typed.
 

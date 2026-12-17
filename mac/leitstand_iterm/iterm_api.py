@@ -40,6 +40,7 @@ class TabInfo:
     command_line: str | None
     cols: int
     rows: int
+    color: str | None = None  # tab colour as "#rrggbb"; None: no colour set
 
 
 @dataclass(frozen=True)
@@ -74,9 +75,34 @@ class Backend(Protocol):
         without iTerm2's " (job)" suffix."""
     async def close_session(self, sid: str) -> None:
         """Closes the session without iTerm2's confirmation (a running program ends)."""
+    async def set_tab_color(self, sid: str, color: str | None) -> None:
+        """Sets the tab colour (``#rrggbb``) of the session's tab, or removes it (None)."""
     async def move_tab(self, sid: str, to: str, before: bool) -> None:
         """Moves the tab holding session ``sid`` right before (or after) the tab holding ``to``,
         into that tab's window if it is another one. Same tab: nothing happens."""
+
+
+_COLOR_KEYS = ["Use Separate Colors for Light and Dark Mode",
+               "Use Tab Color", "Tab Color",
+               "Use Tab Color (Light)", "Tab Color (Light)",
+               "Use Tab Color (Dark)", "Tab Color (Dark)"]
+
+
+def tab_color_from_profile(props: dict[str, str], dark: bool) -> str | None:
+    """The tab colour iTerm2 shows, as ``#rrggbb``, from the profile's JSON values; None when the
+    tab has none. With separate light/dark colours the one for the current appearance counts."""
+    import json  # noqa: PLC0415
+    suffix = ""
+    if props.get("Use Separate Colors for Light and Dark Mode") in ("1", "true"):
+        suffix = " (Dark)" if dark else " (Light)"
+    if props.get("Use Tab Color" + suffix) not in ("1", "true"):
+        return None
+    try:
+        c = json.loads(props.get("Tab Color" + suffix) or "null")
+        rgb = [c["Red Component"], c["Green Component"], c["Blue Component"]]
+    except (ValueError, TypeError, KeyError):
+        return None
+    return "#" + "".join(f"{max(0, min(255, round(float(v) * 255))):02x}" for v in rgb)
 
 
 def tab_title_literal(name: str) -> str:
@@ -280,6 +306,8 @@ class ItermBackend:
 
     async def list_tabs(self) -> list[TabInfo]:
         await self._call(self._app.async_refresh())
+        theme = await self._call(self._app.async_get_variable("effectiveTheme"))
+        dark = "dark" in str(theme or "")
         out: list[TabInfo] = []
         for wi, w in enumerate(self._app.terminal_windows):
             for ti, t in enumerate(w.tabs):
@@ -289,12 +317,25 @@ class ItermBackend:
                     cmd = await self._call(s.async_get_variable("commandLine"))
                     cwd = await self._call(s.async_get_variable("path"))
                     size = s.grid_size
+                    color = await self._tab_color(s.session_id, dark)
                     out.append(TabInfo(id=s.session_id, window=wi, window_key=w.window_id,
                                        tab=ti, title=title or "", cwd=cwd or None,
                                        job_name=job, command_line=cmd,
                                        cols=size.width if size else 0,
-                                       rows=size.height if size else 0))
+                                       rows=size.height if size else 0, color=color))
         return out
+
+    async def _tab_color(self, sid: str, dark: bool) -> str | None:
+        """Only the seven colour keys of the profile, not the whole profile (polled every second)."""
+        import iterm2  # noqa: PLC0415
+        try:
+            r = await self._call(iterm2.rpc.async_get_profile(self._app.connection, sid, _COLOR_KEYS))
+        except ItermUnavailable:
+            raise
+        except Exception:  # noqa: BLE001 - a session that just closed; the colour is not worth an error
+            return None
+        props = {p.key: p.json_value for p in r.get_profile_property_response.properties}
+        return tab_color_from_profile(props, dark)
 
     async def screen(self, sid: str) -> Screen:
         s = self._session(sid)
@@ -430,6 +471,21 @@ class ItermBackend:
         i = next(n for n, t in enumerate(tabs) if t.tab_id == dst.tab_id)
         tabs.insert(i if before else i + 1, src)
         await self._call(window.async_set_tabs(tabs))
+
+    async def set_tab_color(self, sid: str, color: str | None) -> None:
+        import iterm2  # noqa: PLC0415
+        change = iterm2.LocalWriteOnlyProfile()
+        on = color is not None
+        # All three variants, so the tab shows it whether or not light/dark colours are separate.
+        change.set_use_tab_color(on)
+        change.set_use_tab_color_light(on)
+        change.set_use_tab_color_dark(on)
+        if on:
+            c = iterm2.Color(int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16))
+            change.set_tab_color(c)
+            change.set_tab_color_light(c)
+            change.set_tab_color_dark(c)
+        await self._call(self._session(sid).async_set_profile_properties(change))
 
     async def close_session(self, sid: str) -> None:
         # force=True: no confirmation dialog on the Mac; the phone already asked.

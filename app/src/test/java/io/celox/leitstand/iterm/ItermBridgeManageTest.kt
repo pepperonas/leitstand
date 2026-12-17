@@ -190,4 +190,38 @@ class ItermBridgeManageTest {
         val t = BridgeProtocol.parse("""{"op":"tabs","tabs":[{"id":"S1","window":0,"tab":0,"title":"✳ leitstand","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24}]}""")
         assertEquals("leitstand", (t as BridgeEvent.Tabs).tabs.single().title)
     }
+
+    // --- tab colour --------------------------------------------------------------
+
+    @Test fun tabColourTravelsBothWays() {
+        val t = BridgeProtocol.parse("""{"op":"tabs","tabs":[
+            {"id":"S1","window":0,"tab":0,"title":"a","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24,"color":"#ebaf5a"},
+            {"id":"S2","window":0,"tab":1,"title":"b","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24,"color":null},
+            {"id":"S3","window":0,"tab":2,"title":"c","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24,"color":"red"},
+            {"id":"S4","window":0,"tab":3,"title":"d","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24}]}""".replace("\n", ""))
+        assertEquals(listOf(0xEBAF5A, null, null, null), (t as BridgeEvent.Tabs).tabs.map { it.color })
+        val set = JSONObject(BridgeProtocol.encode(BridgeRequest.SetColor("S1", 0x0012A5, "c1")))
+        assertEquals(mapOf("op" to "color", "id" to "S1", "color" to "#0012a5", "req" to "c1"), set.keys().asSequence().associateWith { set.getString(it) })
+        val clear = JSONObject(BridgeProtocol.encode(BridgeRequest.SetColor("S1", null, "c2")))
+        assertTrue(clear.has("color") && clear.isNull("color"))
+        assertEquals(BridgeEvent.Colored("c1", "S1"), BridgeProtocol.parse("""{"op":"colored","req":"c1","id":"S1","color":"#0012a5"}"""))
+    }
+
+    @Test fun setTabColourWaitsForTheReplyAndNeedsANewHelper() = runBlocking {
+        val old = bridge()
+        ready(old)
+        assertEquals(TabManageResult.HelperTooOld, old.setTabColor("S1", 0xE5484D))
+        old.close()
+    }
+
+    @Test fun setTabColourSendsAndCompletes() = runBlocking {
+        val b = bridge()
+        ready(b, ""","caps":["rename","close","move","color"]""")
+        val r = async { b.setTabColor("S1", 0xE5484D) }
+        val req = awaitRequests("color").single()
+        assertEquals("#e5484d", req.getString("color"))
+        remote("""{"op":"colored","req":"${req.getString("req")}","id":"S1","color":"#e5484d"}""")
+        assertEquals(TabManageResult.Ok, withTimeout(5_000) { r.await() })
+        b.close()
+    }
 }

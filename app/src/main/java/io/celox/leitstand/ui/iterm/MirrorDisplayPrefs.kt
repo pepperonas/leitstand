@@ -12,7 +12,7 @@ class MirrorDisplayPrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     var phoneFormat: Boolean
-        get() = prefs.getBoolean(KEY_PHONE_FORMAT, false)
+        get() = prefs.getBoolean(KEY_PHONE_FORMAT, true)
         set(value) = prefs.edit { putBoolean(KEY_PHONE_FORMAT, value) }
 
     var phoneFont: Float
@@ -29,7 +29,7 @@ class MirrorDisplayPrefs(context: Context) {
 
     companion object {
         const val PREFS = "leitstand_mirror"
-        private const val KEY_PHONE_FORMAT = "phone_format"
+        private const val KEY_PHONE_FORMAT = "auto_format"
         private const val KEY_PHONE_FONT = "phone_font"
         private const val KEY_ZOOM = "desktop_zoom"
         private const val KEY_TERMINAL_FONT = "terminal_font"

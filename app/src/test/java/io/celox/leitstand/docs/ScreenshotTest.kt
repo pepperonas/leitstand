@@ -183,13 +183,13 @@ abstract class ScreenshotTest {
 
     private val host = HostEntity(label = "studio-mac", hostname = "studio-mac.local", username = "dev", keyId = null)
 
-    private fun tab(id: String, n: Int, title: String, cwd: String, tool: String, status: String) =
-        """{"id":"$id","window":0,"tab":$n,"title":"$title","cwd":"$cwd","tool":"$tool","status":"$status","cols":120,"rows":40}"""
+    private fun tab(id: String, n: Int, title: String, cwd: String, tool: String, status: String, color: String? = null) =
+        """{"id":"$id","window":0,"tab":$n,"title":"$title","cwd":"$cwd","tool":"$tool","status":"$status","cols":120,"rows":40,"color":${color?.let { "\"$it\"" } ?: "null"}}"""
 
     private val tabs = listOf(
         tab("t1", 0, "fix flaky test", "~/projects/webshop", "claude", "waiting"),
-        tab("t2", 1, "docs: release notes", "~/projects/webshop", "codex", "running"),
-        tab("t3", 2, "ui: dark mode toggle", "~/projects/dashboard", "agy", "done"),
+        tab("t2", 1, "docs: release notes", "~/projects/webshop", "codex", "running", "#12a594"),
+        tab("t3", 2, "ui: dark mode toggle", "~/projects/dashboard", "agy", "done", "#8e4ec6"),
         tab("t4", 3, "logs", "~/projects/infra", "shell", "unknown"),
     )
 
@@ -203,7 +203,7 @@ abstract class ScreenshotTest {
         registry.ensure(saved)
         val helper = helpers.last()
         fun remote(line: String) { helper.remote.write((line + "\n").toByteArray(Charsets.UTF_8)); helper.remote.flush() }
-        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","rename","close","move"]}""")
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["dirs","launch","rename","close","move","color"]}""")
         remote("""{"op":"tabs","tabs":[${tabs.joinToString(",")}]}""")
         val sessions = SessionManager(FakeSshClient(), main, FakeBackendFactory())
         return HostsViewModel(

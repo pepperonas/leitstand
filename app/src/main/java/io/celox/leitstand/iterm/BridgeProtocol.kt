@@ -32,6 +32,8 @@ data class ItermTab(
     val status: Status,
     val cols: Int,
     val rows: Int,
+    /** iTerm2's tab colour as 0xRRGGBB; null: no colour. */
+    val color: Int? = null,
 )
 
 sealed interface Color {
@@ -94,6 +96,8 @@ sealed interface BridgeEvent {
     data class Closed(val req: String, val id: String) : BridgeEvent
     /** Reply to [BridgeRequest.Move]: the tab of session [id] was moved. */
     data class Moved(val req: String, val id: String) : BridgeEvent
+    /** Reply to [BridgeRequest.SetColor]: the tab of session [id] has its colour. */
+    data class Colored(val req: String, val id: String) : BridgeEvent
     /**
      * [code]: bad_request, no_such_tab, no_such_dir, outside_home, iterm_unavailable, internal (or a
      * future code). [req] names the `dirs`/`launch`/`mkdir`/`rename`/`close` request it answers.
@@ -127,9 +131,20 @@ sealed interface BridgeRequest {
     data class Close(val id: String, val req: String) : BridgeRequest
     /** Moves the tab holding session [id] right before ([before]) or after the tab holding [to]. */
     data class Move(val id: String, val to: String, val before: Boolean, val req: String) : BridgeRequest
+    /** Sets the tab colour of session [id] to 0xRRGGBB [color], or removes it (null). */
+    data class SetColor(val id: String, val color: Int?, val req: String) : BridgeRequest
 }
 
 /** A tab name as the helper accepts it (the same rule as `clean_name` in mac/leitstand_iterm/protocol.py). */
+/** Tab colours on the wire: "#rrggbb" or null. */
+object TabColor {
+    private val HEX = Regex("#[0-9a-fA-F]{6}")
+
+    fun parse(raw: String?): Int? = raw?.takeIf { HEX.matches(it) }?.substring(1)?.toInt(16)
+
+    fun format(rgb: Int): String = "#%06x".format(rgb and 0xFFFFFF)
+}
+
 object TabName {
     /** Code points, not UTF-16 units. */
     const val MAX = 80
@@ -199,6 +214,7 @@ object BridgeProtocol {
                 "renamed" -> BridgeEvent.Renamed(o.str("req"), o.str("id"), o.str("name"))
                 "closed" -> BridgeEvent.Closed(o.str("req"), o.str("id"))
                 "moved" -> BridgeEvent.Moved(o.str("req"), o.str("id"))
+                "colored" -> BridgeEvent.Colored(o.str("req"), o.str("id"))
                 "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
                 else -> BridgeEvent.Unknown(op)
             }
@@ -226,6 +242,8 @@ object BridgeProtocol {
             is BridgeRequest.Close -> o.put("op", "close").put("id", req.id).put("req", req.req)
             is BridgeRequest.Move -> o.put("op", "move").put("id", req.id).put("to", req.to)
                 .put("place", if (req.before) "before" else "after").put("req", req.req)
+            is BridgeRequest.SetColor -> o.put("op", "color").put("id", req.id)
+                .put("color", req.color?.let(TabColor::format) ?: JSONObject.NULL).put("req", req.req)
         }
         // org.json escapes control characters and line separators, so the line holds no raw '\n'.
         return o.toString() + "\n"
@@ -244,6 +262,7 @@ object BridgeProtocol {
         status = Status.entries.firstOrNull { it.wire == o.opt("status") } ?: Status.Unknown,
         cols = o.int("cols"),
         rows = o.int("rows"),
+        color = TabColor.parse(o.opt("color") as? String),
     )
 
     private fun frame(o: JSONObject): Frame {

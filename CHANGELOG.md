@@ -4,6 +4,18 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-17
+
+### New
+
+- Tab colours: iTerm2's tab colours show in the app as the frame of the row, in the tab list and in the mirror's tab switcher. Set one with a long press on a tab ("Colour") or in the mirror's ⋮ menu ("Tab colour"); iTerm2 shows it too. What you colour on the Mac appears on the phone. Nine colours plus "No colour". With tmux the window keeps the colour and its status line entry gets it.
+
+### Changed
+
+- Mirror: phone format is now called Auto format, sits at the bottom of the ⋮ menu and is on from the start, once also after this update. Switched off, it stays off.
+
+Colours need helper 0.6.0. In the folder you cloned Leitstand into: `git pull && mac/install.sh`.
+
 ## [0.7.1] - 2026-12-17
 
 ### Changed

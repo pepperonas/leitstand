@@ -308,6 +308,7 @@ fun HostListScreen(
                                             onStartAgent = null,
                                             onRenameTab = if (ItermBridge.CAP_RENAME in caps[row.host.id].orEmpty()) ({ t, name -> vm.renameTab(row.host.id, t.id, name) }) else null,
                                             onCloseTab = if (ItermBridge.CAP_CLOSE in caps[row.host.id].orEmpty()) ({ t -> vm.closeTab(row.host.id, t.id) }) else null,
+                                            onColorTab = if (ItermBridge.CAP_COLOR in caps[row.host.id].orEmpty()) ({ t, c -> vm.colorTab(row.host.id, t.id, c) }) else null,
                                             backend = backends[row.host.id] ?: io.celox.leitstand.iterm.Backend.Iterm2,
                                             collapsed = row.host.id in collapsedLists,
                                             onToggleCollapsed = {

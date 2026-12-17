@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -242,6 +243,7 @@ fun MirrorScreen(
                         },
                         onOpenChanges = if (onOpenChanges != null && cwd != null) ({ onOpenChanges(cwd) }) else null,
                         onRename = if (ItermBridge.CAP_RENAME in ui.caps) ({ renaming = TabDialog.Rename }) else null,
+                        onColor = if (ItermBridge.CAP_COLOR in ui.caps) ({ renaming = TabDialog.Color }) else null,
                     )
                 },
             )
@@ -375,9 +377,18 @@ fun MirrorScreen(
         )
     }
 
-    if (renaming != TabDialog.None && ItermBridge.CAP_RENAME in ui.caps) {
+    if (renaming != TabDialog.None) {
         val current = ui.tabs.firstOrNull { it.id == vm.tabId }?.title?.ifBlank { null } ?: ui.title.orEmpty()
-        TabActionsUi(current, TabActions(onRename = { vm.renameTab(vm.tabId, it) }, onClose = null), renaming) { renaming = it }
+        val mine = ui.tabs.firstOrNull { it.id == vm.tabId }
+        TabActionsUi(
+            current,
+            TabActions(
+                onRename = { name: String -> vm.renameTab(vm.tabId, name) }.takeIf { ItermBridge.CAP_RENAME in ui.caps },
+                onClose = null,
+                onColor = { c: Int? -> vm.colorTab(vm.tabId, c) }.takeIf { ItermBridge.CAP_COLOR in ui.caps },
+            ),
+            renaming, { renaming = it }, color = mine?.color,
+        )
     }
 
     if (tabSheetOpen && ui.tabs.isNotEmpty()) {
@@ -391,6 +402,7 @@ fun MirrorScreen(
                 },
                 onRenameTab = if (ItermBridge.CAP_RENAME in ui.caps) ({ t, name -> vm.renameTab(t.id, name) }) else null,
                 onCloseTab = if (ItermBridge.CAP_CLOSE in ui.caps) ({ t -> tabSheetOpen = false; vm.closeTab(t.id) }) else null,
+                onColorTab = if (ItermBridge.CAP_COLOR in ui.caps) ({ t, c -> vm.colorTab(t.id, c) }) else null,
             )
         }
     }
@@ -683,6 +695,8 @@ fun MirrorTabPicker(
     onRenameTab: ((ItermTab, String) -> Unit)? = null,
     /** Long press „Schließen“; null (no cap `close`) hides it. */
     onCloseTab: ((ItermTab) -> Unit)? = null,
+    /** Long press „Farbe“; null (no cap `color`) hides it. */
+    onColorTab: ((ItermTab, Int?) -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
@@ -703,7 +717,7 @@ fun MirrorTabPicker(
                     onClick = { onSelect(tab) },
                     selected = tab.id == currentTabId,
                     tagPrefix = "mirror-picker-tab-",
-                    actions = tabActions(tab, onRenameTab, onCloseTab),
+                    actions = tabActions(tab, onRenameTab, onCloseTab, onColorTab),
                 )
             }
         }
@@ -713,10 +727,11 @@ fun MirrorTabPicker(
 const val MIRROR_MENU_TAG = "mirror-menu"
 const val MIRROR_PHONE_FORMAT_TAG = "mirror-phone-format"
 const val MIRROR_RENAME_TAG = "mirror-rename"
+const val MIRROR_COLOR_TAG = "mirror-color"
 
 /**
- * The ⋮ menu of the mirror: changes of the tab's folder, phone format (checked while on) and
- * renaming the tab. Entries whose action is null are left out.
+ * The ⋮ menu of the mirror: changes of the tab's folder, renaming and colouring the tab, and
+ * at the bottom Auto-Format (checked while on). Entries whose action is null are left out.
  */
 @Composable
 fun MirrorMenu(
@@ -724,6 +739,7 @@ fun MirrorMenu(
     onPhoneFormat: (Boolean) -> Unit,
     onOpenChanges: (() -> Unit)?,
     onRename: (() -> Unit)?,
+    onColor: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -737,18 +753,24 @@ fun MirrorMenu(
                 onClick = { open = false; onOpenChanges() },
                 modifier = Modifier.testTag(MIRROR_CHANGES_TAG),
             )
+            if (onRename != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.mirror_rename)) },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                onClick = { open = false; onRename() },
+                modifier = Modifier.testTag(MIRROR_RENAME_TAG),
+            )
+            if (onColor != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.mirror_color)) },
+                leadingIcon = { Icon(Icons.Filled.Palette, contentDescription = null) },
+                onClick = { open = false; onColor() },
+                modifier = Modifier.testTag(MIRROR_COLOR_TAG),
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.mirror_phone_format)) },
                 leadingIcon = { Icon(if (phoneFormat) Icons.Filled.PhoneAndroid else Icons.Outlined.DesktopWindows, contentDescription = null) },
                 trailingIcon = { Checkbox(checked = phoneFormat, onCheckedChange = null) },
                 onClick = { open = false; onPhoneFormat(!phoneFormat) },
                 modifier = Modifier.testTag(MIRROR_PHONE_FORMAT_TAG).semantics { toggleableState = ToggleableState(phoneFormat) },
-            )
-            if (onRename != null) DropdownMenuItem(
-                text = { Text(stringResource(R.string.mirror_rename)) },
-                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-                onClick = { open = false; onRename() },
-                modifier = Modifier.testTag(MIRROR_RENAME_TAG),
             )
         }
     }

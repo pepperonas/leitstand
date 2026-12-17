@@ -369,12 +369,16 @@ class ItermBridge(
     suspend fun moveTab(id: String, to: String, before: Boolean, timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
         manageResult(request(CAP_MOVE, timeoutMs) { BridgeRequest.Move(id, to, before, it) })
 
+    /** Sets the tab colour of session [id] (0xRRGGBB), or removes it (null), in iTerm2 itself. */
+    suspend fun setTabColor(id: String, color: Int?, timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
+        manageResult(request(CAP_COLOR, timeoutMs) { BridgeRequest.SetColor(id, color, it) })
+
     private fun manageResult(r: Reply): TabManageResult = when (r) {
         Reply.TooOld -> TabManageResult.HelperTooOld
         Reply.NotRunning -> TabManageResult.Failed(CODE_UNAVAILABLE)
         is Reply.TimedOut -> TabManageResult.Timeout
         is Reply.Answer -> when (val e = r.event) {
-            is BridgeEvent.Renamed, is BridgeEvent.Closed, is BridgeEvent.Moved -> TabManageResult.Ok
+            is BridgeEvent.Renamed, is BridgeEvent.Closed, is BridgeEvent.Moved, is BridgeEvent.Colored -> TabManageResult.Ok
             is BridgeEvent.Error -> TabManageResult.Failed(e.code)
             else -> TabManageResult.Failed(CODE_UNAVAILABLE)
         }
@@ -597,6 +601,7 @@ class ItermBridge(
             is BridgeEvent.Renamed -> resolveReply(e.req, e)
             is BridgeEvent.Closed -> resolveReply(e.req, e)
             is BridgeEvent.Moved -> resolveReply(e.req, e)
+            is BridgeEvent.Colored -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
             is BridgeEvent.Error -> if (e.req != null) {
                 resolveReply(e.req, e)
@@ -684,6 +689,7 @@ class ItermBridge(
         const val CAP_RENAME = "rename"
         const val CAP_CLOSE = "close"
         const val CAP_MOVE = "move"
+        const val CAP_COLOR = "color"
 
         /** A name that is empty once cleaned ([TabName.clean]); never sent. */
         const val CODE_BAD_REQUEST = "bad_request"

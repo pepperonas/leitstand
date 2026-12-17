@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leitstand-iterm"
-version = "0.5.0"
+version = "0.6.0"
 description = "Expose live iTerm2 or tmux tabs as JSON lines on stdin/stdout for the Leitstand app"
 requires-python = ">=3.10"
 # Tested with 2.33; iterm_api relies on how Connection.async_create authenticates.

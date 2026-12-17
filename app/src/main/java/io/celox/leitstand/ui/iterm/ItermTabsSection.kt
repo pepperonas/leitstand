@@ -133,6 +133,8 @@ fun ItermTabsSection(
     onRenameTab: ((ItermTab, String) -> Unit)? = null,
     /** Long press „Schließen“ (after a confirmation); null (no cap `close`) hides it. */
     onCloseTab: ((ItermTab) -> Unit)? = null,
+    /** Long press „Farbe“; null (no cap `color`) hides it. */
+    onColorTab: ((ItermTab, Int?) -> Unit)? = null,
     /** Names the section: „iTerm2“ or „tmux“. */
     backend: Backend = Backend.Iterm2,
     /** Folded to its header line (the waiting count stays visible). */
@@ -213,7 +215,7 @@ fun ItermTabsSection(
                                     }
                                 })
                             } else {
-                                TabRow(t, onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab))
+                                TabRow(t, onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab, onColorTab))
                             }
                         }
                     }
@@ -262,9 +264,11 @@ internal fun tabActions(
     tab: ItermTab,
     onRename: ((ItermTab, String) -> Unit)?,
     onClose: ((ItermTab) -> Unit)?,
+    onColor: ((ItermTab, Int?) -> Unit)? = null,
 ): TabActions? = TabActions(
     onRename = onRename?.let { f -> { name: String -> f(tab, name) } },
     onClose = onClose?.let { f -> { f(tab) } },
+    onColor = onColor?.let { f -> { c: Int? -> f(tab, c) } },
 ).takeIf { it.any }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -284,11 +288,17 @@ internal fun TabRow(
     val title = tab.title.ifBlank { stringResource(toolName(tab.tool)) }
     val renameLabel = stringResource(R.string.tab_rename)
     val closeLabel = stringResource(R.string.tab_close)
+    val colorLabel = stringResource(R.string.tab_color)
     val menuLabel = stringResource(R.string.tab_actions)
     Box {
     Surface(
         shape = MaterialTheme.shapes.large,
-        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        // iTerm2's tab colour as the frame; the chosen tab of the picker gets a wider one.
+        border = when {
+            tab.color != null -> androidx.compose.foundation.BorderStroke(if (selected) 3.dp else 2.dp, Color(0xFF000000.toInt() or tab.color))
+            selected -> androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            else -> null
+        },
         color = when {
             waiting -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
             selected -> MaterialTheme.colorScheme.secondaryContainer
@@ -309,6 +319,7 @@ internal fun TabRow(
                 .semantics {
                     if (actions != null) customActions = buildList {
                         if (actions.onRename != null) add(CustomAccessibilityAction(renameLabel) { dialog = TabDialog.Rename; true })
+                        if (actions.onColor != null) add(CustomAccessibilityAction(colorLabel) { dialog = TabDialog.Color; true })
                         if (actions.onClose != null) add(CustomAccessibilityAction(closeLabel) { dialog = TabDialog.Close; true })
                     }
                 }
@@ -355,7 +366,7 @@ internal fun TabRow(
             }
         }
     }
-    if (actions != null) TabActionsUi(title, actions, dialog) { dialog = it }
+    if (actions != null) TabActionsUi(title, actions, dialog, { dialog = it }, color = tab.color)
     }
 }
 

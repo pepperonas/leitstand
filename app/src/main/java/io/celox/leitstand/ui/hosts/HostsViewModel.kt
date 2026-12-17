@@ -456,6 +456,14 @@ class HostsViewModel(
         }
     }
 
+    /** Sets a tab's colour in iTerm2 itself (null removes it); it arrives with the next tab list. */
+    fun colorTab(hostId: Long, tabId: String, color: Int?) {
+        viewModelScope.launch {
+            val r = bridge(hostId)?.setTabColor(tabId, color) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, R.string.tab_color_failed)?.let { _messages.send(it) }
+        }
+    }
+
     /** Moves a tab in iTerm2 itself; the new order arrives with the next tab list. */
     fun moveTab(hostId: Long, step: io.celox.leitstand.ui.iterm.TabMoveStep) {
         viewModelScope.launch {

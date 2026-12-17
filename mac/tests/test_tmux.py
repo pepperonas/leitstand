@@ -517,3 +517,18 @@ def test_move_reorders_windows(tmux_server):
         await b.move_tab(second, first, before=False)
         assert order(await b.list_tabs()) == [first, second]
     run(t())
+
+
+@needs_tmux
+def test_tab_color_is_kept_on_the_window(tmux_server):
+    pid = start(tmux_server)
+
+    async def t():
+        b = TmuxBackend(TMUX, tmux_server)
+        assert (await b.list_tabs())[0].color is None
+        await b.set_tab_color(pid, "#ebaf5a")
+        assert (await b.list_tabs())[0].color == "#ebaf5a"
+        assert "bg=#ebaf5a" in tm(tmux_server, "show-options", "-w", "-t", pid, "window-status-style")
+        await b.set_tab_color(pid, None)
+        assert (await b.list_tabs())[0].color is None
+    run(t())
