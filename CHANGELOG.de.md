@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.9.2] - 2026-12-17
+
+### Geändert
+
+- Das Blatt mit den Kontingenten ist wie eine Android-Liste aufgebaut: Jedes Limit hat einen Namen („5-Stunden-Limit“, „Wochenlimit“), darunter das Modell, für das es gilt, und rechts, wie viel verbraucht ist. Zeiten und Prozente kommen in den Formaten des Handys und mit seiner 12/24-Stunden-Einstellung: „Neu ab So., 00:00 (noch 2 Tage, 2 Stunden)“ statt „2 d 2 h“, „Aktualisiert vor 3 Minuten“, und überall dasselbe „81 %“, im Ring, in den Zeilen, auf der Host-Karte und in der Warnung. Bei Codex steht „Zuletzt genutzt …“, weil seine Zahlen vom letzten Einsatz stammen.
+
 ## [0.9.1] - 2026-12-17
 
 ### Geändert

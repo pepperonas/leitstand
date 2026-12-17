@@ -47,10 +47,10 @@ class UsageUiTest {
         strip(listOf(codex(0.3f, 0.98f), claudeLogin)) { opened++ }
         compose.onNodeWithTag(usageBarTag("codex", UsageWindow.FiveHours), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(usageBarTag("codex", UsageWindow.Week), useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("98 %", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("98%", useUnmergedTree = true).assertExists()
         // The strip is one button; TalkBack reads one sentence per tool.
         val spoken = compose.onNodeWithTag(USAGE_STRIP_TAG).fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
-        assertEquals(listOf("Codex: 5 hours 30 percent used, Week 98 percent used", "Claude Code: sign-in needed on the computer"), spoken)
+        assertEquals(listOf("Codex: 5-hour limit 30 percent used, Weekly limit 98 percent used", "Claude Code: sign-in needed on the computer"), spoken)
         compose.onNodeWithTag(USAGE_STRIP_TAG).performClick()
         assertEquals(1, opened)
     }
@@ -86,10 +86,10 @@ class UsageUiTest {
         compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(rising, claudeLogin), "mac", now) } }
         compose.onNodeWithTag(usageCardTag("codex")).assertExists()
         compose.onNodeWithText("Plus").assertExists()
-        compose.onNodeWithText("60 % used").assertExists()
+        compose.onNodeWithText("60% used").assertExists()
         compose.onNodeWithTag(USAGE_FORECAST_TAG).assertExists() // full in 60 min, before the 90-min reset
         compose.onNodeWithText("Open Claude Code on the computer and sign in; then the numbers appear here.").assertExists()
-        compose.onNodeWithText("As of the last Codex request, 2 min ago").assertExists()
+        compose.onNodeWithText("Last used 2 minutes ago").assertExists()
     }
 
     @Test fun fullestGroupFirstAndDisabledLast() {
@@ -99,5 +99,14 @@ class UsageUiTest {
             b("g5", UsageWindow.FiveHours, 0.04f, "Gemini", disabled = true), b("gw", UsageWindow.Week, 1f, "Gemini"),
         )).map { it.id }
         assertEquals(listOf("gw", "c5", "cw", "g5"), got)
+    }
+
+    /** German reads „noch 3 Tage, 3 Stunden“, never the ungrammatical „in 3 Tage“. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "de")
+    fun germanResetLine() {
+        val p = codex(0.3f, 0.5f)
+        compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(p), "mac", now) } }
+        compose.onNodeWithText("(noch 3 Tage)", substring = true).assertExists()
+        compose.onNodeWithText("(noch 1 Stunde, 30 Minuten)", substring = true).assertExists()
     }
 }

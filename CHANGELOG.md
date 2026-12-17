@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.2] - 2026-12-17
+
+### Changed
+
+- Usage limits sheet laid out like an Android list: each limit has a name ("5-hour limit", "Weekly limit"), the model it applies to underneath and how much is used on the right. Times and percentages use the phone's own formats and 12/24-hour setting: "Resets Sun, 00:00 (2 days, 2 hours left)" instead of "2 d 2 h", "Updated 3 minutes ago", and the same "81%" in the ring, the rows, the host card and the warning. Codex says "Last used …", because its numbers are from its last use.
+
 ## [0.9.1] - 2026-12-17
 
 ### Changed

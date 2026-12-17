@@ -56,11 +56,6 @@ import io.celox.leitstand.ui.iterm.toolStyle
 import io.celox.leitstand.usage.UsageForecast
 import io.celox.leitstand.usage.UsageLevel
 import io.celox.leitstand.usage.UsageMath
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.math.roundToInt
 
 const val USAGE_STRIP_TAG = "usage-strip"
 fun usageBarTag(tool: String, window: UsageWindow) = "usage-bar-$tool-${window.wire}"
@@ -78,41 +73,25 @@ fun levelColor(level: UsageLevel): Color {
     }
 }
 
-fun percent(used: Float): Int = (used * 100).roundToInt().coerceIn(0, 100)
+fun percent(used: Float): Int = UsageFormat.percent(used)
 
+/** The limit's name: „5-Stunden-Limit“, „Wochenlimit“ …; Claude's paid extra usage by its own name. */
 @Composable
-fun windowLabel(b: UsageBucket): String {
-    val w = when (b.window) {
+fun windowLabel(b: UsageBucket): String = when {
+    b.scope == "extra" -> stringResource(R.string.usage_extra)
+    else -> when (b.window) {
         UsageWindow.FiveHours -> stringResource(R.string.usage_window_5h)
         UsageWindow.Week -> stringResource(R.string.usage_window_week)
         UsageWindow.Month -> stringResource(R.string.usage_window_month)
         UsageWindow.Other -> stringResource(R.string.usage_window_other)
     }
-    return when (val s = b.scope) {
-        null -> w
-        "extra" -> stringResource(R.string.usage_extra)
-        else -> "$w · $s"
-    }
 }
 
-/** „in 2 h 14 min · 16:40“, with the weekday when it is not today. */
-fun resetText(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
-    val mins = ((at - now) / 60_000L).coerceAtLeast(0)
-    val span = when {
-        mins >= 48 * 60 -> "${mins / (24 * 60)} d ${(mins % (24 * 60)) / 60} h"
-        mins >= 60 -> "${mins / 60} h ${mins % 60} min"
-        else -> "$mins min"
-    }
-    val t = Instant.ofEpochMilli(at).atZone(zone)
-    val sameDay = t.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val clock = t.format(DateTimeFormatter.ofPattern(if (sameDay) "HH:mm" else "EEE HH:mm", locale))
-    return "$span · $clock"
-}
-
-fun clockText(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
-    val t = Instant.ofEpochMilli(at).atZone(zone)
-    val sameDay = t.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    return t.format(DateTimeFormatter.ofPattern(if (sameDay) "HH:mm" else "EEE HH:mm", locale))
+/** „So., 00:00 (in 2 Tagen, 2 Stunden)“ in the device's 12/24-hour setting. */
+@Composable
+fun resetPhrase(at: Long, now: Long): String {
+    val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+    return stringResource(R.string.usage_resets, UsageFormat.moment(at, now, h24), UsageFormat.duration(at - now))
 }
 
 /** A slim rounded bar, filled to [used] in [color]. */
@@ -182,8 +161,8 @@ private fun StripRow(p: ProviderUsage) {
                 val color = levelColor(UsageMath.level(b.used))
                 UsageBar(b.used, color, Modifier.weight(1f).testTag(usageBarTag(p.tool.wire, w)))
                 Spacer(Modifier.width(6.dp))
-                Text("${percent(b.used)} %", style = MaterialTheme.typography.labelMedium, color = color,
-                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 38.dp))
+                Text(UsageFormat.percentText(b.used), style = MaterialTheme.typography.labelMedium, color = color,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 42.dp))
             }
         }
     }
@@ -237,9 +216,9 @@ private fun ProviderCard(p: ProviderUsage, now: Long) {
                         }
                     }
                     p.measuredAt?.let {
-                        val ago = ((now - it) / 60_000L).coerceAtLeast(0)
+                        val ago = UsageFormat.ago(it, now) ?: stringResource(R.string.usage_ago_now)
                         Text(
-                            stringResource(if (p.tool.wire == "codex") R.string.usage_measured_codex else R.string.usage_measured, agoText(ago)),
+                            stringResource(if (p.tool.wire == "codex") R.string.usage_measured_codex else R.string.usage_measured, ago),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -251,7 +230,10 @@ private fun ProviderCard(p: ProviderUsage, now: Long) {
                     style = MaterialTheme.typography.bodyMedium)
                 UsageState.Unavailable -> Text(stringResource(R.string.usage_unavailable, name),
                     style = MaterialTheme.typography.bodyMedium)
-                UsageState.Ok -> ordered(p.buckets).forEach { BucketRow(it, now) }
+                UsageState.Ok -> ordered(p.buckets).forEachIndexed { i, b ->
+                    if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    BucketRow(b, now)
+                }
             }
             p.message?.takeIf { p.state == UsageState.Ok }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -268,55 +250,63 @@ internal fun ordered(buckets: List<UsageBucket>): List<UsageBucket> {
     )
 }
 
-@Composable
-private fun agoText(minutes: Long): String = when {
-    minutes < 1 -> stringResource(R.string.usage_ago_now)
-    minutes < 60 -> stringResource(R.string.usage_ago_min, minutes)
-    minutes < 48 * 60 -> stringResource(R.string.usage_ago_h, minutes / 60)
-    else -> stringResource(R.string.usage_ago_d, minutes / (24 * 60))
-}
-
 /** The fullest limit as a ring with its percentage in the middle. */
 @Composable
 private fun Ring(used: Float, color: Color) {
     val track = MaterialTheme.colorScheme.surfaceVariant
-    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(56.dp)) {
+    Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(60.dp)) {
             val stroke = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
             val inset = stroke.width / 2
             val arcSize = size.copy(width = size.width - stroke.width, height = size.height - stroke.width)
             drawArc(track, -90f, 360f, false, topLeft = Offset(inset, inset), size = arcSize, style = stroke)
             drawArc(color, -90f, 360f * used.coerceIn(0f, 1f), false, topLeft = Offset(inset, inset), size = arcSize, style = stroke)
         }
-        Text("${percent(used)}%", style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.Bold)
+        Text(UsageFormat.percentText(used), style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.Bold,
+            maxLines = 1)
     }
 }
 
+/**
+ * One limit as a Material list item: headline (the limit) with supporting text (the model it is
+ * for), trailing value (how much is used), the bar, then one supporting line each for when it
+ * resets and where it is heading.
+ */
 @Composable
 private fun BucketRow(b: UsageBucket, now: Long) {
     val level = UsageMath.level(b.used)
     val color = if (b.disabled) MaterialTheme.colorScheme.onSurfaceVariant else levelColor(level)
-    val label = windowLabel(b)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(windowLabel(b), style = MaterialTheme.typography.titleSmall)
+                b.scope?.takeIf { it != "extra" }?.let {
+                    Text(stringResource(R.string.usage_scope, it), style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
             Text(
-                if (level == UsageLevel.Exhausted) stringResource(R.string.usage_used_up) else stringResource(R.string.usage_used, percent(b.used)),
+                when {
+                    b.disabled -> stringResource(R.string.usage_not_applying)
+                    level == UsageLevel.Exhausted -> stringResource(R.string.usage_used_up)
+                    else -> stringResource(R.string.usage_used, UsageFormat.percentText(b.used))
+                },
                 style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.SemiBold,
             )
         }
         UsageBar(b.used, color, Modifier.fillMaxWidth(), height = 8)
-        val sub = buildList {
-            if (b.disabled) add(stringResource(R.string.usage_not_applying))
-            if (b.note == "reset") add(stringResource(R.string.usage_reset_since))
-            b.resetsAt?.takeIf { it > now }?.let { add(stringResource(R.string.usage_resets, resetText(it, now))) }
+        when {
+            b.note == "reset" -> Text(stringResource(R.string.usage_reset_since), style = MaterialTheme.typography.bodySmall, color = muted)
+            b.resetsAt != null && b.resetsAt > now -> Text(resetPhrase(b.resetsAt, now), style = MaterialTheme.typography.bodySmall, color = muted)
         }
-        if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!b.disabled) when (val f = UsageMath.forecast(b, now)) {
-            is UsageForecast.FullAt -> Text(stringResource(R.string.usage_forecast_full, clockText(f.at, now)),
-                style = MaterialTheme.typography.bodySmall, color = levelColor(UsageLevel.Critical), fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.testTag(USAGE_FORECAST_TAG))
+            is UsageForecast.FullAt -> {
+                val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+                Text(stringResource(R.string.usage_forecast_full, UsageFormat.moment(f.at, now, h24)),
+                    style = MaterialTheme.typography.bodySmall, color = levelColor(UsageLevel.Critical), fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag(USAGE_FORECAST_TAG))
+            }
             UsageForecast.LastsUntilReset -> Text(stringResource(R.string.usage_forecast_ok),
                 style = MaterialTheme.typography.bodySmall, color = levelColor(UsageLevel.Ok),
                 modifier = Modifier.testTag(USAGE_FORECAST_TAG))
@@ -324,7 +314,7 @@ private fun BucketRow(b: UsageBucket, now: Long) {
         }
         if (b.history.size >= 2) Sparkline(b, now, color)
         b.note?.takeIf { it != "reset" }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = muted)
         }
     }
 }

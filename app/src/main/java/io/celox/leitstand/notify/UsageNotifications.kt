@@ -11,8 +11,7 @@ import io.celox.leitstand.iterm.ProviderUsage
 import io.celox.leitstand.iterm.UsageWindow
 import io.celox.leitstand.session.NotificationPrefs
 import io.celox.leitstand.ui.iterm.toolName
-import io.celox.leitstand.ui.usage.percent
-import io.celox.leitstand.ui.usage.resetText
+import io.celox.leitstand.ui.usage.UsageFormat
 import io.celox.leitstand.usage.UsageAlerts
 
 /** Warnings when an AI tool's limit passes 80 % or runs out: once per limit, step and reset period. */
@@ -34,15 +33,19 @@ object UsageNotifications {
         )
         alerts.forEach { a ->
             val tool = app.getString(toolName(a.tool))
-            val window = when (a.bucket.window) {
-                UsageWindow.FiveHours -> app.getString(R.string.usage_window_5h)
-                UsageWindow.Week -> app.getString(R.string.usage_window_week)
-                UsageWindow.Month -> app.getString(R.string.usage_window_month)
-                UsageWindow.Other -> app.getString(R.string.usage_window_other)
-            } + (a.bucket.scope?.takeIf { it != "extra" }?.let { " · $it" } ?: "")
+            val window = when {
+                a.bucket.scope == "extra" -> app.getString(R.string.usage_extra)
+                else -> when (a.bucket.window) {
+                    UsageWindow.FiveHours -> app.getString(R.string.usage_window_5h)
+                    UsageWindow.Week -> app.getString(R.string.usage_window_week)
+                    UsageWindow.Month -> app.getString(R.string.usage_window_month)
+                    UsageWindow.Other -> app.getString(R.string.usage_window_other)
+                } + (a.bucket.scope?.let { " (${it})" } ?: "")
+            }
             val title = if (a.full) app.getString(R.string.usage_alert_full, tool, window)
-            else app.getString(R.string.usage_alert_warn, tool, window, percent(a.bucket.used))
-            val text = a.bucket.resetsAt?.takeIf { it > now }?.let { app.getString(R.string.usage_alert_text_reset, resetText(it, now)) }
+            else app.getString(R.string.usage_alert_warn, tool, window, UsageFormat.percentText(a.bucket.used))
+            val text = a.bucket.resetsAt?.takeIf { it > now }?.let { app.getString(R.string.usage_alert_text_reset,
+                UsageFormat.moment(it, now, android.text.format.DateFormat.is24HourFormat(app)), UsageFormat.duration(it - now)) }
             val b = NotificationCompat.Builder(app, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_leitstand)
                 .setContentTitle(title)

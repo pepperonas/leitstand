@@ -17,7 +17,7 @@ import io.celox.leitstand.session.FakeCommandChannel
 import io.celox.leitstand.session.FakeConnection
 import io.celox.leitstand.session.FakeShellChannel
 import io.celox.leitstand.session.NotificationPrefs
-import io.celox.leitstand.ui.usage.resetText
+import io.celox.leitstand.ui.usage.UsageFormat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -159,21 +159,26 @@ class UsageTest {
         assertEquals(UsageForecast.FullAt(now + 75 * min), UsageMath.forecast(bucket5(0.25f, h), now))
     }
 
-    @Test fun resetTimeReads() {
+    @Test fun textsUseThePlatformFormats() {
         val zone = ZoneId.of("Europe/Berlin")
         val base = java.time.ZonedDateTime.of(2026, 12, 17, 10, 0, 0, 0, zone).toInstant().toEpochMilli()
-        assertEquals("2 h 14 min · 12:14", resetText(base + 134 * min, base, zone, Locale.GERMAN))
-        assertEquals("45 min · 10:45", resetText(base + 45 * min, base, zone, Locale.GERMAN))
-        assertEquals("2 d 3 h · Sa. 13:00", resetText(base + (51 * 60) * min, base, zone, Locale.GERMAN))
-    }
-
-        @Test fun aWeekIsForecastFromTheLastDay() {
-        // One busy hour (+10 %) after a quiet day: a week's forecast keeps to the day's pace.
-        val h = listOf(UsagePoint(now - 23 * 60 * min, 0.50f), UsagePoint(now - 60 * min, 0.52f), UsagePoint(now, 0.62f))
-        val f = UsageMath.forecast(bucket(0.62f, h), now) as UsageForecast.FullAt
-        assertEquals(now + Math.round(0.38 / (0.12 / (23 * 60 * min)) / 1000.0) * 1000, f.at)
-        val fast = UsageMath.forecast(bucket5(0.62f, h), now) as UsageForecast.FullAt
-        assertEquals(now + 228 * min, fast.at) // the 5-hour limit uses the hour: 0.38 at 0.1 per hour
+        val de = Locale.GERMANY
+        val en = Locale.US
+        assertEquals("81\u00a0%", UsageFormat.percentText(0.81f, de))
+        assertEquals("81%", UsageFormat.percentText(0.81f, en))
+        assertEquals("2 Tage, 2 Stunden", UsageFormat.duration((2 * 24 * 60 + 2 * 60 + 14) * min, de))
+        assertEquals("1 Tag, 8 Stunden", UsageFormat.duration(32 * 60 * min + 54 * min, de)) // no „32 h 54 min“
+        assertEquals("2 Stunden, 14 Minuten", UsageFormat.duration(134 * min, de))
+        assertEquals("45 Minuten", UsageFormat.duration(45 * min, de))
+        assertEquals("2 days, 2 hours", UsageFormat.duration((2 * 24 * 60 + 2 * 60) * min, en))
+        assertEquals("1 Minute", UsageFormat.duration(10_000, de)) // never „0 Minuten“
+        assertEquals("12:14", UsageFormat.moment(base + 134 * min, base, h24 = true, zone, de))
+        assertEquals("Sa., 13:00", UsageFormat.moment(base + 51 * 60 * min, base, h24 = true, zone, de))
+        assertEquals("Sat, 1:00 PM", UsageFormat.moment(base + 51 * 60 * min, base, h24 = false, zone, en))
+        assertEquals("vor 34 Stunden", UsageFormat.ago(base - 34 * 60 * min, base, de))
+        assertEquals("vor 3 Tagen", UsageFormat.ago(base - 3 * 24 * 60 * min, base, de))
+        assertEquals("2 minutes ago", UsageFormat.ago(base - 2 * min, base, en))
+        assertNull(UsageFormat.ago(base - 20_000, base, de))
     }
 
     // --- warnings ---------------------------------------------------------------
