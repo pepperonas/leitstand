@@ -53,6 +53,8 @@ fun HostEditSheet(
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
     onManageKeys: () -> Unit,
+    /** The helper's status (existing hosts only). */
+    helper: (@Composable () -> Unit)? = null,
 ) {
     var errors by remember { mutableStateOf(emptySet<HostForm.Error>()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -147,6 +149,7 @@ fun HostEditSheet(
                 Switch(checked = form.tmux, onCheckedChange = null)
             }
             KeyPicker(form, keys, onChange, onManageKeys)
+            helper?.invoke()
 
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.End) {
                 if (onDelete != null) {

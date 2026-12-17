@@ -144,6 +144,59 @@ class HostsViewModel(
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /** Per host: the helper's version against the one this app expects, and whether it can update itself. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val bridgeHelpers: StateFlow<Map<Long, HelperInfo>> =
+        (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptyMap())
+            else combine(map.map { (id, b) ->
+                combine(b.state, b.helper, b.caps) { st, v, caps ->
+                    id to HelperInfo(
+                        io.celox.leitstand.iterm.helperState(v, connected = st is io.celox.leitstand.iterm.BridgeState.Ready),
+                        v, ItermBridge.CAP_UPDATE in caps,
+                    )
+                }
+            }) { it.toMap() }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val _helperUpdates = MutableStateFlow<Map<Long, HelperUpdate>>(emptyMap())
+
+    /** Updates started from the app, per host (absent = idle). */
+    val helperUpdates: StateFlow<Map<Long, HelperUpdate>> = _helperUpdates.asStateFlow()
+
+    /**
+     * Installs the helper of this app's release on [host]. The daemon restarts afterwards, so the
+     * bridge is opened again until the new helper answers (a few tries, the restart takes a moment).
+     */
+    fun updateHelper(host: HostEntity) {
+        val reg = bridgeRegistry ?: return
+        val b = reg.bridge(host.id) ?: return
+        if (_helperUpdates.value[host.id] is HelperUpdate.Running) return
+        _helperUpdates.update { it + (host.id to HelperUpdate.Running) }
+        viewModelScope.launch {
+            val next = when (val r = b.update()) {
+                is io.celox.leitstand.iterm.UpdateResult.Done, io.celox.leitstand.iterm.UpdateResult.Dropped ->
+                    if (reconnectAfterUpdate(reg, host)) HelperUpdate.Idle else HelperUpdate.Failed(null)
+                is io.celox.leitstand.iterm.UpdateResult.Failed -> HelperUpdate.Failed(r.message)
+                io.celox.leitstand.iterm.UpdateResult.TooOld -> HelperUpdate.Idle
+            }
+            _helperUpdates.update { if (next is HelperUpdate.Idle) it - host.id else it + (host.id to next) }
+        }
+    }
+
+    private suspend fun reconnectAfterUpdate(reg: io.celox.leitstand.iterm.BridgeRegistry, host: HostEntity): Boolean {
+        repeat(HELPER_RECONNECT_TRIES) {
+            delay(HELPER_RESTART_WAIT_MS)
+            reg.close(host.id)
+            val nb = reg.ensure(host, force = true) ?: return@repeat
+            val st = withTimeoutOrNull(HELPER_READY_TIMEOUT_MS) {
+                nb.state.first { it !is io.celox.leitstand.iterm.BridgeState.Connecting }
+            }
+            if (st is io.celox.leitstand.iterm.BridgeState.Ready) return true
+        }
+        return false
+    }
+
     /** iTerm2 or tmux per host, from its helper's hello. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val bridgeBackends: StateFlow<Map<Long, io.celox.leitstand.iterm.Backend>> =
@@ -530,3 +583,8 @@ class HostsViewModel(
         }
     }
 }
+
+/** The daemon restarts after an update; the bridge is reopened this often, this far apart. */
+private const val HELPER_RECONNECT_TRIES = 6
+private const val HELPER_RESTART_WAIT_MS = 1_500L
+private const val HELPER_READY_TIMEOUT_MS = 10_000L

@@ -121,6 +121,8 @@ fun HostListScreen(
     val groups by vm.bridgeGroups.collectAsStateWithLifecycle()
     val caps by vm.bridgeCaps.collectAsStateWithLifecycle()
     val usage by vm.bridgeUsage.collectAsStateWithLifecycle()
+    val helperInfos by vm.bridgeHelpers.collectAsStateWithLifecycle()
+    val helperUpdates by vm.helperUpdates.collectAsStateWithLifecycle()
     var usageSheetHost by remember { mutableStateOf<Long?>(null) }
     val backends by vm.bridgeBackends.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -304,6 +306,10 @@ fun HostListScreen(
                                         onOpenFiles = { onOpenFiles(row.host.id) },
                                         usage = usage[row.host.id],
                                         onOpenUsage = { usageSheetHost = row.host.id },
+                                        helper = {
+                                            HelperBanner(row.host.id, helperInfos[row.host.id],
+                                                helperUpdates[row.host.id] ?: HelperUpdate.Idle) { vm.updateHelper(row.host) }
+                                        },
                                     )
                                     if (hasGroup) {
                                         ItermTabsSection(
@@ -394,6 +400,11 @@ fun HostListScreen(
             onDelete = if (form.id != 0L) ({ rows?.firstOrNull { it.host.id == form.id }?.let { vm.delete(it.host) } }) else null,
             onDismiss = vm::cancelEdit,
             onManageKeys = { vm.cancelEdit(); onOpenKeys() },
+            helper = if (form.id != 0L) ({
+                HelperStatusRow(helperInfos[form.id], helperUpdates[form.id] ?: HelperUpdate.Idle) {
+                    rows?.firstOrNull { it.host.id == form.id }?.let { vm.updateHelper(it.host) }
+                }
+            }) else null,
         )
     }
 
@@ -484,6 +495,7 @@ private fun HostCard(
     onOpenFiles: () -> Unit = {},
     usage: List<io.celox.leitstand.iterm.ProviderUsage>? = null,
     onOpenUsage: () -> Unit = {},
+    helper: @Composable () -> Unit = {},
 ) {
     val connected = row.sessionState is TerminalSession.State.Open
     val ended = row.sessionState as? TerminalSession.State.Closed
@@ -565,6 +577,7 @@ private fun HostCard(
                     }
                 }
             }
+            helper()
             usage?.let { UsageStrip(it, onOpen = onOpenUsage) }
             HostResourcesSection(
                 hostId = row.host.id,

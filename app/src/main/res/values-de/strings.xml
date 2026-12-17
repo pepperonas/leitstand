@@ -530,4 +530,14 @@
     <string name="settings_notify_usage">Warnungen zu Kontingenten</string>
     <string name="settings_notify_usage_summary" formatted="false">Wenn ein Limit 80 % überschreitet und wenn es aufgebraucht ist</string>
     <string name="usage_scope">Für %1$s</string>
+    <string name="helper_outdated">Hilfsdienst %1$s · Update auf %2$s</string>
+    <string name="helper_outdated_unknown">Hilfsdienst veraltet · Update auf %1$s</string>
+    <string name="helper_current">Hilfsdienst %1$s · aktuell</string>
+    <string name="helper_not_connected">Hilfsdienst: nicht verbunden</string>
+    <string name="helper_update">Aktualisieren</string>
+    <string name="helper_updating">Update läuft …</string>
+    <string name="helper_update_failed">Update fehlgeschlagen: %1$s</string>
+    <string name="helper_update_failed_plain">Das Update ist nicht fertig geworden. Bitte noch einmal.</string>
+    <string name="helper_manual_hint">Dieser Hilfsdienst kann sich noch nicht selbst aktualisieren. Einmal am Rechner im Leitstand-Ordner ausführen:</string>
+    <string name="helper_copy_command">Befehl kopieren</string>
 </resources>

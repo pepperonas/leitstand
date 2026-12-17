@@ -544,4 +544,14 @@
     <string name="settings_notify_usage">Usage limit warnings</string>
     <string name="settings_notify_usage_summary" formatted="false">When a limit passes 80 % and when it is used up</string>
     <string name="usage_scope">For %1$s</string>
+    <string name="helper_outdated">Helper %1$s · update to %2$s</string>
+    <string name="helper_outdated_unknown">Helper outdated · update to %1$s</string>
+    <string name="helper_current">Helper %1$s · up to date</string>
+    <string name="helper_not_connected">Helper: not connected</string>
+    <string name="helper_update">Update</string>
+    <string name="helper_updating">Updating …</string>
+    <string name="helper_update_failed">Update failed: %1$s</string>
+    <string name="helper_update_failed_plain">The update did not finish. Try again.</string>
+    <string name="helper_manual_hint">This helper cannot update itself yet. Run once on the computer, in the Leitstand folder:</string>
+    <string name="helper_copy_command">Copy command</string>
 </resources>
