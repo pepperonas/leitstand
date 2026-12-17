@@ -211,7 +211,7 @@ fun MirrorScreen(
             TopAppBar(
                 title = {
                     MirrorTitle(
-                        title = ui.title ?: stringResource(R.string.iterm_section_title),
+                        title = ui.title ?: stringResource(backendTitle(vm.backendNow())),
                         tool = ui.tool,
                         otherWaiting = otherWaiting,
                         canSwitch = canSwitch,

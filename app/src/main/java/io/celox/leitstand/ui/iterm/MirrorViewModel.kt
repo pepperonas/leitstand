@@ -178,6 +178,10 @@ class MirrorViewModel(
     /** Scrollback state; opened by [openHistory], closed by [closeHistory] and by every input. */
     val history: StateFlow<MirrorHistory> = _history.asStateFlow()
     private var historyJob: Job? = null
+    /** iTerm2 or tmux, for a title before the tab's own one is known. */
+    fun backendNow(): io.celox.leitstand.iterm.Backend =
+        registry.bridge(hostId)?.backend?.value ?: io.celox.leitstand.iterm.Backend.Iterm2
+
     /** Whether the tab's agent waits, from the bridge's tab list. Main thread. */
     private var tabWaiting = false
 
