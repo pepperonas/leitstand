@@ -58,14 +58,15 @@ import io.celox.leitstand.session.KeyEncoder
  * Keys a coding agent asks for: Enter, Esc, Tab (amend/complete), ⇧Tab (Claude's mode switch),
  * Ctrl+C and the arrows for its menus. [text] is exactly what is typed into the tab.
  */
+/** The order is the order in the bar: the arrows sit left of Enter, where a menu choice is made. */
 enum class AgentKey(val text: String, @param:StringRes val labelRes: Int, val icon: ImageVector? = null) {
+    Up(keyText(KeyEvent.KEYCODE_DPAD_UP), labelRes = R.string.agent_key_up, icon = Icons.Filled.KeyboardArrowUp),
+    Down(keyText(KeyEvent.KEYCODE_DPAD_DOWN), labelRes = R.string.agent_key_down, icon = Icons.Filled.KeyboardArrowDown),
     Enter("\r", labelRes = R.string.agent_key_enter),
     Esc("\u001b", labelRes = R.string.agent_key_esc),
     Tab("\t", labelRes = R.string.agent_key_tab),
     ShiftTab("\u001b[Z", labelRes = R.string.agent_key_shift_tab),
     CtrlC("\u0003", labelRes = R.string.agent_key_ctrl_c),
-    Up(keyText(KeyEvent.KEYCODE_DPAD_UP), labelRes = R.string.agent_key_up, icon = Icons.Filled.KeyboardArrowUp),
-    Down(keyText(KeyEvent.KEYCODE_DPAD_DOWN), labelRes = R.string.agent_key_down, icon = Icons.Filled.KeyboardArrowDown),
 }
 
 private fun keyText(keyCode: Int): String =

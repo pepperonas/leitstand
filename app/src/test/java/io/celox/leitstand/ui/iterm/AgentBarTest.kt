@@ -79,6 +79,20 @@ class AgentBarTest {
 }
 
 @RunWith(AndroidJUnit4::class)
+class AgentBarOrderTest {
+    @get:Rule val compose = createComposeRule()
+
+    /** Up and down come first, directly left of Enter. */
+    @Test fun theArrowsSitLeftOfEnter() {
+        compose.setContent { AgentBar(onSend = {}, modifier = Modifier.requiredWidth(2000.dp)) }
+        fun left(k: AgentKey) = compose.onNodeWithTag(agentKeyTag(k)).fetchSemanticsNode().boundsInRoot.left
+        assertTrue(left(AgentKey.Up) < left(AgentKey.Down))
+        assertTrue(left(AgentKey.Down) < left(AgentKey.Enter))
+        assertTrue(left(AgentKey.Enter) < left(AgentKey.Esc))
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
 class AgentBarShortcutsTest {
     @get:Rule val compose = createComposeRule()
 

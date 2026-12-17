@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -164,6 +165,9 @@ private fun FileList(
     header: LazyListScope.() -> Unit = {},
     footer: LazyListScope.() -> Unit = {},
 ) {
+    val palette = diffPalette()
+    // Rendered once per file and theme, on first opening: numbers, colours and word marks.
+    val rendered = remember(files, palette) { HashMap<String, RenderedDiff>() }
     LazyColumn(
         Modifier.fillMaxSize().testTag(CHANGES_LIST_TAG),
         // No spacing between items: a file's diff lines are items too and must read as one block.
@@ -175,8 +179,12 @@ private fun FileList(
             val key = keyPrefix + f.path
             item(key = key) { Gap { FileRow(f, key in expanded) { onToggle(key) } } }
             if (key in expanded) {
-                items(f.lines.size, key = { "$key:$it" }) { i -> Line(f.lines[i]) }
-                item(key = "$key:end") { Spacer(Modifier.padding(bottom = 4.dp)) }
+                val d = rendered.getOrPut(key) { renderDiff(f, palette) }
+                items(d.rows.size, key = { "$key:$it" }) { i ->
+                    DiffRowView(d, i, palette, first = i == 0, last = i == d.rows.lastIndex,
+                        modifier = Modifier.testTag(diffRowTag(key, i)))
+                }
+                item(key = "$key:end") { DiffEnd() }
             }
             if (key in expanded && f.cut) item(key = "$key:cut") {
                 Text(stringResource(R.string.changes_file_cut), style = MaterialTheme.typography.bodySmall,
@@ -293,25 +301,6 @@ private fun Badge(text: String) {
         color = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
-    )
-}
-
-@Composable
-private fun Line(l: DiffLine) {
-    val (bg, sign) = when (l.kind) {
-        DiffLine.Kind.Add -> AddBg to "+"
-        DiffLine.Kind.Remove -> RemoveBg to "−"
-        DiffLine.Kind.Hunk -> MaterialTheme.colorScheme.surfaceVariant to ""
-        else -> Color.Transparent to " "
-    }
-    Text(
-        if (l.kind == DiffLine.Kind.Hunk || l.kind == DiffLine.Kind.Note) l.text else "$sign ${l.text}",
-        fontFamily = FontFamily.Monospace,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        color = if (l.kind == DiffLine.Kind.Hunk || l.kind == DiffLine.Kind.Note) MaterialTheme.colorScheme.onSurfaceVariant
-        else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth().background(bg).padding(horizontal = 8.dp, vertical = 1.dp),
     )
 }
 

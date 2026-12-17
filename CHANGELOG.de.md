@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.6.2] - 2026-12-17
+
+### Geändert
+
+- Spiegelansicht: Die Pfeiltasten hoch und runter stehen jetzt ganz links in der Tastenleiste, direkt vor Enter. So liegen Auswahl und Bestätigen in einem Menü des Agenten nebeneinander.
+- Änderungen: Der Diff zeigt alte und neue Zeilennummern, Syntaxfarben (Kotlin, Java, JavaScript/TypeScript, Python, Go, Rust, Swift, C/C++, Shell, SQL, CSS, YAML) und in bearbeiteten Zeilen die geänderten Wörter kräftiger hinterlegt. Umgebrochene Zeilen bleiben rechts der Zeilennummern, Tabs werden zu vier Leerzeichen, jeder Abschnitt nennt Zeile und Funktion. Farben für helles und dunkles Design.
+
 ## [0.6.1] - 2026-12-17
 
 ### Behoben

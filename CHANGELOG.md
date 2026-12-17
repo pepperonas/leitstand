@@ -4,6 +4,13 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.2] - 2026-12-17
+
+### Changed
+
+- Mirror: the up and down arrows now sit at the left of the key bar, right before Enter, so choosing and confirming in an agent's menu are next to each other.
+- Changes: the diff shows old and new line numbers, syntax colours (Kotlin, Java, JavaScript/TypeScript, Python, Go, Rust, Swift, C/C++, shell, SQL, CSS, YAML) and, in edited lines, the changed words on a stronger background. Wrapped lines stay right of the line numbers, tabs become four spaces, each section names its line and function. Colours for the light and dark theme.
+
 ## [0.6.1] - 2026-12-17
 
 ### Fixed

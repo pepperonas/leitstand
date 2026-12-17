@@ -469,4 +469,7 @@
         <item quantity="one">%1$d arbeitet</item>
         <item quantity="other">%1$d arbeiten</item>
     </plurals>
+    <string name="changes_hunk_line">Zeile %1$d</string>
+    <string name="changes_line_added">Zeile %1$d hinzugefügt: %2$s</string>
+    <string name="changes_line_removed">Zeile %1$d entfernt: %2$s</string>
 </resources>

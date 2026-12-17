@@ -407,16 +407,15 @@ abstract class ScreenshotTest {
         ).mapIndexed { i, (sha, msg) -> "$sha\u001f$msg\u001f${now - 1800 - i * 9000}" }.joinToString("\n")
         val diff = buildString {
             append("diff --git a/src/checkout/total.ts b/src/checkout/total.ts\n--- a/src/checkout/total.ts\n+++ b/src/checkout/total.ts\n")
-            append("@@ -12,9 +12,14 @@ export function total(cart: Cart): Money {\n")
+            append("@@ -12,6 +12,8 @@ export function total(cart: Cart): Money {\n")
+            append("   // Only items the customer still wants\n")
             append("   const items = cart.items.filter((i) => i.qty > 0)\n")
             append("-  const sum = items.reduce((a, i) => a + i.price * i.qty, 0)\n")
             append("-  return money(sum)\n")
             append("+  const sum = items.reduce((a, i) => a + i.price * i.qty, 0)\n")
-            append("+  const off = cart.coupon ? discount(cart.coupon, sum) : 0\n")
-            append("+  if (off > sum) {\n")
-            append("+    return money(0)\n")
-            append("+  }\n")
-            append("+  return money(sum - off)\n")
+            append("+  return money(Math.max(0, sum - discount(cart.coupon, sum)))\n")
+            append("+  // A coupon never makes the total negative\n")
+            append("+  assert(sum >= 0, \"negative total\")\n")
             append(" }\n")
             append("diff --git a/src/checkout/PayButton.tsx b/src/checkout/PayButton.tsx\n--- a/src/checkout/PayButton.tsx\n+++ b/src/checkout/PayButton.tsx\n")
             append("@@ -4,3 +4,3 @@\n-  position: fixed;\n+  position: sticky;\n   bottom: 0;\n")
@@ -616,7 +615,7 @@ abstract class ScreenshotTest {
         compose.setContent { LeitstandTheme(darkTheme = true) { ChangesScreen(vm, onBack = {}) } }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("total.ts")).fetchSemanticsNodes().isNotEmpty() }
         vm.toggle("f:src/checkout/total.ts")
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("+ " + "  return money(sum - off)")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("  return money(Math.max(0, sum - discount(cart.coupon, sum)))")).fetchSemanticsNodes().isNotEmpty() }
         shot("changes")
     }
 
