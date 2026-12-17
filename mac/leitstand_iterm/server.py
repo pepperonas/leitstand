@@ -12,7 +12,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from . import classify, paths, protocol
+from . import __version__, classify, paths, protocol
 from . import updater as updater_mod
 from . import usage as usage_mod
 from .output import FRAME_BACKLOG_LIMIT
@@ -511,7 +511,8 @@ class Server:
                 return
             self._send({"op": "updated", "req": rid, "version": version})
             _log(f"updated to {version} from {tag}")
-            if self._on_updated is not None:
+            # Already that version: nothing was installed, so nothing restarts (and no phone drops).
+            if self._on_updated is not None and version != __version__:
                 await asyncio.sleep(0.3)  # let the reply leave before the daemon ends
                 self._on_updated()
         finally:

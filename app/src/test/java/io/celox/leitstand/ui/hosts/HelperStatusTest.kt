@@ -126,22 +126,24 @@ class HelperStatusTest {
     private fun FakeCommandChannel.sent(op: String): List<JSONObject> =
         String(sent, Charsets.UTF_8).split('\n').filter { it.isNotBlank() }.map { JSONObject(it) }.filter { it.getString("op") == op }
 
-    /** Outdated helper → tap → `update` → `updated`, daemon restarts → new bridge with the new version. */
-    @Test fun updateFromTheHostCard() {
+    private class Setup(val vm: HostsViewModel, val host: HostEntity, val first: FakeCommandChannel)
+
+    /** A host whose helper 0.7.0 can update itself; the update button tapped and answered. */
+    private fun tappedUpdate(): Setup {
         val keyId = runBlocking {
             repo.saveKey(SshKeyEntity(name = "k", type = "ssh-ed25519", publicKey = "ssh-ed25519 AAAA k",
                 encryptedPrivateKey = byteArrayOf(1), iv = byteArrayOf(2), requiresUserAuth = false, createdAt = 1L))
         }
-        val host = HostEntity(label = "studio-mac", hostname = "mac.local", username = "dev", keyId = keyId)
-        val hostId = runBlocking { repo.save(host) }
-        registry.ensure(host.copy(id = hostId))
+        val draft = HostEntity(label = "studio-mac", hostname = "mac.local", username = "dev", keyId = keyId)
+        val host = draft.copy(id = runBlocking { repo.save(draft) })
+        registry.ensure(host)
         val first = helpers.last()
         first.say("""{"op":"hello","version":1,"iterm":"3.7.4","helper":"0.7.0","caps":["update"]}""")
         first.say("""{"op":"tabs","tabs":[]}""")
         val vm = HostsViewModel(
             repo = repo, keys = KeyFactory(FakeKeyVault()),
             sessions = SessionManager(FakeSshClient(), scope, FakeBackendFactory()),
-            bridgeRegistry = registry, bridgeHostIds = MutableStateFlow(setOf(hostId)),
+            bridgeRegistry = registry, bridgeHostIds = MutableStateFlow(setOf(host.id)),
         )
         compose.setContent { LeitstandTheme(darkTheme = true) { HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {}) } }
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(HELPER_UPDATE_TAG)).fetchSemanticsNodes().isNotEmpty() }
@@ -151,12 +153,58 @@ class HelperStatusTest {
         assertEquals(ItermBridge.releaseTag(), req.getString("tag"))
         first.say("""{"op":"updated","req":"${req.getString("req")}","version":"$expected"}""")
         first.remoteExit(0) // the daemon ends and launchd starts the new one
+        return Setup(vm, host, first)
+    }
+
+    private fun FakeCommandChannel.ready(version: String) {
+        say("""{"op":"hello","version":1,"iterm":"3.7.4","helper":"$version","caps":["update"]}""")
+        say("""{"op":"tabs","tabs":[]}""")
+    }
+
+    /** Outdated helper → tap → `update` → `updated`, daemon restarts → new bridge with the new version. */
+    @Test fun updateFromTheHostCard() {
+        val s = tappedUpdate()
         // The app waits for the daemon's restart; Robolectric's main clock only moves when told.
         compose.waitUntil(15_000) { tick(); helpers.size >= 2 }
-        val second = helpers.last()
-        second.say("""{"op":"hello","version":1,"iterm":"3.7.4","helper":"$expected","caps":["update"]}""")
-        second.say("""{"op":"tabs","tabs":[]}""")
-        compose.waitUntil(15_000) { tick(); compose.onAllNodes(hasTestTag(helperBannerTag(hostId))).fetchSemanticsNodes().isEmpty() }
-        assertEquals(HelperState.Current, vm.bridgeHelpers.value[hostId]?.state)
+        helpers.last().ready(expected)
+        compose.waitUntil(15_000) { tick(); compose.onAllNodes(hasTestTag(helperBannerTag(s.host.id))).fetchSemanticsNodes().isEmpty() }
+        assertEquals(HelperState.Current, s.vm.bridgeHelpers.value[s.host.id]?.state)
+    }
+
+    /** The old daemon may still answer once before it exits: only the new version ends the wait. */
+    @Test fun theOldHelperAnsweringIsNotSuccess() {
+        val s = tappedUpdate()
+        compose.waitUntil(15_000) { tick(); helpers.size >= 2 }
+        helpers.last().ready("0.7.0")
+        compose.waitUntil(15_000) { tick(); helpers.size >= 3 }
+        assertEquals(HelperUpdate.Running, s.vm.helperUpdates.value[s.host.id])
+        helpers.last().ready(expected)
+        compose.waitUntil(15_000) { tick(); s.vm.helperUpdates.value[s.host.id] == null }
+    }
+
+    /** A host deleted during the update does not get its bridge back. */
+    @Test fun deletingTheHostStopsTheUpdate() {
+        val s = tappedUpdate()
+        s.vm.delete(s.host)
+        repeat(60) { tick() } // well past every reconnect attempt
+        compose.waitForIdle()
+        assertEquals(null, registry.bridge(s.host.id))
+        assertEquals(1, helpers.size)
+        assertEquals(null, s.vm.helperUpdates.value[s.host.id])
+    }
+
+    /** A failure from before does not linger once the helper is current (e.g. installed by hand). */
+    @Test fun aStaleFailureIsHiddenWhenCurrent() {
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                androidx.compose.foundation.layout.Column {
+                    HelperBanner(7L, HelperInfo(HelperState.Current, expected, true), HelperUpdate.Failed("x")) {}
+                    HelperStatusRow(HelperInfo(HelperState.Current, expected, true), HelperUpdate.Failed("x")) {}
+                }
+            }
+        }
+        compose.onNodeWithTag(helperBannerTag(7L)).assertDoesNotExist()
+        compose.onNodeWithText("Update failed: x").assertDoesNotExist()
+        compose.onNodeWithTag(HELPER_UPDATE_TAG).assertDoesNotExist()
     }
 }

@@ -173,7 +173,7 @@ class HostsViewModel(
         val b = reg.bridge(host.id) ?: return
         if (_helperUpdates.value[host.id] is HelperUpdate.Running) return
         _helperUpdates.update { it + (host.id to HelperUpdate.Running) }
-        viewModelScope.launch {
+        helperJobs[host.id] = viewModelScope.launch {
             val next = when (val r = b.update()) {
                 is io.celox.leitstand.iterm.UpdateResult.Done, io.celox.leitstand.iterm.UpdateResult.Dropped ->
                     if (reconnectAfterUpdate(reg, host)) HelperUpdate.Idle else HelperUpdate.Failed(null)
@@ -181,8 +181,12 @@ class HostsViewModel(
                 io.celox.leitstand.iterm.UpdateResult.TooOld -> HelperUpdate.Idle
             }
             _helperUpdates.update { if (next is HelperUpdate.Idle) it - host.id else it + (host.id to next) }
+            helperJobs.remove(host.id)
         }
     }
+
+    /** Running helper updates per host, ended when the host is deleted. */
+    private val helperJobs = HashMap<Long, kotlinx.coroutines.Job>()
 
     private suspend fun reconnectAfterUpdate(reg: io.celox.leitstand.iterm.BridgeRegistry, host: HostEntity): Boolean {
         repeat(HELPER_RECONNECT_TRIES) {
@@ -192,7 +196,10 @@ class HostsViewModel(
             val st = withTimeoutOrNull(HELPER_READY_TIMEOUT_MS) {
                 nb.state.first { it !is io.celox.leitstand.iterm.BridgeState.Connecting }
             }
-            if (st is io.celox.leitstand.iterm.BridgeState.Ready) return true
+            // Only the new helper ends the wait: the old daemon may answer once more before it exits.
+            if (st is io.celox.leitstand.iterm.BridgeState.Ready &&
+                io.celox.leitstand.iterm.helperState(nb.helper.value, connected = true) == io.celox.leitstand.iterm.HelperState.Current
+            ) return true
         }
         return false
     }
@@ -288,6 +295,8 @@ class HostsViewModel(
     /** Ends the host's sessions (and a connect in flight) first, so none outlives its host. */
     fun delete(host: HostEntity) {
         _editing.value = null
+        helperJobs.remove(host.id)?.cancel()
+        _helperUpdates.update { it - host.id }
         if (connectingHostId.value == host.id) connectJob?.cancel()
         sessions.closeHost(host.id)
         forgetBridgeHost(host.id)

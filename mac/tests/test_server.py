@@ -1,4 +1,5 @@
 import asyncio
+import asyncio
 import json
 import time
 
@@ -652,11 +653,11 @@ def test_update_replies_before_restarting():
     events = []
 
     async def t():
-        h = Harness(two_tabs(), updater=lambda tag: events.append(("update", tag)) or "0.8.0",
+        h = Harness(two_tabs(), updater=lambda tag: events.append(("update", tag)) or "9.9.9",
                     on_updated=lambda: events.append(("restart", len(h.ops("updated")))))
         h.req(op="update", tag="v0.9.0", req="u1")
         await h.until(lambda: ("restart", 1) in events)
-        assert h.ops("updated") == [{"op": "updated", "req": "u1", "version": "0.8.0"}]
+        assert h.ops("updated") == [{"op": "updated", "req": "u1", "version": "9.9.9"}]
         assert events == [("update", "v0.9.0"), ("restart", 1)]
         await h.eof()
     run(t())
@@ -695,5 +696,18 @@ def test_second_update_while_one_runs_is_busy():
         await h.until(lambda: h.ops("pong"))  # the connection is not blocked meanwhile
         gate.set()
         await h.until(lambda: h.ops("updated"))
+        await h.eof()
+    run(t())
+
+
+def test_update_to_the_running_version_does_not_restart():
+    restarted = []
+
+    async def t():
+        h = Harness(two_tabs(), updater=lambda tag: __version__, on_updated=lambda: restarted.append(1))
+        h.req(op="update", tag="v0.9.0", req="u1")
+        await h.until(lambda: h.ops("updated"))
+        await asyncio.sleep(0.5)  # longer than the pause before a restart
+        assert restarted == []
         await h.eof()
     run(t())

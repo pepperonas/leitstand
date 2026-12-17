@@ -54,7 +54,8 @@ const val HELPER_MANUAL_COMMAND = "git pull && mac/install.sh"
  * can update itself gets a button; an older one the command to run once by hand.
  */
 @Composable
-fun HelperBanner(hostId: Long, info: HelperInfo?, update: HelperUpdate, onUpdate: () -> Unit) {
+fun HelperBanner(hostId: Long, info: HelperInfo?, given: HelperUpdate, onUpdate: () -> Unit) {
+    val update = effective(info, given)
     val show = info?.state == HelperState.Outdated || update !is HelperUpdate.Idle
     if (!show || info == null) return
     Surface(
@@ -82,7 +83,8 @@ fun HelperBanner(hostId: Long, info: HelperInfo?, update: HelperUpdate, onUpdate
 
 /** In the host's edit sheet: always one line about the helper, with the button when it helps. */
 @Composable
-fun HelperStatusRow(info: HelperInfo?, update: HelperUpdate, onUpdate: () -> Unit) {
+fun HelperStatusRow(info: HelperInfo?, given: HelperUpdate, onUpdate: () -> Unit) {
+    val update = effective(info, given)
     Column(Modifier.fillMaxWidth().testTag(HELPER_STATUS_TAG), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val text = when {
@@ -99,6 +101,10 @@ fun HelperStatusRow(info: HelperInfo?, update: HelperUpdate, onUpdate: () -> Uni
         if (info != null && info.state == HelperState.Outdated && !info.canUpdate) ManualCommand()
     }
 }
+
+/** A failure from before means nothing once the helper is current (e.g. installed by hand). */
+private fun effective(info: HelperInfo?, update: HelperUpdate): HelperUpdate =
+    if (update is HelperUpdate.Failed && info?.state == HelperState.Current) HelperUpdate.Idle else update
 
 @Composable
 private fun outdatedText(version: String?): String =
