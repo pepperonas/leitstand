@@ -1,6 +1,8 @@
 """Protocol v1: one JSON object per line, UTF-8, field ``op`` in every message."""
 from __future__ import annotations
 
+from . import __version__
+
 import json
 import re
 import unicodedata
@@ -68,6 +70,7 @@ def hello(backend_version: str, backend: str = "iterm2") -> dict:
                            "iterm": backend_version if backend == "iterm2" else ""}
     if backend == "tmux":
         msg["tmux"] = backend_version
+    msg["helper"] = __version__  # the app compares it with the version it was built with
     msg["caps"] = list(CAPS)
     return msg
 

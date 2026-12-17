@@ -62,4 +62,14 @@ class ReleaseWorkflowTest {
         assertTrue(guard < steps.indexOf("Build signed release APK"))
         assertTrue(workflow.contains("scripts/check-version-tag.sh \"\${{ steps.ver.outputs.name }}\""))
     }
+
+    /** The helper ships with every release, summed in SHA256SUMS.txt: the app updates it from there. */
+    @Test
+    fun `the release publishes the helper wheel with its checksum`() {
+        assertTrue(workflow.contains("pip wheel mac --no-deps -w dist"))
+        assertTrue(Regex("""sha256sum[^\n]*leitstand_iterm-\*-py3-none-any\.whl[^\n]*SHA256SUMS\.txt""").containsMatchIn(workflow))
+        val files = workflow.substringAfter("files: |")
+        assertTrue(files.contains("leitstand_iterm-*-py3-none-any.whl"))
+        assertTrue(files.contains("SHA256SUMS.txt"))
+    }
 }

@@ -1,3 +1,4 @@
+import leitstand_iterm
 import json
 
 import pytest
@@ -133,15 +134,19 @@ def test_bad_dirs_and_launch(obj):
 
 
 def test_hello_names_caps():
-    assert protocol.hello("3.7.4") == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
+    assert protocol.hello("3.7.4") == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": leitstand_iterm.__version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
 
 
 def test_hello_names_the_tmux_backend_and_keeps_iterm_empty():
     assert protocol.hello("tmux 3.8", "tmux") == {
-        "op": "hello", "version": 1, "backend": "tmux", "iterm": "", "tmux": "tmux 3.8",
+        "op": "hello", "version": 1, "backend": "tmux", "iterm": "", "tmux": "tmux 3.8", "helper": leitstand_iterm.__version__,
         "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
 
 
 def test_hello_refuses_an_unknown_backend():
     with pytest.raises(ValueError):
         protocol.hello("1", "screen")
+
+
+def test_hello_carries_helper_version():
+    assert protocol.hello("3.7.4")["helper"] == leitstand_iterm.__version__

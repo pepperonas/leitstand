@@ -5,6 +5,7 @@ import time
 import pytest
 
 from leitstand_iterm.iterm_api import ItermUnavailable
+from leitstand_iterm import __version__
 from leitstand_iterm.server import Server
 
 from fake_backend import FakeBackend
@@ -62,7 +63,7 @@ def test_hello_first():
     async def t():
         h = Harness(two_tabs())
         await h.until(lambda: h.out)
-        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
+        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": __version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage"]}
         assert await h.eof() == 0
     run(t())
 

@@ -80,7 +80,10 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk \
              "leitstand-${{ steps.ver.outputs.name }}.apk"
-          sha256sum "leitstand-${{ steps.ver.outputs.name }}.apk" | tee SHA256SUMS.txt
+          # The helper ships with the release: the app updates it from here (checked against this file).
+          python3 -m pip wheel mac --no-deps -w dist
+          cp dist/leitstand_iterm-*-py3-none-any.whl .
+          sha256sum "leitstand-${{ steps.ver.outputs.name }}.apk" leitstand_iterm-*-py3-none-any.whl | tee SHA256SUMS.txt
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs "leitstand-${{ steps.ver.outputs.name }}.apk" | tee -a "$GITHUB_STEP_SUMMARY" | tee certs.txt
           # Every release is signed with the same key — Android refuses an update signed
@@ -101,4 +104,5 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             leitstand-${{ steps.ver.outputs.name }}.apk
+            leitstand_iterm-*-py3-none-any.whl
             SHA256SUMS.txt
