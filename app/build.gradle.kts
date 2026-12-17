@@ -36,6 +36,10 @@ android {
         versionCode = 25
         versionName = "0.9.2"
         vectorDrawables { useSupportLibrary = true }
+        // The helper version this app expects (mac/leitstand_iterm/__init__.py): newer or equal is current.
+        val helperVersion = Regex("""__version__ = "([^"]+)"""")
+            .find(rootProject.file("mac/leitstand_iterm/__init__.py").readText())!!.groupValues[1]
+        buildConfigField("String", "EXPECTED_HELPER", "\"$helperVersion\"")
     }
 
     // English (default) and German only — the Material libraries would otherwise bring their own

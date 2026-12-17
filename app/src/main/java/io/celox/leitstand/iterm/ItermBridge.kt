@@ -183,6 +183,25 @@ class ItermBridge(
         return true
     }
 
+    private val _helper = MutableStateFlow<String?>(null)
+
+    /** The helper's version from its hello; null before it or from a helper too old to say. */
+    val helper: StateFlow<String?> = _helper.asStateFlow()
+
+    /** Installs the helper of release [tag] on the machine (see [UpdateResult]). */
+    suspend fun update(tag: String = releaseTag(), timeoutMs: Long = UPDATE_TIMEOUT_MS): UpdateResult =
+        when (val r = request(CAP_UPDATE, timeoutMs) { BridgeRequest.Update(tag, it) }) {
+            Reply.TooOld -> UpdateResult.TooOld
+            Reply.NotRunning -> UpdateResult.Failed(null)
+            is Reply.TimedOut -> UpdateResult.Failed(null)
+            is Reply.Answer -> when (val e = r.event) {
+                is BridgeEvent.Updated -> UpdateResult.Done(e.version)
+                is BridgeEvent.Error -> UpdateResult.Failed(e.message)
+                null -> UpdateResult.Dropped
+                else -> UpdateResult.Failed(null)
+            }
+        }
+
     private val _backend = MutableStateFlow(Backend.Iterm2)
 
     /** iTerm2 or tmux, from the helper's hello (iTerm2 until then and for older helpers). */
@@ -594,6 +613,7 @@ class ItermBridge(
                 }
                 _caps.value = e.caps
                 _backend.value = e.backend
+                _helper.value = e.helper
                 val ids = synchronized(lock) { helloSeen = true; watchers.keys.toList() }
                 work.launch {
                     write(BridgeRequest.List)
@@ -628,6 +648,7 @@ class ItermBridge(
             is BridgeEvent.Moved -> resolveReply(e.req, e)
             is BridgeEvent.Colored -> resolveReply(e.req, e)
             is BridgeEvent.Usage -> resolveReply(e.req, e)
+            is BridgeEvent.Updated -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
             is BridgeEvent.Error -> if (e.req != null) {
                 resolveReply(e.req, e)
@@ -717,6 +738,12 @@ class ItermBridge(
         const val CAP_MOVE = "move"
         const val CAP_COLOR = "color"
         const val CAP_USAGE = "usage"
+        const val CAP_UPDATE = "update"
+        /** Download and pip install can take a while on a slow line. */
+        const val UPDATE_TIMEOUT_MS = 180_000L
+
+        /** This app's GitHub release, whose helper the update installs. */
+        fun releaseTag(): String = "v" + io.celox.leitstand.BuildConfig.VERSION_NAME
         const val USAGE_INTERVAL_MS = 60_000L
         /** Claude's endpoint and `agy usage` may take a while (the helper allows 10 s and 20 s). */
         const val USAGE_TIMEOUT_MS = 40_000L

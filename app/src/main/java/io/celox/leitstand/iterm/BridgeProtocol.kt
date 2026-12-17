@@ -75,6 +75,8 @@ sealed interface BridgeEvent {
         val iterm: String,
         val caps: Set<String> = emptySet(),
         val backend: Backend = Backend.Iterm2,
+        /** The helper's own version (since helper 0.6.0 … 0.8.0 sends it); null from older ones. */
+        val helper: String? = null,
     ) : BridgeEvent
     data class Tabs(val tabs: List<ItermTab>) : BridgeEvent
     data class FrameEvent(val frame: Frame) : BridgeEvent
@@ -98,6 +100,8 @@ sealed interface BridgeEvent {
     data class Moved(val req: String, val id: String) : BridgeEvent
     /** Reply to [BridgeRequest.SetColor]: the tab of session [id] has its colour. */
     data class Colored(val req: String, val id: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Update]: [version] is installed. */
+    data class Updated(val req: String, val version: String) : BridgeEvent
     /** Reply to [BridgeRequest.Usage]: the AI tools' limits on that machine. */
     data class Usage(val req: String, val providers: List<ProviderUsage>) : BridgeEvent
     /**
@@ -137,6 +141,8 @@ sealed interface BridgeRequest {
     data class SetColor(val id: String, val color: Int?, val req: String) : BridgeRequest
     /** The usage limits of Claude Code, Codex and Antigravity on the machine. */
     data class Usage(val req: String) : BridgeRequest
+    /** Install the helper of Leitstand release [tag] (`vX.Y.Z`). */
+    data class Update(val tag: String, val req: String) : BridgeRequest
 }
 
 /** A tab name as the helper accepts it (the same rule as `clean_name` in mac/leitstand_iterm/protocol.py). */
@@ -199,6 +205,7 @@ object BridgeProtocol {
                 "hello" -> BridgeEvent.Hello(
                     o.int("version"), o.optString("iterm", ""), caps(o.opt("caps")),
                     Backend.of(o.optString("backend", "").ifEmpty { null }),
+                    o.optString("helper", "").ifEmpty { null },
                 )
                 "tabs" -> BridgeEvent.Tabs(o.getJSONArray("tabs").objects().map(::tab))
                 "frame" -> BridgeEvent.FrameEvent(frame(o))
@@ -219,6 +226,7 @@ object BridgeProtocol {
                 "closed" -> BridgeEvent.Closed(o.str("req"), o.str("id"))
                 "moved" -> BridgeEvent.Moved(o.str("req"), o.str("id"))
                 "colored" -> BridgeEvent.Colored(o.str("req"), o.str("id"))
+                "updated" -> BridgeEvent.Updated(o.str("req"), o.str("version"))
                 "usage" -> BridgeEvent.Usage(o.str("req"), UsageWire.providers(o.optJSONArray("providers")))
                 "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
                 else -> BridgeEvent.Unknown(op)
@@ -248,6 +256,7 @@ object BridgeProtocol {
             is BridgeRequest.Move -> o.put("op", "move").put("id", req.id).put("to", req.to)
                 .put("place", if (req.before) "before" else "after").put("req", req.req)
             is BridgeRequest.Usage -> o.put("op", "usage").put("req", req.req)
+            is BridgeRequest.Update -> o.put("op", "update").put("tag", req.tag).put("req", req.req)
             is BridgeRequest.SetColor -> o.put("op", "color").put("id", req.id)
                 .put("color", req.color?.let(TabColor::format) ?: JSONObject.NULL).put("req", req.req)
         }
