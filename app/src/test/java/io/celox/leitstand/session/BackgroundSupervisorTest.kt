@@ -173,4 +173,70 @@ class BackgroundSupervisorTest {
             ioScope.cancel()
         }
     }
+
+    /** An answer from a notification needs the bridge in the background, past the grace period. */
+    @Test
+    fun aHoldKeepsTheBridgeOpenInTheBackgroundAndLeavingWaitingIsReported() {
+        val dispatcher = StandardTestDispatcher()
+        val testScope = TestScope(dispatcher)
+        val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val helpers = mutableListOf<FakeCommandChannel>()
+        val registry = BridgeRegistry({ h, _ ->
+            val ch = FakeCommandChannel().also { helpers += it }
+            ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = ch) }, ioScope)
+        })
+        try {
+            val sessions = SessionManager(FakeSshClient(), testScope.backgroundScope, FakeBackendFactory(), releaseOnMain = { it.run() })
+            val left = mutableListOf<String>()
+            val sup = BackgroundSupervisor(
+                scope = testScope.backgroundScope,
+                sessions = sessions,
+                registryProvider = { registry },
+                closeDelayMs = 30_000L,
+                maxAgentWatchMs = 600_000L,
+                onServiceState = {},
+                onAgentWaiting = { _, _ -> },
+                onAgentLeftWaiting = { _, tab -> left += tab.id },
+            )
+            sup.attachRegistry(registry)
+            sup.onStop()
+            testScope.advanceTimeBy(31_000L)
+            testScope.runCurrent()
+
+            // A notification button: hold, then reconnect.
+            val release = sup.hold()
+            val bridge = registry.ensure(host, force = true)!!
+            val helper = helpers.single()
+            fun tabs(status: String) {
+                helper.remote.write(("""{"op":"tabs","tabs":[{"id":"t1","window":0,"tab":0,"title":"q","cwd":null,"tool":"claude","status":"$status","cols":80,"rows":24}]}""" + "\n").toByteArray())
+                helper.remote.flush()
+            }
+            helper.remote.write("{\"op\":\"hello\",\"version\":1,\"iterm\":\"3\"}\n".toByteArray())
+            tabs("waiting")
+            val deadline = System.currentTimeMillis() + 5_000
+            while (bridge.state.value !is BridgeState.Ready && System.currentTimeMillis() < deadline) Thread.sleep(10)
+            testScope.runCurrent()
+            assertTrue("held: nothing runs, yet the bridge stays", registry.bridges.value.isNotEmpty())
+
+            tabs("running") // the answer went through, the agent works again
+            val d2 = System.currentTimeMillis() + 5_000
+            while ((bridge.state.value as? BridgeState.Ready)?.tabs?.singleOrNull()?.status?.wire != "running" && System.currentTimeMillis() < d2) Thread.sleep(10)
+            testScope.runCurrent()
+            assertEquals(listOf("t1"), left)
+
+            tabs("waiting")
+            val d3 = System.currentTimeMillis() + 5_000
+            while ((bridge.state.value as? BridgeState.Ready)?.tabs?.singleOrNull()?.status?.wire != "waiting" && System.currentTimeMillis() < d3) Thread.sleep(10)
+            testScope.runCurrent()
+            assertTrue(registry.bridges.value.isNotEmpty())
+            release()
+            release() // twice releases once
+            testScope.runCurrent()
+            assertTrue("released, nothing running: closed", registry.bridges.value.isEmpty())
+        } finally {
+            registry.closeAll()
+            helpers.forEach { runCatching { it.remote.close() } }
+            ioScope.cancel()
+        }
+    }
 }

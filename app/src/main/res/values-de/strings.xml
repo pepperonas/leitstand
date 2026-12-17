@@ -385,4 +385,15 @@
     <string name="lock_failed">Entsperren hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="lock_unlock">Entsperren</string>
     <string name="lock_prompt_title">Leitstand entsperren</string>
+    <string name="agent_reply_option">%1$s · %2$s</string>
+    <string name="agent_reply_enter">Enter</string>
+    <string name="agent_reply_answer">Antworten</string>
+    <string name="agent_reply_hint">Antwort an %1$s</string>
+    <string name="agent_reply_sent_title">An %1$s gesendet</string>
+    <string name="agent_reply_sent_option">Auswahl %1$s</string>
+    <string name="agent_reply_not_sent">Nicht gesendet</string>
+    <string name="agent_reply_changed">Der Agent zeigt diese Frage nicht mehr. Öffne den Tab, um zu sehen, wo er steht.</string>
+    <string name="agent_reply_tab_gone">Der Tab wurde geschlossen.</string>
+    <string name="agent_reply_unreachable">Keine Verbindung zum Hilfsdienst. Öffne den Tab, sobald du wieder online bist.</string>
+    <string name="agent_reply_failed">Der Hilfsdienst hat die Antwort nicht angenommen. Öffne den Tab und antworte dort.</string>
 </resources>

@@ -47,8 +47,12 @@ class BackgroundSupervisor(
     private val onServiceState: (ServiceBanner) -> Unit,
     private val onAgentWaiting: (hostId: Long, tab: ItermTab) -> Unit,
     private val onAgentDone: (hostId: Long, tab: ItermTab) -> Unit = { _, _ -> },
+    /** A tab that was waiting goes on (answered at the Mac or from a notification). */
+    private val onAgentLeftWaiting: (hostId: Long, tab: ItermTab) -> Unit = { _, _ -> },
 ) {
     private val inBackground = MutableStateFlow(false)
+    /** Work that needs the bridges open in the background (an answer from a notification). */
+    private val holds = MutableStateFlow(0)
     private val backgroundCapReached = MutableStateFlow(false)
     private var gracePassed = false
     private var stopTimerJob: Job? = null
@@ -78,10 +82,10 @@ class BackgroundSupervisor(
         }
 
         scope.launch {
-            combine(openSessions, bridgeTabs, inBackground, backgroundCapReached) { ssh, tabsByHost, bg, capped ->
+            combine(openSessions, bridgeTabs, inBackground, backgroundCapReached, holds) { ssh, tabsByHost, bg, capped, held ->
                 updateTabTransitions(tabsByHost, notify = bg)
                 val anyRunning = tabsByHost.values.any { tabs -> tabs.any { it.status == Status.Running } }
-                if (bg && gracePassed && (!anyRunning || capped)) {
+                if (bg && gracePassed && (!anyRunning || capped) && held == 0) {
                     registryProvider()?.closeAll()
                 }
                 val watching = bg && !capped && anyRunning
@@ -95,6 +99,21 @@ class BackgroundSupervisor(
                     lastServiceBanner = banner
                     onServiceState(banner)
                 }
+            }
+        }
+    }
+
+    /**
+     * Keeps the bridges open until the returned function is called, also in the background after
+     * the grace period. Calling it twice releases once.
+     */
+    fun hold(): () -> Unit {
+        holds.value += 1
+        var released = false
+        return {
+            if (!released) {
+                released = true
+                holds.value -= 1
             }
         }
     }
@@ -129,6 +148,7 @@ class BackgroundSupervisor(
                         onAgentDone(hostId, tab)
                     }
                 }
+                if (prev == Status.Waiting && tab.status != Status.Waiting) onAgentLeftWaiting(hostId, tab)
             }
         }
         seenStatuses.keys.retainAll(activeKeys)
@@ -159,7 +179,7 @@ class BackgroundSupervisor(
             val anyRunning = bridges.any { b ->
                 (b.state.value as? BridgeState.Ready)?.tabs?.any { it.status == Status.Running } == true
             }
-            if (!anyRunning || backgroundCapReached.value) {
+            if ((!anyRunning || backgroundCapReached.value) && holds.value == 0) {
                 reg.closeAll()
             } else {
                 // Keep watching the tab list, but give resized Mac windows their desktop size back.

@@ -398,4 +398,15 @@
     <string name="lock_failed">Unlocking did not work. Try again.</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_prompt_title">Unlock Leitstand</string>
+    <string name="agent_reply_option">%1$s · %2$s</string>
+    <string name="agent_reply_enter">Enter</string>
+    <string name="agent_reply_answer">Answer</string>
+    <string name="agent_reply_hint">Answer to %1$s</string>
+    <string name="agent_reply_sent_title">Sent to %1$s</string>
+    <string name="agent_reply_sent_option">Choice %1$s</string>
+    <string name="agent_reply_not_sent">Not sent</string>
+    <string name="agent_reply_changed">The agent no longer shows this question. Open the tab to see where it is.</string>
+    <string name="agent_reply_tab_gone">The tab was closed.</string>
+    <string name="agent_reply_unreachable">No connection to the helper. Open the tab when you are back online.</string>
+    <string name="agent_reply_failed">The helper did not take the answer. Open the tab and answer there.</string>
 </resources>

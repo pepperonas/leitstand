@@ -6,6 +6,16 @@ import io.celox.leitstand.files.SshFilesOpener
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.celox.leitstand.agents.AgentCommands
+import io.celox.leitstand.iterm.AgentExcerpt
+import io.celox.leitstand.iterm.PromptExcerpt
+import io.celox.leitstand.notify.AgentNotifications
+import io.celox.leitstand.notify.AgentReplier
+import io.celox.leitstand.notify.BridgeReplyChannel
+import io.celox.leitstand.notify.ReplyAction
+import io.celox.leitstand.notify.ReplyOutcome
+import io.celox.leitstand.notify.ReplyTarget
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import io.celox.leitstand.security.AppLock
 import io.celox.leitstand.agents.LaunchPrefs
 import io.celox.leitstand.data.HostPrefs
@@ -43,6 +53,9 @@ import kotlinx.coroutines.SupervisorJob
 import java.io.File
 
 /** Hand-wired dependencies (no DI framework), reached via `context.container`. */
+/** How long a notification waits for the agent's screen before it goes out without it. */
+private const val EXCERPT_TIMEOUT_MS = 4_000L
+
 class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
 
@@ -120,13 +133,44 @@ class AppContainer(context: Context) {
             registryProvider = { if (registryLazy.isInitialized()) bridgeRegistry else null },
             onServiceState = { banner -> SessionService.sync(appContext, banner) },
             onAgentWaiting = { hostId, tab ->
-                if (notificationPrefs.agentWaiting.value) SessionService.notifyAgentWaiting(appContext, hostId, tab)
+                if (notificationPrefs.agentWaiting.value) processScope.launch {
+                    AgentNotifications.waiting(appContext, hostId, tab, excerptOf(hostId, tab.id, PromptExcerpt::question))
+                }
             },
             onAgentDone = { hostId, tab ->
-                if (notificationPrefs.agentDone.value) SessionService.notifyAgentDone(appContext, hostId, tab)
+                if (notificationPrefs.agentDone.value) processScope.launch {
+                    AgentNotifications.done(appContext, hostId, tab, excerptOf(hostId, tab.id, PromptExcerpt::summary))
+                }
             },
+            onAgentLeftWaiting = { hostId, tab -> AgentNotifications.cancelWaiting(appContext, hostId, tab.id) },
         ).also { sup ->
             if (registryLazy.isInitialized()) sup.attachRegistry(bridgeRegistry)
+        }
+    }
+
+    /** The end of a tab's screen read as a question or summary; empty if the helper does not answer in time. */
+    private suspend fun excerptOf(hostId: Long, tabId: String, read: (List<String>) -> AgentExcerpt): AgentExcerpt {
+        val bridge = if (registryLazy.isInitialized()) bridgeRegistry.bridge(hostId) else null
+        val lines = bridge?.history(tabId, PromptExcerpt.SCREEN_LINES, EXCERPT_TIMEOUT_MS) ?: return AgentExcerpt.EMPTY
+        return read(PromptExcerpt.plain(lines))
+    }
+
+    /** Answers from agent notifications; reconnects to the host's helper when the app is in the background. */
+    val agentReplier: AgentReplier by lazy {
+        AgentReplier { hostId ->
+            val host = hosts.hosts.first().firstOrNull { it.id == hostId } ?: return@AgentReplier null
+            val bridge = bridgeRegistry.ensure(host, force = true) ?: bridgeRegistry.bridge(hostId) ?: return@AgentReplier null
+            BridgeReplyChannel(bridge)
+        }
+    }
+
+    /** [agentReplier] with the bridges held open for the duration (the app may be in the background). */
+    suspend fun replyToAgent(target: ReplyTarget, action: ReplyAction): ReplyOutcome {
+        val release = backgroundSupervisor.hold()
+        return try {
+            agentReplier.reply(target.hostId, target.tabId, target.fingerprint, action)
+        } finally {
+            release()
         }
     }
 
