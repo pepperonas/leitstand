@@ -32,7 +32,9 @@ import io.celox.leitstand.ui.theme.LeitstandTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -108,8 +110,11 @@ class HelperStatusTest {
         ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = helper) }, io)
     })
 
+    private var activeVm: HostsViewModel? = null
+
     @After
     fun tearDown() {
+        activeVm?.viewModelScope?.cancel()
         registry.closeAll()
         helpers.forEach { runCatching { it.remote.close() } }
         scope.cancel()
@@ -145,6 +150,7 @@ class HelperStatusTest {
             sessions = SessionManager(FakeSshClient(), scope, FakeBackendFactory()),
             bridgeRegistry = registry, bridgeHostIds = MutableStateFlow(setOf(host.id)),
         )
+        activeVm = vm
         compose.setContent { LeitstandTheme(darkTheme = true) { HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {}) } }
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(HELPER_UPDATE_TAG)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(HELPER_UPDATE_TAG).performClick()
@@ -185,7 +191,10 @@ class HelperStatusTest {
     /** A host deleted during the update does not get its bridge back. */
     @Test fun deletingTheHostStopsTheUpdate() {
         val s = tappedUpdate()
+        // Wait for Room to publish the deletion before closing the in-memory database.
+        compose.waitUntil(5_000) { s.vm.rows.value?.size == 1 }
         s.vm.delete(s.host)
+        compose.waitUntil(5_000) { tick(); runBlocking { repo.hosts.first().isEmpty() } }
         repeat(60) { tick() } // well past every reconnect attempt
         compose.waitForIdle()
         assertEquals(null, registry.bridge(s.host.id))
