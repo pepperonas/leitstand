@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 15,
+ "asset_version": 16,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -753,11 +753,11 @@
      "fr": "Quel agent a encore du quota ?"
     },
     "a": {
-     "en": "Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Grey icons with an empty quota label mark exhausted limits. You can still open the session.",
-     "de": "Tippe auf „Freie Kontingente“ auf der Host-Karte. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt der kleinere Wert von 20 %. Gemeinsame Limits gelten für jede Modellgruppe. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben im Vergleich außen vor. Tippe auf eine Karte für die Reset-Zeiten. Graue Symbole mit „Leer“ zeigen ausgeschöpfte Kontingente. Du kannst die Session weiterhin öffnen.",
-     "es": "Toca los límites del host. Con un 70 % libre en cinco horas y un 20 % en la semana, cuenta el 20 %. Los límites comunes se aplican a cada grupo. Se excluyen los datos en caché o de hace más de 15 minutos. Toca una tarjeta para ver los reinicios. Los iconos grises con el aviso de cuota agotada indican que se alcanzó el límite. Puedes abrir la sesión.",
-     "it": "Tocca i limiti dell’host. Con il 70% libero nelle cinque ore e il 20% nella settimana, conta il 20%. I limiti condivisi valgono per ogni gruppo. I dati in cache o più vecchi di 15 minuti sono esclusi. Tocca una scheda per vedere gli azzeramenti. Le icone grigie con l’avviso di quota esaurita indicano il limite raggiunto. Puoi ancora aprire la sessione.",
-     "fr": "Touchez les limites de l’hôte. S’il reste 70 % sur cinq heures et 20 % sur la semaine, le calcul retient 20 %. Les limites communes valent pour chaque groupe. Les données en cache ou de plus de 15 minutes sont exclues. Touchez une fiche pour voir les réinitialisations. Les icônes grises avec une mention de quota épuisé signalent la limite atteinte. Vous pouvez toujours ouvrir la session."
+     "en": "Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Groups with 0% left appear before the available alternative. If all reported groups are exhausted, the session turns grey and stays accessible. “Last seen at 0 %” marks an older reading.",
+     "de": "Tippe auf „Freie Kontingente“ auf der Host-Karte. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt der kleinere Wert von 20 %. Gemeinsame Limits gelten für jede Modellgruppe. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben im Vergleich außen vor. Tippe auf eine Karte für die Reset-Zeiten. Modellgruppen mit 0 % frei stehen vor der verfügbaren Alternative. Sind alle gemeldeten Gruppen leer, wird die Session grau. Du kannst sie weiterhin öffnen. „Zuletzt 0 % frei“ kennzeichnet eine ältere Messung.",
+     "es": "Toca los límites del host. Con un 70 % libre en cinco horas y un 20 % en la semana, cuenta el 20 %. Los límites comunes se aplican a cada grupo. Se excluyen los datos en caché o de hace más de 15 minutos. Toca una tarjeta para ver los reinicios. Los grupos con un 0 % disponible aparecen antes de la alternativa. Si todos se agotan, la sesión se muestra en gris y sigue accesible. Los datos antiguos se indican aparte.",
+     "it": "Tocca i limiti dell’host. Con il 70% libero nelle cinque ore e il 20% nella settimana, conta il 20%. I limiti condivisi valgono per ogni gruppo. I dati in cache o più vecchi di 15 minuti sono esclusi. Tocca una scheda per vedere gli azzeramenti. I gruppi con lo 0% disponibile precedono l’alternativa. Se tutti i gruppi sono esauriti, la sessione appare in grigio e resta accessibile. I dati precedenti sono segnalati a parte.",
+     "fr": "Touchez les limites de l’hôte. S’il reste 70 % sur cinq heures et 20 % sur la semaine, le calcul retient 20 %. Les limites communes valent pour chaque groupe. Les données en cache ou de plus de 15 minutes sont exclues. Touchez une fiche pour voir les réinitialisations. Les groupes à 0 % précèdent l’alternative disponible. Si tous les groupes sont épuisés, la session apparaît en gris et reste accessible. Les anciennes mesures sont signalées séparément."
     }
    },
    {
