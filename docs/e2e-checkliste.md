@@ -285,6 +285,21 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
    groß. Agent starten → neues Fenster in der Sitzung.
 4. Ohne tmux (`apt remove tmux`) → Meldung, dass tmux fehlt, mit Installationshinweis.
 
+## 7h. Live-Details und Teilen
+
+- [ ] Auf macOS und Linux die Ressourcenbalken öffnen, dann auf das Diagramm tippen.
+      CPU und RAM ändern sich auch im offenen Blatt. Mittelwert und Maximum beziehen sich
+      auf höchstens 30 Messungen. Bis zur letzten Prozesszeile scrollen.
+- [ ] Restplatz mit `df -Pk .` vergleichen. Swap mit `sysctl -n vm.swapusage` auf dem Mac
+      bzw. `SwapTotal` und `SwapFree` in `/proc/meminfo` auf Linux vergleichen.
+- [ ] Während einer Übertragung Empfang und Versand je Schnittstelle prüfen. Nach einer
+      längeren Pause darf die erste Messung keine künstliche Verkehrsspitze erzeugen.
+- [ ] Die [Website](https://leitstand.celox.io/) mit einem URL-Parameter öffnen und teilen.
+      Der Link enthält nur die kanonische Adresse. Beim Abbrechen bleibt die Zwischenablage
+      unverändert. Ohne Systemmenü den Kopierknopf und die Bestätigung prüfen.
+- [ ] In der Linkvorschau auf Titel, Beschreibung und das 1200 × 630 Pixel große Motiv achten.
+      Vorschau-Dienste können eine frühere Fassung zwischenspeichern.
+
 ## 8. Handy (manuell, nicht automatisieren)
 
 Der Weg zum Mac über ein Overlay-Netz (z. B. Tailscale) wird auf einem echten Handy geprüft; nichts davon automatisiert installieren.

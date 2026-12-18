@@ -308,6 +308,12 @@
     <string name="settings_hosts_intro">Add a new SSH server or Mac host, or manage your existing SSH keys.</string>
     <!-- Live host resources -->
     <string name="resources_toggle_cd">Live resources for %1$s</string>
+    <string name="resources_more">Live details</string>
+    <string name="resources_window">Last %1$d samples</string>
+    <string name="resources_capacity">Memory and storage</string>
+    <string name="resources_remaining">%1$s remaining</string>
+    <string name="resources_network">Network · receive / send</string>
+    <string name="resources_process_count">Processes</string>
     <string name="resources_expand">Expand resource details</string>
     <string name="resources_collapse">Collapse resource details</string>
     <string name="resources_loading">Reading live host resources…</string>
@@ -527,7 +533,9 @@
     <string name="usage_measured_codex">Last used %1$s</string>
     <string name="usage_ago_now">just now</string>
     <string name="usage_login_needed">Open %1$s on the computer and sign in; then the numbers appear here.</string>
-    <string name="usage_unavailable">%1$s did not give its limits just now. The app tries again in a minute.</string>
+    <string name="usage_unavailable">%1$s did not report its limits. The app will try again later.</string>
+    <string name="usage_cached">Claude Code is limiting requests. Showing the last known usage.</string>
+    <string name="usage_limited">Claude Code is limiting requests. The app will try again later.</string>
     <string name="usage_used_up">used up</string>
     <string name="usage_used">%1$s used</string>
     <string name="usage_not_applying">Inactive</string>

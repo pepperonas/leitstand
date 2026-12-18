@@ -295,6 +295,12 @@
     <string name="settings_hosts_intro">Neuen SSH-Server oder Mac-Host anlegen oder vorhandene SSH-Schlüssel verwalten.</string>
     <!-- Live-Host-Ressourcen -->
     <string name="resources_toggle_cd">Live-Ressourcen für %1$s</string>
+    <string name="resources_more">Live-Details</string>
+    <string name="resources_window">Letzte Messwerte (%1$d)</string>
+    <string name="resources_capacity">Arbeitsspeicher und Laufwerk</string>
+    <string name="resources_remaining">%1$s übrig</string>
+    <string name="resources_network">Netzwerk · Empfang / Versand</string>
+    <string name="resources_process_count">Prozesse</string>
     <string name="resources_expand">Ressourcen-Details ausklappen</string>
     <string name="resources_collapse">Ressourcen-Details einklappen</string>
     <string name="resources_loading">Lese Live-Ressourcen …</string>
@@ -513,7 +519,9 @@
     <string name="usage_measured_codex">Zuletzt genutzt %1$s</string>
     <string name="usage_ago_now">gerade eben</string>
     <string name="usage_login_needed">Öffne %1$s am Rechner und melde dich an; danach erscheinen die Zahlen hier.</string>
-    <string name="usage_unavailable">%1$s hat seine Limits gerade nicht genannt. Die App fragt in einer Minute wieder.</string>
+    <string name="usage_unavailable">%1$s meldet gerade keine Limits. Die App versucht es später erneut.</string>
+    <string name="usage_cached">Claude Code begrenzt die Abfragen. Du siehst den letzten bekannten Stand.</string>
+    <string name="usage_limited">Claude Code begrenzt gerade die Abfragen. Die App versucht es später erneut.</string>
     <string name="usage_used_up">aufgebraucht</string>
     <string name="usage_used">%1$s verbraucht</string>
     <string name="usage_not_applying">Inaktiv</string>

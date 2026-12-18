@@ -26,6 +26,7 @@ import io.celox.leitstand.session.FakeShellChannel
 import io.celox.leitstand.session.FakeSshClient
 import io.celox.leitstand.session.SessionManager
 import io.celox.leitstand.ssh.HostResourceSnapshot
+import io.celox.leitstand.ssh.HostResources
 import io.celox.leitstand.ssh.TopProcess
 import io.celox.leitstand.ui.settings.SETTINGS_ADD_HOST_TAG
 import io.celox.leitstand.ui.settings.SettingsScreen
@@ -134,6 +135,24 @@ class HostResourcesAndFabTest {
         // 3. FAB is "Start agent" and opens the AgentLaunchSheet.
         compose.onNodeWithTag(START_AGENT_FAB_TAG).performClick()
         compose.onNodeWithText("Search folders").assertIsDisplayed()
+    }
+
+    @Test
+    fun chartOpensDetailedLiveStats() {
+        val snap = HostResourceSnapshot(
+            os = "Darwin", arch = "arm64", cores = 10, cpuPercent = 30f,
+            ramUsedBytes = 10L shl 30, ramTotalBytes = 16L shl 30,
+            diskUsedBytes = 449L shl 30, diskTotalBytes = 460L shl 30,
+            loadAvg = null, uptimeSeconds = null, topProcesses = emptyList(),
+        )
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                HostResourcesSection(1, "Mac", HostResources.advance(null, snap), true, {})
+            }
+        }
+        compose.onNodeWithText("Live details", substring = true).performClick()
+        compose.onNodeWithText("Memory and storage").assertIsDisplayed()
+        compose.onNodeWithText("11.0 GB remaining").assertExists()
     }
 
     @Test

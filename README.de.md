@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.11.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-955-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-20.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-14.7k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.12.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-959-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-20.9k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-14.8k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -98,6 +98,10 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Kartenkopfs klappt die Details weg (die Shell öffnet der Terminal-Knopf). Ist die App vorne,
   aktualisiert sich alles schnell (Tabs alle 0,5 s, Ressourcen alle 1–2 s), im Hintergrund
   langsam (Tabs alle 3 s, keine Ressourcen-Messung): lebendig, ohne Akku zu kosten.
+  Tippe auf das aufgeklappte Diagramm oder auf **Live-Details**. Das Blatt zeigt Mittel- und
+  Spitzenwerte der letzten 30 Messungen, belegten und verbleibenden Speicher, Swap und bis zu
+  zehn CPU-intensive Prozessgruppen. Empfang und Versand erscheinen nach zwei Messungen je
+  Netzwerkschnittstelle. VPN und physische Verbindung können denselben Verkehr enthalten.
 - **Hilfsdienst-Updates aus der App.** Das Bearbeiten-Blatt zeigt die Version des Hilfsdienstes;
   ist er älter als die App, bietet die Host-Karte „Aktualisieren“ an. Das installiert den
   Hilfsdienst aus dem Release der App (geprüft gegen dessen SHA-256-Summen) und verbindet neu.

@@ -365,6 +365,8 @@ class UsageCollector:
         }
         self.clock = clock
         self._last: dict[str, tuple[float, Provider | None]] = {}
+        self._claude_delay = FRESH["claude"]
+        self._claude_last_ok: Provider | None = None
         self._lock = asyncio.Lock()
 
     async def snapshot(self) -> list[dict]:
@@ -373,12 +375,20 @@ class UsageCollector:
             changed = False
             for tool, read in self.readers.items():
                 last = self._last.get(tool)
-                if last is not None and now - last[0] < FRESH.get(tool, 300.0):
+                delay = self._claude_delay if tool == "claude" else FRESH.get(tool, 300.0)
+                if last is not None and now - last[0] < delay:
                     continue
                 try:
                     p = await asyncio.to_thread(read, self.home, now)
                 except Exception:  # noqa: BLE001 - one tool must not hide the others
                     p = Provider(tool, "unavailable", message="failed")
+                if tool == "claude":
+                    if p and p.message == "http_429":
+                        self._claude_delay = min(3600, 2 * self._claude_delay)
+                    else:
+                        self._claude_delay = FRESH["claude"]
+                        if p is None or p.state != "unavailable":
+                            self._claude_last_ok = p if p and p.state == "ok" else None
                 self._last[tool] = (now, p)
                 if p is not None and p.state == "ok":
                     t = p.measured_at or now
@@ -389,7 +399,25 @@ class UsageCollector:
             if changed:
                 self.history.prune(now)
                 await asyncio.to_thread(self.history.save)
-            return [self._encode(p) for _, p in self._last.values() if p is not None]
+            return [self._encode(self._display(p, now)) for _, p in self._last.values() if p is not None]
+
+    def _display(self, p: Provider, now: float) -> Provider:
+        # Never record a cached value as a new measurement.
+        if p.tool != "claude" or p.message != "http_429":
+            return p
+        last = self._claude_last_ok
+        if last:
+            measured = last.measured_at
+            buckets = [b for b in last.buckets if b.resets_at is None or b.resets_at > now]
+        else:
+            # After restart the history has no model labels or reset times.
+            windows = {"session": "5h", "five_hour": "5h", "weekly_all": "week", "seven_day": "week"}
+            points = [(key, pts[-1]) for key in windows if (pts := self.history.get("claude/" + key))]
+            measured = max((point[0] for _, point in points), default=None)
+            buckets = [Bucket(key, windows[key], used) for key, (t, used) in points if t == measured]
+        if measured is None or not 0 <= now - measured < 5 * 3600 or not buckets:
+            return p
+        return Provider("claude", "ok", measured, buckets, last.plan if last else None, "HTTP 429 · Cache")
 
     def _encode(self, p: Provider) -> dict:
         out = asdict(p)

@@ -241,3 +241,28 @@ def test_server_answers_usage():
         assert h.ops("usage")[0] == {"op": "usage", "req": "u1", "providers": [{"tool": "codex", "state": "ok", "buckets": []}]}
         await h.eof()
     run(t())
+
+
+def test_claude_throttling_preserves_timestamp_and_backs_off(tmp_path):
+    history = History(None)
+    history.add("claude/session", NOW - 100, 0.4)
+    history.add("claude/weekly_all", NOW - 100, 0.2)
+    t = [NOW]
+    limited = Provider("claude", "unavailable", message="http_429")
+    fresh = Provider("claude", "ok", NOW + 600, [usage.Bucket("session", "5h", 0.5, resets_at=NOW + 950)])
+    answers = iter([limited, fresh, limited])
+    c = UsageCollector(str(tmp_path), history=history, clock=lambda: t[0],
+                       readers={"claude": lambda h, n: next(answers)})
+    cached, = run(c.snapshot())
+    assert cached["measured_at"] == NOW - 100
+    assert [b["used"] for b in cached["buckets"]] == [0.4, 0.2]
+    assert cached["message"] == "HTTP 429 · Cache"
+    t[0] += 301
+    assert run(c.snapshot()) == [cached]
+    t[0] = NOW + 600
+    assert run(c.snapshot())[0]["message"] is None
+    t[0] += 300
+    assert run(c.snapshot())[0]["measured_at"] == NOW + 600
+    t[0] += 60
+    assert run(c.snapshot())[0]["state"] == "unavailable"
+    assert len(history.get("claude/session")) == 2

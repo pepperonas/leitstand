@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-18
+
+- Tap the expanded resource chart for network rates, swap, remaining capacity, CPU and RAM peaks and up to ten process groups.
+- On HTTP 429 the helper shows the last known Claude usage with its timestamp and backs off before retrying.
+- Share the website through the system share sheet or copy its link.
+
 ## [0.11.0] - 2026-12-17
 
 ### New

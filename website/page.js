@@ -48,3 +48,43 @@
     });
   }).catch(function () { /* offline: leave the kit's button alone */ });
 })();
+
+// Share only the canonical page, without language, referral parameters or anchors.
+(function () {
+  'use strict';
+  const actions = document.querySelector('.hero-content .cta');
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (!actions || !canonical) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn tonal lx-share';
+  button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span aria-live="polite"></span>';
+  const label = button.lastElementChild;
+  const message = key => document.querySelector('[data-i18n="x.' + key + '"]').textContent;
+  let timer;
+  function reset() {
+    label.textContent = message(navigator.share ? 'share' : 'copy');
+  }
+  reset();
+  new MutationObserver(reset).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  button.addEventListener('click', async () => {
+    const url = canonical.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({title: 'Leitstand', url});
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      label.textContent = message('copied');
+      clearTimeout(timer);
+      timer = setTimeout(reset, 2400);
+    } catch {
+      window.prompt(message('copy'), url);
+    }
+  });
+  actions.append(button);
+})();

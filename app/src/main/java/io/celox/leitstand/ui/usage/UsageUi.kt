@@ -231,7 +231,9 @@ private fun ProviderCard(p: ProviderUsage, now: Long) {
             when (p.state) {
                 UsageState.LoginNeeded -> Text(stringResource(R.string.usage_login_needed, name),
                     style = MaterialTheme.typography.bodyMedium)
-                UsageState.Unavailable -> Text(stringResource(R.string.usage_unavailable, name),
+                UsageState.Unavailable -> Text(
+                    if (p.message == "http_429") stringResource(R.string.usage_limited)
+                    else stringResource(R.string.usage_unavailable, name),
                     style = MaterialTheme.typography.bodyMedium)
                 UsageState.Ok -> ordered(p.buckets).forEachIndexed { i, b ->
                     if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -239,7 +241,10 @@ private fun ProviderCard(p: ProviderUsage, now: Long) {
                 }
             }
             p.message?.takeIf { p.state == UsageState.Ok }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (it == "HTTP 429 · Cache") stringResource(R.string.usage_cached) else it,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

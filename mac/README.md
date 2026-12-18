@@ -267,7 +267,10 @@ read where it keeps its numbers, nothing is guessed:
 
 A tool that is not set up on the machine is left out. Nothing runs on a timer: a request reads a
 tool again only when its last reading is older than 30 s (Codex) or 5 min (Claude, Antigravity),
-so Anthropic is only asked while the app is open. Every reading adds a point to a 24-hour history
+so Anthropic is only asked while the app is open. On HTTP 429 the Claude retry interval doubles
+up to one hour. The helper marks cached readings with `HTTP 429 · Cache`, keeps their original
+timestamp and drops them after five hours or a known reset. After a restart only general limits
+can be recovered from history, without reset times. Every successful reading adds a point to a 24-hour history
 per limit in `~/.local/share/leitstand/usage-history.json` (0600; numbers and times only).
 
 - `Provider`: `{"tool","state","measured_at","plan","message","buckets":[Bucket…]}`. `tool` is

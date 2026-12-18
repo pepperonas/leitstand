@@ -111,4 +111,42 @@ class HostResourcesTest {
         assertEquals(out, 0, p.waitFor())
         if (System.getProperty("os.name").startsWith("Mac")) assertEquals(out, DriveKind.Ssd, HostResources.parseDrive(out))
     }
+
+    @Test
+    fun liveProbeRunsInSh() {
+        val process = ProcessBuilder("sh", "-c", HostResources.PROBE_COMMAND).start()
+        val snapshot = HostResources.parse(process.inputStream.bufferedReader().readText())!!
+        assertEquals(0, process.waitFor())
+        assertTrue(snapshot.cores > 0)
+        assertTrue(snapshot.ramTotalBytes > 0)
+        assertTrue(snapshot.diskTotalBytes > 0)
+        assertTrue((snapshot.processCount ?: 0) > 0)
+    }
+
+    @Test
+    fun macNetworkProbeReadsBytesWithAndWithoutHardwareAddress() {
+        val cmd = HostResources.PROBE_COMMAND.replace("uname -s", "echo Darwin")
+            .replace("netstat -ibn", """printf "en0 1500 <Link#1> aa:bb:cc:dd:ee:ff 80 0 12345 30 0 1234 0\nutun2 1400 <Link#2> 40 0 8910 20 0 4321 0\n" """)
+        val process = ProcessBuilder("sh", "-c", cmd).start()
+        val snapshot = HostResources.parse(process.inputStream.bufferedReader().readText())!!
+        assertEquals(0, process.waitFor())
+        assertEquals(Traffic(12345, 1234), snapshot.traffic["en0"])
+        assertEquals(Traffic(8910, 4321), snapshot.traffic["utun2"])
+    }
+
+    @Test
+    fun swapAndPerInterfaceRatesUseElapsedTimeAndIgnoreResets() {
+        val raw = "OS\tDarwin\tarm64\nSWAP\ttotal = 3072.00M used = 1604.56M free = 1467.44M\nCOUNT\t432\n"
+        val first = HostResources.parse(raw + "NET\ten0\t100\t200")!!
+        assertEquals(432, first.processCount)
+        assertEquals(3072L * 1048576, first.swap!!.total)
+        val a = HostResources.advance(null, first, 0)
+        val second = HostResources.parse(raw + "NET\ten0\t2148\t600\nNET\tutun1\t100\t0")!!
+        val b = HostResources.advance(a, second, 2_000_000_000)
+        assertEquals(mapOf("en0" to Traffic(1024, 200)), b.bytesPerSecond)
+        assertTrue(HostResources.advance(b, first, 3_000_000_000).bytesPerSecond.isEmpty())
+        assertTrue(HostResources.advance(a, second, 20_000_000_000).bytesPerSecond.isEmpty())
+        val linux = HostResources.parse("OS\tLinux\tx86_64\nMEM\tSwapTotal: 1024 kB\nMEM\tSwapFree: 256 kB")!!
+        assertEquals(Swap(768L * 1024, 1024L * 1024), linux.swap)
+    }
 }

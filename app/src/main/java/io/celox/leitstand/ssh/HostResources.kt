@@ -16,6 +16,9 @@ data class LinuxCpuTicks(val busy: Long, val total: Long)
 /** What kind of drive the home folder lives on. */
 enum class DriveKind { Ssd, Hdd, Unknown }
 
+data class Traffic(val received: Long, val sent: Long)
+data class Swap(val used: Long, val total: Long)
+
 /** One live resource snapshot of a POSIX (macOS or Linux) SSH host. */
 data class HostResourceSnapshot(
     val os: String,
@@ -33,6 +36,9 @@ data class HostResourceSnapshot(
     internal val linuxTicks: LinuxCpuTicks? = null,
     /** Read once per host with [HostResources.DRIVE_COMMAND] (it takes ~0.2 s on a Mac). */
     val drive: DriveKind = DriveKind.Unknown,
+    val swap: Swap? = null,
+    val traffic: Map<String, Traffic> = emptyMap(),
+    val processCount: Int? = null,
 ) {
     val ramPercent: Float
         get() = if (ramTotalBytes > 0L) ((ramUsedBytes.toDouble() / ramTotalBytes.toDouble()) * 100.0).toFloat().coerceIn(0f, 100f) else 0f
@@ -57,6 +63,8 @@ sealed interface HostTelemetryState {
         val cpuHistory: List<Float>,
         /** Up to [HostResources.HISTORY_POINTS] recent RAM % values (oldest first). */
         val ramHistory: List<Float>,
+        val sampledNanos: Long = System.nanoTime(),
+        val bytesPerSecond: Map<String, Traffic> = emptyMap(),
     ) : HostTelemetryState
     data class Error(val cause: Throwable?) : HostTelemetryState
 }
@@ -82,17 +90,20 @@ object HostResources {
             "printf \"MEMTOTAL\\t%s\\n\" \"\$(sysctl -n hw.memsize 2>/dev/null)\"; " +
             "printf \"LOAD\\t%s\\n\" \"\$(sysctl -n vm.loadavg 2>/dev/null)\"; " +
             "printf \"BOOT\\t%s\\n\" \"\$(sysctl -n kern.boottime 2>/dev/null)\"; " +
+            "sysctl -n vm.swapusage 2>/dev/null | sed \"s/^/SWAP\\t/\"; " +
+            "netstat -ibn 2>/dev/null | awk '\"'\"'\$3 ~ /^<Link/ && \$1 !~ /^(lo[0-9]+\$)|[*]\$/ {printf \"NET\\t%s\\t%s\\t%s\\n\",\$1,\$(NF-4),\$(NF-1)}'\"'\"' ; " +
             "vm_stat 2>/dev/null | sed \"s/^/VM\\t/\"; " +
             "df -Pk . 2>/dev/null | tail -n 1 | sed \"s/^/DF\\t/\"; " +
-            "ps -Aceo %cpu=,comm= 2>/dev/null | awk '\"'\"'{ c=\$1+0; sub(/^[ \\t]*[0-9.]+[ \\t]+/, \"\"); sum+=c; if (c>=0.3) by[\$0]+=c } END { printf \"CPUSUM\\t%.1f\\n\", sum; for (k in by) if (by[k]>=0.5) printf \"TOP\\t%.1f\\t%s\\n\", by[k], k }'\"'\"'; " +
+            "ps -Aceo %cpu=,comm= 2>/dev/null | awk '\"'\"'{ c=\$1+0; sub(/^[ \\t]*[0-9.]+[ \\t]+/, \"\"); sum+=c; if (c>=0.3) by[\$0]+=c } END { printf \"COUNT\\t%d\\n\", NR; printf \"CPUSUM\\t%.1f\\n\", sum; for (k in by) if (by[k]>=0.5) printf \"TOP\\t%.1f\\t%s\\n\", by[k], k }'\"'\"'; " +
             "else " +
             "printf \"CORES\\t%s\\n\" \"\$(nproc 2>/dev/null || grep -c \"^processor\" /proc/cpuinfo 2>/dev/null || echo 1)\"; " +
             "[ -r /proc/loadavg ] && printf \"LOAD\\t%s\\n\" \"\$(cat /proc/loadavg)\"; " +
             "[ -r /proc/uptime ] && printf \"UPTIME\\t%s\\n\" \"\$(cat /proc/uptime)\"; " +
             "[ -r /proc/stat ] && head -n 1 /proc/stat | sed \"s/^/STAT\\t/\"; " +
-            "[ -r /proc/meminfo ] && grep -E \"^(MemTotal|MemAvailable|MemFree|Buffers|Cached):\" /proc/meminfo | sed \"s/^/MEM\\t/\"; " +
+            "awk '\"'\"'NR>2 && \$1!=\"lo:\" {printf \"NET\\t%s\\t%s\\t%s\\n\",substr(\$1,1,length(\$1)-1),\$2,\$10}'\"'\"' /proc/net/dev 2>/dev/null; " +
+            "[ -r /proc/meminfo ] && grep -E \"^(MemTotal|MemAvailable|MemFree|Buffers|Cached|SwapTotal|SwapFree):\" /proc/meminfo | sed \"s/^/MEM\\t/\"; " +
             "df -Pk . 2>/dev/null | tail -n 1 | sed \"s/^/DF\\t/\"; " +
-            "ps -eo pcpu=,comm= 2>/dev/null | awk '\"'\"'{ c=\$1+0; sub(/^[ \\t]*[0-9.]+[ \\t]+/, \"\"); sum+=c; if (c>=0.3) by[\$0]+=c } END { printf \"CPUSUM\\t%.1f\\n\", sum; for (k in by) if (by[k]>=0.5) printf \"TOP\\t%.1f\\t%s\\n\", by[k], k }'\"'\"'; " +
+            "ps -eo pcpu=,comm= 2>/dev/null | awk '\"'\"'{ c=\$1+0; sub(/^[ \\t]*[0-9.]+[ \\t]+/, \"\"); sum+=c; if (c>=0.3) by[\$0]+=c } END { printf \"COUNT\\t%d\\n\", NR; printf \"CPUSUM\\t%.1f\\n\", sum; for (k in by) if (by[k]>=0.5) printf \"TOP\\t%.1f\\t%s\\n\", by[k], k }'\"'\"'; " +
             "fi'"
 
     /**
@@ -113,10 +124,20 @@ object HostResources {
     }
 
     /** Appends [snapshot] to [previous], keeping up to [HISTORY_POINTS] sparkline samples. */
-    fun advance(previous: HostTelemetryState.Live?, snapshot: HostResourceSnapshot): HostTelemetryState.Live {
+    fun advance(previous: HostTelemetryState.Live?, snapshot: HostResourceSnapshot, nowNanos: Long = System.nanoTime()): HostTelemetryState.Live {
         val cpu = ((previous?.cpuHistory ?: emptyList()) + snapshot.cpuPercent).takeLast(HISTORY_POINTS)
         val ram = ((previous?.ramHistory ?: emptyList()) + snapshot.ramPercent).takeLast(HISTORY_POINTS)
-        return HostTelemetryState.Live(snapshot, cpu, ram)
+        val seconds = previous?.let { (nowNanos - it.sampledNanos) / 1e9 } ?: 0.0
+        val rates = mutableMapOf<String, Traffic>()
+        if (previous != null && seconds in 0.1..10.0) {
+            for ((name, current) in snapshot.traffic) {
+                val prior = previous.latest.traffic[name] ?: continue
+                val rx = current.received - prior.received
+                val tx = current.sent - prior.sent
+                if (rx >= 0 && tx >= 0) rates[name] = Traffic((rx / seconds).toLong(), (tx / seconds).toLong())
+            }
+        }
+        return HostTelemetryState.Live(snapshot, cpu, ram, nowNanos, rates)
     }
 
     /**
@@ -133,6 +154,10 @@ object HostResources {
         var cores = 1
         var memTotal = 0L
         var cpuSum = 0f
+        val traffic = mutableMapOf<String, Traffic>()
+        var swapTotal: Long? = null
+        var swapFree: Long? = null
+        var processCount: Int? = null
         var seenAny = false
 
         // Darwin vm_stat
@@ -167,6 +192,20 @@ object HostResources {
                     os = parts.getOrElse(0) { "" }.trim()
                     arch = parts.getOrElse(1) { "" }.trim()
                     if (os.isNotEmpty()) seenAny = true
+                }
+                "COUNT" -> processCount = rest.toIntOrNull()?.takeIf { it > 0 }
+                "NET" -> {
+                    val cols = rest.split('\t')
+                    if (cols.size != 3 || cols[0].isBlank()) continue
+                    val rx = cols[1].toLongOrNull() ?: continue
+                    val tx = cols[2].toLongOrNull() ?: continue
+                    if (rx >= 0 && tx >= 0 && (rx > 0 || tx > 0)) traffic[cols[0]] = Traffic(rx, tx)
+                }
+                "SWAP" -> {
+                    fun bytes(key: String) = Regex("""$key\s*=\s*([0-9.]+)M""").find(rest)
+                        ?.groupValues?.get(1)?.toDoubleOrNull()?.let { (it * 1048576).toLong() }
+                    swapTotal = bytes("total")
+                    swapFree = bytes("free")
                 }
                 "NOW" -> nowEpoch = rest.trim().toLongOrNull()
                 "CORES" -> cores = (rest.trim().toIntOrNull() ?: 1).coerceAtLeast(1).also { seenAny = true }
@@ -204,6 +243,8 @@ object HostResources {
                             "MemAvailable" -> linuxMemAvailKb = v
                             "MemFree" -> linuxMemFreeKb = v
                             "Buffers" -> linuxBuffersKb = v
+                            "SwapTotal" -> swapTotal = v * 1024
+                            "SwapFree" -> swapFree = v * 1024
                             "Cached" -> linuxCachedKb = v
                         }
                     }
@@ -279,7 +320,7 @@ object HostResources {
             .groupBy({ it.first }, { it.second })
             .map { (name, vals) -> TopProcess(name, (vals.sum() / cores.toFloat()).coerceIn(0f, 100f)) }
             .sortedByDescending { it.cpuPercent }
-            .take(3)
+            .take(10)
 
         return HostResourceSnapshot(
             os = os,
@@ -294,6 +335,10 @@ object HostResources {
             uptimeSeconds = resolvedUptime,
             topProcesses = top,
             linuxTicks = linuxTicks,
+            traffic = traffic,
+            processCount = processCount,
+            swap = if (swapTotal != null && swapFree != null && swapFree in 0..swapTotal)
+                Swap(swapTotal - swapFree, swapTotal) else null,
         )
     }
 
@@ -302,6 +347,12 @@ object HostResources {
             .removePrefix("com.apple.Virtualization.")
             .removePrefix("com.apple.")
         return if (base.length > 26) base.take(25) + "…" else base
+    }
+
+    fun formatRate(bytes: Long): String = when {
+        bytes < 1024 -> "$bytes B/s"
+        bytes < 1048576 -> String.format(Locale.US, "%.1f KiB/s", bytes / 1024.0)
+        else -> String.format(Locale.US, "%.1f MiB/s", bytes / 1048576.0)
     }
 
     fun formatBytes(bytes: Long): String {

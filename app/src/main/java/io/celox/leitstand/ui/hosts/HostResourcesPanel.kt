@@ -7,6 +7,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -234,12 +241,19 @@ private fun MiniMetricPill(label: String, percent: Float, modifier: Modifier = M
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ExpandedTelemetryDeck(
     hostId: Long,
     live: HostTelemetryState.Live,
 ) {
+    var details by rememberSaveable(hostId) { mutableStateOf(false) }
+    if (details) {
+        ModalBottomSheet(
+            onDismissRequest = { details = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) { ResourceDetails(live) }
+    }
     val snap = live.latest
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f),
@@ -250,7 +264,8 @@ private fun ExpandedTelemetryDeck(
             .testTag(hostTelemetryDeckTag(hostId)),
     ) {
         Column(
-            Modifier.padding(14.dp),
+            Modifier.clickable(onClickLabel = stringResource(R.string.resources_more)) { details = true }
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // 1. Three Radial Arc Gauges (CPU, RAM, Disk)
@@ -268,13 +283,13 @@ private fun ExpandedTelemetryDeck(
                 RadialGauge(
                     title = "RAM",
                     percent = snap.ramPercent,
-                    detail = "${HostResources.formatBytes(snap.ramUsedBytes)} / ${HostResources.formatBytes(snap.ramTotalBytes)}",
+                    detail = HostResources.formatBytes(snap.ramUsedBytes),
                     modifier = Modifier.weight(1f),
                 )
                 RadialGauge(
                     title = driveLabel(snap.drive),
                     percent = snap.diskPercent,
-                    detail = "${HostResources.formatBytes(snap.diskUsedBytes)} / ${HostResources.formatBytes(snap.diskTotalBytes)}",
+                    detail = HostResources.formatBytes(snap.diskUsedBytes),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -331,12 +346,87 @@ private fun ExpandedTelemetryDeck(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    snap.topProcesses.forEach { proc ->
+                    snap.topProcesses.take(3).forEach { proc ->
                         ProcessBarRow(proc.name, proc.cpuPercent)
                     }
                 }
             }
+            Text(
+                stringResource(R.string.resources_more) + "  →",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
+    }
+}
+
+@Composable
+private fun ResourceDetails(live: HostTelemetryState.Live) {
+    val snap = live.latest
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.resources_more), style = MaterialTheme.typography.headlineSmall)
+        Text(snap.osLabel + " · " + stringResource(R.string.resources_cores, snap.cores),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            LegendDot(SignalCyan, "CPU " + HostResources.formatPercent(snap.cpuPercent))
+            LegendDot(SignalMint, "RAM " + HostResources.formatPercent(snap.ramPercent))
+        }
+        TelemetrySparkline(live.cpuHistory, live.ramHistory, SignalCyan, Modifier.fillMaxWidth().height(104.dp))
+        Text(stringResource(R.string.resources_window, live.cpuHistory.size), style = MaterialTheme.typography.labelMedium)
+        listOf("CPU" to live.cpuHistory, "RAM" to live.ramHistory).forEach { (label, samples) ->
+            if (samples.isNotEmpty()) DetailLine(label, "Ø " + HostResources.formatPercent(samples.average().toFloat()) +
+                "    Max " + HostResources.formatPercent(samples.max()))
+        }
+        snap.loadAvg?.let { (a, b, c) ->
+            DetailLine(stringResource(R.string.resources_load, "1 / 5 / 15 min"),
+                String.format(Locale.US, "%.2f · %.2f · %.2f", a, b, c))
+        }
+        HorizontalDivider()
+        Text(stringResource(R.string.resources_capacity), style = MaterialTheme.typography.titleMedium)
+        Capacity("RAM", snap.ramUsedBytes, snap.ramTotalBytes)
+        snap.swap?.let { Capacity("Swap", it.used, it.total) }
+        Capacity(driveLabel(snap.drive), snap.diskUsedBytes, snap.diskTotalBytes)
+        if (snap.traffic.isNotEmpty()) {
+            HorizontalDivider()
+            Text(stringResource(R.string.resources_network), style = MaterialTheme.typography.titleMedium)
+            if (live.bytesPerSecond.isEmpty()) Text(stringResource(R.string.resources_loading))
+            live.bytesPerSecond.toSortedMap().forEach { (name, rate) ->
+                DetailLine(name, "↓ " + HostResources.formatRate(rate.received) + "    ↑ " + HostResources.formatRate(rate.sent))
+            }
+        }
+        HorizontalDivider()
+        snap.processCount?.let { DetailLine(stringResource(R.string.resources_process_count), it.toString()) }
+        if (snap.topProcesses.isNotEmpty()) {
+            Text(stringResource(R.string.resources_top_processes) + " · CPU", style = MaterialTheme.typography.titleMedium)
+            snap.topProcesses.forEach { ProcessBarRow(it.name, it.cpuPercent) }
+        }
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun Capacity(label: String, used: Long, total: Long) {
+    if (total <= 0L) return
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        DetailLine(label, HostResources.formatBytes(used) + " / " + HostResources.formatBytes(total))
+        val fraction = (used.toFloat() / total).coerceIn(0f, 1f)
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = metricColor(fraction * 100),
+        )
+        Text(stringResource(R.string.resources_remaining, HostResources.formatBytes(total - used)),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DetailLine(label: String, value: String) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 

@@ -221,3 +221,6 @@ h1 {
 }
 
 .sc-text code { white-space: nowrap; }
+
+.cta .lx-share { border: 1px solid var(--outline-variant); background: transparent; color: var(--primary); padding-inline: 16px; cursor: pointer; }
+.cta .lx-share svg { width: 20px; height: 20px; }

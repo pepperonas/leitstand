@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.12.0] - 2026-12-18
+
+- Tippe auf das aufgeklappte Ressourcendiagramm für Netzwerkdurchsatz, Swap, freien Speicher, CPU- und RAM-Spitzen sowie bis zu zehn Prozessgruppen.
+- Bei HTTP 429 zeigt der Hilfsdienst den letzten bekannten Claude-Verbrauch mit Zeitstempel und verlängert die Abfragepause.
+- Die Website lässt sich über das Systemmenü oder per Link teilen.
+
 ## [0.11.0] - 2026-12-17
 
 ### Neu
