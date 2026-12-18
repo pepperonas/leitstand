@@ -253,7 +253,7 @@ class UsageTest {
         val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
         val shown = org.robolectric.Shadows.shadowOf(nm).allNotifications
         assertEquals(1, shown.size)
-        assertTrue(shown[0].extras.getString("android.title")!!.contains("98"))
+        assertTrue(shown[0].extras.getString("android.title")!!.contains("2% free"))
         prefs.setUsageAlerts(false)
         val other = listOf(ProviderUsage(Tool.Claude, UsageState.Ok, buckets = listOf(bucket(0.9f))))
         assertEquals(0, io.celox.leitstand.notify.UsageNotifications.check(ctx, prefs, other, now))
