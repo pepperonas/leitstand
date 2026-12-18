@@ -62,6 +62,14 @@ import io.celox.leitstand.iterm.NoKeyException
 import io.celox.leitstand.iterm.Backend
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.Tool
+import io.celox.leitstand.iterm.ProviderUsage
+import io.celox.leitstand.usage.Availability
+import io.celox.leitstand.usage.SessionQuota
+import io.celox.leitstand.usage.sessionQuota
+import io.celox.leitstand.usage.UsageMath
+import io.celox.leitstand.ui.usage.UsageFormat
+import io.celox.leitstand.ui.usage.levelColor
+import io.celox.leitstand.ui.usage.quotaClock
 import io.celox.leitstand.iterm.UnavailableReason
 import io.celox.leitstand.ui.UiText
 import io.celox.leitstand.ui.connect.connectErrorText
@@ -143,7 +151,9 @@ fun ItermTabsSection(
     onToggleCollapsed: (() -> Unit)? = null,
     /** Moves a tab in iTerm2 itself (cap `move`); null hides the reorder toggle. */
     onMoveTab: ((TabMoveStep) -> Unit)? = null,
+    usage: List<ProviderUsage>? = null,
 ) {
+    val quotas = sessionQuotas(usage)
     var moving by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val tabs = (state as? BridgeState.Ready)?.tabs?.let(ItermBridge::sorted)
@@ -204,7 +214,7 @@ fun ItermTabsSection(
                             if (moving && onMoveTab != null) {
                                 val up = TabMove.step(tabs, t.id, up = true)
                                 val down = TabMove.step(tabs, t.id, up = false)
-                                TabRow(t, onClick = {}, trailing = {
+                                TabRow(t, quota = quotas[t.tool], onClick = {}, trailing = {
                                     IconButton(onClick = { up?.let(onMoveTab) }, enabled = up != null,
                                         modifier = Modifier.testTag(itermMoveUpTag(t.id))) {
                                         Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.tab_move_up))
@@ -215,7 +225,7 @@ fun ItermTabsSection(
                                     }
                                 })
                             } else {
-                                TabRow(t, onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab, onColorTab))
+                                TabRow(t, quota = quotas[t.tool], onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab, onColorTab))
                             }
                         }
                     }
@@ -281,8 +291,10 @@ internal fun TabRow(
     /** Long press / accessibility actions; null: a plain tap target. */
     actions: TabActions? = null,
     /** Replaces the status badge (the move buttons in reorder mode). */
+    quota: SessionQuota? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val empty = quota is SessionQuota.Empty
     val waiting = tab.status == Status.Waiting
     var dialog by remember { mutableStateOf(TabDialog.None) }
     val title = tab.title.ifBlank { stringResource(toolName(tab.tool)) }
@@ -328,12 +340,12 @@ internal fun TabRow(
         ) {
             Icon(
                 toolStyle(tab.tool).icon, contentDescription = stringResource(toolName(tab.tool)),
-                tint = toolColor(tab.tool), modifier = Modifier.testTag(toolGlyphTag(tab.id)),
+                tint = if (empty) MaterialTheme.colorScheme.onSurfaceVariant else toolColor(tab.tool), modifier = Modifier.testTag(toolGlyphTag(tab.id)),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    title,
+                    title, color = if (empty) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
                     style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 tab.cwd?.let {
@@ -343,6 +355,7 @@ internal fun TabRow(
                         maxLines = 1, overflow = TextOverflow.StartEllipsis,
                     )
                 }
+                if (quota != null) QuotaHint(quota)
             }
             // The texts ellipsize before the badge, never under it.
             if (trailing != null) trailing() else {
@@ -391,4 +404,32 @@ private fun StatusBadge(text: String, container: Color, content: Color, shimmer:
             )
         }
     }
+}
+
+@Composable
+internal fun sessionQuotas(usage: List<ProviderUsage>?): Map<Tool, SessionQuota?> {
+    if (usage.isNullOrEmpty()) return emptyMap()
+    val now = quotaClock()
+    return remember(usage, now) {
+        usage.filter { it.tool != Tool.Shell }.associate { it.tool to Availability(it, now).sessionQuota() }
+    }
+}
+
+@Composable
+private fun QuotaHint(quota: SessionQuota) {
+    val label = when (quota) {
+        SessionQuota.Old -> stringResource(R.string.quota_old)
+        SessionQuota.Partial -> stringResource(R.string.session_partial)
+        is SessionQuota.Low -> stringResource(R.string.session_low, UsageFormat.remaining(quota.used))
+        is SessionQuota.Empty -> quota.readyAt?.let {
+            val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+            stringResource(R.string.session_reset, UsageFormat.moment(it, System.currentTimeMillis(), h24))
+        } ?: stringResource(R.string.session_empty)
+    }
+    val color = when (quota) {
+        is SessionQuota.Low -> levelColor(UsageMath.level(quota.used))
+        SessionQuota.Partial -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(label, color = color, style = MaterialTheme.typography.labelMedium)
 }

@@ -15,6 +15,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.platform.LocalDensity
+import io.celox.leitstand.ui.iterm.TabRow
+import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.iterm.Status
+import io.celox.leitstand.usage.SessionQuota
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -23,6 +27,7 @@ import io.celox.leitstand.ui.iterm.MirrorMenu
 import io.celox.leitstand.ui.iterm.historyLineText
 import io.celox.leitstand.ui.iterm.monospaceCell
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -477,6 +482,31 @@ abstract class ScreenshotTest {
         answerUsage()
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(USAGE_STRIP_TAG)).fetchSemanticsNodes().isNotEmpty() }
         shot("hosts")
+    }
+
+    @Test
+    fun sessionQuota() {
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                val density = LocalDensity.current.density
+                Surface {
+                    Column(Modifier.padding(12.dp)) {
+                        listOf(360, 288).forEachIndexed { index, width ->
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                LocalDensity provides androidx.compose.ui.unit.Density(density, if (index == 0) 1f else 1.4f),
+                            ) {
+                                Column(Modifier.width(width.dp).padding(vertical = 8.dp)) {
+                                    TabRow(ItermTab("q$index", 0, index, "docs: release notes and integration tests",
+                                        "~/projects/webshop", Tool.Codex, Status.Waiting, 80, 24), {},
+                                        quota = SessionQuota.Empty(System.currentTimeMillis() + 3600000))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        shot("session-quota")
     }
 
     @Test

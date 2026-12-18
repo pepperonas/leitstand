@@ -525,6 +525,10 @@
     <string name="usage_login_short">sign-in needed on the computer</string>
     <string name="usage_unavailable_short">not available right now</string>
     <string name="quota_current">Current reading</string>
+    <string name="session_partial">Some models out of quota</string>
+    <string name="session_low">%1$s left</string>
+    <string name="session_reset">Empty · resets %1$s</string>
+    <string name="session_empty">Out of quota</string>
     <string name="quota_best">Most room left</string>
     <string name="quota_low">Little room left</string>
     <string name="quota_next">%2$s resets %1$s</string>
@@ -541,7 +545,7 @@
     <string name="quota_hide">Hide guide</string>
     <string name="quota_open">Show limits and history</string>
     <string name="quota_close">Show overview</string>
-    <string name="quota_explain" formatted="false">Longer bars mean more room. With 70% free for five hours and 20% for the week, the week is the tighter limit. Percentages describe relative room, not a number of requests.\n\nThe comparison uses the lowest remaining share for each model group, including shared limits. Inactive limits and paid extras do not count. Amber means 20% or less remains, red means 5% or less.\n\nTap a card for reset times, history and estimates. Cached readings and readings over 15 minutes old are excluded from comparisons and forecasts. A dash means no limit was reported.</string>
+    <string name="quota_explain" formatted="false">Longer bars mean more room. With 70% free for five hours and 20% for the week, the week is the tighter limit. Percentages describe relative room, not a number of requests.\n\nThe comparison uses the lowest remaining share for each model group, including shared limits. Inactive limits and paid extras do not count. Amber means 20% or less remains, red means 5% or less.\n\nTap a card for reset times, history and estimates. Cached readings and readings over 15 minutes old are excluded from comparisons and forecasts. A dash means no limit was reported.\n\nGrey icons marked empty mean the quota is exhausted. You can still open the session. If only some models are out of quota, other groups still have room.</string>
     <string name="usage_open">Show usage limits</string>
     <string name="usage_title">Usage limits · %1$s</string>
     <string name="usage_none">No AI tool with limits found on this computer.</string>

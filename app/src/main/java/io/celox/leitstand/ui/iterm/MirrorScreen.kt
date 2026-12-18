@@ -401,6 +401,7 @@ fun MirrorScreen(
         ModalBottomSheet(onDismissRequest = { tabSheetOpen = false }) {
             MirrorTabPicker(
                 tabs = ui.tabs,
+                usage = ui.usage,
                 currentTabId = vm.tabId,
                 onSelect = { chosen ->
                     tabSheetOpen = false
@@ -703,7 +704,9 @@ fun MirrorTabPicker(
     onCloseTab: ((ItermTab) -> Unit)? = null,
     /** Long press „Farbe“; null (no cap `color`) hides it. */
     onColorTab: ((ItermTab, Int?) -> Unit)? = null,
+    usage: List<io.celox.leitstand.iterm.ProviderUsage>? = null,
 ) {
+    val quotas = sessionQuotas(usage)
     Column(
         modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -722,6 +725,7 @@ fun MirrorTabPicker(
                     tab = tab,
                     onClick = { onSelect(tab) },
                     selected = tab.id == currentTabId,
+                    quota = quotas[tab.tool],
                     tagPrefix = "mirror-picker-tab-",
                     actions = tabActions(tab, onRenameTab, onCloseTab, onColorTab),
                 )

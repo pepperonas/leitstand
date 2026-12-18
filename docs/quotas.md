@@ -2,6 +2,10 @@
 
 Tap **Remaining limits** on a host. The first suggestion shows the model group with the most relative room. Tap a provider for its reset times, individual limits and history. **How to read these limits** opens the guide.
 
+## Session list and tab picker
+
+Grey icons with an empty quota label mark exhausted limits. You can still open the session. If only some models are out of quota, other groups still have room. At 20% left a hint appears in amber, at 5% in red. A single percentage is shown across groups only if their reserves agree. The reset time covers all exhausted groups. Last known readings never grey out a session.
+
 <img src="screenshots/en-usage.webp" width="350" alt="Sample showing one available and one exhausted Antigravity group">
 
 ## The tightest limit counts

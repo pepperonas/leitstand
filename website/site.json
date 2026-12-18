@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 13,
+ "asset_version": 14,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -494,11 +494,11 @@
      "fr": "Tous les onglets d'un Mac"
     },
     "p": {
-     "en": "One Mac with four iTerm2 tabs and the usage limits of its AI tools. The waiting tab is on top, in amber.",
-     "de": "Ein Mac mit vier iTerm2-Tabs und den Kontingenten seiner KI-Werkzeuge. Der wartende Tab steht oben, in Bernstein.",
-     "es": "Un Mac con cuatro pestañas de iTerm2 y los límites de uso de sus herramientas de IA. La que espera está arriba, en ámbar.",
-     "it": "Un Mac con quattro schede di iTerm2 e i limiti di utilizzo dei suoi strumenti di IA. Quella in attesa è in cima, in ambra.",
-     "fr": "Un Mac avec quatre onglets iTerm2 et les limites d'utilisation de ses outils d'IA. Celui qui attend est en haut, en ambre."
+     "en": "See which sessions need input, where quota is low and which tools still have models available.",
+     "de": "Sieh direkt, welche Session wartet, wo das Kontingent knapp wird und wo nur einzelne Modelle leer sind.",
+     "es": "Comprueba qué sesiones esperan, qué cuotas se agotan y qué modelos siguen disponibles.",
+     "it": "Scopri quali sessioni attendono, dove la quota scarseggia e quali modelli sono ancora disponibili.",
+     "fr": "Repérez les sessions en attente, les quotas faibles et les modèles encore disponibles."
     }
    },
    {
@@ -753,11 +753,11 @@
      "fr": "Quel agent a encore du quota ?"
     },
     "a": {
-     "en": "Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets.",
-     "de": "Tippe auf „Freie Kontingente“ auf der Host-Karte. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt der kleinere Wert von 20 %. Gemeinsame Limits gelten für jede Modellgruppe. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben im Vergleich außen vor. Tippe auf eine Karte für die Reset-Zeiten.",
-     "es": "Toca los límites del host. Con un 70 % libre en cinco horas y un 20 % en la semana, cuenta el 20 %. Los límites comunes se aplican a cada grupo. Se excluyen los datos en caché o de hace más de 15 minutos. Toca una tarjeta para ver los reinicios.",
-     "it": "Tocca i limiti dell’host. Con il 70% libero nelle cinque ore e il 20% nella settimana, conta il 20%. I limiti condivisi valgono per ogni gruppo. I dati in cache o più vecchi di 15 minuti sono esclusi. Tocca una scheda per vedere gli azzeramenti.",
-     "fr": "Touchez les limites de l’hôte. S’il reste 70 % sur cinq heures et 20 % sur la semaine, le calcul retient 20 %. Les limites communes valent pour chaque groupe. Les données en cache ou de plus de 15 minutes sont exclues. Touchez une fiche pour voir les réinitialisations."
+     "en": "Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Grey icons with an empty quota label mark exhausted limits. You can still open the session.",
+     "de": "Tippe auf „Freie Kontingente“ auf der Host-Karte. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt der kleinere Wert von 20 %. Gemeinsame Limits gelten für jede Modellgruppe. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben im Vergleich außen vor. Tippe auf eine Karte für die Reset-Zeiten. Graue Symbole mit „Leer“ zeigen ausgeschöpfte Kontingente. Du kannst die Session weiterhin öffnen.",
+     "es": "Toca los límites del host. Con un 70 % libre en cinco horas y un 20 % en la semana, cuenta el 20 %. Los límites comunes se aplican a cada grupo. Se excluyen los datos en caché o de hace más de 15 minutos. Toca una tarjeta para ver los reinicios. Los iconos grises con el aviso de cuota agotada indican que se alcanzó el límite. Puedes abrir la sesión.",
+     "it": "Tocca i limiti dell’host. Con il 70% libero nelle cinque ore e il 20% nella settimana, conta il 20%. I limiti condivisi valgono per ogni gruppo. I dati in cache o più vecchi di 15 minuti sono esclusi. Tocca una scheda per vedere gli azzeramenti. Le icone grigie con l’avviso di quota esaurita indicano il limite raggiunto. Puoi ancora aprire la sessione.",
+     "fr": "Touchez les limites de l’hôte. S’il reste 70 % sur cinq heures et 20 % sur la semaine, le calcul retient 20 %. Les limites communes valent pour chaque groupe. Les données en cache ou de plus de 15 minutes sont exclues. Touchez une fiche pour voir les réinitialisations. Les icônes grises avec une mention de quota épuisé signalent la limite atteinte. Vous pouvez toujours ouvrir la session."
     }
    },
    {

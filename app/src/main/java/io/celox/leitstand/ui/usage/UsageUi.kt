@@ -126,7 +126,7 @@ private fun status(a: Availability): String? = when {
 }
 
 @Composable
-private fun quotaClock(): Long {
+internal fun quotaClock(): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) {

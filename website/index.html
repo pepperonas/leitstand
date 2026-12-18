@@ -17,9 +17,9 @@
   <meta name="color-scheme" content="dark">
   <meta name="format-detection" content="telephone=no">
   <link rel="canonical" href="https://leitstand.celox.io/">
-  <link rel="icon" href="assets/mark.svg?v=13" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=13">
-  <link rel="preload" as="image" type="image/webp" imagesrcset="assets/hero-1400.webp?v=13 1400w, assets/hero-2400.webp?v=13 2400w" imagesizes="100vw">
+  <link rel="icon" href="assets/mark.svg?v=14" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=14">
+  <link rel="preload" as="image" type="image/webp" imagesrcset="assets/hero-1400.webp?v=14 1400w, assets/hero-2400.webp?v=14 2400w" imagesizes="100vw">
   <!-- For agents and tools: machine-readable facts about the app and its newest release. -->
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json">
   <link rel="alternate" type="text/markdown" href="/llms.txt" title="Leitstand for LLMs and agents">
@@ -37,8 +37,8 @@
   <meta property="og:locale:alternate" content="es_ES">
   <meta property="og:locale:alternate" content="it_IT">
   <meta property="og:locale:alternate" content="fr_FR">
-  <meta property="og:image" content="https://leitstand.celox.io/assets/og.jpg?v=13">
-  <meta property="og:image:secure_url" content="https://leitstand.celox.io/assets/og.jpg?v=13">
+  <meta property="og:image" content="https://leitstand.celox.io/assets/og.jpg?v=14">
+  <meta property="og:image:secure_url" content="https://leitstand.celox.io/assets/og.jpg?v=14">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -46,7 +46,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Leitstand · Control your coding agents from Android">
   <meta name="twitter:description" content="Reply to Claude Code or Codex over SSH and watch live host stats from Android. For iTerm2 on Mac and tmux on Linux. Free and open source.">
-  <meta name="twitter:image" content="https://leitstand.celox.io/assets/og.jpg?v=13">
+  <meta name="twitter:image" content="https://leitstand.celox.io/assets/og.jpg?v=14">
   <meta name="twitter:image:alt" content="Leitstand, SSH for Android. A phone with a cyan and amber prompt in front of four terminals.">
 
   <script type="application/ld+json">
@@ -58,7 +58,7 @@
   "name": "Leitstand",
   "description": "Leitstand is a free, open-source (MIT) SSH terminal for Android 8 and later. It connects to your own machines over SSH, with Ed25519 or RSA keys sealed under a key in the Android Keystore, and displays live host resources (CPU, RAM, disk, sparkline chart and top processes) right on each host card. With a small helper on the Mac it mirrors the iTerm2 tabs there: each tab with its official tool logo (Claude Code, Codex, Antigravity, shell) and its state (waiting, running, done), with optional notifications when an agent waits or finishes while the app is in the background. You can watch a tab, type into it, send a long prompt or images, scroll back through its last 1000 lines and start a new agent from the floating action button. There is no server of ours in between: the phone speaks SSH directly to your machine. No account, no ads, no tracking; the optional daily update check asks leitstand.celox.io/latest.json without any device identifier.",
   "url": "https://leitstand.celox.io/",
-  "image": "https://leitstand.celox.io/assets/og.jpg?v=13",
+  "image": "https://leitstand.celox.io/assets/og.jpg?v=14",
   "operatingSystem": "Android 8.0 or later",
   "applicationCategory": "DeveloperApplication",
   "downloadUrl": "https://leitstand.celox.io/download",
@@ -122,15 +122,15 @@
   },
   "applicationSubCategory": "SSH terminal",
   "screenshot": [
-   "https://leitstand.celox.io/assets/gallery/overview.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/hosts.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/usage.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/mirror.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/history.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/launch.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/changes.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/files.jpg?v=13",
-   "https://leitstand.celox.io/assets/gallery/markdown.jpg?v=13"
+   "https://leitstand.celox.io/assets/gallery/overview.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/hosts.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/usage.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/mirror.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/history.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/launch.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/changes.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/files.jpg?v=14",
+   "https://leitstand.celox.io/assets/gallery/markdown.jpg?v=14"
   ]
  },
  {
@@ -185,7 +185,7 @@
     "name": "Which agent still has room?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets."
+     "text": "Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Grey icons with an empty quota label mark exhausted limits. You can still open the session."
     }
    },
    {
@@ -241,20 +241,20 @@
 ]
   </script>
 
-  <link rel="stylesheet" href="styles.css?v=13">
-  <link rel="stylesheet" href="page.css?v=13">
-  <script src="i18n.js?v=13" defer></script>
-  <script src="app.js?v=13" defer></script>
-  <script src="changelog.js?v=13" defer></script>
-  <script src="webmcp.js?v=13" defer></script>
-  <script src="page.js?v=13" defer></script>
+  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="page.css?v=14">
+  <script src="i18n.js?v=14" defer></script>
+  <script src="app.js?v=14" defer></script>
+  <script src="changelog.js?v=14" defer></script>
+  <script src="webmcp.js?v=14" defer></script>
+  <script src="page.js?v=14" defer></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
   <header class="bar">
     <a class="brand" href="#top" aria-label="Leitstand">
-      <img src="assets/mark.svg?v=13" alt="" width="28" height="28">
+      <img src="assets/mark.svg?v=14" alt="" width="28" height="28">
       <span>Leitstand</span>
     </a>
     <nav class="bar-links" aria-label="Main">
@@ -287,8 +287,8 @@
     <section class="hero" id="top">
       <picture class="hero-bg" aria-hidden="true">
         <source type="image/webp" sizes="100vw"
-                srcset="assets/hero-1400.webp?v=13 1400w, assets/hero-2400.webp?v=13 2400w">
-        <img src="assets/hero.jpg?v=13" alt="" width="2912" height="1440" fetchpriority="high">
+                srcset="assets/hero-1400.webp?v=14 1400w, assets/hero-2400.webp?v=14 2400w">
+        <img src="assets/hero.jpg?v=14" alt="" width="2912" height="1440" fetchpriority="high">
       </picture>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="hero-extra" aria-hidden="true">
@@ -426,8 +426,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="overview" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/overview.webp?v=13" type="image/webp">
-              <img src="assets/gallery/overview.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/overview.webp?v=14" type="image/webp">
+              <img src="assets/gallery/overview.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g1.t" alt="Watch, answer, start">
             </picture>
           </button>
@@ -436,18 +436,18 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="hosts" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/hosts.webp?v=13" type="image/webp">
-              <img src="assets/gallery/hosts.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/hosts.webp?v=14" type="image/webp">
+              <img src="assets/gallery/hosts.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g2.t" alt="All tabs of a Mac">
             </picture>
           </button>
-          <figcaption><h3 data-i18n="g2.t">All tabs of a Mac</h3><p data-i18n="g2.p">One Mac with four iTerm2 tabs and the usage limits of its AI tools. The waiting tab is on top, in amber.</p></figcaption>
+          <figcaption><h3 data-i18n="g2.t">All tabs of a Mac</h3><p data-i18n="g2.p">See which sessions need input, where quota is low and which tools still have models available.</p></figcaption>
         </figure>
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="usage" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/usage.webp?v=13" type="image/webp">
-              <img src="assets/gallery/usage.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/usage.webp?v=14" type="image/webp">
+              <img src="assets/gallery/usage.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g3.t" alt="Usage limits">
             </picture>
           </button>
@@ -456,8 +456,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="mirror" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/mirror.webp?v=13" type="image/webp">
-              <img src="assets/gallery/mirror.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/mirror.webp?v=14" type="image/webp">
+              <img src="assets/gallery/mirror.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g4.t" alt="Answer with text and images">
             </picture>
           </button>
@@ -466,8 +466,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="history" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/history.webp?v=13" type="image/webp">
-              <img src="assets/gallery/history.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/history.webp?v=14" type="image/webp">
+              <img src="assets/gallery/history.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g5.t" alt="Scroll back">
             </picture>
           </button>
@@ -476,8 +476,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="launch" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/launch.webp?v=13" type="image/webp">
-              <img src="assets/gallery/launch.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/launch.webp?v=14" type="image/webp">
+              <img src="assets/gallery/launch.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g6.t" alt="Start an agent">
             </picture>
           </button>
@@ -486,8 +486,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="changes" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/changes.webp?v=13" type="image/webp">
-              <img src="assets/gallery/changes.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/changes.webp?v=14" type="image/webp">
+              <img src="assets/gallery/changes.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g7.t" alt="What changed">
             </picture>
           </button>
@@ -496,8 +496,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="files" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/files.webp?v=13" type="image/webp">
-              <img src="assets/gallery/files.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/files.webp?v=14" type="image/webp">
+              <img src="assets/gallery/files.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g8.t" alt="The Mac&#x27;s files">
             </picture>
           </button>
@@ -506,8 +506,8 @@
         <figure class="shot">
           <button type="button" class="shot-open" data-shot="markdown" data-i18n-aria="g.zoom" aria-label="Enlarge">
             <picture>
-              <source srcset="assets/gallery/markdown.webp?v=13" type="image/webp">
-              <img src="assets/gallery/markdown.jpg?v=13" width="1120" height="800" loading="lazy" decoding="async"
+              <source srcset="assets/gallery/markdown.webp?v=14" type="image/webp">
+              <img src="assets/gallery/markdown.jpg?v=14" width="1120" height="800" loading="lazy" decoding="async"
                    data-i18n-alt="g9.t" alt="Markdown, rendered">
             </picture>
           </button>
@@ -518,8 +518,8 @@
 
     <section class="section showcase" aria-labelledby="sc-h">
       <picture class="sc-art">
-        <source srcset="assets/showcase/how.webp?v=13" type="image/webp">
-        <img src="assets/showcase/how.jpg?v=13" width="1200" height="900"
+        <source srcset="assets/showcase/how.webp?v=14" type="image/webp">
+        <img src="assets/showcase/how.jpg?v=14" width="1200" height="900"
              loading="lazy" decoding="async" data-i18n-alt="sc.alt" alt="Leitstand on Android showing the agent picker and a Claude Code terminal.">
       </picture>
       <div class="sc-text">
@@ -574,7 +574,7 @@
         </details>
         <details class="faq-item">
           <summary data-i18n="faq.q3">Which agent still has room?</summary>
-          <p data-i18n="faq.q3a">Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets.</p>
+          <p data-i18n="faq.q3a">Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Grey icons with an empty quota label mark exhausted limits. You can still open the session.</p>
         </details>
         <details class="faq-item">
           <summary data-i18n="faq.q4">Does it work without a Mac?</summary>

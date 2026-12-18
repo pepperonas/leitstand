@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.13.1] - 2026-12-18
+
+- Die Sessionliste und der Tab-Wechsler zeigen knappe und leere Kontingente sowie bekannte Reset-Zeiten. Alle Sessions bleiben bedienbar.
+
 ## [0.13.0] - 2026-12-18
 
 - Die Balken zeigen jetzt den freien Anteil. Die Übersicht vergleicht das engste Limit jeder Modellgruppe und nennt die Gruppe mit der größten Reserve.

@@ -317,6 +317,7 @@ fun HostListScreen(
                                     )
                                     if (hasGroup) {
                                         ItermTabsSection(
+                                            usage = usage[row.host.id],
                                             state = groups[row.host.id],
                                             host = row.host.hostname,
                                             onOpenTab = { onOpenMirror(row.host.id, it.id) },

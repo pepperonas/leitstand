@@ -285,4 +285,23 @@ class UsageTest {
         assertNull(UsageMath.forecast(bucket5(0.3f, history), now))
         assertNull(UsageMath.forecast(bucket5(0.3f, history, now + 60 * min), now + 16 * min))
     }
+
+    @Test fun sessionHintsRespectModelBoundariesAndFreshness() {
+        fun state(vararg limits: UsageBucket, age: Long = 0, message: String? = null) =
+            Availability(ProviderUsage(Tool.Agy, UsageState.Ok, now - age, limits.toList(), message = message), now).sessionQuota()
+        val full = bucket(1f, resetsAt = now + min)
+        val a = full.copy(scope = "A")
+        val b = bucket5(0.1f).copy(scope = "B")
+        assertNull(state(bucket(0.79f)))
+        assertEquals(SessionQuota.Low(0.8f), state(bucket(0.8f)))
+        assertEquals(SessionQuota.Low(0.95f), state(bucket(0.95f)))
+        assertEquals(SessionQuota.Partial, state(a, b))
+        assertEquals(SessionQuota.Empty(now + min), state(full, b))
+        assertEquals(SessionQuota.Empty(now + 2 * min), state(a, b.copy(used = 1f, resetsAt = now + 2 * min)))
+        assertEquals(SessionQuota.Empty(null), state(full.copy(resetsAt = null)))
+        assertEquals(SessionQuota.Old, state(full, age = 16 * min))
+        assertEquals(SessionQuota.Old, state(full, message = "HTTP 429 · Cache"))
+        assertNull(state(full.copy(resetsAt = now)))
+        assertNull(state(full.copy(disabled = true), full.copy(scope = "extra")))
+    }
 }

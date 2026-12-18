@@ -12,6 +12,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.celox.leitstand.iterm.ProviderUsage
+import io.celox.leitstand.iterm.UsageBucket
+import io.celox.leitstand.iterm.UsageState
+import io.celox.leitstand.iterm.UsageWindow
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.ItermTab
 import io.celox.leitstand.iterm.Status
@@ -229,5 +233,21 @@ class ItermTabsSectionTest {
         compose.onNodeWithText("1 waiting").assertIsDisplayed()
         compose.onNodeWithTag(ITERM_COLLAPSE_TAG).performClick()
         compose.onNodeWithTag(itermTabTag("B")).assertIsDisplayed()
+    }
+
+    @Test fun exhaustedSessionsStayClickableAndRecover() {
+        val tabs = listOf(tab("A", 0, 0, Status.Waiting), tab("B", 0, 1, Status.Done, Tool.Shell))
+        val provider = ProviderUsage(Tool.Claude, UsageState.Ok, System.currentTimeMillis(),
+            listOf(UsageBucket("week", UsageWindow.Week, 1f)))
+        var usage by mutableStateOf(listOf(provider))
+        var opened = ""
+        compose.setContent {
+            ItermTabsSection(BridgeState.Ready(tabs), host = "mac", onOpenTab = { opened = it.id },
+                onRetry = {}, usage = usage)
+        }
+        compose.onNodeWithText("Out of quota").performClick()
+        assertEquals("A", opened)
+        usage = listOf(provider.copy(buckets = listOf(provider.buckets.first().copy(used = 0.1f))))
+        compose.onNodeWithText("Out of quota").assertDoesNotExist()
     }
 }
