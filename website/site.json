@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 10,
+ "asset_version": 11,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -293,11 +293,11 @@
      "fr": "Tous les onglets d'un coup d'œil"
     },
     "p": {
-     "en": "See which iTerm2 tabs on Mac or tmux windows on Linux need a reply. Tap the CPU, RAM and disk bars for live charts. Coming next: network speeds, swap and peak usage.",
-     "de": "Sieh, welcher iTerm2-Tab am Mac oder welches tmux-Fenster unter Linux auf dich wartet. Tippe auf die Balken für CPU, RAM und Laufwerk, um den Verlauf zu sehen. Demnächst kommen Netzwerkraten, Swap und Spitzenwerte dazu.",
-     "es": "Consulta qué pestañas de iTerm2 en Mac o ventanas de tmux en Linux esperan respuesta. Toca las barras de CPU, RAM y disco para ver gráficos en vivo. Próximamente, velocidad de red, swap y picos de uso.",
-     "it": "Scopri quali schede iTerm2 su Mac o finestre tmux su Linux attendono una risposta. Tocca le barre di CPU, RAM e disco per i grafici in tempo reale. In arrivo velocità di rete, swap e picchi di utilizzo.",
-     "fr": "Repérez les onglets iTerm2 sur Mac ou fenêtres tmux sur Linux en attente. Touchez les barres CPU, RAM et disque pour voir les courbes en direct. Bientôt, débits réseau, swap et pics d’utilisation."
+     "en": "See which iTerm2 tabs on Mac or tmux windows on Linux need a reply. Tap the CPU, RAM and disk bars for live charts. Tap the chart for network speeds, swap and peak usage.",
+     "de": "Sieh, welcher iTerm2-Tab am Mac oder welches tmux-Fenster unter Linux auf dich wartet. Tippe auf die Balken für CPU, RAM und Laufwerk, um den Verlauf zu sehen. Ein Tipp aufs Diagramm zeigt Netzwerkraten, Swap und Spitzenwerte.",
+     "es": "Consulta qué pestañas de iTerm2 en Mac o ventanas de tmux en Linux esperan respuesta. Toca las barras de CPU, RAM y disco para ver gráficos en vivo. Toca el gráfico para ver la velocidad de red, el swap y los picos de uso.",
+     "it": "Scopri quali schede iTerm2 su Mac o finestre tmux su Linux attendono una risposta. Tocca le barre di CPU, RAM e disco per i grafici in tempo reale. Tocca il grafico per vedere velocità di rete, swap e picchi di utilizzo.",
+     "fr": "Repérez les onglets iTerm2 sur Mac ou fenêtres tmux sur Linux en attente. Touchez les barres CPU, RAM et disque pour voir les courbes en direct. Touchez le graphique pour voir les débits réseau, le swap et les pics d’utilisation."
     }
    },
    {

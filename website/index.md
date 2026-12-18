@@ -18,7 +18,7 @@ Files in the current release:
 
 ## Features
 
-- **Every tab at a glance** — See which iTerm2 tabs on Mac or tmux windows on Linux need a reply. Tap the CPU, RAM and disk bars for live charts. Coming next: network speeds, swap and peak usage.
+- **Every tab at a glance** — See which iTerm2 tabs on Mac or tmux windows on Linux need a reply. Tap the CPU, RAM and disk bars for live charts. Tap the chart for network speeds, swap and peak usage.
 - **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.
 - **Answer without opening the app** — When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.
 - **See how much is left** — The host card shows how much of Claude Code's, Codex's and Antigravity's limits is used, per tool for 5 hours and the week, green, amber from 80 %, red from 95 %. Tap for every limit, when it resets, the last 24 hours and a forecast, and get a notification before one runs out. The helper reads the numbers on the computer; Claude's sign-in stays there, only percentages reach the phone.
