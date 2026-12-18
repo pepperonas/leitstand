@@ -612,4 +612,5 @@
     <string name="flow_off">Aus</string>
     <string name="flow_soft">Dezent</string>
     <string name="flow_live">Lebendig</string>
+    <string name="flow_preview" formatted="false">Vorschau · 63 % frei</string>
 </resources>

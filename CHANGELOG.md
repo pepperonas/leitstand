@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.10] - 2026-12-18
+
+- Large pools of color now move behind the host list. Settings → Quota animation includes a live preview even without current readings.
+
 ## [0.14.9] - 2026-12-18
 
 - The colored area shows the remaining share. Choose Off, Subtle or Vivid under Settings → Quota animation. Sessions stay neutral when model allowances differ.

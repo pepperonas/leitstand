@@ -626,4 +626,5 @@
     <string name="flow_off">Off</string>
     <string name="flow_soft">Subtle</string>
     <string name="flow_live">Vivid</string>
+    <string name="flow_preview" formatted="false">Preview · 63% free</string>
 </resources>
