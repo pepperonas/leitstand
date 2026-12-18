@@ -511,10 +511,10 @@
     <string name="usage_login_short">Anmeldung am Rechner nötig</string>
     <string name="usage_unavailable_short">gerade nicht abrufbar</string>
     <string name="quota_current">Aktueller Stand</string>
-    <string name="session_partial">Einzelne Modelle leer</string>
+    <string name="session_partial">0 %% frei · %1$s</string>
     <string name="session_low">Noch %1$s frei</string>
-    <string name="session_reset">Leer · wieder ab %1$s</string>
-    <string name="session_empty">Kontingent leer</string>
+    <string name="session_reset">0 %% frei · wieder ab %1$s</string>
+    <string name="session_empty" formatted="false">0 % frei · Kontingent aufgebraucht</string>
     <string name="quota_best">Hier ist am meisten frei</string>
     <string name="quota_low">Nur noch wenig frei</string>
     <string name="quota_next">%2$s · Neu ab %1$s</string>
@@ -524,6 +524,7 @@
     <string name="quota_free">%1$s frei</string>
     <string name="quota_pending">Messung ausstehend</string>
     <string name="quota_shared">Für alle Modelle</string>
+    <string name="last_empty" formatted="false">Zuletzt 0 % frei · Stand veraltet</string>
     <string name="quota_old">Nur letzter Stand</string>
     <string name="quota_none">Alle gemeldeten Gruppen sind ausgeschöpft.</string>
     <string name="quota_unknown">Aktuell ist kein freies Kontingent bestätigt.</string>
@@ -531,7 +532,7 @@
     <string name="quota_hide">Anleitung schließen</string>
     <string name="quota_open">Limits und Verlauf anzeigen</string>
     <string name="quota_close">Übersicht anzeigen</string>
-    <string name="quota_explain" formatted="false">Je länger der Balken, desto mehr ist frei. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt die Woche. Die Prozentwerte sagen nichts über die Anzahl möglicher Anfragen aus.\n\nFür jede Modellgruppe zählt der kleinste freie Anteil, auch bei gemeinsamen Limits. Inaktive Limits und kostenpflichtige Extras zählen nicht mit. Gelb bedeutet höchstens 20 % frei, Rot höchstens 5 %.\n\nTippe auf eine Karte für Reset-Zeiten, Verlauf und Schätzungen. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben bei Vergleich und Prognose außen vor. Ein Strich steht für einen fehlenden Wert.\n\nGraue Symbole mit „Leer“ zeigen ausgeschöpfte Kontingente. Du kannst die Session weiterhin öffnen. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind.</string>
+    <string name="quota_explain" formatted="false">Je länger der Balken, desto mehr ist frei. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt die Woche. Die Prozentwerte sagen nichts über die Anzahl möglicher Anfragen aus.\n\nFür jede Modellgruppe zählt der kleinste freie Anteil, auch bei gemeinsamen Limits. Inaktive Limits und kostenpflichtige Extras zählen nicht mit. Gelb bedeutet höchstens 20 % frei, Rot höchstens 5 %.\n\nTippe auf eine Karte für Reset-Zeiten, Verlauf und Schätzungen. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben bei Vergleich und Prognose außen vor. Ein Strich steht für einen fehlenden Wert.\n\nGrau bedeutet, dass alle gemeldeten Modellgruppen ausgeschöpft sind. Du kannst die Session weiterhin öffnen. Steht ein Modellname neben „0 % frei“, betrifft das Limit diese Gruppe. „Zuletzt 0 % frei“ ist eine ältere Messung.</string>
     <string name="usage_open">Kontingente anzeigen</string>
     <string name="usage_title">Kontingente · %1$s</string>
     <string name="usage_none">Auf diesem Rechner wurde kein KI-Werkzeug mit Limits gefunden.</string>

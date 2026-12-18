@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.1] - 2026-12-18
+
+- Die Übersicht zeigt erschöpfte Modellgruppen vor verfügbaren Alternativen. Ausgegraute Sessions zeigen leere Kontingente an. Veraltete Messwerte sind separat gekennzeichnet.
+
 ## [0.14.0] - 2026-12-18
 
 - Eingeklappte Codex-Fragen öffnen, mit Pfeiltasten auswählen und Befehle pro Agent anheften.

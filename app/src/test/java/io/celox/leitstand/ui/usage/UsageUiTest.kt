@@ -57,6 +57,16 @@ class UsageUiTest {
         assertEquals(1, opened)
     }
 
+    @Test fun exhaustedGroupComesBeforeTheAlternative() {
+        strip(listOf(ProviderUsage(Tool.Agy, UsageState.Ok, now, listOf(
+            UsageBucket("g", UsageWindow.Week, 1f, "Gemini"),
+            UsageBucket("c", UsageWindow.Week, 0f, "Claude")
+        ))))
+        val blocked = compose.onNodeWithText("0 % left · Gemini", useUnmergedTree = true).fetchSemanticsNode()
+        val alternative = compose.onNodeWithText("Claude · 100% free", useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(blocked.boundsInRoot.top < alternative.boundsInRoot.top)
+    }
+
     @Test fun nothingWithoutReadings() {
         strip(emptyList())
         compose.onNodeWithTag(USAGE_STRIP_TAG).assertDoesNotExist()

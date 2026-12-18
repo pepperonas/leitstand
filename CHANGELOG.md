@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.1] - 2026-12-18
+
+- Show exhausted model groups before remaining alternatives. Muted session cards mark exhausted providers and distinguish outdated readings.
+
 ## [0.14.0] - 2026-12-18
 
 - Open queued Codex questions, navigate with arrows and pin commands per agent.

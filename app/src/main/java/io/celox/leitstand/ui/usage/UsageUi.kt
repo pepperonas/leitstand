@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.celox.leitstand.usage.Availability
+import io.celox.leitstand.usage.SessionQuota
+import io.celox.leitstand.usage.sessionQuota
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -119,6 +121,7 @@ fun UsageBar(used: Float, color: Color, modifier: Modifier = Modifier, height: I
 private fun status(a: Availability): String? = when {
     a.provider.state == UsageState.LoginNeeded -> stringResource(R.string.usage_login_short)
     a.provider.state == UsageState.Unavailable -> stringResource(R.string.usage_unavailable_short)
+    a.sessionQuota() == SessionQuota.LastEmpty -> stringResource(R.string.last_empty)
     a.stale -> stringResource(R.string.quota_old)
     a.best == null -> stringResource(R.string.usage_not_applying)
     !a.comparable -> stringResource(R.string.quota_pending)
@@ -151,10 +154,23 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
         entries.forEach { a -> androidx.compose.runtime.key(a.provider.tool, a.best?.scope) {
             val p = a.provider
             val note = status(a)
+            val quota = a.sessionQuota()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(toolStyle(p.tool).icon, stringResource(toolName(p.tool)), tint = toolColor(p.tool), modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(10.dp))
-                if (note != null) {
+                if (quota is SessionQuota.Partial || quota is SessionQuota.Empty) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(stringResource(toolName(p.tool)), style = MaterialTheme.typography.labelMedium)
+                        val blocked = if (quota is SessionQuota.Partial) stringResource(R.string.session_partial, quota.models)
+                            else stringResource(R.string.session_empty)
+                        Text(blocked, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium)
+                        if (quota is SessionQuota.Partial) a.best?.let { available ->
+                            Text(available.scope.orEmpty() + " · " + stringResource(R.string.quota_free,
+                                UsageFormat.remaining(available.narrowest.used)), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                } else if (note != null) {
                     Text(stringResource(toolName(p.tool)) + " · " + note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     val group = a.best ?: return@Row
@@ -207,6 +223,9 @@ fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, m
         if (winner != null) {
             val group = winner.best!!
             val b = group.narrowest
+            (winner.sessionQuota() as? SessionQuota.Partial)?.let {
+                Text(stringResource(R.string.session_partial, it.models), color = MaterialTheme.colorScheme.error)
+            }
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(when {

@@ -307,6 +307,8 @@ internal fun TabRow(
         shape = MaterialTheme.shapes.large,
         // iTerm2's tab colour as the frame; the chosen tab of the picker gets a wider one.
         border = when {
+            empty -> androidx.compose.foundation.BorderStroke(if (selected) 3.dp else 1.dp,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
             tab.color != null -> androidx.compose.foundation.BorderStroke(if (selected) 3.dp else 2.dp, Color(0xFF000000.toInt() or tab.color))
             selected -> androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
             else -> null
@@ -314,6 +316,7 @@ internal fun TabRow(
         color = when {
             waiting -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
             selected -> MaterialTheme.colorScheme.secondaryContainer
+            empty -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> MaterialTheme.colorScheme.surfaceContainer
         },
         modifier = Modifier.fillMaxWidth(),
@@ -364,7 +367,7 @@ internal fun TabRow(
                 }
                 if (hint != null) Text(stringResource(hint), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium)
-                if (quota != null) QuotaHint(quota)
+                if (quota != null && quota != SessionQuota.Old) QuotaHint(quota)
             }
             // The texts ellipsize before the badge, never under it.
             if (trailing != null) trailing() else {
@@ -428,7 +431,8 @@ internal fun sessionQuotas(usage: List<ProviderUsage>?): Map<Tool, SessionQuota?
 private fun QuotaHint(quota: SessionQuota) {
     val label = when (quota) {
         SessionQuota.Old -> stringResource(R.string.quota_old)
-        SessionQuota.Partial -> stringResource(R.string.session_partial)
+        SessionQuota.LastEmpty -> stringResource(R.string.last_empty)
+        is SessionQuota.Partial -> stringResource(R.string.session_partial, quota.models)
         is SessionQuota.Low -> stringResource(R.string.session_low, UsageFormat.remaining(quota.used))
         is SessionQuota.Empty -> quota.readyAt?.let {
             val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
@@ -437,8 +441,14 @@ private fun QuotaHint(quota: SessionQuota) {
     }
     val color = when (quota) {
         is SessionQuota.Low -> levelColor(UsageMath.level(quota.used))
-        SessionQuota.Partial -> MaterialTheme.colorScheme.tertiary
+        is SessionQuota.Partial, is SessionQuota.Empty -> MaterialTheme.colorScheme.onErrorContainer
+        SessionQuota.LastEmpty -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Text(label, color = color, style = MaterialTheme.typography.labelMedium)
+    if (quota is SessionQuota.Empty || quota is SessionQuota.Partial) {
+        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.small) {
+            Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), color = color,
+                style = MaterialTheme.typography.labelMedium)
+        }
+    } else Text(label, color = color, style = MaterialTheme.typography.labelMedium)
 }

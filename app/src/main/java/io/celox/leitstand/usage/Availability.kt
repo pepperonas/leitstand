@@ -44,7 +44,8 @@ data class Availability(val provider: ProviderUsage, val now: Long) {
 /** A session identifies the tool, but cannot tell us which model it uses. */
 sealed interface SessionQuota {
     data object Old : SessionQuota
-    data object Partial : SessionQuota
+    data class Partial(val models: String) : SessionQuota
+    data object LastEmpty : SessionQuota
     data class Low(val used: Float) : SessionQuota
     data class Empty(val readyAt: Long?) : SessionQuota
 }
@@ -52,14 +53,14 @@ sealed interface SessionQuota {
 fun Availability.sessionQuota(): SessionQuota? {
     if (provider.state != UsageState.Ok || groups.isEmpty()) return null
     if (groups.any { group -> group.limits.any { it.note == "reset" || (it.resetsAt ?: Long.MAX_VALUE) <= now } }) return null
-    if (!comparable) return SessionQuota.Old
     val models = groups.filter { it.scope != null }.ifEmpty { groups }
     val blocked = models.filter { it.narrowest.used >= UsageMath.FULL }
+    if (!comparable) return if (blocked.size == models.size) SessionQuota.LastEmpty else SessionQuota.Old
     if (blocked.size == models.size) {
         // With no session model, only promise a time when every group has recovered.
         return SessionQuota.Empty(if (blocked.any { it.readyAt == null }) null else blocked.maxOf { it.readyAt!! })
     }
-    if (blocked.isNotEmpty()) return SessionQuota.Partial
+    if (blocked.isNotEmpty()) return SessionQuota.Partial(blocked.mapNotNull { it.scope }.joinToString(", "))
     val used = models.maxOf { it.narrowest.used }
     // A percentage for a particular model would be misleading on a provider-wide row.
     return if (used >= UsageMath.WARN && models.all { it.narrowest.used == used }) SessionQuota.Low(used) else null

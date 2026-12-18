@@ -245,9 +245,9 @@ class ItermTabsSectionTest {
             ItermTabsSection(BridgeState.Ready(tabs), host = "mac", onOpenTab = { opened = it.id },
                 onRetry = {}, usage = usage)
         }
-        compose.onNodeWithText("Out of quota").performClick()
+        compose.onNodeWithText("0 % left · Out of quota").performClick()
         assertEquals("A", opened)
         usage = listOf(provider.copy(buckets = listOf(provider.buckets.first().copy(used = 0.1f))))
-        compose.onNodeWithText("Out of quota").assertDoesNotExist()
+        compose.onNodeWithText("0 % left · Out of quota").assertDoesNotExist()
     }
 }
