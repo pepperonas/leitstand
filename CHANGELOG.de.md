@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.3] - 2026-12-18
+
+- Die Farbfläche in jeder Session zeigt den freien Anteil. Die feine Linie zeigt den Verlauf des knappsten Limits, sofern Messwerte vorliegen.
+
 ## [0.14.2] - 2026-12-18
 
 - Beim Entsperren erscheint jetzt das Terminalsymbol des App-Icons.

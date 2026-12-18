@@ -4,6 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import io.celox.leitstand.usage.SessionQuota
+import io.celox.leitstand.ui.theme.LeitstandTheme
+import org.robolectric.annotation.GraphicsMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -41,6 +46,26 @@ class ItermTabsSectionTest {
         compose.onAllNodes(SemanticsMatcher("iterm tab") { n ->
             n.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("iterm-tab-") == true
         }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun sessionBackgroundTracksFreeCapacity() {
+        var quota by mutableStateOf<SessionQuota?>(SessionQuota.Meter(0.87f))
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                TabRow(tab("A", 0, 0, Status.Done), onClick = {}, quota = quota)
+            }
+        }
+        fun pixels() = compose.onNodeWithTag("iterm-tab-A").captureToImage().toPixelMap()
+        val low = pixels()
+        val y = low.height / 8
+        assertTrue(low[low.width / 10, y].red > low[low.width / 5, y].red)
+        quota = SessionQuota.Meter(0.23f)
+        val high = pixels()
+        assertTrue(high[high.width * 7 / 10, y].green > high[high.width * 9 / 10, y].green)
+        quota = SessionQuota.Old
+        val old = pixels()
+        assertEquals(old[old.width / 10, y], old[old.width * 9 / 10, y])
+    }
 
     @Test fun tabsFollowItermsOrderAndWaitingOnesAreCounted() {
         // Unsorted on purpose: the section must not rely on the bridge's order.

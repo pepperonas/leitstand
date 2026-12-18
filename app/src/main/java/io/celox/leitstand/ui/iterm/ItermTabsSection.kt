@@ -48,6 +48,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -294,6 +298,8 @@ internal fun TabRow(
     quota: SessionQuota? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val meter = quota as? SessionQuota.Meter
+    val tint = meter?.let { levelColor(UsageMath.level(it.used)) }
     val empty = quota is SessionQuota.Empty
     val waiting = tab.status == Status.Waiting
     var dialog by remember { mutableStateOf(TabDialog.None) }
@@ -325,6 +331,26 @@ internal fun TabRow(
             Modifier
                 .fillMaxWidth()
                 .testTag("$tagPrefix${tab.id}")
+                .drawBehind {
+                    if (meter == null || tint == null) return@drawBehind
+                    val edge = size.width * meter.remaining
+                    drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.09f), tint.copy(alpha = 0.21f))),
+                        size = Size(edge, size.height))
+                    if (edge in 1f..(size.width - 1f)) {
+                        drawLine(tint.copy(alpha = 0.48f), Offset(edge, 0f), Offset(edge, size.height), 1.dp.toPx())
+                    }
+                    val points = meter.history
+                    if (points.size < 3) return@drawBehind
+                    val start = points.first().time
+                    val duration = (points.last().time - start).toFloat()
+                    fun point(i: Int) = Offset(size.width * ((points[i].time - start) / duration),
+                        size.height - 15.dp.toPx() + 11.dp.toPx() * points[i].used)
+                    for (i in 1 until points.size) {
+                        if (points[i].time - points[i - 1].time <= 30 * 60_000L) {
+                            drawLine(tint.copy(alpha = 0.48f), point(i - 1), point(i), 1.dp.toPx())
+                        }
+                    }
+                }
                 .combinedClickable(
                     role = Role.Button,
                     onClick = onClick,
@@ -338,7 +364,8 @@ internal fun TabRow(
                         if (actions.onClose != null) add(CustomAccessibilityAction(closeLabel) { dialog = TabDialog.Close; true })
                     }
                 }
-                .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(bottom = if ((meter?.history?.size ?: 0) >= 3) 10.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -433,14 +460,14 @@ private fun QuotaHint(quota: SessionQuota) {
         SessionQuota.Old -> stringResource(R.string.quota_old)
         SessionQuota.LastEmpty -> stringResource(R.string.last_empty)
         is SessionQuota.Partial -> stringResource(R.string.session_partial, quota.models)
-        is SessionQuota.Low -> stringResource(R.string.session_low, UsageFormat.remaining(quota.used))
+        is SessionQuota.Meter -> stringResource(R.string.session_low, UsageFormat.remaining(quota.used))
         is SessionQuota.Empty -> quota.readyAt?.let {
             val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
             stringResource(R.string.session_reset, UsageFormat.moment(it, System.currentTimeMillis(), h24))
         } ?: stringResource(R.string.session_empty)
     }
     val color = when (quota) {
-        is SessionQuota.Low -> levelColor(UsageMath.level(quota.used))
+        is SessionQuota.Meter -> levelColor(UsageMath.level(quota.used))
         is SessionQuota.Partial, is SessionQuota.Empty -> MaterialTheme.colorScheme.onErrorContainer
         SessionQuota.LastEmpty -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.onSurfaceVariant

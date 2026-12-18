@@ -19,6 +19,7 @@ import io.celox.leitstand.ui.iterm.TabRow
 import io.celox.leitstand.iterm.ItermTab
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.usage.SessionQuota
+import io.celox.leitstand.iterm.UsagePoint
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -485,6 +486,31 @@ abstract class ScreenshotTest {
         answerUsage()
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(USAGE_STRIP_TAG)).fetchSemanticsNodes().isNotEmpty() }
         shot("hosts")
+    }
+
+    @Test
+    fun capacity() {
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Surface {
+                    Column(Modifier.width(393.dp).padding(16.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        val samples = listOf(0.23f, 0.87f, 0.97f, 1f)
+                        val names = listOf("webshop", "leitstand", "release", "docs")
+                        samples.forEachIndexed { index, used ->
+                            val trend = listOf(0.0f, 0.1f, 0.12f, 0.42f, 0.5f, 0.85f, 1f).mapIndexed { i, value ->
+                                UsagePoint(i * 600000L, value * used)
+                            }
+                            TabRow(ItermTab("meter$index", 0, index, names[index],
+                                "~/projects/" + names[index], listOf(Tool.Claude, Tool.Codex, Tool.Agy, Tool.Codex)[index],
+                                Status.Done, 80, 24), {},
+                                quota = if (used == 1f) SessionQuota.Empty(null) else SessionQuota.Meter(used, trend))
+                        }
+                    }
+                }
+            }
+        }
+        shot("capacity")
     }
 
     @Test

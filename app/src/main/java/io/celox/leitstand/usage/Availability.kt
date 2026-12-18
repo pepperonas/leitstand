@@ -2,6 +2,7 @@ package io.celox.leitstand.usage
 
 import io.celox.leitstand.iterm.ProviderUsage
 import io.celox.leitstand.iterm.UsageBucket
+import io.celox.leitstand.iterm.UsagePoint
 import io.celox.leitstand.iterm.UsageState
 import io.celox.leitstand.iterm.UsageWindow
 
@@ -46,7 +47,9 @@ sealed interface SessionQuota {
     data object Old : SessionQuota
     data class Partial(val models: String) : SessionQuota
     data object LastEmpty : SessionQuota
-    data class Low(val used: Float) : SessionQuota
+    data class Meter(val used: Float, val history: List<UsagePoint> = emptyList()) : SessionQuota {
+        val remaining = (1f - used).coerceIn(0f, 1f)
+    }
     data class Empty(val readyAt: Long?) : SessionQuota
 }
 
@@ -63,5 +66,11 @@ fun Availability.sessionQuota(): SessionQuota? {
     if (blocked.isNotEmpty()) return SessionQuota.Partial(blocked.mapNotNull { it.scope }.joinToString(", "))
     val used = models.maxOf { it.narrowest.used }
     // A percentage for a particular model would be misleading on a provider-wide row.
-    return if (used >= UsageMath.WARN && models.all { it.narrowest.used == used }) SessionQuota.Low(used) else null
+    if (!used.isFinite() || models.any { it.narrowest.used != used }) return null
+    // Only draw the trend if the same bucket limits every possible model.
+    val bucket = models.map { it.narrowest }.distinct().singleOrNull()
+    val points = bucket?.history.orEmpty().filter {
+        it.time in (now - 86_400_000L)..now && it.used in 0f..1f
+    }.sortedBy { it.time }.distinctBy { it.time }
+    return SessionQuota.Meter(used, points)
 }
