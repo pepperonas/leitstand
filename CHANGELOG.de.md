@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.7] - 2026-12-18
+
+- Die Slash-Palette ist vorübergehend deaktiviert. Befehle lassen sich weiterhin direkt eingeben.
+
 ## [0.14.6] - 2026-12-18
 
 - Kontingentkarten unterscheiden freien und verbrauchten Anteil klarer. Auto-Format passt ausschließlich die Handyansicht an.

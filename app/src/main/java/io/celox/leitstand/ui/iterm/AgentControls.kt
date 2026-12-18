@@ -20,6 +20,8 @@ import io.celox.leitstand.session.KeyEncoder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private const val SLASH_PALETTE_ENABLED = false
+
 internal data class AgentCommandSpec(val command: String, val label: Int, val arguments: Boolean = false)
 
 internal fun commands(tool: Tool?): List<AgentCommandSpec> = buildList {
@@ -94,7 +96,7 @@ internal fun AgentControls(
             } finally { pending = false }
         }
     }
-    val specs = remember(tool) { commands(tool) }
+    val specs = remember(tool) { if (SLASH_PALETTE_ENABLED) commands(tool) else emptyList() }
     var previousDraft by remember(vm) { mutableStateOf(draft) }
     LaunchedEffect(draft) {
         if (previousDraft.isEmpty() && draft == "/" && state == Interaction.Normal && specs.isNotEmpty() && enabled && panel.isEmpty()) open("commands")

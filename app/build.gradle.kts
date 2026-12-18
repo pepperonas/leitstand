@@ -33,8 +33,8 @@ android {
         applicationId = "io.celox.leitstand"
         minSdk = 26
         targetSdk = 35
-        versionCode = 38
-        versionName = "0.14.6"
+        versionCode = 39
+        versionName = "0.14.7"
         vectorDrawables { useSupportLibrary = true }
         // The helper version this app expects (mac/leitstand_iterm/__init__.py): newer or equal is current.
         val helperVersion = Regex("""__version__ = "([^"]+)"""")

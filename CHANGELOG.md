@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.7] - 2026-12-18
+
+- The slash palette is temporarily disabled. You can still type commands manually.
+
 ## [0.14.6] - 2026-12-18
 
 - Clarify remaining quota tracks and phone-only terminal sizing.
