@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.13.0] - 2026-12-18
+
+- Die Balken zeigen jetzt den freien Anteil. Die Übersicht vergleicht das engste Limit jeder Modellgruppe und nennt die Gruppe mit der größten Reserve.
+- Tippe auf eine Karte für Verlauf, Reset und Prognose. Die Anleitung erklärt die Farben. Alte und zwischengespeicherte Messungen lösen keine Empfehlung oder Prognose aus.
+
 ## [0.12.0] - 2026-12-18
 
 - Tippe auf das aufgeklappte Ressourcendiagramm für Netzwerkdurchsatz, Swap, freien Speicher, CPU- und RAM-Spitzen sowie bis zu zehn Prozessgruppen.

@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 12,
+ "asset_version": 13,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -218,7 +218,7 @@
    "SSH terminal (termlib on libvterm, sshj) with Ed25519 keys made in the app or imported Ed25519 and RSA keys, sealed in the Android Keystore",
    "Trust on first use for host keys: a changed host key is refused with both fingerprints",
    "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime and top processes",
-   "Usage limits of Claude Code, Codex and Antigravity on every host card: 5-hour and weekly bars in traffic-light colours, a sheet with every limit, reset times, a 24-hour curve and a forecast, and a warning at 80 % and when a limit is used up",
+   "Remaining quota by tool and model group, ranked by the tightest applicable limit. Tap for resets, history and forecasts. Cached and stale readings are excluded from the ranking.",
    "Helper updates from the app: the host shows the helper's version and offers an update to the helper of the app's own release, checked against its SHA-256 sums",
    "Live in front, frugal behind: tabs every 0.5 s and resources every 1–2 s while you look, tabs every 3 s and no probes in the background",
    "iTerm2 tabs of a Mac, or tmux windows of a Linux server, with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
@@ -511,11 +511,11 @@
      "fr": "Limites d'utilisation"
     },
     "p": {
-     "en": "Every limit of Claude Code, Codex and Antigravity: how full, when it resets, the last 24 hours and the pace.",
-     "de": "Jedes Limit von Claude Code, Codex und Antigravity: wie voll, wann es zurückgesetzt wird, die letzten 24 Stunden und das Tempo.",
-     "es": "Cada límite de Claude Code, Codex y Antigravity: cuánto se ha usado, cuándo se reinicia, las últimas 24 horas y el ritmo.",
-     "it": "Ogni limite di Claude Code, Codex e Antigravity: quanto è pieno, quando si azzera, le ultime 24 ore e il ritmo.",
-     "fr": "Chaque limite de Claude Code, Codex et Antigravity : son remplissage, sa remise à zéro, les dernières 24 heures et le rythme."
+     "en": "Longer bars mean more quota left. Tap the bars to compare model groups, then tap a card for reset times and forecasts.",
+     "de": "Je länger der Balken, desto mehr ist frei. Tippe auf die Balken, um Modellgruppen zu vergleichen. Ein Tipp auf die Karte zeigt Reset-Zeiten und Prognosen.",
+     "es": "Una barra más larga indica más cuota libre. Toca las barras para comparar grupos de modelos y una tarjeta para ver reinicios y previsiones.",
+     "it": "Le barre più lunghe indicano più quota libera. Tocca le barre per confrontare i gruppi di modelli e una scheda per vedere azzeramenti e previsioni.",
+     "fr": "Plus la barre est longue, plus il reste de quota. Touchez les barres pour comparer les groupes de modèles, puis une fiche pour voir les réinitialisations et les prévisions."
     }
    },
    {
@@ -742,6 +742,22 @@
      "es": "Un móvil con Android 8 o posterior y una máquina a la que llegues por SSH. Para las pestañas de iTerm2: un Mac con iTerm2, su API de Python activada y el ayudante de Leitstand instalado. Fuera de casa necesitas una forma de entrar, por ejemplo una VPN en malla como Tailscale.",
      "it": "Un telefono con Android 8 o successivo e una macchina raggiungibile via SSH. Per le schede di iTerm2: un Mac con iTerm2, la sua API Python attiva e l'helper di Leitstand installato. Fuori casa ti serve un modo per entrare, per esempio una VPN mesh come Tailscale.",
      "fr": "Un téléphone sous Android 8 ou plus récent et une machine joignable en SSH. Pour les onglets iTerm2 : un Mac avec iTerm2, son API Python activée et l'assistant Leitstand installé. Hors de chez vous, il vous faut un accès, par exemple un VPN maillé comme Tailscale."
+    }
+   },
+   {
+    "q": {
+     "en": "Which agent still has room?",
+     "de": "Welcher Agent hat noch Kontingent frei?",
+     "es": "¿A qué agente le queda cuota?",
+     "it": "Quale agente ha ancora quota disponibile?",
+     "fr": "Quel agent a encore du quota ?"
+    },
+    "a": {
+     "en": "Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets.",
+     "de": "Tippe auf „Freie Kontingente“ auf der Host-Karte. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt der kleinere Wert von 20 %. Gemeinsame Limits gelten für jede Modellgruppe. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben im Vergleich außen vor. Tippe auf eine Karte für die Reset-Zeiten.",
+     "es": "Toca los límites del host. Con un 70 % libre en cinco horas y un 20 % en la semana, cuenta el 20 %. Los límites comunes se aplican a cada grupo. Se excluyen los datos en caché o de hace más de 15 minutos. Toca una tarjeta para ver los reinicios.",
+     "it": "Tocca i limiti dell’host. Con il 70% libero nelle cinque ore e il 20% nella settimana, conta il 20%. I limiti condivisi valgono per ogni gruppo. I dati in cache o più vecchi di 15 minuti sono esclusi. Tocca una scheda per vedere gli azzeramenti.",
+     "fr": "Touchez les limites de l’hôte. S’il reste 70 % sur cinq heures et 20 % sur la semaine, le calcul retient 20 %. Les limites communes valent pour chaque groupe. Les données en cache ou de plus de 15 minutes sont exclues. Touchez une fiche pour voir les réinitialisations."
     }
    },
    {

@@ -1,0 +1,24 @@
+# Which agent has room left?
+
+Tap **Remaining limits** on a host. The first suggestion shows the model group with the most relative room. Tap a provider for its reset times, individual limits and history. **How to read these limits** opens the guide.
+
+<img src="screenshots/en-usage.webp" width="350" alt="Sample showing one available and one exhausted Antigravity group">
+
+## The tightest limit counts
+
+| Example | Five hours left | Week left | Comparison |
+|---|---:|---:|---:|
+| Antigravity · Claude and GPT | 95% | 80% | **80%** |
+| Claude Code | 58% | 29% | **29%** |
+| Codex | 82% | 14% | **14%** |
+| Antigravity · Gemini | – | 0% | **None left** |
+
+Bars show the **remaining** share. Codex has 82% left in its short window, but only 14% of its weekly budget. Each percentage refers to a different budget. It cannot tell you how many messages you can send.
+
+- **Green** means over 20% left, **amber** means at most 20% and **red** means at most 5%. A dash means no reading.
+- Each model must fit within shared limits as well. The host card shows the best group per tool. Open the sheet to compare groups. Inactive limits and paid extras appear only in the details.
+- When several limits are exhausted, the last of their resets determines when the group can return. If any reset time is missing, the return time stays unknown.
+- **Last known only** flags cached or old readings. The comparison excludes cached readings, missing timestamps and measurements over 15 minutes old. After a reset, wait for a new reading.
+- Forecasts are estimates. They require a known reset, growing usage and at least ten minutes of history for five-hour limits or an hour for longer periods. The dashed reference line marks 20% remaining.
+
+The helper reads Claude from Anthropic, Codex from the latest session log and Antigravity via `agy usage`. Sign-in credentials stay on the computer. Enable alerts in Settings for 80% usage and exhaustion.

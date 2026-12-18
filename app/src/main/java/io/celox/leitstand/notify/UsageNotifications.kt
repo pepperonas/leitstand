@@ -22,7 +22,9 @@ object UsageNotifications {
     /** Shows the new warnings for [providers] and remembers them; returns how many were shown. */
     fun check(context: Context, prefs: NotificationPrefs, providers: List<ProviderUsage>, now: Long = System.currentTimeMillis()): Int {
         if (!prefs.usageAlerts.value) return 0
-        val alerts = UsageAlerts.crossed(providers, prefs.usageWarned())
+        val alerts = UsageAlerts.crossed(providers.filter { p ->
+            p.measuredAt == null || now - p.measuredAt <= io.celox.leitstand.usage.Availability.FRESH_MS
+        }, prefs.usageWarned()).filter { (it.bucket.resetsAt ?: Long.MAX_VALUE) > now }
         if (alerts.isEmpty()) return 0
         val app = context.applicationContext
         // Remember them even if Android blocks notifications: no burst of stale warnings later.
@@ -43,7 +45,7 @@ object UsageNotifications {
                 } + (a.bucket.scope?.let { " (${it})" } ?: "")
             }
             val title = if (a.full) app.getString(R.string.usage_alert_full, tool, window)
-            else app.getString(R.string.usage_alert_warn, tool, window, UsageFormat.percentText(a.bucket.used))
+            else app.getString(R.string.usage_alert_warn, tool, window, UsageFormat.remaining(a.bucket.used))
             val text = a.bucket.resetsAt?.takeIf { it > now }?.let { app.getString(R.string.usage_alert_text_reset,
                 UsageFormat.moment(it, now, android.text.format.DateFormat.is24HourFormat(app)), UsageFormat.duration(it - now)) }
             val b = NotificationCompat.Builder(app, CHANNEL)

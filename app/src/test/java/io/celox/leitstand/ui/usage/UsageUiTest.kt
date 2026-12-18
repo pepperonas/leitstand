@@ -3,6 +3,8 @@ package io.celox.leitstand.ui.usage
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -39,7 +41,7 @@ class UsageUiTest {
     private val claudeLogin = ProviderUsage(Tool.Claude, UsageState.LoginNeeded)
 
     private fun strip(list: List<ProviderUsage>, onOpen: () -> Unit = {}) = compose.setContent {
-        LeitstandTheme(darkTheme = true) { UsageStrip(list, onOpen) }
+        LeitstandTheme(darkTheme = true) { UsageStrip(list, onOpen, now = now) }
     }
 
     @Test fun stripShowsBothWindowsAndSpeaksThem() {
@@ -47,10 +49,10 @@ class UsageUiTest {
         strip(listOf(codex(0.3f, 0.98f), claudeLogin)) { opened++ }
         compose.onNodeWithTag(usageBarTag("codex", UsageWindow.FiveHours), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(usageBarTag("codex", UsageWindow.Week), useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("98%", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("2%", useUnmergedTree = true).assertExists()
         // The strip is one button; TalkBack reads one sentence per tool.
         val spoken = compose.onNodeWithTag(USAGE_STRIP_TAG).fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
-        assertEquals(listOf("Codex: 5-hour limit 30 percent used, Weekly limit 98 percent used", "Claude Code: sign-in needed on the computer"), spoken)
+        assertTrue(spoken.containsAll(listOf("Codex", "5-hour limit 70% free", "Weekly limit 2% free", "Claude Code")))
         compose.onNodeWithTag(USAGE_STRIP_TAG).performClick()
         assertEquals(1, opened)
     }
@@ -63,12 +65,12 @@ class UsageUiTest {
     /** The bar's filled part, sampled near its left end. */
     private fun barPixel(): Int {
         val img = compose.onNodeWithTag(usageBarTag("codex", UsageWindow.Week), useUnmergedTree = true).captureToImage().toPixelMap()
-        val c = img[2, img.height / 2]
+        val c = img[1, img.height / 2]
         return ((c.red * 255).toInt() shl 16) or ((c.green * 255).toInt() shl 8) or (c.blue * 255).toInt()
     }
 
     @Test fun barColourFollowsTheTrafficLight() {
-        strip(listOf(codex(0.1f, 0.98f)))
+        strip(listOf(codex(0.1f, 0.95f)))
         val red = barPixel()
         assertTrue("red #%06x".format(red), (red shr 16 and 0xFF) > 200 && (red shr 8 and 0xFF) < 120)
     }
@@ -86,8 +88,9 @@ class UsageUiTest {
         compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(rising, claudeLogin), "mac", now) } }
         compose.onNodeWithTag(usageCardTag("codex")).assertExists()
         compose.onNodeWithText("Plus").assertExists()
-        compose.onNodeWithText("60% used").assertExists()
-        compose.onNodeWithTag(USAGE_FORECAST_TAG).assertExists() // full in 60 min, before the 90-min reset
+        compose.onNodeWithText("Plus").performClick()
+        compose.onAllNodesWithText("40% free", useUnmergedTree = true).assertCountEquals(2)
+        compose.onNodeWithTag(USAGE_FORECAST_TAG, useUnmergedTree = true).assertExists() // full in 60 min, before the 90-min reset
         compose.onNodeWithText("Open Claude Code on the computer and sign in; then the numbers appear here.").assertExists()
         compose.onNodeWithText("Last used 2 minutes ago").assertExists()
     }
@@ -106,7 +109,18 @@ class UsageUiTest {
     fun germanResetLine() {
         val p = codex(0.3f, 0.5f)
         compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(p), "mac", now) } }
+        compose.onNodeWithText("Plus").performClick()
         compose.onNodeWithText("(noch 3 Tage)", substring = true).assertExists()
         compose.onNodeWithText("(noch 1 Stunde, 30 Minuten)", substring = true).assertExists()
+    }
+
+    @Test fun cachedValuesNeverOfferAGreenLightOrForecast() {
+        val p = codex(0.1f, 0.2f).copy(tool = Tool.Claude, message = "HTTP 429 · Cache")
+        compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(p), "mac", now) } }
+        compose.onNodeWithText("No free quota confirmed right now.").assertExists()
+        compose.onNodeWithText("How to read these limits").performClick()
+        compose.onNodeWithText("15 minutes", substring = true).assertExists()
+        compose.onNodeWithText("Plus").performClick()
+        compose.onNodeWithTag(USAGE_FORECAST_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 }

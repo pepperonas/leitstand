@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.12.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-959-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-20.9k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.13.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-962-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-21.0k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-14.8k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -52,7 +52,7 @@ mit Claude Code, Codex oder Antigravity öffnen.
 <table>
   <tr>
     <td><img src="docs/screenshots/de-hosts.webp" alt="Hostliste: ein Mac mit vier iTerm2-Tabs, einer wartet, und die Kontingente seiner KI-Werkzeuge" width="160"></td>
-    <td><img src="docs/screenshots/de-usage.webp" alt="Kontingente von Claude Code, Codex und Antigravity mit Zurücksetzen, Kurven und Prognose" width="160"></td>
+    <td><img src="docs/screenshots/de-usage.webp" alt="Kontingente von Claude Code, Codex und Antigravity mit freien Anteilen und Reset-Zeiten" width="160"></td>
     <td><img src="docs/screenshots/de-mirror.webp" alt="Spiegelansicht eines Claude-Code-Tabs mit zwei Bildern und einem Prompt" width="160"></td>
     <td><img src="docs/screenshots/de-history.webp" alt="Verlauf des Tabs, eingefroren, mit Zurück zu live" width="160"></td>
   </tr>
@@ -105,13 +105,10 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Hilfsdienst-Updates aus der App.** Das Bearbeiten-Blatt zeigt die Version des Hilfsdienstes;
   ist er älter als die App, bietet die Host-Karte „Aktualisieren“ an. Das installiert den
   Hilfsdienst aus dem Release der App (geprüft gegen dessen SHA-256-Summen) und verbindet neu.
-- **Kontingente.** Wie viel von den Limits von Claude Code, Codex und Antigravity verbraucht ist,
-  direkt auf der Host-Karte: je Werkzeug sein Logo und zwei Balken, 5 Stunden und Woche, grün,
-  ab 80 % bernstein, ab 95 % rot. Antippen öffnet das Blatt mit allen Limits (auch je Modell),
-  dem Zeitpunkt des Zurücksetzens, einer 24-Stunden-Kurve und einer Prognose („bei diesem Tempo
-  aufgebraucht um etwa 16:40“). Eine Benachrichtigung warnt bei 80 % und wenn ein Limit
-  aufgebraucht ist, je Limit und Zeitraum einmal. Der Hilfsdienst liest die Zahlen am Rechner;
-  Claudes Anmeldung bleibt dort, aufs Handy kommen nur Prozentwerte.
+- **Freie Kontingente.** Tippe auf die Balken der Host-Karte. Oben siehst du, welches Werkzeug
+  und welche Modellgruppe den größten freien Anteil im engsten Limit haben. Tippe auf eine
+  Karte für Reset-Zeiten, Verlauf und Prognose. [So liest du die Werte](docs/kontingente.md).
+  Die optionalen Warnungen melden 80 % Verbrauch und ein ausgeschöpftes Limit.
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen
   weiter, wenn du das Handy drehst oder zur Hostliste zurückgehst.

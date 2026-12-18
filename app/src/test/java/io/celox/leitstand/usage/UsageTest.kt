@@ -203,7 +203,7 @@ class UsageTest {
     @Test fun aResetInTheHourStartsThePaceAgain() {
         // 90 % → reset → 5 % → 25 % in 20 min: pace from the reset on, not across it.
         val h = listOf(UsagePoint(now - 50 * min, 0.9f), UsagePoint(now - 20 * min, 0.05f), UsagePoint(now, 0.25f))
-        assertEquals(UsageForecast.FullAt(now + 75 * min), UsageMath.forecast(bucket5(0.25f, h), now))
+        assertEquals(UsageForecast.FullAt(now + 75 * min), UsageMath.forecast(bucket5(0.25f, h, now + 90 * min), now))
     }
 
     @Test fun textsUseThePlatformFormats() {
@@ -257,5 +257,32 @@ class UsageTest {
         prefs.setUsageAlerts(false)
         val other = listOf(ProviderUsage(Tool.Claude, UsageState.Ok, buckets = listOf(bucket(0.9f))))
         assertEquals(0, io.celox.leitstand.notify.UsageNotifications.check(ctx, prefs, other, now))
+    }
+
+    @Test fun comparisonHonoursSharedLimitsAndKeepsModelsSeparate() {
+        val p = ProviderUsage(Tool.Claude, UsageState.Ok, now, listOf(
+            bucket(0.7f), bucket5(0.1f).copy(scope = "A"), bucket5(1f).copy(scope = "B"),
+            bucket(1f).copy(scope = "extra"), bucket(1f, disabled = true),
+        ))
+        val a = Availability(p, now)
+        assertEquals("A", a.best?.scope)
+        assertEquals(0.7f, a.rank)
+        assertEquals(1f, a.groups.single { it.scope == "B" }.narrowest.used)
+        val blocked = QuotaGroup(null, listOf(bucket(1f, resetsAt = now + 500), bucket5(1f, resetsAt = now + 20)))
+        assertEquals(now + 500, blocked.readyAt)
+        assertNull(blocked.copy(limits = blocked.limits + bucket(1f)).readyAt)
+    }
+
+    @Test fun cachedExpiredAndUnmeasuredLimitsDoNotWin() {
+        val p = ProviderUsage(Tool.Codex, UsageState.Ok, now, listOf(bucket(0.1f)))
+        val cache = p.copy(message = "HTTP 429 · Cache")
+        val expired = p.copy(buckets = listOf(bucket(0f, resetsAt = now - min)))
+        val fresh = p.copy(buckets = listOf(bucket(0.65f)))
+        assertEquals(fresh, Availability.sorted(listOf(cache, expired, p.copy(measuredAt = null),
+            p.copy(measuredAt = now - 16 * min), fresh), now).first().provider)
+        assertTrue(UsageAlerts.crossed(listOf(cache.copy(buckets = listOf(bucket(1f)))), emptySet()).isEmpty())
+        val history = listOf(UsagePoint(now - 30 * min, 0.1f), UsagePoint(now, 0.3f))
+        assertNull(UsageMath.forecast(bucket5(0.3f, history), now))
+        assertNull(UsageMath.forecast(bucket5(0.3f, history, now + 60 * min), now + 16 * min))
     }
 }

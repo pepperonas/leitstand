@@ -23,6 +23,15 @@ object UsageFormat {
     fun percentText(used: Float, locale: Locale = Locale.getDefault()): String =
         NumberFormat.getPercentInstance(locale).format(percent(used) / 100.0)
 
+    fun remaining(used: Float): String {
+        val free = 1f - used
+        return when {
+            free > 0f && free < 0.01f -> "<" + percentText(0.01f)
+            used > 0f && used < 0.01f -> ">" + percentText(0.99f)
+            else -> percentText(free)
+        }
+    }
+
     /** „2 Tage, 3 Stunden“ / „5 Stunden, 12 Minuten“ / „45 Minuten“: the two largest units. */
     fun duration(ms: Long, locale: Locale = Locale.getDefault()): String {
         val mins = (ms / 60_000L).coerceAtLeast(1)

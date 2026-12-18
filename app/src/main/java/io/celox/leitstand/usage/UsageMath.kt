@@ -18,7 +18,7 @@ sealed interface UsageForecast {
 object UsageMath {
     const val WARN = 0.80f
     const val CRITICAL = 0.95f
-    const val FULL = 0.999f
+    const val FULL = 1f
 
     /**
      * The window the pace is measured over: the last hour for a 5-hour limit, the last day for
@@ -52,22 +52,24 @@ object UsageMath {
      * be used up before [UsageBucket.resetsAt], else [UsageForecast.LastsUntilReset].
      */
     fun forecast(b: UsageBucket, now: Long): UsageForecast? {
-        if (b.used >= FULL) return null
+        val reset = b.resetsAt ?: return null
+        if (b.used >= FULL || b.disabled || b.note == "reset" || reset <= now) return null
         val window = if (b.window == UsageWindow.FiveHours) PACE_WINDOW_MS else PACE_WINDOW_LONG_MS
         var pts = b.history.filter { it.time in (now - window)..now }.sortedBy { it.time }
-        val drop = pts.indices.drop(1).lastOrNull { pts[it].used < pts[it - 1].used - 0.05f }
+        val drop = pts.indices.drop(1).lastOrNull { pts[it].used < pts[it - 1].used }
         if (drop != null) pts = pts.drop(drop)
         if (pts.size < 2) return null
         val first = pts.first()
         val last = pts.last()
         val span = last.time - first.time
-        if (span < PACE_MIN_SPAN_MS) return null
+        if (span < PACE_MIN_SPAN_MS || now - last.time > Availability.FRESH_MS) return null
+        if (last.used != b.used || (b.window != UsageWindow.FiveHours && span < PACE_WINDOW_MS)) return null
         val perMs = (last.used - first.used).toDouble() / span
         if (perMs <= 0.0) return null
         // To the second: float shares give ±1 ms noise that would only show as a flicker.
-        val at = now + Math.round((1.0 - b.used) / perMs / 1000.0) * 1000
-        val reset = b.resetsAt
-        return if (reset != null && at >= reset) UsageForecast.LastsUntilReset else UsageForecast.FullAt(at)
+        val at = last.time + Math.round((1.0 - b.used) / perMs / 1000.0) * 1000
+        if (at <= now) return null
+        return if (at >= reset) UsageForecast.LastsUntilReset else UsageForecast.FullAt(at)
     }
 }
 
@@ -80,7 +82,7 @@ object UsageAlerts {
      * warning per step and reset period: the same reading again, or a lower one, warns no more.
      */
     fun crossed(providers: List<ProviderUsage>, seen: Set<String>): List<UsageAlert> =
-        providers.flatMap { p ->
+        providers.filter { it.state == io.celox.leitstand.iterm.UsageState.Ok && it.message != "HTTP 429 · Cache" }.flatMap { p ->
             UsageMath.active(p).mapNotNull { b ->
                 val full = b.used >= UsageMath.FULL
                 if (!full && b.used < UsageMath.WARN) return@mapNotNull null

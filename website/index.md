@@ -40,7 +40,7 @@ Counted from the source code, updated with every change:
 
 - **Watch, answer, start** — The host list with the Mac's tabs, the mirror of a waiting agent and the sheet that starts a new one. Drawn by the app's own screens, with invented hosts and text. ([image](https://leitstand.celox.io/assets/gallery/overview.jpg))
 - **All tabs of a Mac** — One Mac with four iTerm2 tabs and the usage limits of its AI tools. The waiting tab is on top, in amber. ([image](https://leitstand.celox.io/assets/gallery/hosts.jpg))
-- **Usage limits** — Every limit of Claude Code, Codex and Antigravity: how full, when it resets, the last 24 hours and the pace. ([image](https://leitstand.celox.io/assets/gallery/usage.jpg))
+- **Usage limits** — Longer bars mean more quota left. Tap the bars to compare model groups, then tap a card for reset times and forecasts. ([image](https://leitstand.celox.io/assets/gallery/usage.jpg))
 - **Answer with text and images** — The mirror of a Claude Code tab: the key bar, two attached screenshots and the prompt. ([image](https://leitstand.celox.io/assets/gallery/mirror.jpg))
 - **Scroll back** — The tab's last 1000 lines, held still while you read. One tap brings you back to live. ([image](https://leitstand.celox.io/assets/gallery/history.jpg))
 - **Start an agent** — Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab. ([image](https://leitstand.celox.io/assets/gallery/launch.jpg))
@@ -65,6 +65,8 @@ Counted from the source code, updated with every change:
 **Is Leitstand free?** Yes. It is open source under the MIT licence, with no ads, no account and no in-app purchases. The source code is on GitHub.
 
 **What do I need?** An Android phone with Android 8 or later and a machine you can reach over SSH. For the iTerm2 tabs: a Mac with iTerm2, its Python API switched on and the Leitstand helper installed. Away from home you need a way in, for example a mesh VPN such as Tailscale.
+
+**Which agent still has room?** Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets.
 
 **Does it work without a Mac?** Yes. The SSH terminal works with any machine that runs an SSH server. On a Linux server, Leitstand mirrors the windows of your tmux sessions instead of iTerm2 tabs: tab list, mirror, starting agents and answers work the same. Attachments need a POSIX shell, so Windows hosts do not work.
 

@@ -1,0 +1,24 @@
+# Wo habe ich noch Kontingent frei?
+
+Tippe auf der Host-Karte auf **Freie Kontingente**. Oben siehst du die Modellgruppe mit der größten relativen Reserve. Tippe auf die Karte eines Anbieters für einzelne Limits, Reset-Zeiten und Verlauf. **So liest du die Kontingente** öffnet die Kurzanleitung.
+
+<img src="screenshots/de-usage.webp" width="350" alt="Beispiel mit einer freien und einer ausgeschöpften Antigravity-Gruppe">
+
+## Die kürzere Reserve zählt
+
+| Beispiel | 5 Stunden frei | Woche frei | Für den Vergleich |
+|---|---:|---:|---:|
+| Antigravity · Claude und GPT | 95 % | 80 % | **80 %** |
+| Claude Code | 58 % | 29 % | **29 %** |
+| Codex | 82 % | 14 % | **14 %** |
+| Antigravity · Gemini | – | 0 % | **Leer** |
+
+Die Balken zeigen den **freien** Anteil. Bei Codex sind kurzfristig noch 82 % frei, doch die Woche begrenzt den Spielraum auf 14 % ihres Budgets. Die Prozente beziehen sich auf unterschiedliche Budgets. Aus ihnen lässt sich keine Anzahl von Nachrichten ableiten.
+
+- **Grün** bedeutet mehr als 20 % frei, **Gelb** höchstens 20 % und **Rot** höchstens 5 %. Ein Strich steht für eine fehlende Angabe.
+- Jedes Modell muss auch in die gemeinsamen Limits passen. Die Host-Karte zeigt pro Werkzeug die Gruppe mit der größten Reserve. Die Übersicht trennt die Gruppen. Inaktive Limits und bezahlte Extras erscheinen nur in den Details.
+- Sind mehrere Limits leer, zählt der letzte bekannte Reset der betroffenen Limits. Fehlt eine der Zeiten, bleibt der Zeitpunkt offen.
+- **Nur letzter Stand** kennzeichnet ältere oder zwischengespeicherte Messungen. Nach 15 Minuten, bei unbekanntem Alter oder bei einer Abfragebegrenzung zählen die Werte nicht für den Vergleich. Nach einem Reset wartet die App auf eine neue Messung.
+- Die Prognose ist eine Schätzung. Sie braucht einen bekannten Reset, steigenden Verbrauch und mindestens zehn Minuten Verlauf für das Fünf-Stunden-Limit bzw. eine Stunde für längere Zeiträume. Die gestrichelte Vergleichslinie markiert 20 % Rest.
+
+Der Hilfsdienst auf dem Rechner fragt Claude bei Anthropic ab, liest Codex aus dem letzten Sitzungsprotokoll und nutzt für Antigravity `agy usage`. Die Anmeldung bleibt auf dem Rechner. Benachrichtigungen bei 80 % Verbrauch und bei ausgeschöpftem Limit kannst du in den Einstellungen aktivieren.
