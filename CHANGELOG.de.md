@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.8] - 2026-12-18
+
+- Die Host-Übersicht zeigt für jede ausgeschöpfte Modellgruppe, wann sie wieder frei ist, sofern alle nötigen Reset-Zeiten bekannt sind.
+
 ## [0.14.7] - 2026-12-18
 
 - Die Slash-Palette ist vorübergehend deaktiviert. Befehle lassen sich weiterhin direkt eingeben.

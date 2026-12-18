@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.8] - 2026-12-18
+
+- The host overview shows when each exhausted model group becomes available again if all required reset times are known.
+
 ## [0.14.7] - 2026-12-18
 
 - The slash palette is temporarily disabled. You can still type commands manually.

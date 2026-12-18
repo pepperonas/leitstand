@@ -51,6 +51,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.celox.leitstand.R
@@ -140,6 +143,13 @@ internal fun quotaClock(): Long {
     return now
 }
 
+private fun alignedDots(label: String) = buildAnnotatedString {
+    append(label)
+    label.forEachIndexed { index, c ->
+        if (c == '·') addStyle(SpanStyle(baselineShift = BaselineShift(-0.08f)), index, index + 1)
+    }
+}
+
 @Composable
 fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Modifier = Modifier, now: Long = quotaClock()) {
     if (providers.isEmpty()) return
@@ -161,17 +171,25 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
                 if (quota is SessionQuota.Partial || quota is SessionQuota.Empty) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(toolName(p.tool)), style = MaterialTheme.typography.labelMedium)
-                        val blocked = if (quota is SessionQuota.Partial) stringResource(R.string.session_partial, quota.models)
-                            else stringResource(R.string.session_empty)
-                        Text(blocked, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.bodyMedium)
+                        val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+                        val models = a.groups.filter { it.scope != null }.ifEmpty { a.groups }
+                        models.filter { it.narrowest.used >= UsageMath.FULL }.forEach { group ->
+                            val blocked = group.scope?.let { stringResource(R.string.session_partial, it) }
+                                ?: stringResource(R.string.session_empty)
+                            Text(alignedDots(blocked), color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                            group.readyAt?.let { at ->
+                                Text(stringResource(R.string.quota_again, UsageFormat.moment(at, now, h24)),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         if (quota is SessionQuota.Partial) a.best?.let { available ->
-                            Text(available.scope.orEmpty() + " · " + stringResource(R.string.quota_free,
-                                UsageFormat.remaining(available.narrowest.used)), style = MaterialTheme.typography.bodySmall)
+                            Text(alignedDots(available.scope.orEmpty() + " · " + stringResource(R.string.quota_free,
+                                UsageFormat.remaining(available.narrowest.used))), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 } else if (note != null) {
-                    Text(stringResource(toolName(p.tool)) + " · " + note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(alignedDots(stringResource(toolName(p.tool)) + " · " + note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     val group = a.best ?: return@Row
                     Column(Modifier.weight(1f)) {

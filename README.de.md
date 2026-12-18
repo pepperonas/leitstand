@@ -15,7 +15,7 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.14.7-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![version](https://img.shields.io/badge/version-0.14.8-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
 [![unit tests](https://img.shields.io/badge/unit%20tests-969-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-21.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-14.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
@@ -172,7 +172,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 
 ### Fragen, Befehle und Verlauf
 
-Die Empfehlung nennt die Modellgruppe mit dem größten freien Anteil. Bei Antigravity können Gemini-Kontingente leer sein, während Claude und GPT noch Kapazität haben. Die Reset-Zeit steht unter dem jeweiligen Limit. Schalte Auto-Format aus und wieder ein, um die ganze Terminalbreite zu sehen.
+Die Empfehlung nennt die Modellgruppe mit dem größten freien Anteil. Bei Antigravity können Gemini-Kontingente leer sein, während Claude und GPT noch Kapazität haben. Bei 0 % zeigt die Host-Karte direkt unter der Modellgruppe, wann sie wieder frei ist. Wenn mehrere Limits ausgeschöpft sind, zählt der letzte Reset. Fehlt eine Zeitangabe, bleibt die Uhrzeit offen. Schalte Auto-Format aus und wieder ein, um die ganze Terminalbreite zu sehen.
 
 - **Frage öffnen** sendet bei einer erkannten Codex-Rückfrage einmal ⇧←. Prüfe die Auswahl im Terminal, navigiere mit den Pfeilen und bestätige mit Enter. Unter **Tasten** findest du weitere Kombinationen und kannst die automatische Erkennung abschalten.
 - Die Slash-Palette ist vorübergehend deaktiviert. Befehle lassen sich weiterhin direkt eingeben.
