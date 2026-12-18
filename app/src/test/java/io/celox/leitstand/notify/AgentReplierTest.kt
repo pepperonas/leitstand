@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AgentReplierTest {
-    private val question = listOf("Bash command", "  npm test", "Do you want to proceed?", "❯ 1. Yes", "  2. No (esc)")
+    private val question = listOf("Test report", "  npm test", "Show the test results?", "❯ 1. Yes", "  2. No (esc)")
     private val fp = PromptExcerpt.question(question).fingerprint
 
     private class Fake(var tabs: List<ItermTab>?, var screen: List<String>?, var accepts: Boolean = true) : ReplyChannel {
@@ -69,5 +69,15 @@ class AgentReplierTest {
         val f = fake()
         run(f, ReplyAction.Text("a\u001b[201~\r!rm -rf ~"))
         assertEquals("\u001b[200~a[201~!rm -rf ~\u001b[201~\r", f.sent.single())
+    }
+
+    @Test fun approvalsAndQueuedQuestionsRejectStaleActions() {
+        val approval = listOf("Do you want to proceed?", "❯ 1. Yes", "  2. No (esc)")
+        val f = fake().apply { screen = approval }
+        assertEquals(ReplyOutcome.Changed, run(f, ReplyAction.Option("1"), PromptExcerpt.question(approval).fingerprint))
+        assertTrue(f.sent.isEmpty())
+        val queued = fake().apply { tabs = listOf(tab(Status.Waiting).copy(hint = "queued")) }
+        assertEquals(ReplyOutcome.Changed, run(queued, ReplyAction.Enter))
+        assertTrue(queued.sent.isEmpty())
     }
 }

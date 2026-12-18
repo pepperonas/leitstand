@@ -355,6 +355,15 @@ internal fun TabRow(
                         maxLines = 1, overflow = TextOverflow.StartEllipsis,
                     )
                 }
+                val hint = when (tab.hint) {
+                    "queued" -> R.string.action_question
+                    "approval" -> R.string.action_review
+                    "tests" -> R.string.action_tests
+                    "error" -> R.string.action_error
+                    else -> null
+                }
+                if (hint != null) Text(stringResource(hint), color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium)
                 if (quota != null) QuotaHint(quota)
             }
             // The texts ellipsize before the badge, never under it.

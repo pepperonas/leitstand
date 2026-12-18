@@ -2,6 +2,7 @@ package io.celox.leitstand.notify
 
 import android.Manifest
 import android.annotation.SuppressLint
+import io.celox.leitstand.iterm.AgentContextEngine
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -47,12 +48,24 @@ object AgentNotifications {
         channel(app, WAIT_CHANNEL, R.string.agent_wait_channel_name)
         val tool = app.getString(toolName(tab.tool))
         val id = waitingId(hostId, tab.id)
-        val title = app.getString(R.string.agent_wait_notification_title, tool)
+        val review = tab.hint == "approval" || AgentContextEngine.sensitive(excerpt.text)
+        val restricted = review || tab.hint == "queued"
+        val title = when {
+            tab.hint == "queued" -> "$tool · " + app.getString(R.string.action_question)
+            review -> "$tool · " + app.getString(R.string.action_review)
+            else -> app.getString(R.string.agent_wait_notification_title, tool)
+        }
         val b = base(app, WAIT_CHANNEL, hostId, tab, id, title)
             .setContentText(excerpt.lines.lastOrNull() ?: where(tab, tool))
             .setStyle(NotificationCompat.BigTextStyle().bigText(bigText(excerpt)))
             .setOnlyAlertOnce(true)
         // Without the question nothing could check an answer against it: then only „open“.
+        if (restricted) {
+            b.setContentText(where(tab, tool)).setStyle(null as NotificationCompat.Style?)
+                .addAction(0, app.getString(if (review) R.string.action_review else R.string.action_question),
+                    openMirror(app, hostId, tab.id, id))
+            return post(app, id, b)
+        }
         if (excerpt.isEmpty) return post(app, id, b)
         val target = ReplyTarget(hostId, tab.id, excerpt.fingerprint, id, tool)
         excerpt.options.take(MAX_OPTION_BUTTONS).forEachIndexed { i, o ->
@@ -72,7 +85,9 @@ object AgentNotifications {
         channel(app, DONE_CHANNEL, R.string.agent_done_channel_name)
         val tool = app.getString(toolName(tab.tool))
         val id = doneId(hostId, tab.id)
-        val b = base(app, DONE_CHANNEL, hostId, tab, id, app.getString(R.string.agent_done_notification_title, tool))
+        val title = if (tab.hint == "error") "$tool · " + app.getString(R.string.action_error)
+            else app.getString(R.string.agent_done_notification_title, tool)
+        val b = base(app, DONE_CHANNEL, hostId, tab, id, title)
             .setContentText(excerpt.lines.lastOrNull() ?: where(tab, tool))
         if (!excerpt.isEmpty) b.setStyle(NotificationCompat.BigTextStyle().bigText(excerpt.text))
         post(app, id, b)

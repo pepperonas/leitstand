@@ -173,8 +173,31 @@ def _codex_dialog(tail: list[str]) -> bool:
             or _dialog(lowered, "❯", "esc to decline"))
 
 
+def queued(lines: list[str]) -> bool:
+    """Only the live queue immediately before the Codex composer."""
+    tail = _tail(lines)
+    pos = next((i for i in range(len(tail) - 1, -1, -1) if tail[i].lstrip().startswith("›")), -1)
+    if pos < 3 or len(tail) - pos > BOX_MAX + 3:
+        return False
+    zone = " ".join(line.strip() for line in tail[max(0, pos - 6):pos])
+    return bool(re.search(r"queued follow-up inputs\s+[?？]?\s*\d+ questions?\s+(?:⇧|shift\s*\+?)\s*(?:←|left)\s+to answer$", zone, re.I))
+
+
+def hint(tool_name: str, lines: list[str], state: str) -> str | None:
+    if tool_name == "codex" and queued(lines):
+        return "queued"
+    zone = " ".join(_tail(lines)[-10:])
+    if state == "waiting" and re.search(r"permission|allow |approve|proceed|esc to decline|erlauben|genehmigen", zone, re.I):
+        return "approval"
+    if state == "running" and re.search(r"\b(?:pytest|gradlew .*test|npm test|running tests)\b", zone, re.I):
+        return "tests"
+    if state == "done" and re.search(r"\b(?:build failed|tests? failed|traceback \(most recent call last\))", zone, re.I):
+        return "error"
+    return None
+
+
 def _codex(tail: list[str]) -> str:
-    if _codex_dialog(tail):
+    if _codex_dialog(tail) or queued(tail):
         return "waiting"
     # Codex places "• Working (12s • esc to interrupt)" right above the "› " prompt line,
     # followed by 1–3 footer lines (model/cwd, "← for agents · ? for shortcuts" or queue hint).

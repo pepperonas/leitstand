@@ -34,6 +34,7 @@ data class ItermTab(
     val rows: Int,
     /** iTerm2's tab colour as 0xRRGGBB; null: no colour. */
     val color: Int? = null,
+    val hint: String? = null,
 )
 
 sealed interface Color {
@@ -281,6 +282,7 @@ object BridgeProtocol {
         status = Status.entries.firstOrNull { it.wire == o.opt("status") } ?: Status.Unknown,
         cols = o.int("cols"),
         rows = o.int("rows"),
+        hint = o.opt("hint") as? String,
         color = TabColor.parse(o.opt("color") as? String),
     )
 

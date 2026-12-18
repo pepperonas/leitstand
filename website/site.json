@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 14,
+ "asset_version": 15,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -854,6 +854,22 @@
      "es": "Compara el SHA-256 de arriba con el archivo descargado, y el certificado de firma con <code>apksigner verify --print-certs</code>. Todas las versiones usan el mismo certificado.",
      "it": "Confronta lo SHA-256 qui sopra con il file scaricato e il certificato di firma con <code>apksigner verify --print-certs</code>. Ogni release usa lo stesso certificato.",
      "fr": "Comparez le SHA-256 ci-dessus avec le fichier téléchargé, et le certificat de signature avec <code>apksigner verify --print-certs</code>. Chaque version utilise le même certificat."
+    }
+   },
+   {
+    "q": {
+     "de": "Wie beantworte ich Rückfragen im Terminal?",
+     "en": "How do I answer a question in the terminal?",
+     "fr": "Comment répondre dans le terminal ?",
+     "it": "Come rispondo nel terminale?",
+     "es": "¿Cómo respondo en la terminal?"
+    },
+    "a": {
+     "de": "Tippe bei einer eingeklappten Codex-Frage auf „Frage öffnen“. Wähle mit den Pfeilen und bestätige mit Enter. Über / findest du Befehle wie /plan und bei Claude Code /btw. Im Verlauf springst du zu Fragen und Fehlern. Für Benachrichtigungen zu eingeklappten Fragen aktualisiere den Hilfsdienst auf 0.10.0 oder neuer.",
+     "en": "Open a queued Codex question, choose with the arrows and confirm with Enter. Tap / for commands such as /plan or Claude Code’s /btw. Jump to questions and errors in history. Update the helper to 0.10.0 or later for queued question alerts.",
+     "fr": "Ouvrez la question en attente de Codex, choisissez avec les flèches et confirmez avec Entrée. Touchez / pour accéder à /plan ou à /btw dans Claude Code. Retrouvez les questions et erreurs dans l’historique. Les alertes pour les questions en attente nécessitent la version 0.10.0 ou ultérieure du service.",
+     "it": "Apri la domanda in attesa di Codex, scegli con le frecce e conferma con Invio. Tocca / per accedere a /plan o a /btw in Claude Code. Nella cronologia trovi domande ed errori. Per gli avvisi sulle domande in attesa serve il servizio 0.10.0 o successivo.",
+     "es": "Abre la pregunta pendiente de Codex, elige con las flechas y confirma con Intro. Toca / para ver comandos como /plan o /btw en Claude Code. Busca preguntas y errores en el historial. Para recibir avisos de preguntas pendientes necesitas el servicio 0.10.0 o posterior."
     }
    }
   ],

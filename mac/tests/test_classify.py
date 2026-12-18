@@ -284,3 +284,14 @@ def test_iterm_nul_padded_rows_and_gaps_do_not_break_classification():
     ] + ["\x00" * 80 for _ in range(18)]
     assert classify.status("agy", lines) == "running"
 
+
+
+def test_codex_queued_question_above_composer():
+    from leitstand_iterm import classify
+    rows = ["• Working (24s • esc to interrupt)", "• Queued follow-up inputs",
+            "? 1 question", "⇧← to answer", "› Ask Codex to do anything", "Plan mode"]
+    assert classify.status("codex", rows) == "waiting"
+    assert classify.hint("codex", rows, "waiting") == "queued"
+    assert not classify.queued(rows + ["new activity", "› next"])
+    assert not classify.queued(rows[:3] + rows[4:])
+    assert classify.hint("claude", rows, "running") is None

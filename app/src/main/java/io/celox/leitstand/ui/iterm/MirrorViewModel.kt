@@ -13,6 +13,9 @@ import io.celox.leitstand.ui.UiText
 import androidx.lifecycle.viewModelScope
 import io.celox.leitstand.data.HostEntity
 import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.AgentContextEngine
+import io.celox.leitstand.iterm.Interaction
+import io.celox.leitstand.iterm.PromptExcerpt
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.Frame
 import io.celox.leitstand.iterm.FrameAnsi
@@ -199,6 +202,26 @@ class MirrorViewModel(
     private val cells = MutableStateFlow<Pair<Int, Int>?>(null)
     private val phone = MutableStateFlow(initialPhoneFormat)
     private var lastFrame: Frame? = null
+    private val _interaction = MutableStateFlow(Interaction.Normal)
+    val interaction = _interaction.asStateFlow()
+    private val epoch = androidx.compose.runtime.mutableLongStateOf(0L)
+    private var generation: Long
+        get() = epoch.longValue
+        set(value) { epoch.longValue = value }
+    private fun updateInteraction(frame: Frame) {
+        val next = AgentContextEngine.detect(_ui.value.tool, PromptExcerpt.plain(frame.lines.takeLast(24)), tabWaiting)
+        if (next != _interaction.value) generation++
+        _interaction.value = next
+    }
+
+    fun controlGeneration() = generation
+    suspend fun control(text: String, expected: Long): Boolean {
+        if (_ui.value.status != MirrorStatus.Live || _history.value != MirrorHistory.Off ||
+            expected != generation || _sending.value || _upload.value != null || text.isEmpty()) return false
+        val result = CompletableDeferred<Boolean>()
+        if (input.trySend(Typed(text, result, generation = expected)).isFailure) return false
+        return result.await()
+    }
     private val bridge = registry.bridges.map { it[hostId] }.distinctUntilChanged()
 
     /** The current bridge once it has its tab list; null before (a resize then would be lost). */
@@ -216,6 +239,7 @@ class MirrorViewModel(
         val submit: String? = null,
         /** true: Enter went out, false: it did not, null: abandoned (view model gone). */
         val enter: CompletableDeferred<Boolean?>? = null,
+        val generation: Long? = null,
     ) {
         /** Releases whoever waits for this item. */
         fun abandon() { result?.complete(false); enter?.complete(null) }
@@ -268,6 +292,11 @@ class MirrorViewModel(
             try {
                 for (t in input) {
                     current = t
+                    if (t.generation != null && (t.generation != generation || _ui.value.status != MirrorStatus.Live ||
+                            _history.value != MirrorHistory.Off)) {
+                        t.abandon()
+                        continue
+                    }
                     val ok = registry.bridge(hostId)?.send(tabId, t.text) ?: false
                     t.result?.complete(ok)
                     if (!ok) _messages.trySend(UiText(R.string.mirror_send_failed))
@@ -290,6 +319,9 @@ class MirrorViewModel(
     }
 
     private suspend fun follow(b: ItermBridge?) {
+        generation++
+        lastFrame = null
+        _interaction.value = Interaction.Normal
         if (b == null) {
             _ui.update {
                 if (it.status == MirrorStatus.TabGone) it.copy(tabs = emptyList(), caps = emptySet())
@@ -306,6 +338,7 @@ class MirrorViewModel(
                     if (st is BridgeState.Ready) {
                         val sorted = ItermBridge.sorted(st.tabs)
                         val mine = sorted.firstOrNull { it.id == tabId }
+                        if (mine != null && mine.tool != _ui.value.tool) generation++
                         _ui.update {
                             it.copy(
                                 title = if (mine != null) mine.title.ifBlank { null } else it.title,
@@ -316,7 +349,7 @@ class MirrorViewModel(
                         if (mine != null) {
                             tabWaiting = mine.status == Status.Waiting
                             _history.update { h -> if (h is MirrorHistory.Shown) h.copy(agentWaiting = tabWaiting) else h }
-                            lastFrame?.let { f -> _suggestedPrompt.value = PromptSuggestion.extract(f, _ui.value.tool, tabWaiting) }
+                            lastFrame?.let { f -> updateInteraction(f); _suggestedPrompt.value = PromptSuggestion.extract(f, _ui.value.tool, tabWaiting) }
                         }
                     }
                 }
@@ -329,7 +362,10 @@ class MirrorViewModel(
                         if (_ui.value.status != MirrorStatus.Live) _ui.update { it.copy(status = MirrorStatus.Live) }
                         offerShareOnce()
                     }
-                    is WatchUpdate.Ended -> _ui.update { it.copy(status = endStatus(u.reason, b)) }
+                    is WatchUpdate.Ended -> {
+                        generation++
+                        _ui.update { it.copy(status = endStatus(u.reason, b)) }
+                    }
                 }
             }
             titles.cancel()
@@ -383,6 +419,7 @@ class MirrorViewModel(
         } else checkNotNull(t)
         target.feed(bytes)
         lastFrame = frame
+        updateInteraction(frame)
         _cursor.value = frame.cursorX to frame.cursorY
         _suggestedPrompt.value = PromptSuggestion.extract(frame, _ui.value.tool, tabWaiting)
     }
@@ -688,6 +725,8 @@ class MirrorViewModel(
         val b = applied?.takeIf { it.second != null }?.first
         if (b != null) outer.launch { b.restore() }
         lastFrame = null
+        generation++
+        _interaction.value = Interaction.Normal
         _terminal.value?.detach()
         _terminal.value = null
     }

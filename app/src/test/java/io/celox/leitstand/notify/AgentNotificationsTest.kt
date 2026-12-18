@@ -27,8 +27,8 @@ class AgentNotificationsTest {
     private val nm = app.getSystemService(NotificationManager::class.java)
     private val tab = ItermTab("t1", 0, 0, "fix flaky test", "/Users/m/shop", Tool.Claude, Status.Waiting, 80, 24)
     private val question = AgentExcerpt(
-        listOf("npm test -- checkout", "Do you want to proceed?"),
-        listOf(AgentOption("1", "Yes"), AgentOption("2", "Yes, and don't ask again"), AgentOption("3", "No")),
+        listOf("npm test -- checkout", "Show the test results?"),
+        listOf(AgentOption("1", "Yes"), AgentOption("2", "Only failures"), AgentOption("3", "No")),
     )
 
     @org.junit.Before fun allowNotifications() {
@@ -47,10 +47,10 @@ class AgentNotificationsTest {
         AgentNotifications.waiting(app, 1, tab, question)
         val n = posted(AgentNotifications.waitingId(1, "t1"))
         assertEquals("Claude Code is waiting", n.extras.getString(Notification.EXTRA_TITLE))
-        assertEquals("Do you want to proceed?", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals("Show the test results?", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         val big = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
         assertTrue(big, big.contains("npm test -- checkout") && big.contains("3. No"))
-        assertEquals(listOf("1 · Yes", "2 · Yes, and don't ask again", "Answer"), n.actions.map { it.title.toString() })
+        assertEquals(listOf("1 · Yes", "2 · Only failures", "Answer"), n.actions.map { it.title.toString() })
         val compat = (0 until NotificationCompat.getActionCount(n)).map { NotificationCompat.getAction(n, it)!! }
         assertTrue(compat.all { it.isAuthenticationRequired })
         assertNotNull(compat.last().remoteInputs)
@@ -114,4 +114,13 @@ class AgentNotificationsTest {
     }
 
     private fun Intent.removeExtraCompat(name: String): Intent = apply { removeExtra(name) }
+
+    @Test fun approvalsAndQueuedQuestionsOnlyOpenTheSession() {
+        for (hint in listOf("queued", "approval")) {
+            AgentNotifications.waiting(app, 1, tab.copy(hint = hint), question)
+            val n = posted(AgentNotifications.waitingId(1, "t1"))
+            assertEquals(1, n.actions.size)
+            assertNull(n.actions.single().remoteInputs)
+        }
+    }
 }

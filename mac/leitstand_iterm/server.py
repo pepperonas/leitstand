@@ -153,7 +153,7 @@ class Server:
         self._listing = False
         self._last_tabs: list[dict] | None = None
         self._watches: dict[str, _Watch] = {}
-        self._status_cache: dict[str, tuple[str, str]] = {}
+        self._status_cache: dict[str, tuple[str, str, str | None]] = {}
         self._status_age: dict[str, int] = {}
         self._status_dirty: set[str] = set()
         self._status_watchers: dict[str, asyncio.Task] = {}
@@ -284,7 +284,8 @@ class Server:
         cached = self._status_cache.get(sid)
         if cached is not None:
             tool = cached[0]
-            self._status_cache[sid] = (tool, classify.status(tool, text))
+            state = classify.status(tool, text)
+            self._status_cache[sid] = (tool, state, classify.hint(tool, text, state))
             self._status_age[sid] = 0
             w = self._watches.get(sid)
             if w is None or not w.dirty.is_set():
@@ -313,11 +314,12 @@ class Server:
                 else:
                     self._status_dirty.discard(t.id)
                     try:
-                        status = classify.status(tool, (await self.backend.screen(t.id)).text)
+                        screen = (await self.backend.screen(t.id)).text
+                        status = classify.status(tool, screen)
                     except TabGone:
                         self._drop_status(t.id)
                         continue
-                    self._status_cache[t.id] = (tool, status)
+                    self._status_cache[t.id] = (tool, status, classify.hint(tool, screen, status))
                     self._status_age[t.id] = 0
             elif t.id in self._status_watchers or t.id in self._status_cache:
                 self._drop_status(t.id)
@@ -328,6 +330,9 @@ class Server:
                          "cwd": unicodedata.normalize("NFC", t.cwd) if t.cwd else t.cwd,
                          "tool": tool, "status": status,
                          "cols": t.cols, "rows": t.rows, "color": t.color})
+            info = self._status_cache.get(t.id)
+            if info and info[2]:
+                tabs[-1]["hint"] = info[2]
         for sid in set(self._status_watchers) | set(self._status_cache):
             if sid not in seen:
                 self._drop_status(sid)

@@ -281,7 +281,12 @@ fun MirrorScreen(
                     // The live emulator stays alive and keeps being fed; only its view leaves.
                     val t = terminal
                     val font = if (t != null && area.width > 0 && area.height > 0) mirrorFont(t.cols, t.rows, sizing, density) else phoneFont
-                    HistoryView(shown.lines, fontSp = font, modifier = Modifier.fillMaxSize(), onLeave = vm::closeHistory)
+                    HistoryView(shown.lines, fontSp = font, modifier = Modifier.fillMaxSize(),
+                        onUse = { text ->
+                            injectedText = if (currentDraft.isBlank()) text else "$currentDraft\n$text"
+                            injectedToken++
+                            vm.closeHistory()
+                        }, onLeave = vm::closeHistory)
                 } else MirrorTerminalView(
                     terminal = terminal,
                     cursor = cursor,
@@ -322,9 +327,14 @@ fun MirrorScreen(
                     )
                 }
             }
+            if (history is MirrorHistory.Off) AgentControls(
+                vm, ui.tool, live && !sending && upload == null, currentDraft,
+                replaceDraft = { injectedText = it; injectedToken++ },
+                notice = { snackbar.showSnackbar(it) },
+            ) { canType ->
             AgentBar(
                 onSend = vm::type,
-                enabled = live,
+                enabled = canType,
                 hasSuggestion = canAdoptSuggestion,
                 onTabClick = {
                     val s = suggestedPrompt
@@ -347,6 +357,7 @@ fun MirrorScreen(
                 onEditShortcut = { editingShortcut = it ?: NEW_SHORTCUT },
                 modifier = Modifier.padding(top = 4.dp),
             )
+            }
             AttachmentRow(
                 images = attachments,
                 upload = upload,

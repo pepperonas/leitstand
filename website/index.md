@@ -80,6 +80,8 @@ Counted from the source code, updated with every change:
 
 **How do I know the file is genuine?** Compare the SHA-256 above with the file you downloaded, and the signing certificate with `apksigner verify --print-certs`. Every release uses the same certificate.
 
+**How do I answer a question in the terminal?** Open a queued Codex question, choose with the arrows and confirm with Enter. Tap / for commands such as /plan or Claude Code’s /btw. Jump to questions and errors in history. Update the helper to 0.10.0 or later for queued question alerts.
+
 ## Limits
 
 - Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.

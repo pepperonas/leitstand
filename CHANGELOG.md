@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-12-18
+
+- Open queued Codex questions, navigate with arrows and pin commands per agent.
+- Jump to questions, errors and prompts in history. Helper 0.10.0 detects queued questions for notifications.
+
 ## [0.13.1] - 2026-12-18
 
 - Session rows and the tab picker show low or exhausted quotas and known reset times. All sessions remain accessible.

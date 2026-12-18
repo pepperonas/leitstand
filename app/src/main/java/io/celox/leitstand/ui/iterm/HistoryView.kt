@@ -1,5 +1,10 @@
 package io.celox.leitstand.ui.iterm
 
+import kotlinx.coroutines.launch
+import io.celox.leitstand.iterm.AgentContextEngine
+import io.celox.leitstand.iterm.PromptExcerpt
+import io.celox.leitstand.iterm.Landmark
+import androidx.compose.foundation.layout.Column
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -122,7 +127,7 @@ private val SIDE_PADDING = 4.dp
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onLeave: () -> Unit = {}) {
+fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse: ((String) -> Unit)? = null, onLeave: () -> Unit = {}) {
     val outer = LocalDensity.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -148,7 +153,33 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onLea
             color = TermlibBackendFactory.Foreground,
         )
     }
-    Box(modifier.background(TermlibBackendFactory.Background).clipToBounds()) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val targets = remember(lines) { AgentContextEngine.landmarks(PromptExcerpt.plain(lines)) }
+    var jump by remember(lines) { mutableStateOf<Pair<Landmark, Int>?>(null) }
+    Column(modifier.background(TermlibBackendFactory.Background).clipToBounds()) {
+        if (targets.isNotEmpty() || selection != null && onUse != null) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                if (selection != null && onUse != null) {
+                    androidx.compose.material3.TextButton(onClick = {
+                        selection?.let { onUse(historySelectedText(lines, it)) }
+                    }) { Text(stringResource(R.string.hist_use)) }
+                }
+                for ((kind, title) in listOf(Landmark.Question to R.string.hist_question,
+                    Landmark.Error to R.string.hist_error, Landmark.Prompt to R.string.hist_prompt)) {
+                    val indices = targets[kind] ?: continue
+                    val current = jump?.takeIf { it.first == kind }?.second
+                    androidx.compose.material3.TextButton(onClick = {
+                        val index = if (current == null || current == 0) indices.lastIndex else current - 1
+                        jump = kind to index
+                        scope.launch {
+                            sideways.scrollTo(0)
+                            list.scrollToItem((n - 1 - indices[index] - 2).coerceAtLeast(0))
+                        }
+                    }) { Text(stringResource(title) + " " + (current?.let { "${it + 1}/" } ?: "") + indices.size) }
+                }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         // Like the live terminal: the grid ignores the system font scale.
         CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -178,7 +209,8 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onLea
                             } else {
                                 val lineIdx = n - 1 - i
                                 val line = lines[lineIdx]
-                                val selected = selection?.let { lineIdx in it } == true
+                                val selected = selection?.let { lineIdx in it } == true ||
+                                    jump?.let { targets[it.first]?.getOrNull(it.second) == lineIdx } == true
                                 val text = remember(line) { historyLineText(line) }
                                 Text(
                                     text,
@@ -256,6 +288,7 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onLea
                 }
             }
         }
+    }
     }
 }
 

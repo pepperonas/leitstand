@@ -40,7 +40,7 @@ def version():
 
 def k(n):
     """9876 -> 9.9k, 950 -> 950 (the same as ReadmeBadgesTest.k)."""
-    return str(n) if n < 1000 else f"{n / 1000:.1f}k"
+    return str(n) if n < 1000 else f"{(n + 50) // 100 / 10:.1f}k"
 
 
 def stats():

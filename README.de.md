@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.13.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-965-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-21.1k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.14.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-970-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-21.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-14.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -170,6 +170,13 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Updates.** Eine tägliche Prüfung gegen die Produktseite, eine SHA-256-Prüfung, bevor der
   Android-Installer übernimmt. Abschaltbar.
 - **Deutsch und Englisch**, dunkles Design, Material 3.
+
+### Fragen, Befehle und Verlauf
+
+- **Frage öffnen** sendet bei einer erkannten Codex-Rückfrage einmal ⇧←. Prüfe die Auswahl im Terminal, navigiere mit den Pfeilen und bestätige mit Enter. Unter **Tasten** findest du weitere Kombinationen und kannst die automatische Erkennung abschalten.
+- **/** zeigt Vorschläge für den aktuellen Agenten. Wähle etwa bei Claude Code `/btw`, ergänze deine Frage und füge sie ein. Prüfe die Eingabe vor Enter. Mit ★ merkst du dir bis zu vier Favoriten. Die verfügbaren Befehle hängen von der CLI-Version ab.
+- **Verlauf** führt zu früheren Fragen, Fehlern und Prompts. Übernimm markierten Text in deinen Entwurf. Nur im Livebild kannst du eine offene Frage beantworten.
+- **Benachrichtigungen** öffnen bei erkannten Freigaben und eingeklappten Fragen die Session. Aktualisiere dafür auch den Hilfsdienst auf mindestens 0.10.0. Die Erkennung nutzt sichtbare Textmuster und kann bei abweichenden Terminalansichten ausbleiben.
 
 ## So funktioniert es
 

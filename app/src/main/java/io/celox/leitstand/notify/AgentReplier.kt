@@ -53,6 +53,8 @@ class AgentReplier(private val channelFor: suspend (hostId: Long) -> ReplyChanne
         if (tab.status != Status.Waiting) return ReplyOutcome.Changed
         val screen = channel.screen(tabId) ?: return ReplyOutcome.Unreachable
         val now = PromptExcerpt.question(screen)
+        if (tab.hint in listOf("queued", "approval") || io.celox.leitstand.iterm.AgentContextEngine.sensitive(now.text))
+            return ReplyOutcome.Changed
         if (now.fingerprint != fingerprint) return ReplyOutcome.Changed
         val payload = payloadFor(action, now) ?: return ReplyOutcome.Failed
         return if (channel.send(tabId, payload)) ReplyOutcome.Sent else ReplyOutcome.Failed

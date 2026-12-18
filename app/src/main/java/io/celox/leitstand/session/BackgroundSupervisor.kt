@@ -63,7 +63,7 @@ class BackgroundSupervisor(
     private var maxWatchJob: Job? = null
     private var lastServiceBanner: ServiceBanner? = null
     /** `(hostId to tabId) -> Status` seen so far; transitions into [Status.Waiting] while backgrounded notify once. */
-    private val seenStatuses = HashMap<Pair<Long, String>, Status>()
+    private val seenStatuses = HashMap<Pair<Long, String>, Pair<Status, String?>>()
 
     /**
      * Set once a [BridgeRegistry] exists so its flows join supervision. Declared BEFORE `init`:
@@ -89,7 +89,7 @@ class BackgroundSupervisor(
             combine(openSessions, bridgeTabs, inBackground, backgroundCapReached, holds) { ssh, tabsByHost, bg, capped, held ->
                 updateTabTransitions(tabsByHost, notify = bg)
                 onSummary(AgentSummary.of(tabsByHost, clock()))
-                val anyRunning = tabsByHost.values.any { tabs -> tabs.any { it.status == Status.Running } }
+                val anyRunning = tabsByHost.values.any { tabs -> tabs.any { it.status == Status.Running || it.hint == "queued" } }
                 if (bg && gracePassed && (!anyRunning || capped) && held == 0) {
                     registryProvider()?.closeAll()
                 }
@@ -144,17 +144,19 @@ class BackgroundSupervisor(
             for (tab in tabs) {
                 val key = hostId to tab.id
                 activeKeys += key
-                val prev = seenStatuses.put(key, tab.status)
+                val old = seenStatuses.put(key, tab.status to tab.hint)
+                val prev = old?.first
+                val changed = prev == Status.Waiting && old.second != tab.hint
+                if (prev == Status.Waiting && (changed || tab.status != Status.Waiting)) onAgentLeftWaiting(hostId, tab)
                 // Notify only on real transitions while backgrounded: into Waiting (needs input),
                 // or from Running into Done (a running task completed its turn).
                 if (notify && prev != null) {
-                    if (prev != Status.Waiting && tab.status == Status.Waiting) {
+                    if ((prev != Status.Waiting || changed) && tab.status == Status.Waiting) {
                         onAgentWaiting(hostId, tab)
                     } else if (prev == Status.Running && tab.status == Status.Done) {
                         onAgentDone(hostId, tab)
                     }
                 }
-                if (prev == Status.Waiting && tab.status != Status.Waiting) onAgentLeftWaiting(hostId, tab)
             }
         }
         seenStatuses.keys.retainAll(activeKeys)
@@ -183,7 +185,7 @@ class BackgroundSupervisor(
             val reg = registryProvider() ?: return@launch
             val bridges = reg.bridges.value.values.toList()
             val anyRunning = bridges.any { b ->
-                (b.state.value as? BridgeState.Ready)?.tabs?.any { it.status == Status.Running } == true
+                (b.state.value as? BridgeState.Ready)?.tabs?.any { it.status == Status.Running || it.hint == "queued" } == true
             }
             if ((!anyRunning || backgroundCapReached.value) && holds.value == 0) {
                 reg.closeAll()
