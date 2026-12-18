@@ -531,8 +531,8 @@
     <string name="session_empty" formatted="false">0 % left · Out of quota</string>
     <string name="quota_best">Most room left</string>
     <string name="quota_low">Little room left</string>
-    <string name="quota_next">%2$s resets %1$s</string>
-    <string name="quota_again">Available again %1$s</string>
+    <string name="quota_next">%1$s · resets %2$s</string>
+    <string name="quota_again">%1$s · available again %2$s</string>
     <string name="quota_strip">Remaining limits  ›</string>
     <string name="quota_empty">None left</string>
     <string name="quota_free">%1$s free</string>
@@ -556,6 +556,7 @@
     <string name="usage_ago_now">just now</string>
     <string name="usage_login_needed">Open %1$s on the computer and sign in; then the numbers appear here.</string>
     <string name="usage_unavailable">%1$s did not report its limits. The app will try again later.</string>
+    <string name="usage_last_success">Last successful check %1$s</string>
     <string name="usage_cached">Last known only · Claude Code is limiting requests.</string>
     <string name="usage_limited">Claude Code is limiting requests. The app will try again later.</string>
     <string name="usage_used_up">used up</string>

@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.4] - 2026-12-18
+
+- Reset times name their limit. Unavailable readings show the last successful check when known.
+
 ## [0.14.3] - 2026-12-18
 
 - Session backgrounds show the remaining percentage. A thin line tracks the tightest limit when history is available.

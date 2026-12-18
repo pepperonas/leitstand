@@ -290,8 +290,16 @@ private fun ProviderCard(a: Availability) {
             }
             when (p.state) {
                 UsageState.LoginNeeded -> Text(stringResource(R.string.usage_login_needed, name))
-                UsageState.Unavailable -> Text(if (p.message == "http_429") stringResource(R.string.usage_limited)
-                    else stringResource(R.string.usage_unavailable, name))
+                UsageState.Unavailable -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(if (p.message == "http_429") stringResource(R.string.usage_limited)
+                        else stringResource(R.string.usage_unavailable, name))
+                    p.measuredAt?.let { measured ->
+                        UsageFormat.ago(measured, now)?.let { ago ->
+                            Text(stringResource(R.string.usage_last_success, ago),
+                                style = MaterialTheme.typography.bodySmall, color = muted)
+                        }
+                    }
+                }
                 UsageState.Ok -> {
                     status(a)?.let { Text(if (a.cached) stringResource(R.string.usage_cached) else it,
                         color = muted, style = MaterialTheme.typography.labelMedium) }
@@ -317,8 +325,9 @@ private fun ProviderCard(a: Availability) {
                                 val blocked = group.narrowest.used >= UsageMath.FULL
                                 val time = if (blocked) group.readyAt else group.narrowest.resetsAt
                                 if (time != null) Text(stringResource(if (blocked) R.string.quota_again else R.string.quota_next,
+                                    windowLabel(group.narrowest),
                                     UsageFormat.moment(time, now, android.text.format.DateFormat.is24HourFormat(
-                                        androidx.compose.ui.platform.LocalContext.current)), windowLabel(group.narrowest)),
+                                        androidx.compose.ui.platform.LocalContext.current))),
                                     style = MaterialTheme.typography.bodySmall, color = muted)
                             }
                         }

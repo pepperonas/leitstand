@@ -517,8 +517,8 @@
     <string name="session_empty" formatted="false">0 % frei · Kontingent aufgebraucht</string>
     <string name="quota_best">Hier ist am meisten frei</string>
     <string name="quota_low">Nur noch wenig frei</string>
-    <string name="quota_next">%2$s · Neu ab %1$s</string>
-    <string name="quota_again">Wieder frei ab %1$s</string>
+    <string name="quota_next">%1$s · wieder frei ab %2$s</string>
+    <string name="quota_again">%1$s · wieder frei ab %2$s</string>
     <string name="quota_strip">Freie Kontingente  ›</string>
     <string name="quota_empty">Leer</string>
     <string name="quota_free">%1$s frei</string>
@@ -542,6 +542,7 @@
     <string name="usage_ago_now">gerade eben</string>
     <string name="usage_login_needed">Öffne %1$s am Rechner und melde dich an; danach erscheinen die Zahlen hier.</string>
     <string name="usage_unavailable">%1$s meldet gerade keine Limits. Die App versucht es später erneut.</string>
+    <string name="usage_last_success">Letzter erfolgreicher Abruf %1$s</string>
     <string name="usage_cached">Nur letzter Stand · Claude Code begrenzt die Abfragen.</string>
     <string name="usage_limited">Claude Code begrenzt gerade die Abfragen. Die App versucht es später erneut.</string>
     <string name="usage_used_up">aufgebraucht</string>
