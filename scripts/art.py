@@ -11,7 +11,7 @@
 Visual identity (matching Color.kt — "a control room at night"):
   - App logo / launcher icon / status-bar icon / website mark: the classic, clean terminal prompt
     mark `>_` (signal cyan `#7FD8E8` chevron + warm amber `#F2B45A` cursor) on deep slate `#0F1720`.
-  - Mascot (About card, lock screen): a calm, alert, natural meerkat
+  - Mascot (About card): a calm, alert, natural meerkat
     sentinel keeping watch over terminals in the same dark-slate, cyan and amber palette.
 """
 import math
@@ -421,7 +421,7 @@ def backdrop(w, h, cx, cy, halo_r):
 
 
 def mascot_scene(size=1024):
-    """The watchful meerkat in its calm control room — About card and lock screen."""
+    """The watchful meerkat in its calm control room — About card."""
     s = size / 600
     fx = (size - 400 * s) / 2
     fy = size * 0.055

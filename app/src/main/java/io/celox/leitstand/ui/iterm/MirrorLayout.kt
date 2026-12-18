@@ -29,8 +29,7 @@ fun monospaceCell(px: Float): CellSize {
  * terminal ignores the system font scale, so a phone with large text still gets ~60 columns —
  * the grid is what matters here, not the size of UI labels.
  *
- * - „Handy-Format“: the font is the user's size, the grid ([grid]) fills the area with whole cells;
- *   a frame wider than that (before the Mac applied the size) shrinks the font to the width.
+ * - Phone mode fits the local view to the width, with independent pinch zoom.
  * - Mac size: all rows fill the height at a readable size; the width overflows and is panned.
  */
 object MirrorLayout {
@@ -66,6 +65,13 @@ object MirrorLayout {
     /** „Handy-Format“: the preferred size, or smaller until [cols] fit the width. */
     fun phoneFont(cols: Int, areaW: Int, preferred: Float, density: Float, measure: (Float) -> CellSize): Float =
         largestFitting(MIN_FONT, preferred.coerceIn(MIN_FONT, MAX_FONT)) { cols * measure(it * density).width <= areaW }
+
+    /** Fit once at default zoom. Extra zoom pans locally instead of changing the remote grid. */
+    fun localPhoneFont(cols: Int, areaW: Int, preferred: Float, density: Float, measure: (Float) -> CellSize): Float {
+        val base = MirrorDisplayPrefs.DEFAULT_PHONE_FONT
+        val fit = phoneFont(cols, areaW, base, density, measure).coerceAtLeast(MIN_READABLE_FONT)
+        return (fit * preferred / base).coerceIn(MIN_FONT, MAX_FONT)
+    }
 
     /** Mac size: all [rows] in the height, times the user's [zoom]; never below readable. */
     fun desktopFont(rows: Int, areaH: Int, zoom: Float, density: Float, measure: (Float) -> CellSize): Float {

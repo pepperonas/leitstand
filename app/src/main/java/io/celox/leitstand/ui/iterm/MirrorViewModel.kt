@@ -43,24 +43,18 @@ import io.celox.leitstand.iterm.WatchUpdate
 import io.celox.leitstand.session.TerminalBackend
 import io.celox.leitstand.session.TerminalBackendFactory
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -141,21 +135,18 @@ data class MirrorUi(
 /**
  * Mirrors iTerm2 tab [tabId] of host [hostId]: frames go through [FrameAnsi] into an emulator of
  * the frame's size (a new one when the size changes); keyboard, agent keys and prompts go back
- * through [ItermBridge.send]. „Handy-Format“ resizes the tab to [setViewportCells]; switching it
- * off or leaving the view restores the window (the helper also restores on stdin EOF).
+ * through [ItermBridge.send]. Phone formatting only changes the local viewport.
  *
  * The bridge comes from [registry]; when it is replaced (retry, app back from the background) the
  * view re-watches the new one.
  */
-@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class MirrorViewModel(
     val hostId: Long,
     val tabId: String,
     private val registry: BridgeRegistry,
     private val hostLookup: suspend (Long) -> HostEntity?,
     private val backends: TerminalBackendFactory,
-    /** Outlives the view model: the restore after leaving the view runs here. */
-    private val outer: CoroutineScope,
     /** Copies a picked image into the cache and makes it sendable (the production one is `ImagePreparer.prepare`). */
     private val prepare: suspend (Uri) -> PreparedAttachment,
     /** Deletes a prepared image's file (`ImagePreparer.discard`). */
@@ -198,9 +189,6 @@ class MirrorViewModel(
     /** Ghost / suggested prompt visible on the terminal's input line, if any (copied into [PromptEditor] on `Tab`). */
     val suggestedPrompt: StateFlow<String?> = _suggestedPrompt.asStateFlow()
 
-    /** Cells for „Handy-Format“, measured without the soft keyboard. */
-    private val cells = MutableStateFlow<Pair<Int, Int>?>(null)
-    private val phone = MutableStateFlow(initialPhoneFormat)
     private var lastFrame: Frame? = null
     private val _interaction = MutableStateFlow(Interaction.Normal)
     val interaction = _interaction.asStateFlow()
@@ -223,11 +211,6 @@ class MirrorViewModel(
         return result.await()
     }
     private val bridge = registry.bridges.map { it[hostId] }.distinctUntilChanged()
-
-    /** The current bridge once it has its tab list; null before (a resize then would be lost). */
-    private val readyBridge = bridge.flatMapLatest { b ->
-        b?.state?.map { if (it is BridgeState.Ready) b else null } ?: flowOf(null)
-    }.distinctUntilChanged()
 
     /**
      * One queue item. With [submit] the item is two writes ([text], then after [submitDelayMs]
@@ -257,36 +240,9 @@ class MirrorViewModel(
     /** The mirrored tab was closed from here: the screen goes back to the host list. */
     val leave: Flow<Unit> = _leave.receiveAsFlow()
 
-    /** The bridge the window was last resized through, and to what (null: not resized). */
-    private var applied: Pair<ItermBridge, Pair<Int, Int>?>? = null
-
     init {
         viewModelScope.launch { hostLookup(hostId)?.let { h -> _ui.update { it.copy(hostname = h.hostname) } } }
         viewModelScope.launch { bridge.collectLatest { b -> follow(b) } }
-        viewModelScope.launch {
-            // Debounced: rotation and layout passes come in bursts; one resize per settled size.
-            // `restored` from the helper (its idle restore after the phone was silent, or the answer
-            // to our own restore) means the window is no longer in phone size: forget what was
-            // applied, so phone format goes out again.
-            val restores = readyBridge.flatMapLatest { b -> b?.restores?.map { b to it } ?: flowOf(null) }
-            var seen: Pair<ItermBridge, Int>? = null
-            combine(readyBridge, phone, cells.debounce(RESIZE_DEBOUNCE_MS), restores) { b, on, c, r -> Quad(b, on, c, r) }
-                .collect { (b, on, c, r) ->
-                    if (r != null && seen?.first === r.first && seen?.second != r.second && applied?.first === r.first) applied = null
-                    seen = r
-                    applyFormat(b, on, c)
-                }
-        }
-        viewModelScope.launch {
-            // While the window is in phone size: a sign of life, so the helper keeps it (it
-            // restores after 45 s of silence — a phone in airplane mode never sends EOF).
-            combine(readyBridge, phone) { b, on -> if (on) b else null }.collectLatest { b ->
-                if (b != null) while (true) {
-                    delay(PING_INTERVAL_MS)
-                    b.ping()
-                }
-            }
-        }
         viewModelScope.launch {
             var current: Typed? = null
             try {
@@ -678,31 +634,8 @@ class MirrorViewModel(
         uploadJob?.cancel()
     }
 
-    /** Cells of the terminal area at the phone's reference font; used by „Handy-Format“. */
-    fun setViewportCells(cols: Int, rows: Int, imeVisible: Boolean) {
-        val c = cols.coerceIn(MIN_COLS, MAX_COLS) to rows.coerceIn(MIN_ROWS, MAX_ROWS)
-        // The soft keyboard only covers part of the screen for a while: it must not shrink the
-        // Mac window. Same width with the keyboard open = keep the rows measured without it.
-        val known = cells.value
-        if (imeVisible && known != null && known.first == c.first) return
-        cells.value = c
-    }
-
     fun setPhoneFormat(on: Boolean) {
-        phone.value = on
         _ui.update { it.copy(phoneFormat = on) }
-    }
-
-    private suspend fun applyFormat(b: ItermBridge?, on: Boolean, c: Pair<Int, Int>?) {
-        if (b == null) { applied = null; return }
-        val last = applied?.takeIf { it.first === b }
-        if (on && c != null) {
-            // Recorded only when the request went out, so a lost one is sent again next time.
-            if (last?.second != c && b.resize(tabId, c.first, c.second)) applied = b to c
-        } else if (!on && last?.second != null) {
-            applied = b to null
-            b.restore()
-        }
     }
 
     /** Opens a new bridge if this one ended. [force]: the user asked (retry button). */
@@ -716,14 +649,10 @@ class MirrorViewModel(
     }
 
     override fun onCleared() {
-        // viewModelScope is already cancelled here: the restore runs in [outer], which outlives
-        // the view model. Only when this view resized the window; the helper restores on EOF too.
         input.close()
         drainInput()
         _messages.close()
         clearAttachments()
-        val b = applied?.takeIf { it.second != null }?.first
-        if (b != null) outer.launch { b.restore() }
         lastFrame = null
         generation++
         _interaction.value = Interaction.Normal
@@ -758,13 +687,6 @@ class MirrorViewModel(
     }
 
     companion object {
-        const val MIN_COLS = 20
-        const val MAX_COLS = 400
-        const val MIN_ROWS = 8
-        const val MAX_ROWS = 200
-        const val RESIZE_DEBOUNCE_MS = 400L
-        const val PING_INTERVAL_MS = 15_000L
-
         fun factory(c: AppContainer) = viewModelFactory {
             initializer {
                 val args = createSavedStateHandle()
@@ -774,7 +696,6 @@ class MirrorViewModel(
                     registry = c.bridgeRegistry,
                     hostLookup = { id -> c.hosts.hosts.first().firstOrNull { it.id == id } },
                     backends = c.terminalBackends,
-                    outer = c.processScope,
                     prepare = c.imagePreparer::prepare,
                     discard = c.imagePreparer::discard,
                     pendingShare = c.pendingShare,
@@ -788,8 +709,6 @@ class MirrorViewModel(
         const val ARG_TAB = "tabId"
     }
 }
-
-private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
 /** Decodes UTF-8 that arrives in pieces: an incomplete trailing sequence waits for the next call. */
 internal class Utf8Stream {

@@ -421,9 +421,12 @@ abstract class ScreenshotTest {
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                 Box(Modifier.weight(1f).fillMaxWidth().background(TermlibBackendFactory.Background)) {
-                    if (history is MirrorHistory.Shown) HistoryView(lines, fontSp = 11f, modifier = Modifier.fillMaxSize())
-                    else LiveLines(lines, fontSp = 11f)
-                    HistoryOverlay(history, onClose = {})
+                    if (history is MirrorHistory.Shown) {
+                        Column(Modifier.fillMaxSize()) {
+                            HistoryView(lines, fontSp = 11f, modifier = Modifier.weight(1f).fillMaxWidth())
+                            HistoryOverlay(history, onClose = {})
+                        }
+                    } else LiveLines(lines, fontSp = 11f)
                 }
                 AgentBar(onSend = {}, shortcuts = shortcuts(), onEditShortcut = {}, modifier = Modifier.padding(top = 4.dp))
                 AttachmentRow(images = images, upload = null, onRemove = {}, onCancel = {}, modifier = Modifier.padding(top = 4.dp))

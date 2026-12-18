@@ -253,14 +253,6 @@ fun MirrorScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-            // „Handy-Format“: the cells that fit at the user's font, measured as termlib measures.
-            LaunchedEffect(phoneFont, area.width, fullHeight, density) {
-                val h = fullHeight.takeIf { it > 0 } ?: area.height
-                if (area.width > 0 && h > 0) {
-                    val (cols, rows) = MirrorLayout.grid(area.width, h, monospaceCell(phoneFont * density))
-                    vm.setViewportCells(cols, rows, imeVisible = false)
-                }
-            }
             Box(
                 Modifier.weight(1f).fillMaxWidth().background(TermlibBackendFactory.Background)
                     .onSizeChanged { size ->
@@ -281,12 +273,15 @@ fun MirrorScreen(
                     // The live emulator stays alive and keeps being fed; only its view leaves.
                     val t = terminal
                     val font = if (t != null && area.width > 0 && area.height > 0) mirrorFont(t.cols, t.rows, sizing, density) else phoneFont
-                    HistoryView(shown.lines, fontSp = font, modifier = Modifier.fillMaxSize(),
-                        onUse = { text ->
-                            injectedText = if (currentDraft.isBlank()) text else "$currentDraft\n$text"
-                            injectedToken++
-                            vm.closeHistory()
-                        }, onLeave = vm::closeHistory)
+                    Column(Modifier.fillMaxSize()) {
+                        HistoryView(shown.lines, fontSp = font, modifier = Modifier.weight(1f).fillMaxWidth(),
+                            onUse = { text ->
+                                injectedText = if (currentDraft.isBlank()) text else "$currentDraft\n$text"
+                                injectedToken++
+                                vm.closeHistory()
+                            }, onLeave = vm::closeHistory)
+                        HistoryOverlay(shown, onClose = vm::closeHistory)
+                    }
                 } else MirrorTerminalView(
                     terminal = terminal,
                     cursor = cursor,
@@ -305,7 +300,7 @@ fun MirrorScreen(
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
-                HistoryOverlay(history, onClose = vm::closeHistory)
+                if (shown == null) HistoryOverlay(history, onClose = vm::closeHistory)
                 when (val st = ui.status) {
                     MirrorStatus.Connecting ->
                         if (terminal == null) LoadingIndicator(Modifier.align(Alignment.Center))
@@ -508,7 +503,7 @@ private fun MirrorTerminalView(
 
 /** The live terminal's font for [cols]×[rows] (also the history's, so both read the same). */
 private fun mirrorFont(cols: Int, rows: Int, sizing: MirrorSizing, density: Float): Float =
-    if (sizing.phone) MirrorLayout.phoneFont(cols, sizing.area.width, sizing.phoneFont, density, ::monospaceCell)
+    if (sizing.phone) MirrorLayout.localPhoneFont(cols, sizing.area.width, sizing.phoneFont, density, ::monospaceCell)
     else MirrorLayout.desktopFont(rows, sizing.fullHeight, sizing.desktopZoom, density, ::monospaceCell)
 
 /** Pan offsets (≤ 0), the scale of a pinch in progress and when the user last moved the view. */

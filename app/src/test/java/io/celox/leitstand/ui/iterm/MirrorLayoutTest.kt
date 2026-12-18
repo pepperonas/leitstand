@@ -11,6 +11,12 @@ class MirrorLayoutTest {
     private val measure: (Float) -> CellSize = { px -> CellSize(px * 0.6f, ceil(px * 1.17f)) }
     private val density = 2.8125f // S24 Ultra, 450 dpi
 
+    @Test fun localZoomCanEnlargeAWideTerminalWithoutChangingItsColumns() {
+        val base = MirrorLayout.localPhoneFont(180, 1080, 11f, density, measure)
+        assertTrue(base >= MirrorLayout.MIN_READABLE_FONT)
+        assertEquals(base * 2, MirrorLayout.localPhoneFont(180, 1080, 22f, density, measure), 0.01f)
+    }
+
     @Test fun gridFillsTheAreaWithWholeCellsOnly() {
         val cell = CellSize(18.5f, 36f)
         val (cols, rows) = MirrorLayout.grid(1080, 1495, cell)

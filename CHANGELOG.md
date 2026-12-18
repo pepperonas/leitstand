@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.2] - 2026-12-18
+
+- The unlock screen now shows the same terminal logo as the app icon.
+- History collapses repeated blank lines and keeps the live button clear of terminal text.
+- Auto format and pinch zoom now affect only the phone. The desktop terminal keeps its size.
+
 ## [0.14.1] - 2026-12-18
 
 - Show exhausted model groups before remaining alternatives. Muted session cards mark exhausted providers and distinguish outdated readings.

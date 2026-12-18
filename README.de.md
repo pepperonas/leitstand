@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.14.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-971-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-21.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.14.2-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-966-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-21.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-14.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -127,8 +127,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
   oder Abschicken. Im ⋮-Menü liegen die Änderungen,
-  Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an), das das Fenster auf das Handy umstellt und ihm danach
-  seine Größe zurückgibt.
+  Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an). Mit zwei Fingern zoomst du, mit einem verschiebst du die Ansicht. Das Desktopfenster behält seine Größe.
 - **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
   Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
   je Kurzbefehl einstellbar; langes Drücken bearbeitet, „+“ legt neue an (auch unter
@@ -188,9 +187,7 @@ Kanal ohne PTY und ohne offenen Port. Der Befehl reicht die Verbindung an einen 
 einen LaunchAgent in der grafischen Sitzung des Nutzers, der iTerm2 über dessen Python-API liest und
 steuert. Nur dort funktioniert die Anmeldung bei iTerm2; aus einer SSH-Sitzung heraus kann sie
 hängen oder auf eine Freigabe warten, die niemand anklicken kann. Der Hilfsdienst schickt
-höchstens zehn Bildschirme pro Sekunde und gibt jedem umgestellten Fenster seine Größe zurück, wenn
-die Verbindung endet, auch wenn das Handy nur verstummt: Die App meldet sich alle 15 s, der
-Hilfsdienst stellt nach 45 s ohne Anfrage wieder her. Auf Linux steuert `leitstand-iterm serve`
+höchstens zehn Bildschirme pro Sekunde und lässt die Fenstergröße unverändert. Auf Linux steuert `leitstand-iterm serve`
 tmux direkt im eigenen Prozess; ein Tab ist dort ein tmux-Bereich (Pane).
 
 **Antworten aus der Benachrichtigung.** Wechselt ein Tab im Hintergrund auf „wartet“, holt die App
@@ -279,8 +276,7 @@ Grenzen:
   „Nicht verbunden“.
 - Die Änderungen-Ansicht zeigt bis 1,5 MB Änderungen und 2000 Zeilen je Datei; Repositorys mit
   einem Filternamen, der `=` enthält, liest sie zur Sicherheit gar nicht.
-- Die Spiegelansicht spiegelt, sie ist kein PTY: Der Tab behält seine Mac-Größe, außer im
-  Auto-Format, und das stellt das ganze Fenster mit allen seinen Tabs um.
+- Auto-Format passt nur die Ansicht auf dem Handy an. Bei langen Zeilen kannst du seitlich scrollen.
 - Der Verlauf zeigt die letzten 1000 Zeilen, ohne Suche; Zeilen lassen sich per langem Druck kopieren.
 - Ein Bildpfad gilt auf dem Rechner, auf dem die SSH-Verbindung endet. Läuft im Tab selbst ein
   `ssh` auf einen dritten Rechner, findet der Agent die Datei dort nicht, und die App merkt das

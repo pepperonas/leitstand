@@ -112,6 +112,20 @@ fun historyLineTag(index: Int) = "history-line-$index"
 /** Overscroll past the last line that leaves the history (an upward pull, like „more“ in a chat). */
 private val LEAVE_PULL = 48.dp
 
+/** Keep source indices for copying and jumping, but collapse terminal redraw padding. */
+internal fun historyRows(lines: List<List<Run>>): List<Int> = buildList {
+    var gap = false
+    for ((index, line) in lines.withIndex()) {
+        if (line.all { run -> run.text.all { it.isWhitespace() || it == '\u0000' } }) {
+            gap = isNotEmpty()
+        } else {
+            if (gap) add(index - 1)
+            add(index)
+            gap = false
+        }
+    }
+}
+
 /** Space left and right of the lines; the live terminal has none, but a frozen list reads better with it. */
 private val SIDE_PADDING = 4.dp
 
@@ -139,7 +153,8 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse
     val connection = remember(threshold) { HistoryLeaveConnection(threshold) { leave() } }
     val list = rememberLazyListState()
     val sideways = rememberScrollState()
-    val n = lines.size
+    val rows = remember(lines) { historyRows(lines) }
+    val n = rows.size
     var anchor by remember(lines) { mutableStateOf<Int?>(null) }
     var selection by remember(lines) { mutableStateOf<IntRange?>(null) }
     BackHandler(enabled = selection != null) { anchor = null; selection = null }
@@ -173,7 +188,7 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse
                         jump = kind to index
                         scope.launch {
                             sideways.scrollTo(0)
-                            list.scrollToItem((n - 1 - indices[index] - 2).coerceAtLeast(0))
+                            list.scrollToItem((n - 1 - rows.binarySearch(indices[index]) - 2).coerceAtLeast(0))
                         }
                     }) { Text(stringResource(title) + " " + (current?.let { "${it + 1}/" } ?: "") + indices.size) }
                 }
@@ -191,6 +206,7 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse
                         state = list,
                         // Item 0 is the last line, at the bottom: the list opens there without a jump.
                         reverseLayout = true,
+                        verticalArrangement = Arrangement.Top,
                         modifier = Modifier
                             .width(with(LocalDensity.current) { contentPx.toDp() })
                             .fillMaxHeight()
@@ -207,7 +223,7 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse
                             if (i == n) {
                                 CompositionLocalProvider(LocalDensity provides outer) { StartMarker() }
                             } else {
-                                val lineIdx = n - 1 - i
+                                val lineIdx = rows[n - 1 - i]
                                 val line = lines[lineIdx]
                                 val selected = selection?.let { lineIdx in it } == true ||
                                     jump?.let { targets[it.first]?.getOrNull(it.second) == lineIdx } == true
@@ -334,7 +350,7 @@ fun HistoryOverlay(history: MirrorHistory, onClose: () -> Unit, modifier: Modifi
     // The last shown state: the button keeps its look while it animates out.
     var last by remember { mutableStateOf<MirrorHistory.Shown?>(null) }
     if (history is MirrorHistory.Shown) last = history
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxWidth()) {
         if (history == MirrorHistory.Loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter).testTag(HISTORY_LOADING_TAG))
         }
@@ -342,7 +358,7 @@ fun HistoryOverlay(history: MirrorHistory, onClose: () -> Unit, modifier: Modifi
             visible = history is MirrorHistory.Shown,
             enter = fadeIn() + scaleIn(initialScale = 0.8f),
             exit = fadeOut() + scaleOut(targetScale = 0.8f),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 12.dp, vertical = 4.dp),
         ) {
             val shown = last ?: return@AnimatedVisibility
             val waiting = shown.agentWaiting

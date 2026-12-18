@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.2] - 2026-12-18
+
+- Beim Entsperren erscheint jetzt das Terminalsymbol des App-Icons.
+- Der Verlauf fasst leere Zeilen zusammen. „Zurück zu live“ hat einen eigenen Platz unter dem Text.
+- Auto-Format und Zoom ändern nur die Ansicht auf dem Handy. Das Desktop-Terminal behält seine Größe.
+
 ## [0.14.1] - 2026-12-18
 
 - Die Übersicht zeigt erschöpfte Modellgruppen vor verfügbaren Alternativen. Ausgegraute Sessions zeigen leere Kontingente an. Veraltete Messwerte sind separat gekennzeichnet.

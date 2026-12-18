@@ -38,7 +38,7 @@
       "Changes view: uncommitted changes, new files and recent commits of the tab's project, read-only over SSH",
       "Own prompt shortcuts at the front of the mirror's key bar",
       "Home-screen widget and Quick Settings tile with the number of waiting and working agents",
-      "Auto format (on by default): resizes the iTerm2 window to fit the phone and restores it afterwards",
+      "Auto format fits the view locally on the phone and keeps the desktop window unchanged",
       "History: the last 1000 lines of a tab, with long-press multi-line copy",
       "Floating action button to browse folders and subfolders, create new folders and start Claude Code, Codex or Antigravity in a new iTerm2 tab on the Mac",
       "Send up to 10 images per prompt over the session's SSH connection, also from Android's share sheet",
@@ -50,7 +50,7 @@
       "Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.",
       "Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.",
       "The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or a Linux server with tmux and the helper.",
-      "The mirror is a mirror, not a PTY: a tab keeps its Mac size unless auto format resizes the whole window.",
+      "The mirror preserves the desktop grid. Wide lines may require horizontal scrolling.",
       "The history shows the last 1000 lines, without search (long-press lines to copy them).",
       "Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.",
       "Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux and installing an update are covered by unit tests but have not all been tried on a real phone yet."

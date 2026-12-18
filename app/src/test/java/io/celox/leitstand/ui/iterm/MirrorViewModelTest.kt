@@ -80,7 +80,7 @@ class MirrorViewModelTest {
     private fun vm(initialPhoneFormat: Boolean = false): MirrorViewModel = ViewModelProvider.create(store, viewModelFactory {
         initializer {
             MirrorViewModel(
-                host.id, tabId, registry, { if (it == host.id) host else null }, backends, main,
+                host.id, tabId, registry, { if (it == host.id) host else null }, backends,
                 prepare = { prepareFn(it) }, discard = { discarded += it.id; it.file.delete() },
                 submitDelayMs = SUBMIT_DELAY, pendingShare = share, initialPhoneFormat = initialPhoneFormat,
                 prepareFile = { u ->
@@ -254,14 +254,15 @@ class MirrorViewModelTest {
         assertArrayEquals(expectedBoth, backends.created.last().fed)
     }
 
-    @Test fun initialPhoneFormatStartsSelectedAndResizesOnceCellsAreKnown() {
+    @Test fun initialPhoneFormatIsLocalEvenOnFirstConnection() {
         registry.ensure(host)
         val vm = vm(initialPhoneFormat = true)
         assertTrue(vm.ui.value.phoneFormat)
         remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
         remote(TABS)
-        vm.setViewportCells(58, 32, imeVisible = false)
-        idleUntil("resized on start") { requests().any { it.getString("op") == "resize" } }
+        idleUntil("connected") { vm.ui.value.tabs.isNotEmpty() }
+        advance(1000)
+        assertEquals(0, count("resize"))
     }
 
     @Test fun siblingTabsAreInItermsOrderInUi() {
@@ -302,126 +303,19 @@ class MirrorViewModelTest {
         assertEquals(2, backends.created.size)
     }
 
-    @Test fun phoneFormatResizesToTheCellsAndRestoresWhenSwitchedOff() {
+    @Test fun phoneFormatNeverChangesTheRemoteWindow() {
         val vm = connected()
-        vm.setViewportCells(46, 30, imeVisible = false)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        assertEquals("no resize while off", 0, count("resize"))
-        vm.setPhoneFormat(true)
-        idleUntil("resize") { count("resize") == 1 }
-        val r = requests().single { it.getString("op") == "resize" }
-        assertEquals(tabId, r.getString("id"))
-        assertEquals(46, r.getInt("cols"))
-        assertEquals(30, r.getInt("rows"))
-        vm.setPhoneFormat(false)
-        idleUntil("restore") { count("restore") == 1 }
-        // Off: viewport changes no longer resize.
-        vm.setViewportCells(40, 18, imeVisible = false)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        assertEquals(1, count("resize"))
-    }
-
-    @Test fun anIdleRestoreByTheHelperReappliesPhoneFormat() {
-        // The helper gives the window its size back after 45 s without a request (phone was
-        // off the network). Back online, the view must resize again, not believe it still is.
-        val vm = connected()
-        vm.setViewportCells(46, 30, imeVisible = false)
-        vm.setPhoneFormat(true)
-        idleUntil("resize") { count("resize") == 1 }
+        for (on in listOf(true, false, true)) {
+            vm.setPhoneFormat(on)
+            advance(1000)
+            assertEquals(on, vm.ui.value.phoneFormat)
+        }
         remote("""{"op":"restored"}""")
-        idleUntil("second resize") { count("resize") == 2 }
-        val r = requests().last { it.getString("op") == "resize" }
-        assertEquals(46 to 30, r.getInt("cols") to r.getInt("rows"))
-        assertEquals(0, count("restore"))
-    }
-
-    @Test fun aRestoredWithPhoneFormatOffResizesNothing() {
-        val vm = connected()
-        vm.setViewportCells(46, 30, imeVisible = false)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        remote("""{"op":"restored"}""")
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        assertEquals(0, count("resize"))
-    }
-
-    @Test fun theKeyboardNeverShrinksTheMacWindowButRotationResizes() {
-        val vm = connected()
-        vm.setViewportCells(46, 30, imeVisible = false)
-        vm.setPhoneFormat(true)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        idleUntil("resize") { count("resize") == 1 }
-        // Keyboard opens: fewer visible rows, the Mac window stays as it is.
-        vm.setViewportCells(46, 14, imeVisible = true)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        assertEquals(1, count("resize"))
-        // Keyboard closes again: the same cells, still nothing to do.
-        vm.setViewportCells(46, 30, imeVisible = false)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        assertEquals(1, count("resize"))
-        // Rotation: other cells, one resize.
-        vm.setViewportCells(96, 14, imeVisible = false)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        idleUntil("rotation resize") { count("resize") == 2 }
-        assertEquals(96, requests().last { it.getString("op") == "resize" }.getInt("cols"))
-    }
-
-    @Test fun aBurstOfSizeChangesGivesOneResize() {
-        val vm = connected()
-        vm.setPhoneFormat(true)
-        for (c in 40..48) { vm.setViewportCells(c, 30, imeVisible = false); advance(50) }
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        idleUntil("resize") { count("resize") >= 1 }
-        advance(200)
-        assertEquals(1, count("resize"))
-        assertEquals(48, requests().single { it.getString("op") == "resize" }.getInt("cols"))
-    }
-
-    @Test fun phoneFormatIsReappliedOnTheNewBridgeAfterReconnect() {
-        val vm = connected()
-        vm.setViewportCells(46, 30, imeVisible = false)
-        vm.setPhoneFormat(true)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        idleUntil("resize") { count("resize") == 1 }
-        val old = cmd
-        registry.closeAll() // app in the background
-        idleUntil("disconnected") { vm.ui.value.status is MirrorStatus.Disconnected }
-        vm.reconnect(force = false)
-        idleUntil("new bridge") { channels.size == 2 }
-        // Not before the new bridge is ready.
-        advance(200)
-        assertEquals(0, count("resize"))
-        remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
-        remote(TABS)
-        idleUntil("resize on the new bridge") { count("resize") == 1 }
-        assertTrue(old !== cmd)
-    }
-
-    @Test fun pingsEvery15sWhilePhoneFormatIsOn() {
-        val vm = connected()
-        vm.setViewportCells(46, 30, imeVisible = false)
-        advance(MirrorViewModel.PING_INTERVAL_MS * 2)
-        assertEquals("no ping without phone format", 0, count("ping"))
-        vm.setPhoneFormat(true)
-        idleUntil("resize") { count("resize") == 1 }
-        advance(MirrorViewModel.PING_INTERVAL_MS - 200)
-        assertEquals(0, count("ping"))
-        advance(400)
-        idleUntil("first ping") { count("ping") == 1 }
-        advance(MirrorViewModel.PING_INTERVAL_MS)
-        idleUntil("second ping") { count("ping") == 2 }
-        vm.setPhoneFormat(false)
-        advance(MirrorViewModel.PING_INTERVAL_MS * 3)
-        assertEquals(2, count("ping"))
-    }
-
-    @Test fun leavingTheViewInPhoneFormatRestores() {
-        val vm = connected()
-        vm.setViewportCells(46, 30, imeVisible = false)
-        vm.setPhoneFormat(true)
-        advance(MirrorViewModel.RESIZE_DEBOUNCE_MS + 100)
-        idleUntil("resize") { requests().any { it.getString("op") == "resize" } }
+        advance(16000)
         store.clear()
-        idleUntil("restore after leaving") { requests().any { it.getString("op") == "restore" } }
+        advance(1000)
+        assertEquals(0, count("resize"))
+        assertEquals(0, count("restore"))
     }
 
     @Test fun leavingWithoutPhoneFormatDoesNotRestore() {

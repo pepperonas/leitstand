@@ -72,11 +72,10 @@ fun LockScreen(onUnlock: (onResult: (AuthResult) -> Unit) -> Unit, onLeave: () -
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Image(
-                painterResource(R.drawable.about_mascot),
-                contentDescription = null,
-                modifier = Modifier.size(120.dp).clip(RoundedCornerShape(28.dp)),
-            )
+            Box(Modifier.size(112.dp).clip(RoundedCornerShape(28.dp))) {
+                Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+            }
             Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(R.string.lock_title),

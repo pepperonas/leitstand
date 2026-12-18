@@ -49,6 +49,18 @@ class HistoryViewTest {
 
     private fun lines(n: Int) = List(n) { listOf(Run("line $it")) }
 
+    @Test fun redrawPaddingDoesNotHideThePreviousPrompt() {
+        val blank = List(80) { listOf(Run("  ")) }
+        val sample = blank + listOf(listOf(Run("› first"))) + blank + listOf(listOf(Run("last"))) + blank
+        assertEquals(listOf(80, 160, 161), historyRows(sample))
+        compose.setContent {
+            Box(Modifier.size(300.dp, 400.dp)) { HistoryView(sample, 12f, Modifier.fillMaxSize()) }
+        }
+        compose.onNodeWithText("› first").assertIsDisplayed()
+        compose.onNodeWithText("last").assertIsDisplayed()
+        assertEquals(82, historySelectedText(sample, 80..161).lines().size)
+    }
+
     @Test fun startsAtTheLastLineWithTheStartMarkerAtTheTop() {
         compose.setContent { Box(Modifier.size(300.dp, 400.dp)) { HistoryView(lines(200), fontSp = 12f, modifier = Modifier.fillMaxSize()) } }
         compose.onNodeWithTag(HISTORY_TAG).assertIsDisplayed()
