@@ -126,6 +126,7 @@ fun SettingsScreen(
             SettingsCard(stringResource(R.string.settings_notifications)) { NotificationsSection(notificationPrefs, onOpenFailed) }
             SettingsCard(stringResource(R.string.settings_security)) { SecuritySection(appLock) }
             SettingsCard(stringResource(R.string.settings_updates)) { UpdateSection(controls, onOpenFailed) }
+            SettingsCard(stringResource(R.string.flow_title)) { io.celox.leitstand.ui.usage.FlowSettings() }
             SettingsCard(stringResource(R.string.settings_about)) { AboutSection(onOpenFailed) }
         }
     }

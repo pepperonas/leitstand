@@ -1,6 +1,6 @@
 # Which agent has room left?
 
-At 0%, the host card shows when the model group becomes available again. If several limits are exhausted, the last reset counts. The time is omitted if any required reset is unknown.
+The colored area shows the remaining share. Choose Off, Subtle or Vivid under Settings → Quota animation. Sessions stay neutral when model allowances differ. At 0%, the host card shows when the model group becomes available again. If several limits are exhausted, the last reset counts. The time is omitted if any required reset is unknown.
 
 Tap **Remaining limits** on a host. The first suggestion shows the model group with the most relative room. Tap a provider for its reset times, individual limits and history. **How to read these limits** opens the guide.
 

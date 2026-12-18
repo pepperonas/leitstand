@@ -1,5 +1,7 @@
 package io.celox.leitstand.ui.usage
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,13 +111,8 @@ fun resetPhrase(at: Long, now: Long): String {
 @Composable
 fun UsageBar(used: Float, color: Color, modifier: Modifier = Modifier, height: Int = 6) {
     val track = MaterialTheme.colorScheme.surfaceVariant
-    // New readings glide in instead of jumping (read in the draw phase only).
-    val fill = androidx.compose.animation.core.animateFloatAsState(used.coerceIn(0f, 1f), label = "usageBar")
-    val tint = androidx.compose.animation.animateColorAsState(color, label = "usageBarColor")
-    Canvas(modifier.height(height.dp).clip(RoundedCornerShape(50))) {
-        drawRect(track)
-        drawRect(tint.value, size = size.copy(width = size.width * fill.value))
-    }
+    Box(modifier.height(height.dp).clip(RoundedCornerShape(50))
+        .background(track).quotaFlow(SessionQuota.Meter(1f - used), bar = color))
 }
 
 // --- host card strip ---------------------------------------------------------------------------
@@ -165,7 +162,7 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
             val p = a.provider
             val note = status(a)
             val quota = a.sessionQuota()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).quotaFlow(quota).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(toolStyle(p.tool).icon, stringResource(toolName(p.tool)), tint = toolColor(p.tool), modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(10.dp))
                 if (quota is SessionQuota.Partial || quota is SessionQuota.Empty) {
@@ -185,7 +182,7 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
                         }
                         if (quota is SessionQuota.Partial) a.best?.let { available ->
                             Text(alignedDots(available.scope.orEmpty() + " · " + stringResource(R.string.quota_free,
-                                UsageFormat.remaining(available.narrowest.used))), style = MaterialTheme.typography.bodySmall)
+                                UsageFormat.remaining(available.narrowest.used))), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).quotaFlow(SessionQuota.Meter(available.narrowest.used)).padding(4.dp), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 } else if (note != null) {

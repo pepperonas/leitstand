@@ -608,4 +608,8 @@
     <string name="hist_prompt">Prompts</string>
     <string name="issue_subscription">Claude kann dein Abo nicht nutzen. Prüfe Konto und Abrechnung. Sende die Nachricht danach erneut.</string>
     <string name="issue_model">Limit erreicht. Wähle „Switch model“ mit den Pfeiltasten und bestätige mit Enter.</string>
+    <string name="flow_title">Kontingent-Animation</string>
+    <string name="flow_off">Aus</string>
+    <string name="flow_soft">Dezent</string>
+    <string name="flow_live">Lebendig</string>
 </resources>

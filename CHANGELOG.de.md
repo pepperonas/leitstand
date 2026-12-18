@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.9] - 2026-12-18
+
+- Die Farbfläche zeigt den freien Anteil. Unter Einstellungen → Kontingent-Animation wählst du Aus, Dezent oder Lebendig. Bei unklaren Modellkontingenten bleibt die Session neutral.
+
 ## [0.14.8] - 2026-12-18
 
 - Die Host-Übersicht zeigt für jede ausgeschöpfte Modellgruppe, wann sie wieder frei ist, sofern alle nötigen Reset-Zeiten bekannt sind.

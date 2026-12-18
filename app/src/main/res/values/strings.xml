@@ -622,4 +622,8 @@
     <string name="hist_prompt">Prompts</string>
     <string name="issue_subscription">Claude cannot use your subscription. Check your account and billing, then resend.</string>
     <string name="issue_model">Limit reached. Use the arrows to select Switch model, then press Enter.</string>
+    <string name="flow_title">Quota animation</string>
+    <string name="flow_off">Off</string>
+    <string name="flow_soft">Subtle</string>
+    <string name="flow_live">Vivid</string>
 </resources>

@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.9] - 2026-12-18
+
+- The colored area shows the remaining share. Choose Off, Subtle or Vivid under Settings → Quota animation. Sessions stay neutral when model allowances differ.
+
 ## [0.14.8] - 2026-12-18
 
 - The host overview shows when each exhausted model group becomes available again if all required reset times are known.
