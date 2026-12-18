@@ -224,3 +224,30 @@ h1 {
 
 .cta .lx-share { border: 1px solid var(--outline-variant); background: transparent; color: var(--primary); padding-inline: 16px; cursor: pointer; }
 .cta .lx-share svg { width: 20px; height: 20px; }
+
+/* Installation steps and optional helper instructions */
+#install .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#install .steps li { min-width: 0; overflow-wrap: anywhere; }
+#install .steps strong { display: block; margin-top: 12px; }
+#install .steps li:has(strong) { grid-column: 1 / -1; }
+.lx-methods { margin-bottom: 14px; border: 1px solid var(--outline-variant); border-radius: 20px; background: var(--surface-low); }
+.lx-methods:empty { display: none; }
+.lx-methods details + details { border-top: 1px solid var(--outline-variant); }
+.lx-methods summary { display: flex; align-items: center; gap: 14px; padding: 17px 24px; cursor: pointer; font-weight: 600; list-style: none; }
+.lx-methods summary::-webkit-details-marker { display: none; }
+.lx-methods summary::before { content: '›_'; font: bold 18px monospace; color: var(--primary); }
+.lx-methods details + details summary::before { content: '✦'; width: 22px; color: var(--tertiary); }
+.lx-methods summary::after { content: '+'; margin-left: auto; color: var(--primary); font: 22px/1 monospace; }
+.lx-methods details[open] summary::after { content: '−'; }
+.lx-methods summary:hover { color: var(--primary); }
+.lx-methods details div { margin: 0 16px 16px; padding: 14px; background: var(--bg-lowest); border-radius: 12px; display: flex; align-items: center; gap: 14px; }
+.lx-methods code { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.65; }
+.lx-methods button { border: 0; border-radius: 24px; background: var(--primary-container); color: var(--on-primary-container); padding: 12px 18px; font: inherit; cursor: pointer; }
+@media (max-width: 880px) {
+  #install .steps { grid-template-columns: 1fr; }
+  #install .steps .card { padding: 18px; }
+  #install .steps .num { float: left; margin: 0 12px 0 0; width: 32px; height: 32px; }
+  #install .steps h3 { min-height: 32px; display: flex; align-items: center; }
+  .lx-methods summary { padding: 16px; gap: 10px; }
+  .lx-methods details div { flex-direction: column; align-items: stretch; }
+}

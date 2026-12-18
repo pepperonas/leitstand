@@ -30,7 +30,7 @@ page itself, browsers with WebMCP expose the same data as the tools `get_latest_
 
 1. Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.
 2. Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.
-3. Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.` By hand: `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh`. The terminal works without it. On a Linux server the same two commands install it for tmux (needs `python3-venv` and `tmux`); there is no background service.
+3. The helper is optional for SSH. For tabs on Mac, enable the iTerm2 Python API under Settings → General → Magic. Linux requires tmux and python3-venv. **Terminal command · macOS or Linux** `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh` **Prompt for Claude Code or Codex · macOS** `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.`
 
 ## Limits
 

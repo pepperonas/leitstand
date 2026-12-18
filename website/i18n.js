@@ -77,9 +77,9 @@ window.SITE_I18N = {
     "i1.t": "App installieren",
     "i1.p": "Lade die APK herunter und erlaube deinem Browser oder Dateimanager einmal, unbekannte Apps zu installieren. Android 8 oder neuer.",
     "i2.t": "Schlüssel und Host anlegen",
-    "i2.p": "Erzeuge in der App einen Schlüssel und trage seine öffentliche Zeile in <code>~/.ssh/authorized_keys</code> auf deinem Rechner ein. Lege den Host in den Einstellungen über „Host hinzufügen“ an und bestätige beim ersten Verbinden seinen Fingerabdruck.",
-    "i3.t": "Hilfsdienst auf dem Mac einrichten",
-    "i3.p": "Nur für die iTerm2-Tabs: Schalte in iTerm2 die Python-API ein (Settings → General → Magic). Am einfachsten lässt du einen KI-Agenten wie Claude Code oder Codex im Terminal des Macs installieren, zum Beispiel mit: <code>Installiere den Leitstand-Hilfsdienst auf diesem Mac: Klone https://github.com/pepperonas/leitstand nach ~/leitstand, lies mac/README.md, führe mac/install.sh aus und prüfe, dass der LaunchAgent io.celox.leitstand-iterm läuft.</code> Von Hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Das Terminal geht auch ohne. Auf einem Linux-Server installieren dieselben zwei Befehle ihn für tmux (braucht <code>python3-venv</code> und <code>tmux</code>); ein Hintergrunddienst entfällt.",
+    "i2.p": "Erstelle den Schlüssel in der App. Kopiere den öffentlichen Teil auf dem Host in <code>~/.ssh/authorized_keys</code>. Füge den Host in den Einstellungen hinzu und prüfe seinen Fingerabdruck.",
+    "i3.t": "iTerm2 oder tmux verbinden",
+    "i3.p": "Für SSH allein brauchst du keinen Hilfsdienst. Aktiviere am Mac die Python-API in iTerm2 unter Settings → General → Magic. Linux benötigt tmux und python3-venv. <strong>Terminalbefehl für macOS oder Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Prompt für Claude Code oder Codex auf dem Mac</strong> <code>Installiere den Leitstand-Hilfsdienst auf diesem Mac: Klone https://github.com/pepperonas/leitstand nach ~/leitstand, lies mac/README.md, führe mac/install.sh aus und prüfe, dass der LaunchAgent io.celox.leitstand-iterm läuft.</code>",
     "faq.q1": "Ist Leitstand kostenlos?",
     "faq.q1a": "Ja. Es ist Open Source unter der MIT-Lizenz, ohne Werbung, ohne Konto und ohne In-App-Käufe. Der Quelltext liegt auf GitHub.",
     "faq.q2": "Was brauche ich?",
@@ -127,7 +127,9 @@ window.SITE_I18N = {
     "x.copy": "Link kopieren",
     "x.copied": "Link kopiert",
     "x.soon": "Erstes Release folgt bald",
-    "x.soonmeta": "Noch nicht veröffentlicht. Dieser Knopf bietet die APK an, sobald die erste Version erschienen ist."
+    "x.soonmeta": "Noch nicht veröffentlicht. Dieser Knopf bietet die APK an, sobald die erste Version erschienen ist.",
+    "x.clip": "Kopieren",
+    "x.clipped": "Kopiert"
   },
   "es": {
     "skip": "Saltar al contenido",
@@ -205,8 +207,8 @@ window.SITE_I18N = {
     "i1.p": "Descarga el APK y permite una vez a tu navegador o gestor de archivos instalar apps desconocidas. Android 8 o posterior.",
     "i2.t": "Añade una clave y un host",
     "i2.p": "Crea una clave en la app y añade su línea pública a <code>~/.ssh/authorized_keys</code> en tu máquina. Añade el host en Ajustes → Añadir host y confirma su huella en la primera conexión.",
-    "i3.t": "Configura el ayudante del Mac",
-    "i3.p": "Solo para las pestañas de iTerm2: activa la API de Python de iTerm2 (Settings → General → Magic). Lo más fácil es que un agente de programación como Claude Code o Codex lo instale en el terminal del Mac, por ejemplo con: <code>Instala el ayudante de Leitstand en este Mac: clona https://github.com/pepperonas/leitstand en ~/leitstand, lee mac/README.md, ejecuta mac/install.sh y comprueba que el LaunchAgent io.celox.leitstand-iterm está en marcha.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. El terminal funciona sin él. En un servidor Linux, los mismos dos comandos lo instalan para tmux (necesita <code>python3-venv</code> y <code>tmux</code>); no hay servicio en segundo plano.",
+    "i3.t": "Conecta iTerm2 o tmux",
+    "i3.p": "Para SSH no necesitas el ayudante. En Mac, activa la API de Python de iTerm2 en Settings → General → Magic. Linux requiere tmux y python3-venv. <strong>Comando de terminal para macOS o Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Instrucciones para Claude Code o Codex en Mac</strong> <code>Instala el ayudante de Leitstand en este Mac: clona https://github.com/pepperonas/leitstand en ~/leitstand, lee mac/README.md, ejecuta mac/install.sh y comprueba que el LaunchAgent io.celox.leitstand-iterm está en marcha.</code>",
     "faq.q1": "¿Leitstand es gratis?",
     "faq.q1a": "Sí. Es de código abierto con licencia MIT, sin anuncios, sin cuenta y sin compras dentro de la app. El código está en GitHub.",
     "faq.q2": "¿Qué necesito?",
@@ -254,7 +256,9 @@ window.SITE_I18N = {
     "x.copy": "Copiar enlace",
     "x.copied": "Enlace copiado",
     "x.soon": "Primera versión muy pronto",
-    "x.soonmeta": "Aún no publicada. Este botón ofrecerá el APK en cuanto salga la primera versión."
+    "x.soonmeta": "Aún no publicada. Este botón ofrecerá el APK en cuanto salga la primera versión.",
+    "x.clip": "Copiar",
+    "x.clipped": "Copiado"
   },
   "it": {
     "skip": "Vai al contenuto",
@@ -332,8 +336,8 @@ window.SITE_I18N = {
     "i1.p": "Scarica l'APK e consenti una volta al browser o al file manager di installare app sconosciute. Android 8 o successivo.",
     "i2.t": "Aggiungi una chiave e un host",
     "i2.p": "Crea una chiave nell'app e aggiungi la sua riga pubblica a <code>~/.ssh/authorized_keys</code> sulla tua macchina. Aggiungi l'host in Impostazioni → Aggiungi host e conferma la sua impronta alla prima connessione.",
-    "i3.t": "Configura l'helper sul Mac",
-    "i3.p": "Solo per le schede di iTerm2: attiva l'API Python di iTerm2 (Settings → General → Magic). Il modo più semplice è far installare a un agente di programmazione come Claude Code o Codex nel terminale del Mac, per esempio con: <code>Installa l'helper di Leitstand su questo Mac: clona https://github.com/pepperonas/leitstand in ~/leitstand, leggi mac/README.md, esegui mac/install.sh e controlla che il LaunchAgent io.celox.leitstand-iterm sia attivo.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Il terminale funziona anche senza. Su un server Linux gli stessi due comandi lo installano per tmux (servono <code>python3-venv</code> e <code>tmux</code>); non c'è alcun servizio in background.",
+    "i3.t": "Collega iTerm2 o tmux",
+    "i3.p": "Per il solo SSH non serve l’assistente. Su Mac attiva l’API Python di iTerm2 in Settings → General → Magic. Su Linux servono tmux e python3-venv. <strong>Comando per il terminale su macOS o Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Prompt per Claude Code o Codex su Mac</strong> <code>Installa l'helper di Leitstand su questo Mac: clona https://github.com/pepperonas/leitstand in ~/leitstand, leggi mac/README.md, esegui mac/install.sh e controlla che il LaunchAgent io.celox.leitstand-iterm sia attivo.</code>",
     "faq.q1": "Leitstand è gratuito?",
     "faq.q1a": "Sì. È open source con licenza MIT, senza pubblicità, senza account e senza acquisti in-app. Il codice sorgente è su GitHub.",
     "faq.q2": "Di cosa ho bisogno?",
@@ -381,7 +385,9 @@ window.SITE_I18N = {
     "x.copy": "Copia link",
     "x.copied": "Link copiato",
     "x.soon": "Prima release in arrivo",
-    "x.soonmeta": "Non ancora pubblicata. Questo pulsante offrirà l'APK appena uscirà la prima versione."
+    "x.soonmeta": "Non ancora pubblicata. Questo pulsante offrirà l'APK appena uscirà la prima versione.",
+    "x.clip": "Copia",
+    "x.clipped": "Copiato"
   },
   "fr": {
     "skip": "Aller au contenu",
@@ -459,8 +465,8 @@ window.SITE_I18N = {
     "i1.p": "Téléchargez l'APK et autorisez une fois votre navigateur ou gestionnaire de fichiers à installer des apps inconnues. Android 8 ou plus récent.",
     "i2.t": "Ajoutez une clé et un hôte",
     "i2.p": "Créez une clé dans l'app et ajoutez sa ligne publique à <code>~/.ssh/authorized_keys</code> sur votre machine. Ajoutez l'hôte dans Réglages → Ajouter un hôte et confirmez son empreinte à la première connexion.",
-    "i3.t": "Installez l'assistant sur le Mac",
-    "i3.p": "Seulement pour les onglets iTerm2 : activez l'API Python d'iTerm2 (Settings → General → Magic). Le plus simple est de laisser un agent de code comme Claude Code ou Codex l'installer dans le terminal du Mac, par exemple avec : <code>Installe l'assistant Leitstand sur ce Mac : clone https://github.com/pepperonas/leitstand dans ~/leitstand, lis mac/README.md, lance mac/install.sh et vérifie que le LaunchAgent io.celox.leitstand-iterm tourne.</code> À la main : <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Le terminal fonctionne sans. Sur un serveur Linux, les deux mêmes commandes l'installent pour tmux (il faut <code>python3-venv</code> et <code>tmux</code>) ; aucun service en arrière-plan.",
+    "i3.t": "Connectez iTerm2 ou tmux",
+    "i3.p": "Pour SSH seul, l’assistant est facultatif. Sur Mac, activez l’API Python d’iTerm2 dans Settings → General → Magic. Linux nécessite tmux et python3-venv. <strong>Commande pour le terminal macOS ou Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Consigne pour Claude Code ou Codex sur Mac</strong> <code>Installe l'assistant Leitstand sur ce Mac : clone https://github.com/pepperonas/leitstand dans ~/leitstand, lis mac/README.md, lance mac/install.sh et vérifie que le LaunchAgent io.celox.leitstand-iterm tourne.</code>",
     "faq.q1": "Leitstand est-il gratuit ?",
     "faq.q1a": "Oui. Il est open source sous licence MIT, sans publicité, sans compte et sans achat intégré. Le code source est sur GitHub.",
     "faq.q2": "De quoi ai-je besoin ?",
@@ -508,6 +514,8 @@ window.SITE_I18N = {
     "x.copy": "Copier le lien",
     "x.copied": "Lien copié",
     "x.soon": "Première version bientôt",
-    "x.soonmeta": "Pas encore publiée. Ce bouton proposera l'APK dès la sortie de la première version."
+    "x.soonmeta": "Pas encore publiée. Ce bouton proposera l'APK dès la sortie de la première version.",
+    "x.clip": "Copier",
+    "x.clipped": "Copié"
   }
 };

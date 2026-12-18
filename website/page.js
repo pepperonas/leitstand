@@ -88,3 +88,49 @@
   });
   actions.append(button);
 })();
+
+// Keep both setup methods in the static instructions for readers without JavaScript.
+(function () {
+  const steps = document.querySelector('#install .steps');
+  if (!steps) return;
+  const source = steps.querySelector('[data-i18n="i3.p"]');
+  const panel = document.createElement('div');
+  panel.className = 'lx-methods';
+  steps.after(panel);
+  const label = key => document.querySelector('[data-i18n="x.' + key + '"]').textContent;
+  function render() {
+    const titles = source.querySelectorAll('strong');
+    const snippets = source.querySelectorAll('code');
+    if (!titles.length || titles.length !== snippets.length) return;
+    const methods = Array.from(titles, (title, i) => {
+      const row = document.createElement('details');
+      row.open = panel.children[i]?.open || false;
+      const heading = document.createElement('summary');
+      heading.textContent = title.textContent;
+      const body = document.createElement('div');
+      const code = snippets[i];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-live', 'polite');
+      button.textContent = label('clip');
+      let reset;
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.textContent = label('clipped');
+          clearTimeout(reset);
+          reset = setTimeout(() => { button.textContent = label('clip'); }, 2000);
+        } catch {
+          window.prompt(label('clip'), code.textContent);
+        }
+      };
+      title.remove();
+      body.append(code, button);
+      row.append(heading, body);
+      return row;
+    });
+    panel.replaceChildren(...methods);
+  }
+  render();
+  new MutationObserver(render).observe(source, {childList: true});
+})();

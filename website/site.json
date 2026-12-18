@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 11,
+ "asset_version": 12,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -146,6 +146,20 @@
     "es": "Aún no publicada. Este botón ofrecerá el APK en cuanto salga la primera versión.",
     "it": "Non ancora pubblicata. Questo pulsante offrirà l'APK appena uscirà la prima versione.",
     "fr": "Pas encore publiée. Ce bouton proposera l'APK dès la sortie de la première version."
+   },
+   "x.clip": {
+    "en": "Copy",
+    "de": "Kopieren",
+    "es": "Copiar",
+    "it": "Copia",
+    "fr": "Copier"
+   },
+   "x.clipped": {
+    "en": "Copied",
+    "de": "Kopiert",
+    "es": "Copiado",
+    "it": "Copiato",
+    "fr": "Copié"
    }
   }
  },
@@ -660,7 +674,7 @@
     },
     "p": {
      "en": "Create a key in the app and add its public line to <code>~/.ssh/authorized_keys</code> on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.",
-     "de": "Erzeuge in der App einen Schlüssel und trage seine öffentliche Zeile in <code>~/.ssh/authorized_keys</code> auf deinem Rechner ein. Lege den Host in den Einstellungen über „Host hinzufügen“ an und bestätige beim ersten Verbinden seinen Fingerabdruck.",
+     "de": "Erstelle den Schlüssel in der App. Kopiere den öffentlichen Teil auf dem Host in <code>~/.ssh/authorized_keys</code>. Füge den Host in den Einstellungen hinzu und prüfe seinen Fingerabdruck.",
      "es": "Crea una clave en la app y añade su línea pública a <code>~/.ssh/authorized_keys</code> en tu máquina. Añade el host en Ajustes → Añadir host y confirma su huella en la primera conexión.",
      "it": "Crea una chiave nell'app e aggiungi la sua riga pubblica a <code>~/.ssh/authorized_keys</code> sulla tua macchina. Aggiungi l'host in Impostazioni → Aggiungi host e conferma la sua impronta alla prima connessione.",
      "fr": "Créez une clé dans l'app et ajoutez sa ligne publique à <code>~/.ssh/authorized_keys</code> sur votre machine. Ajoutez l'hôte dans Réglages → Ajouter un hôte et confirmez son empreinte à la première connexion."
@@ -668,18 +682,18 @@
    },
    {
     "t": {
-     "en": "Set up the Mac helper",
-     "de": "Hilfsdienst auf dem Mac einrichten",
-     "es": "Configura el ayudante del Mac",
-     "it": "Configura l'helper sul Mac",
-     "fr": "Installez l'assistant sur le Mac"
+     "en": "Connect iTerm2 or tmux",
+     "de": "iTerm2 oder tmux verbinden",
+     "es": "Conecta iTerm2 o tmux",
+     "it": "Collega iTerm2 o tmux",
+     "fr": "Connectez iTerm2 ou tmux"
     },
     "p": {
-     "en": "Only for the iTerm2 tabs: switch on iTerm2's Python API (Settings → General → Magic). The easiest way to install is to let a coding agent such as Claude Code or Codex do it in the Mac's terminal, for example with: <code>Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.</code> By hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. The terminal works without it. On a Linux server the same two commands install it for tmux (needs <code>python3-venv</code> and <code>tmux</code>); there is no background service.",
-     "de": "Nur für die iTerm2-Tabs: Schalte in iTerm2 die Python-API ein (Settings → General → Magic). Am einfachsten lässt du einen KI-Agenten wie Claude Code oder Codex im Terminal des Macs installieren, zum Beispiel mit: <code>Installiere den Leitstand-Hilfsdienst auf diesem Mac: Klone https://github.com/pepperonas/leitstand nach ~/leitstand, lies mac/README.md, führe mac/install.sh aus und prüfe, dass der LaunchAgent io.celox.leitstand-iterm läuft.</code> Von Hand: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Das Terminal geht auch ohne. Auf einem Linux-Server installieren dieselben zwei Befehle ihn für tmux (braucht <code>python3-venv</code> und <code>tmux</code>); ein Hintergrunddienst entfällt.",
-     "es": "Solo para las pestañas de iTerm2: activa la API de Python de iTerm2 (Settings → General → Magic). Lo más fácil es que un agente de programación como Claude Code o Codex lo instale en el terminal del Mac, por ejemplo con: <code>Instala el ayudante de Leitstand en este Mac: clona https://github.com/pepperonas/leitstand en ~/leitstand, lee mac/README.md, ejecuta mac/install.sh y comprueba que el LaunchAgent io.celox.leitstand-iterm está en marcha.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. El terminal funciona sin él. En un servidor Linux, los mismos dos comandos lo instalan para tmux (necesita <code>python3-venv</code> y <code>tmux</code>); no hay servicio en segundo plano.",
-     "it": "Solo per le schede di iTerm2: attiva l'API Python di iTerm2 (Settings → General → Magic). Il modo più semplice è far installare a un agente di programmazione come Claude Code o Codex nel terminale del Mac, per esempio con: <code>Installa l'helper di Leitstand su questo Mac: clona https://github.com/pepperonas/leitstand in ~/leitstand, leggi mac/README.md, esegui mac/install.sh e controlla che il LaunchAgent io.celox.leitstand-iterm sia attivo.</code> A mano: <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Il terminale funziona anche senza. Su un server Linux gli stessi due comandi lo installano per tmux (servono <code>python3-venv</code> e <code>tmux</code>); non c'è alcun servizio in background.",
-     "fr": "Seulement pour les onglets iTerm2 : activez l'API Python d'iTerm2 (Settings → General → Magic). Le plus simple est de laisser un agent de code comme Claude Code ou Codex l'installer dans le terminal du Mac, par exemple avec : <code>Installe l'assistant Leitstand sur ce Mac : clone https://github.com/pepperonas/leitstand dans ~/leitstand, lis mac/README.md, lance mac/install.sh et vérifie que le LaunchAgent io.celox.leitstand-iterm tourne.</code> À la main : <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code>. Le terminal fonctionne sans. Sur un serveur Linux, les deux mêmes commandes l'installent pour tmux (il faut <code>python3-venv</code> et <code>tmux</code>) ; aucun service en arrière-plan."
+     "en": "The helper is optional for SSH. For tabs on Mac, enable the iTerm2 Python API under Settings → General → Magic. Linux requires tmux and python3-venv. <strong>Terminal command · macOS or Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Prompt for Claude Code or Codex · macOS</strong> <code>Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.</code>",
+     "de": "Für SSH allein brauchst du keinen Hilfsdienst. Aktiviere am Mac die Python-API in iTerm2 unter Settings → General → Magic. Linux benötigt tmux und python3-venv. <strong>Terminalbefehl für macOS oder Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Prompt für Claude Code oder Codex auf dem Mac</strong> <code>Installiere den Leitstand-Hilfsdienst auf diesem Mac: Klone https://github.com/pepperonas/leitstand nach ~/leitstand, lies mac/README.md, führe mac/install.sh aus und prüfe, dass der LaunchAgent io.celox.leitstand-iterm läuft.</code>",
+     "es": "Para SSH no necesitas el ayudante. En Mac, activa la API de Python de iTerm2 en Settings → General → Magic. Linux requiere tmux y python3-venv. <strong>Comando de terminal para macOS o Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Instrucciones para Claude Code o Codex en Mac</strong> <code>Instala el ayudante de Leitstand en este Mac: clona https://github.com/pepperonas/leitstand en ~/leitstand, lee mac/README.md, ejecuta mac/install.sh y comprueba que el LaunchAgent io.celox.leitstand-iterm está en marcha.</code>",
+     "it": "Per il solo SSH non serve l’assistente. Su Mac attiva l’API Python di iTerm2 in Settings → General → Magic. Su Linux servono tmux e python3-venv. <strong>Comando per il terminale su macOS o Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Prompt per Claude Code o Codex su Mac</strong> <code>Installa l'helper di Leitstand su questo Mac: clona https://github.com/pepperonas/leitstand in ~/leitstand, leggi mac/README.md, esegui mac/install.sh e controlla che il LaunchAgent io.celox.leitstand-iterm sia attivo.</code>",
+     "fr": "Pour SSH seul, l’assistant est facultatif. Sur Mac, activez l’API Python d’iTerm2 dans Settings → General → Magic. Linux nécessite tmux et python3-venv. <strong>Commande pour le terminal macOS ou Linux</strong> <code>git clone https://github.com/pepperonas/leitstand.git ~/leitstand &amp;&amp; ~/leitstand/mac/install.sh</code> <strong>Consigne pour Claude Code ou Codex sur Mac</strong> <code>Installe l'assistant Leitstand sur ce Mac : clone https://github.com/pepperonas/leitstand dans ~/leitstand, lis mac/README.md, lance mac/install.sh et vérifie que le LaunchAgent io.celox.leitstand-iterm tourne.</code>"
     }
    }
   ],
