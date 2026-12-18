@@ -617,6 +617,7 @@
     <string name="control_preview">Use at an empty prompt. Check the result in the terminal before pressing Enter.</string>
     <string name="hist_use">Add to draft</string>
     <string name="hist_question">Questions</string>
+    <string name="hist_quota">Quota limits</string>
     <string name="hist_error">Errors</string>
     <string name="hist_prompt">Prompts</string>
 </resources>

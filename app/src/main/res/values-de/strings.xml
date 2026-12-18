@@ -603,6 +603,7 @@
     <string name="control_preview">Bei leerer Eingabe verwenden. Prüfe das Ergebnis im Terminal, bevor du Enter drückst.</string>
     <string name="hist_use">Zum Entwurf</string>
     <string name="hist_question">Fragen</string>
+    <string name="hist_quota">Quota-Limits</string>
     <string name="hist_error">Fehler</string>
     <string name="hist_prompt">Prompts</string>
 </resources>

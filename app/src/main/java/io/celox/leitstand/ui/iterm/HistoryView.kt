@@ -179,8 +179,9 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse
                         selection?.let { onUse(historySelectedText(lines, it)) }
                     }) { Text(stringResource(R.string.hist_use)) }
                 }
-                for ((kind, title) in listOf(Landmark.Question to R.string.hist_question,
-                    Landmark.Error to R.string.hist_error, Landmark.Prompt to R.string.hist_prompt)) {
+                for ((kind, title) in listOf(Landmark.Quota to R.string.hist_quota,
+                    Landmark.Question to R.string.hist_question, Landmark.Error to R.string.hist_error,
+                    Landmark.Prompt to R.string.hist_prompt)) {
                     val indices = targets[kind] ?: continue
                     val current = jump?.takeIf { it.first == kind }?.second
                     androidx.compose.material3.TextButton(onClick = {

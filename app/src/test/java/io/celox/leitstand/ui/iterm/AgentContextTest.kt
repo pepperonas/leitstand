@@ -26,6 +26,15 @@ class AgentContextTest {
         assertEquals(listOf(2), marks[Landmark.Question])
     }
 
+    @Test fun quotaLimitErrorsGetTheirOwnHistoryLandmark() {
+        val marks = AgentContextEngine.landmarks(listOf(
+            "You've reached your Google AI Ultra quota limit. Resets Dec 20 at 2:59 AM.",
+            "https://antigravity.google/upgrade",
+            "Error ID: abc",
+        ))
+        assertEquals(listOf(0), marks[Landmark.Quota])
+    }
+
     @Test fun commandsHaveNoImplicitSubmission() {
         assertTrue(commands(Tool.Shell).isEmpty())
         assertFalse(commands(Tool.Codex).any { it.command == "/btw" })

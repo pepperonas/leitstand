@@ -1,13 +1,14 @@
 package io.celox.leitstand.iterm
 
 enum class Interaction { Normal, Queued, Choice, Approval }
-enum class Landmark { Question, Error, Prompt }
+enum class Landmark { Question, Error, Prompt, Quota }
 
 /** History supplies navigation targets only. Actions require a live screen for this tab. */
 object AgentContextEngine {
     private val queue = Regex("""queued follow-up inputs\s+[?？]?\s*(\d+) questions?\s+(?:⇧|shift\s*\+?)\s*(?:←|left)\s+to answer$""", RegexOption.IGNORE_CASE)
     private val permission = Regex("""\b(allow|approve|permission|proceed|trust|execute|erlauben|genehmigen|ausführen)\b|esc to decline""", RegexOption.IGNORE_CASE)
     private val failure = Regex("""^(?:error\b|fatal:|exception\b|traceback \(|build failed|tests? failed|failure:|failed\s|fehler\b)|\berror:""", RegexOption.IGNORE_CASE)
+    private val antigravityQuota = Regex("""(?:quota limit reached|reached your google ai (?:ultra|pro) quota limit)""", RegexOption.IGNORE_CASE)
     private val prompt = Regex("""^[›❯>]\s+(?!\d+[.)]\s)\S""")
     fun sensitive(text: String) = permission.containsMatchIn(text)
 
@@ -27,6 +28,7 @@ object AgentContextEngine {
         lines.forEachIndexed { index, raw ->
             val line = raw.trim()
             val kind = when {
+                antigravityQuota.containsMatchIn(line) -> Landmark.Quota
                 prompt.containsMatchIn(line) -> Landmark.Prompt
                 failure.containsMatchIn(line) -> Landmark.Error
                 line.endsWith("?") || line.contains("Queued follow-up inputs") -> Landmark.Question

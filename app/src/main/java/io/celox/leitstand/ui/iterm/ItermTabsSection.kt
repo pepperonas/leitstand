@@ -339,17 +339,8 @@ internal fun TabRow(
                     if (edge in 1f..(size.width - 1f)) {
                         drawLine(tint.copy(alpha = 0.48f), Offset(edge, 0f), Offset(edge, size.height), 1.dp.toPx())
                     }
-                    val points = meter.history
-                    if (points.size < 3) return@drawBehind
-                    val start = points.first().time
-                    val duration = (points.last().time - start).toFloat()
-                    fun point(i: Int) = Offset(size.width * ((points[i].time - start) / duration),
-                        size.height - 15.dp.toPx() + 11.dp.toPx() * points[i].used)
-                    for (i in 1 until points.size) {
-                        if (points[i].time - points[i - 1].time <= 30 * 60_000L) {
-                            drawLine(tint.copy(alpha = 0.48f), point(i - 1), point(i), 1.dp.toPx())
-                        }
-                    }
+                    // History readings can be widely spaced and produce misleading tiny fragments.
+                    // Keep the remaining-capacity fill and remove the decorative trace.
                 }
                 .combinedClickable(
                     role = Role.Button,
