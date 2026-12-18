@@ -223,9 +223,7 @@ fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, m
         if (winner != null) {
             val group = winner.best!!
             val b = group.narrowest
-            (winner.sessionQuota() as? SessionQuota.Partial)?.let {
-                Text(stringResource(R.string.session_partial, it.models), color = MaterialTheme.colorScheme.error)
-            }
+            val providerName = stringResource(toolName(winner.provider.tool))
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(when {
@@ -236,9 +234,9 @@ fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, m
                         style = MaterialTheme.typography.labelMedium)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(toolName(winner.provider.tool)), style = MaterialTheme.typography.titleLarge,
+                            Text(group.scope ?: providerName, style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold)
-                            group.scope?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            if (group.scope != null) Text(providerName, style = MaterialTheme.typography.bodySmall)
                         }
                         Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 132.dp)) {
                             Text(stringResource(R.string.quota_free, UsageFormat.remaining(b.used)), style = MaterialTheme.typography.titleLarge,
@@ -280,7 +278,7 @@ private fun ProviderCard(a: Availability) {
                     Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     p.measuredAt?.let {
                         val ago = UsageFormat.ago(it, now) ?: stringResource(R.string.usage_ago_now)
-                        Text(stringResource(if (p.tool.wire == "codex") R.string.usage_measured_codex else R.string.usage_measured, ago),
+                        Text(stringResource(if (p.state == UsageState.Unavailable || a.cached) R.string.usage_last_success else if (p.tool.wire == "codex") R.string.usage_measured_codex else R.string.usage_measured, ago),
                             style = MaterialTheme.typography.bodySmall, color = muted)
                     }
                 }
@@ -290,21 +288,13 @@ private fun ProviderCard(a: Availability) {
             }
             when (p.state) {
                 UsageState.LoginNeeded -> Text(stringResource(R.string.usage_login_needed, name))
-                UsageState.Unavailable -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(if (p.message == "http_429") stringResource(R.string.usage_limited)
-                        else stringResource(R.string.usage_unavailable, name))
-                    p.measuredAt?.let { measured ->
-                        UsageFormat.ago(measured, now)?.let { ago ->
-                            Text(stringResource(R.string.usage_last_success, ago),
-                                style = MaterialTheme.typography.bodySmall, color = muted)
-                        }
-                    }
-                }
+                UsageState.Unavailable -> Text(if (p.message == "http_429") stringResource(R.string.usage_limited)
+                    else stringResource(R.string.usage_unavailable, name))
                 UsageState.Ok -> {
                     status(a)?.let { Text(if (a.cached) stringResource(R.string.usage_cached) else it,
                         color = muted, style = MaterialTheme.typography.labelMedium) }
                     if (!expanded) {
-                        a.groups.forEach { group ->
+                        a.groups.sortedByDescending { it.narrowest.used }.forEach { group ->
                             if (group.scope != null || a.groups.size > 1) Text(group.scope ?: stringResource(R.string.quota_shared),
                                 style = MaterialTheme.typography.labelMedium, color = muted)
                             val own = group.limits.filter { it.scope == group.scope }
@@ -315,20 +305,19 @@ private fun ProviderCard(a: Availability) {
                                     b.used >= 1f -> stringResource(R.string.quota_empty)
                                     else -> stringResource(R.string.quota_free, UsageFormat.remaining(b.used))
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(windowLabel(b), Modifier.weight(1.3f), style = MaterialTheme.typography.bodySmall)
-                                    if (a.comparable) UsageBar(1f - b.used, tint, Modifier.weight(1f))
-                                    Text(value, style = MaterialTheme.typography.labelLarge, color = tint, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(min = 70.dp, max = 118.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text(windowLabel(b), Modifier.weight(1.3f), style = MaterialTheme.typography.bodySmall)
+                                        if (a.comparable) UsageBar(1f - b.used, tint, Modifier.weight(1f))
+                                        Text(value, style = MaterialTheme.typography.labelLarge, color = tint)
+                                    }
+                                    if (a.comparable && b.resetsAt != null && b.resetsAt > now) {
+                                        val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+                                        Text(stringResource(if (b.used >= UsageMath.FULL) R.string.quota_again else R.string.quota_next,
+                                            UsageFormat.moment(b.resetsAt, now, h24)), style = MaterialTheme.typography.bodySmall,
+                                            color = if (b.used >= UsageMath.WARN) tint else muted)
+                                    }
                                 }
-                            }
-                            if (a.comparable) {
-                                val blocked = group.narrowest.used >= UsageMath.FULL
-                                val time = if (blocked) group.readyAt else group.narrowest.resetsAt
-                                if (time != null) Text(stringResource(if (blocked) R.string.quota_again else R.string.quota_next,
-                                    windowLabel(group.narrowest),
-                                    UsageFormat.moment(time, now, android.text.format.DateFormat.is24HourFormat(
-                                        androidx.compose.ui.platform.LocalContext.current))),
-                                    style = MaterialTheme.typography.bodySmall, color = muted)
                             }
                         }
                     } else {

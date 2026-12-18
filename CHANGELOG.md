@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.6] - 2026-12-18
+
+- Clarify remaining quota tracks and phone-only terminal sizing.
+- Recommendations name the model group. Each limit shows its own reset time. Terminal hints explain Claude subscription issues and Antigravity model switching.
+
 ## [0.14.5] - 2026-12-18
 
 - Highlight Antigravity quota resets in history and remove noisy quota sparkline fragments.

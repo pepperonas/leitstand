@@ -69,8 +69,8 @@ object MirrorLayout {
     /** Fit once at default zoom. Extra zoom pans locally instead of changing the remote grid. */
     fun localPhoneFont(cols: Int, areaW: Int, preferred: Float, density: Float, measure: (Float) -> CellSize): Float {
         val base = MirrorDisplayPrefs.DEFAULT_PHONE_FONT
-        val fit = phoneFont(cols, areaW, base, density, measure).coerceAtLeast(MIN_READABLE_FONT)
-        return (fit * preferred / base).coerceIn(MIN_FONT, MAX_FONT)
+        val fit = largestFitting(1f, base) { contentPx(cols, 1, measure(it * density)).first <= areaW }
+        return (fit * preferred / base).coerceIn(1f, MAX_FONT)
     }
 
     /** Mac size: all [rows] in the height, times the user's [zoom]; never below readable. */

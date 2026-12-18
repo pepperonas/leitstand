@@ -196,7 +196,18 @@ class MirrorViewModel(
     private var generation: Long
         get() = epoch.longValue
         set(value) { epoch.longValue = value }
+    private val _issue = MutableStateFlow<Int?>(null)
+    val issue = _issue.asStateFlow()
+
     private fun updateInteraction(frame: Frame) {
+        val tail = PromptExcerpt.plain(frame.lines.takeLast(28)).joinToString(" ") { it.trim() }
+        _issue.value = when {
+            _ui.value.tool == Tool.Claude && tail.contains("Once fixed, resend your message", true) &&
+                tail.replace('’', '\'').contains("Claude Code can't use your Claude subscription", true) -> R.string.issue_subscription
+            _ui.value.tool == Tool.Agy && tail.contains("quota limit reached", true) &&
+                tail.contains("Switch model", true) && tail.contains("Navigate", true) -> R.string.issue_model
+            else -> null
+        }
         val next = AgentContextEngine.detect(_ui.value.tool, PromptExcerpt.plain(frame.lines.takeLast(24)), tabWaiting)
         if (next != _interaction.value) generation++
         _interaction.value = next

@@ -13,7 +13,7 @@ class MirrorLayoutTest {
 
     @Test fun localZoomCanEnlargeAWideTerminalWithoutChangingItsColumns() {
         val base = MirrorLayout.localPhoneFont(180, 1080, 11f, density, measure)
-        assertTrue(base >= MirrorLayout.MIN_READABLE_FONT)
+        assertTrue(MirrorLayout.contentPx(180, 1, measure(base * density)).first <= 1080)
         assertEquals(base * 2, MirrorLayout.localPhoneFont(180, 1080, 22f, density, measure), 0.01f)
     }
 

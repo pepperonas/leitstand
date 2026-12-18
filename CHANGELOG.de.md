@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.6] - 2026-12-18
+
+- Kontingentkarten unterscheiden freien und verbrauchten Anteil klarer. Auto-Format passt ausschließlich die Handyansicht an.
+- Empfehlungen nennen die Modellgruppe. Jedes Limit zeigt seine eigene Reset-Zeit. Hinweise erklären Claude-Abo-Probleme und den Modellwechsel bei Antigravity.
+
 ## [0.14.5] - 2026-12-18
 
 - Quota-Resetmeldungen von Antigravity sind im Verlauf direkt auffindbar. Störende Sparkline-Fragmente in Session-Karten entfallen.

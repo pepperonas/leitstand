@@ -150,6 +150,7 @@ fun MirrorScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val terminal by vm.terminal.collectAsStateWithLifecycle()
+    val issue by vm.issue.collectAsStateWithLifecycle()
     val cursor by vm.cursor.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val suggestedPrompt by vm.suggestedPrompt.collectAsStateWithLifecycle()
@@ -196,7 +197,7 @@ fun MirrorScreen(
     var fullHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current.density
     // Kept here, not in the terminal view: the pan survives a visit to the history.
-    val viewport = remember { MirrorViewport() }
+    val viewport = remember(ui.phoneFormat, vm) { MirrorViewport() }
     var tabSheetOpen by rememberSaveable { mutableStateOf(false) }
     var currentDraft by rememberSaveable { mutableStateOf("") }
     val shortcutStore = LocalContext.current.container.shortcuts
@@ -240,6 +241,10 @@ fun MirrorScreen(
                     MirrorMenu(
                         phoneFormat = ui.phoneFormat,
                         onPhoneFormat = { next ->
+                            if (next) {
+                                phoneFont = MirrorDisplayPrefs.DEFAULT_PHONE_FONT
+                                prefs.phoneFont = phoneFont
+                            }
                             vm.setPhoneFormat(next)
                             prefs.phoneFormat = next
                         },
@@ -321,6 +326,10 @@ fun MirrorScreen(
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
+            }
+            if (live && history is MirrorHistory.Off) issue?.let {
+                Text(stringResource(it), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             if (history is MirrorHistory.Off) AgentControls(
                 vm, ui.tool, live && !sending && upload == null, currentDraft,

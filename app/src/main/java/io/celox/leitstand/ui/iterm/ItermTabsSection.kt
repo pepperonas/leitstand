@@ -300,6 +300,7 @@ internal fun TabRow(
 ) {
     val meter = quota as? SessionQuota.Meter
     val tint = meter?.let { levelColor(UsageMath.level(it.used)) }
+    val trackTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f)
     val empty = quota is SessionQuota.Empty
     val waiting = tab.status == Status.Waiting
     var dialog by remember { mutableStateOf(TabDialog.None) }
@@ -334,13 +335,12 @@ internal fun TabRow(
                 .drawBehind {
                     if (meter == null || tint == null) return@drawBehind
                     val edge = size.width * meter.remaining
-                    drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.09f), tint.copy(alpha = 0.21f))),
+                    drawRect(trackTint)
+                    drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.10f), tint.copy(alpha = 0.22f))),
                         size = Size(edge, size.height))
                     if (edge in 1f..(size.width - 1f)) {
-                        drawLine(tint.copy(alpha = 0.48f), Offset(edge, 0f), Offset(edge, size.height), 1.dp.toPx())
+                        drawLine(tint.copy(alpha = 0.72f), Offset(edge, 0f), Offset(edge, size.height), 1.5.dp.toPx())
                     }
-                    // History readings can be widely spaced and produce misleading tiny fragments.
-                    // Keep the remaining-capacity fill and remove the decorative trace.
                 }
                 .combinedClickable(
                     role = Role.Button,
@@ -355,8 +355,7 @@ internal fun TabRow(
                         if (actions.onClose != null) add(CustomAccessibilityAction(closeLabel) { dialog = TabDialog.Close; true })
                     }
                 }
-                .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp)
-                .padding(bottom = if ((meter?.history?.size ?: 0) >= 3) 10.dp else 0.dp),
+                .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

@@ -529,10 +529,10 @@
     <string name="session_low">%1$s left</string>
     <string name="session_reset">0 %% left · resets %1$s</string>
     <string name="session_empty" formatted="false">0 % left · Out of quota</string>
-    <string name="quota_best">Most room left</string>
+    <string name="quota_best">Highest remaining percentage</string>
     <string name="quota_low">Little room left</string>
-    <string name="quota_next">%1$s · resets %2$s</string>
-    <string name="quota_again">%1$s · available again %2$s</string>
+    <string name="quota_next">Resets %1$s</string>
+    <string name="quota_again">Available again %1$s</string>
     <string name="quota_strip">Remaining limits  ›</string>
     <string name="quota_empty">None left</string>
     <string name="quota_free">%1$s free</string>
@@ -546,7 +546,7 @@
     <string name="quota_hide">Hide guide</string>
     <string name="quota_open">Show limits and history</string>
     <string name="quota_close">Show overview</string>
-    <string name="quota_explain" formatted="false">Session backgrounds show the remaining percentage. A thin line tracks the tightest limit when history is available. Outdated or model-dependent readings leave the background neutral.\n\nLonger bars mean more room. With 70% free for five hours and 20% for the week, the week is the tighter limit. Percentages describe relative room, not a number of requests.\n\nThe comparison uses the lowest remaining share for each model group, including shared limits. Inactive limits and paid extras do not count. Amber means 20% or less remains, red means 5% or less.\n\nTap a card for reset times, history and estimates. Cached readings and readings over 15 minutes old are excluded from comparisons and forecasts. A dash means no limit was reported.\n\nGrey means all reported model groups are exhausted. You can still open the session. A model name next to 0% identifies the affected group. “Last seen at 0 %” is an older reading.</string>
+    <string name="quota_explain" formatted="false">Session backgrounds show the remaining percentage. Grey shows usage. Each recommendation applies only to the named group. Outdated or model-dependent readings leave the background neutral.\n\nLonger bars mean more room. With 70% free for five hours and 20% for the week, the week is the tighter limit. Percentages describe relative room, not a number of requests.\n\nThe comparison uses the lowest remaining share for each model group, including shared limits. Inactive limits and paid extras do not count. Amber means 20% or less remains, red means 5% or less.\n\nTap a card for reset times, history and estimates. Cached readings and readings over 15 minutes old are excluded from comparisons and forecasts. A dash means no limit was reported.\n\nGrey means all reported model groups are exhausted. You can still open the session. A model name next to 0% identifies the affected group. “Last seen at 0 %” is an older reading.</string>
     <string name="usage_open">Show usage limits</string>
     <string name="usage_title">Usage limits · %1$s</string>
     <string name="usage_none">No AI tool with limits found on this computer.</string>
@@ -620,4 +620,6 @@
     <string name="hist_quota">Quota limits</string>
     <string name="hist_error">Errors</string>
     <string name="hist_prompt">Prompts</string>
+    <string name="issue_subscription">Claude cannot use your subscription. Check your account and billing, then resend.</string>
+    <string name="issue_model">Limit reached. Use the arrows to select Switch model, then press Enter.</string>
 </resources>
