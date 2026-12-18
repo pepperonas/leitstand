@@ -84,7 +84,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.celox.leitstand.R
 import io.celox.leitstand.ui.usage.UsageSheet
 import io.celox.leitstand.ui.usage.UsageStrip
-import io.celox.leitstand.ui.usage.quotaBackdrop
 import io.celox.leitstand.data.HostEntity
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.DirsResult
@@ -283,7 +282,7 @@ fun HostListScreen(
                     else -> PullToRefreshBox(
                         isRefreshing = refreshing,
                         onRefresh = vm::refreshBridges,
-                        modifier = Modifier.fillMaxSize().quotaBackdrop(list.flatMap { usage[it.host.id].orEmpty() }),
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                         LazyColumn(
                             state = listState,
@@ -517,7 +516,7 @@ private fun HostCard(
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.fillMaxWidth().quotaBackdrop(usage.orEmpty())) {
+        Column(Modifier.fillMaxWidth()) {
             Row(
                 Modifier
                     .fillMaxWidth()

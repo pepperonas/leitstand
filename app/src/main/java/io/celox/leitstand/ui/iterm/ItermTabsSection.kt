@@ -48,7 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import io.celox.leitstand.ui.usage.quotaFlow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -298,6 +298,9 @@ internal fun TabRow(
     quota: SessionQuota? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val meter = quota as? SessionQuota.Meter
+    val tint = meter?.let { levelColor(UsageMath.level(it.used)) }
+    val trackTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f)
     val empty = quota is SessionQuota.Empty
     val waiting = tab.status == Status.Waiting
     var dialog by remember { mutableStateOf(TabDialog.None) }
@@ -329,7 +332,16 @@ internal fun TabRow(
             Modifier
                 .fillMaxWidth()
                 .testTag("$tagPrefix${tab.id}")
-                .quotaFlow(quota)
+                .drawBehind {
+                    if (meter == null || tint == null) return@drawBehind
+                    val edge = size.width * meter.remaining
+                    drawRect(trackTint)
+                    drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.10f), tint.copy(alpha = 0.22f))),
+                        size = Size(edge, size.height))
+                    if (edge in 1f..(size.width - 1f)) {
+                        drawLine(tint.copy(alpha = 0.72f), Offset(edge, 0f), Offset(edge, size.height), 1.5.dp.toPx())
+                    }
+                }
                 .combinedClickable(
                     role = Role.Button,
                     onClick = onClick,

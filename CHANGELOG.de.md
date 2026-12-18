@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.14.11] - 2026-12-18
+
+- Die statische Kontingentansicht aus 0.14.8 ist zurück. Die Freigabezeiten bleiben sichtbar.
+
 ## [0.14.10] - 2026-12-18
 
 - Auf der Startseite bewegen sich jetzt große Farbflächen hinter den Karten. Unter Einstellungen → Kontingent-Animation zeigt eine Vorschau die Bewegung auch ohne aktuelle Messwerte.

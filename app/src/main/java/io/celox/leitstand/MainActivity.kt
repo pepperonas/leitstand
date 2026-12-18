@@ -49,7 +49,7 @@ class MainActivity : FragmentActivity() {
             // windows of their own and would otherwise sit above the lock screen. Their state is kept
             // and comes back on unlock (navigation, scroll positions, typed text).
             val saved = rememberSaveableStateHolder()
-            LeitstandTheme { io.celox.leitstand.ui.usage.QuotaAtmosphere {
+            LeitstandTheme {
                 if (locked) {
                     AppLockGate(onUnlocked = lock::unlocked, onLeave = { moveTaskToBack(true) })
                 } else {
@@ -62,7 +62,7 @@ class MainActivity : FragmentActivity() {
                         )
                     }
                 }
-            } }
+            }
         }
     }
 

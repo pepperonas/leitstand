@@ -44,24 +44,6 @@ class UsageUiTest {
         LeitstandTheme(darkTheme = true) { UsageStrip(list, onOpen, now = now) }
     }
 
-    @Test fun quotaMotionChangesRenderedPixelsWithoutNewReadings() {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            LeitstandTheme(darkTheme = true) {
-                QuotaAtmosphere { UsageStrip(listOf(codex(.35f, .4f)), {}, now = now) }
-            }
-        }
-        compose.mainClock.advanceTimeBy(500)
-        val strip = compose.onNodeWithTag(USAGE_STRIP_TAG)
-        val before = strip.captureToImage().toPixelMap()
-        compose.mainClock.advanceTimeBy(2000)
-        val after = strip.captureToImage().toPixelMap()
-        val changed = (0 until before.height).sumOf { y ->
-            (0 until before.width).count { x -> before[x, y] != after[x, y] }
-        }
-        assertTrue("Only $changed pixels changed", changed > before.width * before.height / 100)
-    }
-
     @Test fun stripShowsBothWindowsAndSpeaksThem() {
         var opened = 0
         strip(listOf(codex(0.3f, 0.98f), claudeLogin)) { opened++ }

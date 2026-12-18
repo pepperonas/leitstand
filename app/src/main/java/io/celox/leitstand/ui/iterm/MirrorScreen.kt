@@ -1,6 +1,5 @@
 package io.celox.leitstand.ui.iterm
 
-import io.celox.leitstand.ui.usage.quotaFlow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -222,10 +221,7 @@ fun MirrorScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            val meter = ui.tool?.let { sessionQuotas(ui.usage)[it] }
             TopAppBar(
-                modifier = Modifier.quotaFlow(meter, subtle = true),
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 title = {
                     MirrorTitle(
                         title = ui.title ?: stringResource(backendTitle(vm.backendNow())),
