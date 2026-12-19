@@ -38,7 +38,7 @@
       "Changes view: uncommitted changes, new files and recent commits of the tab's project, read-only over SSH",
       "Own prompt shortcuts at the front of the mirror's key bar",
       "Home-screen widget and Quick Settings tile with the number of waiting and working agents",
-      "Auto format fits the view locally on the phone and keeps the desktop window unchanged",
+      "Auto format wraps the Mac terminal's lines to the phone in a readable font, without sideways panning, and keeps the desktop window unchanged",
       "History: the last 1000 lines of a tab, with long-press multi-line copy",
       "Floating action button to browse folders and subfolders, create new folders and start Claude Code, Codex or Antigravity in a new iTerm2 tab on the Mac",
       "Send up to 10 images per prompt over the session's SSH connection, also from Android's share sheet",

@@ -48,10 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -298,9 +295,6 @@ internal fun TabRow(
     quota: SessionQuota? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val meter = quota as? SessionQuota.Meter
-    val tint = meter?.let { levelColor(UsageMath.level(it.used)) }
-    val trackTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f)
     val empty = quota is SessionQuota.Empty
     val waiting = tab.status == Status.Waiting
     var dialog by remember { mutableStateOf(TabDialog.None) }
@@ -332,16 +326,6 @@ internal fun TabRow(
             Modifier
                 .fillMaxWidth()
                 .testTag("$tagPrefix${tab.id}")
-                .drawBehind {
-                    if (meter == null || tint == null) return@drawBehind
-                    val edge = size.width * meter.remaining
-                    drawRect(trackTint)
-                    drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.10f), tint.copy(alpha = 0.22f))),
-                        size = Size(edge, size.height))
-                    if (edge in 1f..(size.width - 1f)) {
-                        drawLine(tint.copy(alpha = 0.72f), Offset(edge, 0f), Offset(edge, size.height), 1.5.dp.toPx())
-                    }
-                }
                 .combinedClickable(
                     role = Role.Button,
                     onClick = onClick,
@@ -384,7 +368,7 @@ internal fun TabRow(
                 }
                 if (hint != null) Text(stringResource(hint), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium)
-                if (quota != null && quota != SessionQuota.Old) QuotaHint(quota)
+                if (quota != null && quota != SessionQuota.Old) QuotaHint(quota, tab.id)
             }
             // The texts ellipsize before the badge, never under it.
             if (trailing != null) trailing() else {
@@ -445,7 +429,7 @@ internal fun sessionQuotas(usage: List<ProviderUsage>?): Map<Tool, SessionQuota?
 }
 
 @Composable
-private fun QuotaHint(quota: SessionQuota) {
+private fun QuotaHint(quota: SessionQuota, id: String) {
     val label = when (quota) {
         SessionQuota.Old -> stringResource(R.string.quota_old)
         SessionQuota.LastEmpty -> stringResource(R.string.last_empty)
@@ -456,16 +440,37 @@ private fun QuotaHint(quota: SessionQuota) {
             stringResource(R.string.session_reset, UsageFormat.moment(it, System.currentTimeMillis(), h24))
         } ?: stringResource(R.string.session_empty)
     }
+    // One form for every state: a small bar (what is left) and its text. Nothing is drawn behind
+    // the title, and an empty quota is the same bar, empty, with the text in the error colour.
+    val remaining = when (quota) {
+        is SessionQuota.Meter -> quota.remaining
+        is SessionQuota.Empty, is SessionQuota.Partial -> 0f
+        else -> null
+    }
     val color = when (quota) {
         is SessionQuota.Meter -> levelColor(UsageMath.level(quota.used))
-        is SessionQuota.Partial, is SessionQuota.Empty -> MaterialTheme.colorScheme.onErrorContainer
+        is SessionQuota.Partial, is SessionQuota.Empty -> MaterialTheme.colorScheme.error
         SessionQuota.LastEmpty -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    if (quota is SessionQuota.Empty || quota is SessionQuota.Partial) {
-        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.small) {
-            Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), color = color,
-                style = MaterialTheme.typography.labelMedium)
-        }
-    } else Text(label, color = color, style = MaterialTheme.typography.labelMedium)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (remaining != null) QuotaMeter(remaining, color, Modifier.testTag(quotaMeterTag(id)))
+        Text(label, color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+/** Test tag of the small quota bar in the tab row [id]. */
+fun quotaMeterTag(id: String) = "quota-meter-$id"
+
+/** A 40 × 4 dp bar: [remaining] of it in [color], the rest a faint track. */
+@Composable
+private fun QuotaMeter(remaining: Float, color: Color, modifier: Modifier = Modifier) {
+    val track = color.copy(alpha = 0.22f)
+    androidx.compose.foundation.Canvas(modifier.size(width = 40.dp, height = 4.dp)) {
+        val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+        drawRoundRect(track, cornerRadius = r)
+        val w = size.width * remaining.coerceIn(0f, 1f)
+        if (w > 0f) drawRoundRect(color, size = Size(maxOf(w, size.height), size.height), cornerRadius = r)
+    }
 }

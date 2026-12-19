@@ -47,24 +47,32 @@ class ItermTabsSectionTest {
             n.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("iterm-tab-") == true
         }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
 
+    /**
+     * The remaining quota is a small bar beside its text, not a fill behind the row: a fill with an
+     * edge line ran through the title and the tool icon. The row background stays one colour.
+     */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun sessionBackgroundTracksFreeCapacity() {
+    fun quotaIsASmallBarNotARowFill() {
         var quota by mutableStateOf<SessionQuota?>(SessionQuota.Meter(0.87f))
         compose.setContent {
             LeitstandTheme(darkTheme = true) {
                 TabRow(tab("A", 0, 0, Status.Done), onClick = {}, quota = quota)
             }
         }
-        fun pixels() = compose.onNodeWithTag("iterm-tab-A").captureToImage().toPixelMap()
-        val low = pixels()
-        val y = low.height / 8
-        assertTrue(low[low.width / 10, y].red > low[low.width / 5, y].red)
+        val row = compose.onNodeWithTag("iterm-tab-A").captureToImage().toPixelMap()
+        val y = row.height / 8
+        assertEquals(row[row.width / 10, y], row[row.width * 9 / 10, y])
+        fun bar() = compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).captureToImage().toPixelMap()
+        val low = bar()
+        // 13 % left: the start is filled, the end is the bare track.
+        assertTrue(low[1, low.height / 2] != low[low.width - 2, low.height / 2])
         quota = SessionQuota.Meter(0.23f)
-        val high = pixels()
-        assertTrue(high[high.width * 7 / 10, y].green > high[high.width * 9 / 10, y].green)
+        val high = bar()
+        assertTrue(high[high.width * 7 / 10, high.height / 2] != high[high.width - 2, high.height / 2])
+        quota = SessionQuota.Empty(null)
+        compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).assertExists()
         quota = SessionQuota.Old
-        val old = pixels()
-        assertEquals(old[old.width / 10, y], old[old.width * 9 / 10, y])
+        compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun tabsFollowItermsOrderAndWaitingOnesAreCounted() {

@@ -34,6 +34,8 @@ HISTORY_MAX_POINTS = 300
 CLAUDE_URL = "https://api.anthropic.com/api/oauth/usage"
 CLAUDE_KEYCHAIN_SERVICE = "Claude Code-credentials"
 FRESH = {"codex": 30.0, "agy": 300.0, "claude": 300.0}  # seconds a reading is reused
+CLAUDE_MAX_WAIT = 6 * 3600   # longest pause after a 429, whatever Retry-After says
+CLAUDE_KEEP = 7 * 86400      # how long the last good Claude reading is still shown
 
 
 @dataclass
@@ -55,6 +57,7 @@ class Provider:
     buckets: list[Bucket] = field(default_factory=list)
     plan: str | None = None
     message: str | None = None
+    retry_at: float | None = None  # unix seconds: Anthropic asked not to ask before
 
 
 # --- time helpers ----------------------------------------------------------------------------
@@ -288,7 +291,15 @@ def claude_usage(home: str, now: float, *, read_keychain: Callable[[], str | Non
         doc = fetch(token)
     except urllib.error.HTTPError as e:
         state = "login_needed" if e.code in (401, 403) else "unavailable"
-        return Provider("claude", state, message=f"http_{e.code}")
+        retry_at = None
+        if e.code == 429:
+            try:
+                wait = float((e.headers or {}).get("Retry-After") or 0)
+            except (TypeError, ValueError):
+                wait = 0
+            if wait > 0:
+                retry_at = now + min(wait, CLAUDE_MAX_WAIT)
+        return Provider("claude", state, message=f"http_{e.code}", retry_at=retry_at)
     except Exception:  # noqa: BLE001 - network, timeout, bad JSON: the others still show
         return Provider("claude", "unavailable", message="no_answer")
     finally:
@@ -366,7 +377,10 @@ class UsageCollector:
         self.clock = clock
         self._last: dict[str, tuple[float, Provider | None]] = {}
         self._claude_delay = FRESH["claude"]
-        self._claude_last_ok: Provider | None = None
+        self._claude_next = 0.0  # no Claude request before (a 429 pushes it out)
+        # The last good reading, kept on disk next to the history (percentages only, no secret).
+        self._claude_store = self.history.path.with_name("claude-last.json") if self.history.path else None
+        self._claude_last_ok: Provider | None = self._load_claude()
         self._lock = asyncio.Lock()
 
     async def snapshot(self) -> list[dict]:
@@ -375,8 +389,10 @@ class UsageCollector:
             changed = False
             for tool, read in self.readers.items():
                 last = self._last.get(tool)
-                delay = self._claude_delay if tool == "claude" else FRESH.get(tool, 300.0)
-                if last is not None and now - last[0] < delay:
+                if tool == "claude":
+                    if now < self._claude_next:
+                        continue
+                elif last is not None and now - last[0] < FRESH.get(tool, 300.0):
                     continue
                 try:
                     p = await asyncio.to_thread(read, self.home, now)
@@ -384,11 +400,15 @@ class UsageCollector:
                     p = Provider(tool, "unavailable", message="failed")
                 if tool == "claude":
                     if p and p.message == "http_429":
+                        # Back off, and never ask before Anthropic allows it again.
                         self._claude_delay = min(3600, 2 * self._claude_delay)
+                        self._claude_next = max(now + self._claude_delay, p.retry_at or 0.0)
                     else:
                         self._claude_delay = FRESH["claude"]
+                        self._claude_next = now + FRESH["claude"]
                         if p is None or p.state != "unavailable":
                             self._claude_last_ok = p if p and p.state == "ok" else None
+                            await asyncio.to_thread(self._save_claude)
                 self._last[tool] = (now, p)
                 if p is not None and p.state == "ok":
                     t = p.measured_at or now
@@ -408,7 +428,13 @@ class UsageCollector:
         last = self._claude_last_ok
         if last:
             measured = last.measured_at
-            buckets = [b for b in last.buckets if b.resets_at is None or b.resets_at > now]
+            # A window that ended since the reading is free again: shown as reset, not dropped.
+            buckets = [b if b.resets_at is None or b.resets_at > now
+                       else Bucket(b.id, b.window, 0.0, b.scope, b.resets_at, b.disabled, "reset")
+                       for b in last.buckets]
+            if measured is None or not 0 <= now - measured < CLAUDE_KEEP or not buckets:
+                return p
+            return Provider("claude", "ok", measured, buckets, last.plan, "HTTP 429 · Cache", p.retry_at)
         else:
             # After restart the history has no model labels or reset times.
             windows = {"session": "5h", "five_hour": "5h", "weekly_all": "week", "seven_day": "week"}
@@ -417,7 +443,33 @@ class UsageCollector:
             buckets = [Bucket(key, windows[key], used) for key, (t, used) in points if t == measured]
         if measured is None or not 0 <= now - measured < 5 * 3600 or not buckets:
             return p
-        return Provider("claude", "ok", measured, buckets, last.plan if last else None, "HTTP 429 · Cache")
+        return Provider("claude", "ok", measured, buckets, None, "HTTP 429 · Cache", p.retry_at)
+
+    def _load_claude(self) -> Provider | None:
+        if self._claude_store is None:
+            return None
+        try:
+            raw = json.loads(self._claude_store.read_text())
+            buckets = [Bucket(**b) for b in raw.get("buckets", [])]
+            return Provider("claude", "ok", raw.get("measured_at"), buckets, raw.get("plan"))
+        except (OSError, ValueError, TypeError):
+            return None
+
+    def _save_claude(self) -> None:
+        if self._claude_store is None:
+            return
+        p = self._claude_last_ok
+        try:
+            if p is None:
+                self._claude_store.unlink(missing_ok=True)
+                return
+            self._claude_store.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self._claude_store.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"measured_at": p.measured_at, "plan": p.plan,
+                                       "buckets": [asdict(b) for b in p.buckets]}))
+            os.replace(tmp, self._claude_store)
+        except OSError:
+            pass
 
     def _encode(self, p: Provider) -> dict:
         out = asdict(p)

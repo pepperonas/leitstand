@@ -44,7 +44,7 @@ class TabColorTest {
     }
 
     @Test fun theFrameHasTheTabColour() {
-        section(tab(0xE5484D), mutableListOf())
+        section(tab(0xFB6B62), mutableListOf())
         val c = edge()
         val r = c shr 16 and 0xFF; val g = c shr 8 and 0xFF; val b = c and 0xFF
         assertTrue("frame pixel #%06x".format(c), r > 200 && g < 110 && b < 110)
@@ -52,22 +52,39 @@ class TabColorTest {
 
     @Test fun theMenuSetsAndClearsTheColour() {
         val picked = mutableListOf<Int?>()
-        section(tab(0x3E8FDA), picked)
+        section(tab(0x5FA3F8), picked)
         compose.onNodeWithTag(itermTabTag("S1")).performTouchInput { longClick() }
         compose.onNodeWithTag(TAB_MENU_COLOR_TAG).performClick()
-        compose.onNodeWithTag(tabColorSwatchTag(0x3E8FDA)).assertIsSelected()
-        compose.onNodeWithTag(tabColorSwatchTag(0x46A758)).performClick()
+        compose.onNodeWithTag(tabColorSwatchTag(0x5FA3F8)).assertIsSelected()
+        compose.onNodeWithTag(tabColorSwatchTag(0xB5D749)).performClick()
         compose.onNodeWithTag(itermTabTag("S1")).performTouchInput { longClick() }
         compose.onNodeWithTag(TAB_MENU_COLOR_TAG).performClick()
         compose.onNodeWithTag(TAB_COLOR_NONE_TAG).performClick()
-        assertEquals(listOf<Int?>(0x46A758, null), picked)
+        assertEquals(listOf<Int?>(0xB5D749, null), picked)
+    }
+
+    /** The same seven colours as iTerm2's Tab Color menu, in its order. */
+    @Test fun thePaletteIsITerm2s() {
+        assertEquals(listOf(0xFB6B62, 0xF6AC47, 0xF0DC4F, 0xB5D749, 0x5FA3F8, 0xC18ED9, 0x787878), TAB_COLORS)
+    }
+
+    /**
+     * iTerm2 hands its preset back converted to the display's colour space (orange #F6AC47 arrives
+     * as #EBAF5A): it is that preset, ticked, and no extra swatch appears.
+     */
+    @Test fun aPresetSetOnTheMacIsRecognised() {
+        section(tab(0xEBAF5A), mutableListOf())
+        compose.onNodeWithTag(itermTabTag("S1")).performTouchInput { longClick() }
+        compose.onNodeWithTag(TAB_MENU_COLOR_TAG).performClick()
+        compose.onNodeWithTag(tabColorSwatchTag(0xF6AC47)).assertIsSelected()
+        compose.onNodeWithTag(tabColorSwatchTag(0xEBAF5A)).assertDoesNotExist()
     }
 
     /** A colour set on the Mac that is not in the palette still shows, ticked. */
     @Test fun aColourFromTheMacIsOffered() {
-        section(tab(0xEBAF5A), mutableListOf())
+        section(tab(0x12A594), mutableListOf())
         compose.onNodeWithTag(itermTabTag("S1")).performTouchInput { longClick() }
         compose.onNodeWithTag(TAB_MENU_COLOR_TAG).performClick()
-        compose.onNodeWithTag(tabColorSwatchTag(0xEBAF5A)).assertIsSelected()
+        compose.onNodeWithTag(tabColorSwatchTag(0x12A594)).assertIsSelected()
     }
 }

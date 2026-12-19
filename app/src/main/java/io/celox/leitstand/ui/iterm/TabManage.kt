@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,8 +74,31 @@ class TabActions(
 /** Which of the tab's dialogs is open. */
 enum class TabDialog { None, Menu, Rename, Close, Color }
 
-/** The colours offered for a tab: clear, distinct hues that read on a dark and a light screen. */
-val TAB_COLORS = listOf(0xE5484D, 0xF5A524, 0xF2D649, 0x46A758, 0x12A594, 0x3E8FDA, 0x8E4EC6, 0xD6409F, 0x8B8D98)
+/**
+ * The colours offered for a tab: exactly the presets of iTerm2's Tab Color menu, in its order
+ * (sRGB values from iTerm2's ColorsMenuItemView.m), so the phone and the Mac speak the same colours.
+ */
+val TAB_COLORS = listOf(0xFB6B62, 0xF6AC47, 0xF0DC4F, 0xB5D749, 0x5FA3F8, 0xC18ED9, 0x787878)
+
+/** Names of [TAB_COLORS] for TalkBack, same order. */
+private val TAB_COLOR_NAMES = listOf(
+    R.string.tab_color_red, R.string.tab_color_orange, R.string.tab_color_yellow, R.string.tab_color_green,
+    R.string.tab_color_blue, R.string.tab_color_purple, R.string.tab_color_gray,
+)
+
+/** Largest difference per channel at which a colour still counts as one of the presets. */
+private const val PRESET_TOLERANCE = 32
+
+/**
+ * The preset [rgb] is, if any. iTerm2 hands a preset back converted to the display's colour space
+ * (its orange #F6AC47 arrives as #EBAF5A), so a close colour counts as the preset.
+ */
+fun tabColorPreset(rgb: Int): Int? = TAB_COLORS.minByOrNull { channelDistance(it, rgb) }
+    ?.takeIf { channelDistance(it, rgb) <= PRESET_TOLERANCE }
+
+private fun channelDistance(a: Int, b: Int): Int =
+    maxOf(kotlin.math.abs((a shr 16 and 0xFF) - (b shr 16 and 0xFF)),
+        kotlin.math.abs((a shr 8 and 0xFF) - (b shr 8 and 0xFF)), kotlin.math.abs((a and 0xFF) - (b and 0xFF)))
 
 /** The long-press menu and its two dialogs for one tab row titled [title]. */
 @Composable
@@ -185,23 +209,28 @@ fun tabManageFailure(result: TabManageResult, failed: Int): UiText? = when (resu
 /** Colour swatches for the tab (as in iTerm2's tab menu), plus „Keine Farbe“. [current] is ticked. */
 @Composable
 private fun TabColorDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
-    val colors = if (current != null && current !in TAB_COLORS) TAB_COLORS + current else TAB_COLORS
+    val shown = current?.let { tabColorPreset(it) ?: it }
+    val colors = if (shown != null && shown !in TAB_COLORS) TAB_COLORS + shown else TAB_COLORS
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tab_color_title)) },
         text = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 colors.forEach { rgb ->
-                    val chosen = rgb == current
+                    val chosen = rgb == shown
+                    val name = TAB_COLORS.indexOf(rgb).takeIf { it >= 0 }?.let { stringResource(TAB_COLOR_NAMES[it]) }
+                        ?: TabColor.format(rgb)
                     Box(
                         Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF000000.toInt() or rgb))
                             .border(if (chosen) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                             .selectable(selected = chosen, role = Role.RadioButton, onClick = { onPick(rgb) })
-                            .semantics { contentDescription = TabColor.format(rgb) }
+                            .semantics { contentDescription = name }
                             .testTag(tabColorSwatchTag(rgb)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (chosen) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
+                        // A dark tick on the light presets (yellow, green), a white one on the others.
+                        if (chosen) Icon(Icons.Filled.Check, contentDescription = null,
+                            tint = if (Color(0xFF000000.toInt() or rgb).luminance() > 0.5f) Color.Black else Color.White)
                     }
                 }
             }

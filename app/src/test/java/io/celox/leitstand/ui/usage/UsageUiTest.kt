@@ -133,4 +133,30 @@ class UsageUiTest {
         compose.onNodeWithText("Plus").performClick()
         compose.onNodeWithTag(USAGE_FORECAST_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
+
+    /** Anthropic refuses for a while: the app says until when, and that it is not Claude Code. */
+    @Test fun refusedReadingNamesWhenItAsksAgain() {
+        val at = now + 28 * min
+        val p = ProviderUsage(Tool.Claude, UsageState.Unavailable, message = "http_429", retryAt = at)
+        compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(p), "mac", now) } }
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val clock = UsageFormat.moment(at, now, android.text.format.DateFormat.is24HourFormat(ctx))
+        compose.onNodeWithText("Anthropic accepts the next check from $clock", substring = true).assertExists()
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Claude Code is limiting", substring = true)).assertCountEquals(0)
+    }
+
+    @Test fun cachedReadingNamesWhenItAsksAgain() {
+        val at = now + 28 * min
+        val p = codex(0.1f, 0.2f).copy(tool = Tool.Claude, message = "HTTP 429 · Cache", retryAt = at)
+        compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(p), "mac", now) } }
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val clock = UsageFormat.moment(at, now, android.text.format.DateFormat.is24HourFormat(ctx))
+        compose.onNodeWithText("next check from $clock", substring = true).assertExists()
+    }
+
+    @Test fun retryTimeIsRead() {
+        val list = io.celox.leitstand.iterm.UsageWire.providers(org.json.JSONArray(
+            """[{"tool":"claude","state":"unavailable","message":"http_429","retry_at":1800001680.0,"buckets":[]}]"""))
+        assertEquals(1_800_001_680_000L, list.single().retryAt)
+    }
 }

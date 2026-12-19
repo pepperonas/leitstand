@@ -152,6 +152,7 @@ fun MirrorScreen(
     val terminal by vm.terminal.collectAsStateWithLifecycle()
     val issue by vm.issue.collectAsStateWithLifecycle()
     val cursor by vm.cursor.collectAsStateWithLifecycle()
+    val frame by vm.frame.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val suggestedPrompt by vm.suggestedPrompt.collectAsStateWithLifecycle()
     // Back from the background (bridges were closed) or after a failure: open a new bridge.
@@ -277,9 +278,16 @@ fun MirrorScreen(
                 if (shown != null) {
                     // The live emulator stays alive and keeps being fed; only its view leaves.
                     val t = terminal
-                    val font = if (t != null && area.width > 0 && area.height > 0) mirrorFont(t.cols, t.rows, sizing, density) else phoneFont
+                    val font = when {
+                        ui.phoneFormat -> phoneFont
+                        t != null && area.width > 0 && area.height > 0 -> mirrorFont(t.cols, t.rows, sizing, density)
+                        else -> phoneFont
+                    }
+                    // Auto format: the history is wrapped to the phone like the live view.
+                    val cols = if (ui.phoneFormat && area.width > 0) reflowColumns(area.width, font, density) else 0
+                    val lines = remember(shown.lines, cols) { if (cols > 0) reflow(shown.lines, cols).lines else shown.lines }
                     Column(Modifier.fillMaxSize()) {
-                        HistoryView(shown.lines, fontSp = font, modifier = Modifier.weight(1f).fillMaxWidth(),
+                        HistoryView(lines, fontSp = font, modifier = Modifier.weight(1f).fillMaxWidth(),
                             onUse = { text ->
                                 injectedText = if (currentDraft.isBlank()) text else "$currentDraft\n$text"
                                 injectedToken++
@@ -287,7 +295,16 @@ fun MirrorScreen(
                             }, onLeave = vm::closeHistory)
                         HistoryOverlay(shown, onClose = vm::closeHistory)
                     }
-                } else MirrorTerminalView(
+                } else if (ui.phoneFormat) ReflowView(
+                    frame = frame,
+                    fontSp = phoneFont,
+                    onPullDown = { if (live) vm.openHistory() },
+                    onZoomed = { factor ->
+                        phoneFont = (phoneFont * factor).coerceIn(MirrorLayout.MIN_READABLE_FONT, MirrorLayout.MAX_FONT)
+                        prefs.phoneFont = phoneFont
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                ) else MirrorTerminalView(
                     terminal = terminal,
                     cursor = cursor,
                     view = viewport,

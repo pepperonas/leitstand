@@ -185,6 +185,11 @@ class MirrorViewModel(
     /** Cursor (column to row) of the last frame: a view wider than the screen pans to it. */
     val cursor: StateFlow<Pair<Int, Int>> = _cursor.asStateFlow()
 
+    private val _frame = MutableStateFlow<Frame?>(null)
+
+    /** The newest screen of the tab, for the wrapped phone view ([ReflowView]). */
+    val frame: StateFlow<Frame?> = _frame.asStateFlow()
+
     private val _suggestedPrompt = MutableStateFlow<String?>(null)
     /** Ghost / suggested prompt visible on the terminal's input line, if any (copied into [PromptEditor] on `Tab`). */
     val suggestedPrompt: StateFlow<String?> = _suggestedPrompt.asStateFlow()
@@ -386,6 +391,7 @@ class MirrorViewModel(
         } else checkNotNull(t)
         target.feed(bytes)
         lastFrame = frame
+        _frame.value = frame
         updateInteraction(frame)
         _cursor.value = frame.cursorX to frame.cursorY
         _suggestedPrompt.value = PromptSuggestion.extract(frame, _ui.value.tool, tabWaiting)

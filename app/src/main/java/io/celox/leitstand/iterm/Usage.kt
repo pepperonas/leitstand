@@ -34,6 +34,8 @@ data class ProviderUsage(
     val buckets: List<UsageBucket> = emptyList(),
     val plan: String? = null,
     val message: String? = null,
+    /** When the provider allows the next reading (Anthropic after "too many requests"), epoch ms. */
+    val retryAt: Long? = null,
 )
 
 internal object UsageWire {
@@ -46,7 +48,7 @@ internal object UsageWire {
         val tool = Tool.entries.firstOrNull { it.wire == o.optString("tool") && it != Tool.Shell } ?: return null
         val state = UsageState.entries.firstOrNull { it.wire == o.optString("state") } ?: UsageState.Unavailable
         val buckets = o.optJSONArray("buckets")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::bucket) } }
-        return ProviderUsage(tool, state, seconds(o, "measured_at"), buckets.orEmpty(), str(o, "plan"), str(o, "message"))
+        return ProviderUsage(tool, state, seconds(o, "measured_at"), buckets.orEmpty(), str(o, "plan"), str(o, "message"), seconds(o, "retry_at"))
     }
 
     private fun bucket(o: JSONObject): UsageBucket? {

@@ -28,7 +28,8 @@ internal fun commands(tool: Tool?): List<AgentCommandSpec> = buildList {
     if (tool == null || tool == Tool.Shell) return@buildList
     add(AgentCommandSpec("/plan", R.string.cmd_plan, true))
     if (tool != Tool.Codex) add(AgentCommandSpec("/btw", R.string.cmd_btw, true))
-    if (tool != Tool.Agy) add(AgentCommandSpec("/model", R.string.cmd_model))
+    // Claude Code takes the model as an argument (/model opus); Codex opens its own picker.
+    if (tool != Tool.Agy) add(AgentCommandSpec("/model", R.string.cmd_model, tool == Tool.Claude))
     when (tool) {
         Tool.Codex -> {
             add(AgentCommandSpec("/status", R.string.cmd_status))
@@ -50,7 +51,8 @@ internal fun commands(tool: Tool?): List<AgentCommandSpec> = buildList {
 
 internal fun commandInput(spec: AgentCommandSpec, text: String): String {
     val arg = if (spec.arguments) text.filterNot { it.isISOControl() }.trim() else ""
-    return spec.command + if (arg.isEmpty()) "" else " $arg"
+    // A command that takes an argument ends with a space, so what is typed next is the argument.
+    return spec.command + if (spec.arguments) " $arg" else ""
 }
 
 internal fun encoded(code: Int, shift: Boolean = false, ctrl: Boolean = false, alt: Boolean = false) =

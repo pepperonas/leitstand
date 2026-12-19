@@ -306,10 +306,17 @@ private fun ProviderCard(a: Availability) {
             }
             when (p.state) {
                 UsageState.LoginNeeded -> Text(stringResource(R.string.usage_login_needed, name))
-                UsageState.Unavailable -> Text(if (p.message == "http_429") stringResource(R.string.usage_limited)
-                    else stringResource(R.string.usage_unavailable, name))
+                UsageState.Unavailable -> Text(when {
+                    p.message != "http_429" -> stringResource(R.string.usage_unavailable, name)
+                    p.retryAt != null && p.retryAt > now -> stringResource(R.string.usage_limited_until, retryClock(p.retryAt, now))
+                    else -> stringResource(R.string.usage_limited)
+                })
                 UsageState.Ok -> {
-                    status(a)?.let { Text(if (a.cached) stringResource(R.string.usage_cached) else it,
+                    status(a)?.let { Text(when {
+                            !a.cached -> it
+                            p.retryAt != null && p.retryAt > now -> stringResource(R.string.usage_cached_until, retryClock(p.retryAt, now))
+                            else -> stringResource(R.string.usage_cached)
+                        },
                         color = muted, style = MaterialTheme.typography.labelMedium) }
                     if (!expanded) {
                         a.groups.sortedByDescending { it.narrowest.used }.forEach { group ->
@@ -450,4 +457,11 @@ fun UsageSheet(providers: List<ProviderUsage>, host: String, onDismiss: () -> Un
     ) {
         UsageSheetContent(providers, host, now)
     }
+}
+
+/** The time of the next allowed reading, as the phone shows times ("14:30" or "Sat, 14:30"). */
+@Composable
+private fun retryClock(at: Long, now: Long): String {
+    val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+    return UsageFormat.moment(at, now, h24)
 }

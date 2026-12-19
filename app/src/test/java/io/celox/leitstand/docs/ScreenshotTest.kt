@@ -1,5 +1,9 @@
 package io.celox.leitstand.docs
 
+import io.celox.leitstand.iterm.Frame
+import io.celox.leitstand.ui.iterm.ReflowView
+import io.celox.leitstand.ui.iterm.reflow
+import io.celox.leitstand.ui.iterm.reflowColumns
 import io.celox.leitstand.files.FakeRemoteFiles
 import io.celox.leitstand.files.FileCache
 import io.celox.leitstand.files.OpenedFiles
@@ -200,8 +204,8 @@ abstract class ScreenshotTest {
 
     private val tabs = listOf(
         tab("t1", 0, "fix flaky test", "~/projects/webshop", "claude", "waiting"),
-        tab("t2", 1, "docs: release notes", "~/projects/webshop", "codex", "running", "#12a594"),
-        tab("t3", 2, "ui: dark mode toggle", "~/projects/dashboard", "agy", "done", "#8e4ec6"),
+        tab("t2", 1, "docs: release notes", "~/projects/webshop", "codex", "running", "#5fa3f8"),
+        tab("t3", 2, "ui: dark mode toggle", "~/projects/dashboard", "agy", "done", "#c18ed9"),
         tab("t4", 3, "logs", "~/projects/infra", "shell", "unknown"),
     )
 
@@ -380,30 +384,6 @@ abstract class ScreenshotTest {
 
     // --- the mirror, rebuilt from its parts (see the class comment) ------------------------------
 
-    /**
-     * The live terminal stand-in: as many whole lines as fit, from the top, in the terminal's font
-     * and colours (the lines go through the history's own styling, [historyLineText]).
-     */
-    @Composable
-    private fun LiveLines(lines: List<List<Run>>, fontSp: Float) {
-        val density = LocalDensity.current.density
-        val cell = monospaceCell(fontSp * density)
-        val style = TextStyle(
-            fontFamily = FontFamily.Monospace, fontSize = fontSp.sp, lineHeight = (cell.height / density).sp,
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-            color = TermlibBackendFactory.Foreground,
-        )
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val fit = (constraints.maxHeight / cell.height).toInt()
-            Column(Modifier.padding(horizontal = 4.dp)) {
-                lines.takeLast(fit).forEach { line ->
-                    Text(historyLineText(line), style = style, softWrap = false, maxLines = 1,
-                        modifier = Modifier.height((cell.height / density).dp))
-                }
-            }
-        }
-    }
-
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun Mirror(lines: List<List<Run>>, history: MirrorHistory, images: List<PreparedAttachment>) {
@@ -424,10 +404,19 @@ abstract class ScreenshotTest {
                 Box(Modifier.weight(1f).fillMaxWidth().background(TermlibBackendFactory.Background)) {
                     if (history is MirrorHistory.Shown) {
                         Column(Modifier.fillMaxSize()) {
-                            HistoryView(lines, fontSp = 11f, modifier = Modifier.weight(1f).fillMaxWidth())
+                            // Auto format wraps the history to the phone, as the app does.
+                            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                                val cols = reflowColumns(constraints.maxWidth, 11f, LocalDensity.current.density)
+                                HistoryView(reflow(lines, cols).lines, fontSp = 11f, modifier = Modifier.fillMaxSize())
+                            }
                             HistoryOverlay(history, onClose = {})
                         }
-                    } else LiveLines(lines, fontSp = 11f)
+                    } else ReflowView(
+                        // The real phone view: the Mac's lines wrapped to the phone.
+                        Frame("S1", lines.maxOf { l -> l.sumOf { it.text.length } }, lines.size,
+                            cursorX = 2, cursorY = lines.lastIndex, lines = lines),
+                        fontSp = 11f, onPullDown = {}, onZoomed = {}, modifier = Modifier.fillMaxSize(),
+                    )
                 }
                 AgentBar(onSend = {}, shortcuts = shortcuts(), onEditShortcut = {}, modifier = Modifier.padding(top = 4.dp))
                 AttachmentRow(images = images, upload = null, onRemove = {}, onCancel = {}, modifier = Modifier.padding(top = 4.dp))

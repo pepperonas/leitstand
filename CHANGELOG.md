@@ -4,6 +4,15 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-12-19
+
+- The mirror now wraps the Mac terminal's lines to the phone itself, in a readable font and without sideways panning. Separator lines are cut to the phone's width, and a short screen sits at the bottom next to the prompt field. Two fingers change the font size, dragging down opens the history. The Mac window stays as it is; the real terminal view is still available under Menu → Auto format.
+- The history uses the same fixed-width font as the terminal. On some phones it was set in a proportional font.
+- A session's quota in the tab list is a small bar with text. The fill with an edge line behind the title is gone; an empty quota looks the same and no longer has a red chip.
+- Tab colours are the same seven as in iTerm2's Tab Color menu, in the same order. A colour set on the Mac is recognised as the matching one.
+- "/model" is inserted with a space for Claude Code, so the model name no longer sticks to the command.
+- When Anthropic refuses the Claude limit check, the helper now waits as long as Anthropic asks instead of asking again every five minutes and extending the block. Until then the app shows the last known state and names the time of the next check. The state survives a restart; windows that have passed count as reset (helper 0.11.0).
+
 ## [0.14.11] - 2026-12-18
 
 - Restored the static quota display from 0.14.8, including reset times.

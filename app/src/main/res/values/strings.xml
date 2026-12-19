@@ -536,7 +536,7 @@
     <string name="quota_strip">Remaining limits  ›</string>
     <string name="quota_empty">None left</string>
     <string name="quota_free">%1$s free</string>
-    <string name="quota_pending">Awaiting reading</string>
+    <string name="quota_pending">Reset</string>
     <string name="quota_shared">Shared across models</string>
     <string name="last_empty" formatted="false">Last seen at 0 % · Outdated</string>
     <string name="quota_old">Last known only</string>
@@ -557,8 +557,8 @@
     <string name="usage_login_needed">Open %1$s on the computer and sign in; then the numbers appear here.</string>
     <string name="usage_unavailable">%1$s did not report its limits. The app will try again later.</string>
     <string name="usage_last_success">Last successful check %1$s</string>
-    <string name="usage_cached">Last known only · Claude Code is limiting requests.</string>
-    <string name="usage_limited">Claude Code is limiting requests. The app will try again later.</string>
+    <string name="usage_cached">Last known only · Anthropic is not answering limit checks right now.</string>
+    <string name="usage_limited">Anthropic is not answering limit checks right now. The app asks again later.</string>
     <string name="usage_used_up">used up</string>
     <string name="usage_not_applying">Inactive</string>
     <string name="usage_reset_since">Reset since the last use</string>
@@ -622,4 +622,13 @@
     <string name="hist_prompt">Prompts</string>
     <string name="issue_subscription">Claude cannot use your subscription. Check your account and billing, then resend.</string>
     <string name="issue_model">Limit reached. Use the arrows to select Switch model, then press Enter.</string>
+    <string name="usage_limited_until">Anthropic accepts the next check from %1$s.</string>
+    <string name="usage_cached_until">Last known · next check from %1$s</string>
+    <string name="tab_color_red">Red</string>
+    <string name="tab_color_orange">Orange</string>
+    <string name="tab_color_yellow">Yellow</string>
+    <string name="tab_color_green">Green</string>
+    <string name="tab_color_blue">Blue</string>
+    <string name="tab_color_purple">Purple</string>
+    <string name="tab_color_gray">Gray</string>
 </resources>

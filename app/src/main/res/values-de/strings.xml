@@ -522,7 +522,7 @@
     <string name="quota_strip">Freie Kontingente  ›</string>
     <string name="quota_empty">Leer</string>
     <string name="quota_free">%1$s frei</string>
-    <string name="quota_pending">Messung ausstehend</string>
+    <string name="quota_pending">Zurückgesetzt</string>
     <string name="quota_shared">Für alle Modelle</string>
     <string name="last_empty" formatted="false">Zuletzt 0 % frei · Stand veraltet</string>
     <string name="quota_old">Nur letzter Stand</string>
@@ -543,8 +543,8 @@
     <string name="usage_login_needed">Öffne %1$s am Rechner und melde dich an; danach erscheinen die Zahlen hier.</string>
     <string name="usage_unavailable">%1$s meldet gerade keine Limits. Die App versucht es später erneut.</string>
     <string name="usage_last_success">Letzter erfolgreicher Abruf %1$s</string>
-    <string name="usage_cached">Nur letzter Stand · Claude Code begrenzt die Abfragen.</string>
-    <string name="usage_limited">Claude Code begrenzt gerade die Abfragen. Die App versucht es später erneut.</string>
+    <string name="usage_cached">Nur letzter Stand · Anthropic beantwortet gerade keine Abfrage.</string>
+    <string name="usage_limited">Anthropic beantwortet gerade keine Abfrage der Limits. Die App fragt später wieder.</string>
     <string name="usage_used_up">aufgebraucht</string>
     <string name="usage_not_applying">Inaktiv</string>
     <string name="usage_reset_since">Seit der letzten Nutzung zurückgesetzt</string>
@@ -608,4 +608,13 @@
     <string name="hist_prompt">Prompts</string>
     <string name="issue_subscription">Claude kann dein Abo nicht nutzen. Prüfe Konto und Abrechnung. Sende die Nachricht danach erneut.</string>
     <string name="issue_model">Limit erreicht. Wähle „Switch model“ mit den Pfeiltasten und bestätige mit Enter.</string>
+    <string name="usage_limited_until">Anthropic lässt die nächste Abfrage ab %1$s zu.</string>
+    <string name="usage_cached_until">Letzter Stand · nächste Abfrage ab %1$s</string>
+    <string name="tab_color_red">Rot</string>
+    <string name="tab_color_orange">Orange</string>
+    <string name="tab_color_yellow">Gelb</string>
+    <string name="tab_color_green">Grün</string>
+    <string name="tab_color_blue">Blau</string>
+    <string name="tab_color_purple">Lila</string>
+    <string name="tab_color_gray">Grau</string>
 </resources>

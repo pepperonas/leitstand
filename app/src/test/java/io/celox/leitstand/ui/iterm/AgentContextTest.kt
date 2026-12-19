@@ -44,4 +44,12 @@ class AgentContextTest {
         }
         assertEquals("/status", commandInput(commands(Tool.Codex).single { it.command == "/status" }, "unused"))
     }
+
+    /** A command that takes something after it ends with a space, so typing goes on as an argument (not „/modelOpus“). */
+    @Test fun aCommandWaitingForItsArgumentEndsWithASpace() {
+        assertEquals("/model ", commandInput(commands(Tool.Claude).single { it.command == "/model" }, ""))
+        assertEquals("/model opus", commandInput(commands(Tool.Claude).single { it.command == "/model" }, "opus"))
+        assertEquals("/plan ", commandInput(commands(Tool.Claude).single { it.command == "/plan" }, "  "))
+        assertEquals("/model", commandInput(commands(Tool.Codex).single { it.command == "/model" }, ""))
+    }
 }

@@ -264,5 +264,73 @@ def test_claude_throttling_preserves_timestamp_and_backs_off(tmp_path):
     t[0] += 300
     assert run(c.snapshot())[0]["measured_at"] == NOW + 600
     t[0] += 60
-    assert run(c.snapshot())[0]["state"] == "unavailable"
+    shown = run(c.snapshot())[0]
+    assert shown["state"] == "ok" and shown["message"] == "HTTP 429 · Cache"
+    assert [(b["used"], b["note"]) for b in shown["buckets"]] == [(0.0, "reset")]
     assert len(history.get("claude/session")) == 2
+
+
+
+def _limited(retry_at=None):
+    return Provider("claude", "unavailable", message="http_429", retry_at=retry_at)
+
+
+def _reading(at, five=0.9, week=0.3):
+    return Provider("claude", "ok", at, [usage.Bucket("five_hour", "5h", five, resets_at=at + 1000),
+                                          usage.Bucket("seven_day", "week", week, resets_at=at + 5 * 86400)])
+
+
+def test_claude_waits_as_long_as_anthropic_asks(tmp_path):
+    calls = []
+    t = [NOW]
+
+    def read(h, n):
+        calls.append(n)
+        return _limited(retry_at=n + 1688)
+
+    c = UsageCollector(str(tmp_path), history=History(None), clock=lambda: t[0], readers={"claude": read})
+    run(c.snapshot())
+    for step in (301, 600, 1600):  # past the usual pause, but Anthropic said 28 minutes
+        t[0] = NOW + step
+        run(c.snapshot())
+    assert len(calls) == 1
+    t[0] = NOW + 1700
+    run(c.snapshot())
+    assert len(calls) == 2
+
+
+def test_claude_last_reading_survives_a_restart_and_old_windows_count_as_reset(tmp_path):
+    path = tmp_path / "usage-history.json"
+    t = [NOW]
+    first = UsageCollector(str(tmp_path), history=History(path), clock=lambda: t[0],
+                           readers={"claude": lambda h, n: _reading(n)})
+    run(first.snapshot())
+    # Hours later the daemon has restarted and Anthropic refuses to answer.
+    t[0] = NOW + 6 * 3600
+    again = UsageCollector(str(tmp_path), history=History(path), clock=lambda: t[0],
+                           readers={"claude": lambda h, n: _limited(retry_at=n + 600)})
+    shown, = run(again.snapshot())
+    assert shown["state"] == "ok" and shown["measured_at"] == NOW
+    by_id = {b["id"]: b for b in shown["buckets"]}
+    assert (by_id["five_hour"]["used"], by_id["five_hour"]["note"]) == (0.0, "reset")  # 5 h passed: free again
+    assert by_id["seven_day"]["used"] == 0.3 and by_id["seven_day"]["note"] is None
+    assert shown["retry_at"] == NOW + 6 * 3600 + 600
+
+
+def test_claude_reading_store_holds_no_secret(tmp_path, monkeypatch):
+    path = tmp_path / "usage-history.json"
+    c = UsageCollector(str(tmp_path), history=History(path), clock=lambda: NOW,
+                       readers={"claude": lambda h, n: _reading(n)})
+    run(c.snapshot())
+    stored = (tmp_path / "claude-last.json").read_text()
+    assert "five_hour" in stored and "Bearer" not in stored and "token" not in stored.lower()
+
+
+def test_claude_429_carries_when_to_ask_again(tmp_path, monkeypatch):
+    (tmp_path / ".claude").mkdir()
+
+    def fetch(token):
+        raise urllib.error.HTTPError(usage.CLAUDE_URL, 429, "Too Many", {"Retry-After": "1688"}, None)
+
+    p = usage.claude_usage(str(tmp_path), NOW, read_keychain=lambda: json.dumps({"claudeAiOauth": {"accessToken": "x"}}), fetch=fetch)
+    assert p.message == "http_429" and p.retry_at == NOW + 1688

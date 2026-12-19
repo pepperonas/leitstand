@@ -161,7 +161,7 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse
     val highlight = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
     val style = remember(fontSp, cell, density) {
         TextStyle(
-            fontFamily = FontFamily.Monospace,
+            fontFamily = TerminalFont,
             fontSize = fontSp.sp,
             lineHeight = (cell.height / density).sp,
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),

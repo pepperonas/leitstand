@@ -102,7 +102,7 @@
    "Changes view: uncommitted changes, new files and recent commits of the tab's project, read-only over SSH",
    "Own prompt shortcuts at the front of the mirror's key bar",
    "Home-screen widget and Quick Settings tile with the number of waiting and working agents",
-   "Auto format fits the view locally on the phone and keeps the desktop window unchanged",
+   "Auto format wraps the Mac terminal's lines to the phone in a readable font, without sideways panning, and keeps the desktop window unchanged",
    "History: the last 1000 lines of a tab, with long-press multi-line copy",
    "Floating action button to browse folders and subfolders, create new folders and start Claude Code, Codex or Antigravity in a new iTerm2 tab on the Mac",
    "Send up to 10 images per prompt over the session's SSH connection, also from Android's share sheet",
@@ -185,7 +185,7 @@
     "name": "Which agent still has room?",
     "acceptedAnswer": {
      "@type": "Answer",
-     "text": "The recommendation applies to the named model group. At 0%, the host card shows when the model group becomes available again. If several limits are exhausted, the last reset counts. The time is omitted if any required reset is unknown. Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Groups with 0% left appear before the available alternative. If all reported groups are exhausted, the session turns grey and stays accessible. “Last seen at 0 %” marks an older reading."
+     "text": "The recommendation applies to the named model group. Reset times appear under each limit. Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Groups with 0% left appear before the available alternative. If all reported groups are exhausted, the session turns grey and stays accessible. “Last seen at 0 %” marks an older reading."
     }
    },
    {
@@ -582,7 +582,7 @@
         </details>
         <details class="faq-item">
           <summary data-i18n="faq.q3">Which agent still has room?</summary>
-          <p data-i18n="faq.q3a">The recommendation applies to the named model group. At 0%, the host card shows when the model group becomes available again. If several limits are exhausted, the last reset counts. The time is omitted if any required reset is unknown. Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Groups with 0% left appear before the available alternative. If all reported groups are exhausted, the session turns grey and stays accessible. “Last seen at 0 %” marks an older reading.</p>
+          <p data-i18n="faq.q3a">The recommendation applies to the named model group. Reset times appear under each limit. Tap Remaining limits on a host. With 70% left for five hours and 20% for the week, the comparison uses 20%. Shared limits also apply to each model group. Cached readings and readings older than 15 minutes are excluded. Tap a card to see when each limit resets. Groups with 0% left appear before the available alternative. If all reported groups are exhausted, the session turns grey and stays accessible. “Last seen at 0 %” marks an older reading.</p>
         </details>
         <details class="faq-item">
           <summary data-i18n="faq.q4">Does it work without a Mac?</summary>
@@ -636,7 +636,7 @@
 
     <section class="section legal" aria-labelledby="l-h">
       <h2 id="l-h" data-i18n="l.h">What it does not do (yet)</h2>
-      <p data-i18n="l.p">The Mac has to be awake, with iTerm2 and the helper running. Auto format and zoom only affect the phone. The desktop terminal keeps its size. The history shows the last 1000 lines, without search (long-press lines to copy them). An image path is valid only on the machine where the SSH connection ends, and sending from a mirror presses Enter. The terminal and the iTerm2 tabs are in daily use on a real phone; sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on one.</p>
+      <p data-i18n="l.p">The Mac has to be awake, with iTerm2 and the helper running. Auto format wraps lines only on the phone; the desktop terminal keeps its size. Full-screen layouts read better with Auto format off. The history shows the last 1000 lines, without search (long-press lines to copy them). An image path is valid only on the machine where the SSH connection ends, and sending from a mirror presses Enter. The terminal and the iTerm2 tabs are in daily use on a real phone; sending images, starting agents, the history view and installing an update are covered by unit tests but have not yet been tried on one.</p>
     </section>
   </main>
 

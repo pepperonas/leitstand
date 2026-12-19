@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.14.11-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-969-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-21.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-14.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.15.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-988-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-21.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-15.1k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -127,7 +127,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
   oder Abschicken. Im ⋮-Menü liegen die Änderungen,
-  Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an). Mit zwei Fingern zoomst du, mit einem verschiebst du die Ansicht. Das Desktopfenster behält seine Größe.
+  Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an). Mit Auto-Format bricht das Handy die Zeilen auf seine Breite um, lesbar und ohne seitliches Verschieben; mit zwei Fingern änderst du die Schriftgröße. Ausgeschaltet siehst du das echte Terminal, das du zoomst und verschiebst. Das Desktopfenster behält seine Größe.
 - **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
   Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
   je Kurzbefehl einstellbar; langes Drücken bearbeitet, „+“ legt neue an (auch unter
@@ -172,7 +172,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 
 ### Fragen, Befehle und Verlauf
 
-Die Empfehlung nennt die Modellgruppe mit dem größten freien Anteil. Bei Antigravity können Gemini-Kontingente leer sein, während Claude und GPT noch Kapazität haben. Bei 0 % zeigt die Host-Karte direkt unter der Modellgruppe, wann sie wieder frei ist. Wenn mehrere Limits ausgeschöpft sind, zählt der letzte Reset. Fehlt eine Zeitangabe, bleibt die Uhrzeit offen. Schalte Auto-Format aus und wieder ein, um die ganze Terminalbreite zu sehen.
+Die Empfehlung nennt die Modellgruppe mit dem größten freien Anteil. Bei Antigravity können Gemini-Kontingente leer sein, während Claude und GPT noch Kapazität haben. Bei 0 % zeigt die Host-Karte direkt unter der Modellgruppe, wann sie wieder frei ist. Wenn mehrere Limits ausgeschöpft sind, zählt der letzte Reset. Fehlt eine Zeitangabe, bleibt die Uhrzeit offen.
 
 - **Frage öffnen** sendet bei einer erkannten Codex-Rückfrage einmal ⇧←. Prüfe die Auswahl im Terminal, navigiere mit den Pfeilen und bestätige mit Enter. Unter **Tasten** findest du weitere Kombinationen und kannst die automatische Erkennung abschalten.
 - Die Slash-Palette ist vorübergehend deaktiviert. Befehle lassen sich weiterhin direkt eingeben.
@@ -278,7 +278,7 @@ Grenzen:
   „Nicht verbunden“.
 - Die Änderungen-Ansicht zeigt bis 1,5 MB Änderungen und 2000 Zeilen je Datei; Repositorys mit
   einem Filternamen, der `=` enthält, liest sie zur Sicherheit gar nicht.
-- Auto-Format passt nur die Ansicht auf dem Handy an. Bei langen Zeilen kannst du seitlich scrollen.
+- Auto-Format bricht die Zeilen nur auf dem Handy um. Vollbild-Layouts wie Tabellen oder Fortschrittsbalken liest du besser in der echten Terminalansicht (Auto-Format aus).
 - Der Verlauf zeigt die letzten 1000 Zeilen, ohne Suche; Zeilen lassen sich per langem Druck kopieren.
 - Ein Bildpfad gilt auf dem Rechner, auf dem die SSH-Verbindung endet. Läuft im Tab selbst ein
   `ssh` auf einen dritten Rechner, findet der Agent die Datei dort nicht, und die App merkt das

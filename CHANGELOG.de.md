@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.15.0] - 2026-12-19
+
+- Der Spiegel bricht die Zeilen des Mac-Terminals jetzt selbst auf Handybreite um, in lesbarer Schrift und ohne seitliches Verschieben. Trennlinien werden auf Handybreite gekürzt, kurze Bildschirme stehen unten am Eingabefeld. Zwei Finger ändern die Schriftgröße, Ziehen nach unten öffnet den Verlauf. Das Mac-Fenster bleibt unverändert, die echte Terminalansicht gibt es weiter über Menü → Auto-Format.
+- Der Verlauf nutzt dieselbe Festbreitenschrift wie das Terminal. Auf manchen Handys stand er vorher in einer Proportionalschrift.
+- Das Kontingent einer Session steht in der Tab-Liste als kleiner Balken mit Text. Die Fläche mit Kante hinter dem Titel ist entfernt, ein leeres Kontingent sieht genauso aus und hat keinen roten Chip mehr.
+- Die Tab-Farben sind dieselben sieben wie im Tab-Color-Menü von iTerm2, in derselben Reihenfolge. Eine am Mac gesetzte Farbe wird als die passende erkannt.
+- „/model“ wird bei Claude Code mit Leerzeichen eingefügt, damit der Modellname nicht direkt am Befehl klebt.
+- Wenn Anthropic die Abfrage der Claude-Limits ablehnt, wartet der Hilfsdienst so lange, wie Anthropic verlangt, statt alle fünf Minuten neu zu fragen und die Sperre zu verlängern. Bis dahin zeigt die App den letzten bekannten Stand und nennt die Uhrzeit der nächsten Abfrage. Der Stand überlebt einen Neustart, abgelaufene Fenster zählen als zurückgesetzt (Hilfsdienst 0.11.0).
+
 ## [0.14.11] - 2026-12-18
 
 - Die statische Kontingentansicht aus 0.14.8 ist zurück. Die Freigabezeiten bleiben sichtbar.
