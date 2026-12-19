@@ -36,6 +36,7 @@ data class ProviderUsage(
     val message: String? = null,
     /** When the provider allows the next reading (Anthropic after "too many requests"), epoch ms. */
     val retryAt: Long? = null,
+    val subscriptionWarning: Boolean = false,
 )
 
 internal object UsageWire {

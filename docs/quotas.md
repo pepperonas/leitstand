@@ -1,5 +1,7 @@
 # Which agent has room left?
 
+“Check plan” appears on the affected Claude session and in the quota overview. Update the helper to 0.11.1 and open Remaining limits to access billing.
+
 When Claude Code cannot use a subscription, the live terminal shows a billing link. The message alone does not confirm an overdue payment.
 
 At 0%, the host card shows when the model group becomes available again. If several limits are exhausted, the last reset counts. The time is omitted if any required reset is unknown.

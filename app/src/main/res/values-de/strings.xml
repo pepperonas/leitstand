@@ -619,4 +619,6 @@
     <string name="tab_color_purple">Lila</string>
     <string name="tab_color_gray">Grau</string>
     <string name="quota_as_of">Stand %1$s</string>
+    <string name="subscription_short">Abo prüfen</string>
+    <string name="subscription_session">Claude Code kann das Abo in einer Session nicht nutzen. Prüfe Konto und Abrechnung.</string>
 </resources>

@@ -295,3 +295,12 @@ def test_codex_queued_question_above_composer():
     assert not classify.queued(rows + ["new activity", "› next"])
     assert not classify.queued(rows[:3] + rows[4:])
     assert classify.hint("claude", rows, "running") is None
+
+
+def test_claude_subscription_hint():
+    lines = ["Claude Code can’t use your Claude sub", "scription, usually because a payment is past due"]
+    assert classify.hint("claude", lines, "done") == "subscription"
+    assert classify.hint("codex", lines, "done") is None
+    assert classify.hint("claude", lines, "running") is None
+    assert classify.hint("claude", lines + ["❯ Next task"], "done") is None
+    assert classify.hint("claude", ["https://claude.ai/settings/billing"], "done") is None

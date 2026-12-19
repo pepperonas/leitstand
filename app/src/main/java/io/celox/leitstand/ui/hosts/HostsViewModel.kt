@@ -139,7 +139,7 @@ class HostsViewModel(
     val bridgeUsage: StateFlow<Map<Long, List<io.celox.leitstand.iterm.ProviderUsage>>> =
         (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
             if (map.isEmpty()) flowOf(emptyMap())
-            else combine(map.map { (id, b) -> b.usage.map { id to it } }) { pairs ->
+            else combine(map.map { (id, b) -> b.displayUsage.map { id to it } }) { pairs ->
                 pairs.mapNotNull { (id, u) -> u?.let { id to it } }.toMap()
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

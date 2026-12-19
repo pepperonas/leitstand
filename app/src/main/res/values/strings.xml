@@ -633,4 +633,6 @@
     <string name="tab_color_purple">Purple</string>
     <string name="tab_color_gray">Gray</string>
     <string name="quota_as_of">As of %1$s</string>
+    <string name="subscription_short">Check plan</string>
+    <string name="subscription_session">Claude Code cannot use the subscription in one session. Check your account and billing.</string>
 </resources>

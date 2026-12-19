@@ -295,7 +295,8 @@ internal fun TabRow(
     quota: SessionQuota? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val empty = quota is SessionQuota.Empty
+    val billing = tab.tool == Tool.Claude && tab.hint == "subscription"
+    val empty = !billing && quota is SessionQuota.Empty
     val waiting = tab.status == Status.Waiting
     var dialog by remember { mutableStateOf(TabDialog.None) }
     val title = tab.title.ifBlank { stringResource(toolName(tab.tool)) }
@@ -368,12 +369,14 @@ internal fun TabRow(
                 }
                 if (hint != null) Text(stringResource(hint), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium)
-                if (quota != null && quota != SessionQuota.Old) QuotaHint(quota, tab.id)
+                if (!billing && quota != null && quota != SessionQuota.Old) QuotaHint(quota, tab.id)
             }
             // The texts ellipsize before the badge, never under it.
             if (trailing != null) trailing() else {
             if (tab.status != Status.Unknown) Spacer(Modifier.width(8.dp))
-            when (tab.status) {
+            if (billing) StatusBadge(stringResource(R.string.subscription_short),
+                MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+            else when (tab.status) {
                 Status.Waiting -> StatusBadge(
                     stringResource(R.string.iterm_status_waiting),
                     MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary,

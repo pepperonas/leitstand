@@ -177,6 +177,7 @@ class ItermBridge(
 
     /** The AI tools' limits on this machine; null until read (or the helper cannot tell). */
     val usage: StateFlow<List<ProviderUsage>?> = _usage.asStateFlow()
+    val displayUsage = kotlinx.coroutines.flow.combine(usage, state, ::withTabWarnings)
 
     /** Reads the limits now; false if the helper did not answer. */
     suspend fun refreshUsage(timeoutMs: Long = USAGE_TIMEOUT_MS): Boolean {
@@ -814,4 +815,12 @@ class ItermBridge(
             }
         }
     }
+}
+
+
+internal fun withTabWarnings(usage: List<ProviderUsage>?, state: BridgeState): List<ProviderUsage>? {
+    if (state !is BridgeState.Ready || state.tabs.none { it.tool == Tool.Claude && it.hint == "subscription" }) return usage
+    val current = usage.orEmpty()
+    val row = current.firstOrNull { it.tool == Tool.Claude } ?: ProviderUsage(Tool.Claude, UsageState.Unavailable)
+    return current.filterNot { it.tool == Tool.Claude } + row.copy(subscriptionWarning = true)
 }

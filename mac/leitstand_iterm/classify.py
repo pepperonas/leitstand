@@ -184,6 +184,14 @@ def queued(lines: list[str]) -> bool:
 
 
 def hint(tool_name: str, lines: list[str], state: str) -> str | None:
+    if tool_name == "claude" and state != "running":
+        compact = "".join("".join(lines[-28:]).lower().replace("’", "'").split())
+        _, marker, error = compact.rpartition("claudecodecan'tuseyourclaudesubscription")
+        prompt = error.rpartition("❯")[2] if "❯" in error else ""
+        if marker and (not prompt or prompt.startswith(("oncefixed,resendyourmessage", "bypasspermissions", "?forshortcuts"))) and any(
+            evidence in error for evidence in ("claude.ai/settings/billing", "paymentispastdue", "oncefixed,resendyourmessage")
+        ):
+            return "subscription"
     if tool_name == "codex" and queued(lines):
         return "queued"
     zone = " ".join(_tail(lines)[-10:])

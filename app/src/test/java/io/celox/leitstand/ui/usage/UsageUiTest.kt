@@ -44,6 +44,15 @@ class UsageUiTest {
         LeitstandTheme(darkTheme = true) { UsageStrip(list, onOpen, now = now) }
     }
 
+    @Test fun billingWarningWorksEvenWithoutUsage() {
+        val tab = io.celox.leitstand.iterm.ItermTab("a", 1, 1, "test", null, Tool.Claude,
+            io.celox.leitstand.iterm.Status.Done, 80, 24, hint = "subscription")
+        val rows = io.celox.leitstand.iterm.withTabWarnings(null, io.celox.leitstand.iterm.BridgeState.Ready(listOf(tab)))!!
+        strip(rows)
+        compose.onNodeWithText("Check plan", substring = true, useUnmergedTree = true).assertExists()
+        assertTrue(io.celox.leitstand.iterm.withTabWarnings(null, io.celox.leitstand.iterm.BridgeState.Ready(emptyList())) == null)
+    }
+
     @Test fun stripShowsBothWindowsAndSpeaksThem() {
         var opened = 0
         strip(listOf(codex(0.3f, 0.98f), claudeLogin)) { opened++ }

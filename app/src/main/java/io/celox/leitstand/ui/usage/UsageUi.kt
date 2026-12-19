@@ -174,7 +174,10 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(toolStyle(p.tool).icon, stringResource(toolName(p.tool)), tint = toolColor(p.tool), modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(10.dp))
-                if (quota is SessionQuota.Partial || quota is SessionQuota.Empty) {
+                if (p.subscriptionWarning) {
+                    Text(alignedDots(stringResource(toolName(p.tool)) + " · " + stringResource(R.string.subscription_short)),
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
+                } else if (quota is SessionQuota.Partial || quota is SessionQuota.Empty) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(toolName(p.tool)), style = MaterialTheme.typography.labelMedium)
                         val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
@@ -250,7 +253,7 @@ fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, m
             Text(stringResource(R.string.usage_none))
             return@Column
         }
-        val winner = entries.firstOrNull { it.rank < 1f }
+        val winner = entries.firstOrNull { !it.provider.subscriptionWarning && it.rank < 1f }
         if (winner != null) {
             val group = winner.best!!
             val b = group.narrowest
@@ -259,7 +262,7 @@ fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, m
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(when {
                         winner.rank >= UsageMath.WARN -> R.string.quota_low
-                        entries.count { it.comparable } == 1 -> R.string.quota_current
+                        entries.count { it.comparable && !it.provider.subscriptionWarning } == 1 -> R.string.quota_current
                         else -> R.string.quota_best
                     }),
                         style = MaterialTheme.typography.labelMedium)
@@ -317,7 +320,16 @@ private fun ProviderCard(a: Availability) {
                 if (p.state == UsageState.Ok) Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     stringResource(if (expanded) R.string.quota_close else R.string.quota_open))
             }
-            when (p.state) {
+            if (p.subscriptionWarning) {
+                Text(stringResource(R.string.subscription_session), color = MaterialTheme.colorScheme.error)
+                val handler = androidx.compose.ui.platform.LocalUriHandler.current
+                val context = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.material3.TextButton(onClick = {
+                    runCatching { handler.openUri("https://claude.ai/settings/billing") }.onFailure {
+                        android.widget.Toast.makeText(context, R.string.open_link_failed, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text(stringResource(R.string.claude_billing)) }
+            } else when (p.state) {
                 UsageState.LoginNeeded -> Text(stringResource(R.string.usage_login_needed, name))
                 UsageState.Unavailable -> Text(when {
                     p.message != "http_429" -> stringResource(R.string.usage_unavailable, name)

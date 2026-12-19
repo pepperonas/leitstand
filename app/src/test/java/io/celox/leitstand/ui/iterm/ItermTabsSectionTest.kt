@@ -42,6 +42,17 @@ class ItermTabsSectionTest {
     private fun tab(id: String, window: Int, tab: Int, status: Status, tool: Tool = Tool.Claude) =
         ItermTab(id, window, tab, "title $id", "/Users/m/claude/$id", tool, status, 80, 24)
 
+    @Test fun billingReplacesDoneOnAffectedClaudeTab() {
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                TabRow(tab("A", 0, 0, Status.Done).copy(hint = "subscription"),
+                    onClick = {}, quota = SessionQuota.Meter(.95f))
+            }
+        }
+        compose.onNodeWithText("Check plan").assertIsDisplayed()
+        compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).assertDoesNotExist()
+    }
+
     private fun tabTagsInOrder(): List<String> =
         compose.onAllNodes(SemanticsMatcher("iterm tab") { n ->
             n.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("iterm-tab-") == true
