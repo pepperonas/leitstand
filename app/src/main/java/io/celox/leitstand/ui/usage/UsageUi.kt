@@ -100,6 +100,16 @@ fun windowLabel(b: UsageBucket): String = when {
 
 /** „So., 00:00 (in 2 Tagen, 2 Stunden)“ in the device's 12/24-hour setting. */
 @Composable
+private fun resetCountdown(at: Long, now: Long, blocked: Boolean): String {
+    val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+    val left = at - now
+    if (left <= 0) return stringResource(R.string.quota_pending)
+    val remaining = if (left < 60_000L) stringResource(R.string.quota_under_minute)
+        else UsageFormat.duration(left, short = true)
+    return stringResource(if (blocked) R.string.quota_again else R.string.quota_next, remaining, UsageFormat.moment(at, now, h24))
+}
+
+@Composable
 fun resetPhrase(at: Long, now: Long): String {
     val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
     return stringResource(R.string.usage_resets, UsageFormat.moment(at, now, h24), UsageFormat.duration(at - now))
@@ -180,7 +190,6 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
                 } else if (quota is SessionQuota.Partial || quota is SessionQuota.Empty) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(toolName(p.tool)), style = MaterialTheme.typography.labelMedium)
-                        val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
                         val models = a.groups.filter { it.scope != null }.ifEmpty { a.groups }
                         models.filter { it.narrowest.used >= UsageMath.FULL }.forEach { group ->
                             val blocked = group.scope?.let { stringResource(R.string.session_partial, it) }
@@ -188,7 +197,7 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
                             Text(alignedDots(blocked), color = MaterialTheme.colorScheme.error,
                                 fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                             group.readyAt?.let { at ->
-                                Text(stringResource(R.string.quota_again, UsageFormat.moment(at, now, h24)),
+                                Text(alignedDots(resetCountdown(at, now, blocked = true)),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -367,9 +376,8 @@ private fun ProviderCard(a: Availability) {
                                         Text(value, style = MaterialTheme.typography.labelLarge, color = tint)
                                     }
                                     if (a.comparable && b.resetsAt != null && b.resetsAt > now) {
-                                        val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
-                                        Text(stringResource(if (b.used >= UsageMath.FULL) R.string.quota_again else R.string.quota_next,
-                                            UsageFormat.moment(b.resetsAt, now, h24)), style = MaterialTheme.typography.bodySmall,
+                                        Text(alignedDots(resetCountdown(b.resetsAt, now, b.used >= UsageMath.FULL)),
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = if (b.used >= UsageMath.WARN) tint else muted)
                                     }
                                 }

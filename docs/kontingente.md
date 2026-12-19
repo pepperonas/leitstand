@@ -1,5 +1,7 @@
 # Wo habe ich noch Kontingent frei?
 
+Die Kontingentübersicht zeigt die verbleibende Zeit bis zum Reset direkt neben der Uhrzeit. Die Anzeige wird alle 30 Sekunden aktualisiert.
+
 „Abo prüfen“ erscheint bei der betroffenen Claude-Session und in den Kontingenten. Aktualisiere dafür den Hilfsdienst auf 0.11.1. Tippe auf „Freie Kontingente“, um die Abrechnung zu öffnen.
 
 Wenn Claude Code das Abo nicht nutzen kann, zeigt das Live-Terminal einen Hinweis mit Link zur Abrechnung. Die Meldung allein belegt keine offene Zahlung.

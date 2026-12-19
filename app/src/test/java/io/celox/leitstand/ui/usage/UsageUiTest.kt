@@ -44,6 +44,13 @@ class UsageUiTest {
         LeitstandTheme(darkTheme = true) { UsageStrip(list, onOpen, now = now) }
     }
 
+    @Test fun exhaustedWindowIncludesTimeLeftAndClock() {
+        val p = codex(1f, .4f)
+        val expected = UsageFormat.duration(90 * min, short = true)
+        compose.setContent { LeitstandTheme { UsageSheetContent(listOf(p), "mac", now) } }
+        compose.onNodeWithText("Available again in $expected · ", substring = true, useUnmergedTree = true).assertExists()
+    }
+
     @Test fun billingWarningWorksEvenWithoutUsage() {
         val tab = io.celox.leitstand.iterm.ItermTab("a", 1, 1, "test", null, Tool.Claude,
             io.celox.leitstand.iterm.Status.Done, 80, 24, hint = "subscription")

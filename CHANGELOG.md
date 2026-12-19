@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.5] - 2026-12-19
+
+- The quota overview shows the time remaining alongside the reset time and refreshes every 30 seconds.
+
 ## [0.15.4] - 2026-12-19
 
 - “Check plan” appears on the affected Claude session and in the quota overview. Update the helper to 0.11.1 and open Remaining limits to access billing.

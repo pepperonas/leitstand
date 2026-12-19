@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.15.5] - 2026-12-19
+
+- Die Kontingentübersicht zeigt die verbleibende Zeit bis zum Reset direkt neben der Uhrzeit. Die Anzeige wird alle 30 Sekunden aktualisiert.
+
 ## [0.15.4] - 2026-12-19
 
 - „Abo prüfen“ erscheint bei der betroffenen Claude-Session und in den Kontingenten. Aktualisiere dafür den Hilfsdienst auf 0.11.1. Tippe auf „Freie Kontingente“, um die Abrechnung zu öffnen.

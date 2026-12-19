@@ -33,7 +33,7 @@ object UsageFormat {
     }
 
     /** „2 Tage, 3 Stunden“ / „5 Stunden, 12 Minuten“ / „45 Minuten“: the two largest units. */
-    fun duration(ms: Long, locale: Locale = Locale.getDefault()): String {
+    fun duration(ms: Long, locale: Locale = Locale.getDefault(), short: Boolean = false): String {
         val mins = (ms / 60_000L).coerceAtLeast(1)
         val days = mins / (24 * 60)
         val hours = (mins % (24 * 60)) / 60
@@ -43,7 +43,7 @@ object UsageFormat {
             hours > 0 -> listOf(Measure(hours, MeasureUnit.HOUR)) + if (rest > 0) listOf(Measure(rest, MeasureUnit.MINUTE)) else emptyList()
             else -> listOf(Measure(rest, MeasureUnit.MINUTE))
         }
-        return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.WIDE).formatMeasures(*parts.toTypedArray())
+        return MeasureFormat.getInstance(locale, if (short) MeasureFormat.FormatWidth.SHORT else MeasureFormat.FormatWidth.WIDE).formatMeasures(*parts.toTypedArray())
     }
 
     /** The clock time, with the short weekday when it is not today: „16:40“, „So., 00:00“. */

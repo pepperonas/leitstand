@@ -531,8 +531,8 @@
     <string name="session_empty" formatted="false">0 % left · Out of quota</string>
     <string name="quota_best">Highest remaining percentage</string>
     <string name="quota_low">Little room left</string>
-    <string name="quota_next">Resets %1$s</string>
-    <string name="quota_again">Available again %1$s</string>
+    <string name="quota_next">Resets in %1$s · %2$s</string>
+    <string name="quota_again">Available again in %1$s · %2$s</string>
     <string name="quota_strip">Remaining limits  ›</string>
     <string name="quota_empty">None left</string>
     <string name="quota_free">%1$s free</string>
@@ -635,4 +635,5 @@
     <string name="quota_as_of">As of %1$s</string>
     <string name="subscription_short">Check plan</string>
     <string name="subscription_session">Claude Code cannot use the subscription in one session. Check your account and billing.</string>
+    <string name="quota_under_minute">under 1 min</string>
 </resources>

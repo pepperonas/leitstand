@@ -517,8 +517,8 @@
     <string name="session_empty" formatted="false">0 % frei · Kontingent aufgebraucht</string>
     <string name="quota_best">Größter freier Anteil</string>
     <string name="quota_low">Nur noch wenig frei</string>
-    <string name="quota_next">Neues Kontingent ab %1$s</string>
-    <string name="quota_again">Wieder frei ab %1$s</string>
+    <string name="quota_next">Neues Kontingent in %1$s · %2$s</string>
+    <string name="quota_again">Wieder frei in %1$s · %2$s</string>
     <string name="quota_strip">Freie Kontingente  ›</string>
     <string name="quota_empty">Leer</string>
     <string name="quota_free">%1$s frei</string>
@@ -621,4 +621,5 @@
     <string name="quota_as_of">Stand %1$s</string>
     <string name="subscription_short">Abo prüfen</string>
     <string name="subscription_session">Claude Code kann das Abo in einer Session nicht nutzen. Prüfe Konto und Abrechnung.</string>
+    <string name="quota_under_minute">weniger als 1 Min.</string>
 </resources>

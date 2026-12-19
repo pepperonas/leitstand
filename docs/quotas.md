@@ -1,5 +1,7 @@
 # Which agent has room left?
 
+The quota overview shows the time remaining alongside the reset time and refreshes every 30 seconds.
+
 “Check plan” appears on the affected Claude session and in the quota overview. Update the helper to 0.11.1 and open Remaining limits to access billing.
 
 When Claude Code cannot use a subscription, the live terminal shows a billing link. The message alone does not confirm an overdue payment.
