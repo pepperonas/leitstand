@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.15.3] - 2026-12-19
+
+- Ein älterer Kontingent-Stand (Codex meldet nur, solange es benutzt wird) zeigt auf der Host-Karte weiter seine Balken statt nur „Nur letzter Stand“, darunter die Uhrzeit des Standes. Ein Fenster, dessen Reset seitdem vorbei ist, gilt als frei.
+
 ## [0.15.2] - 2026-12-19
 
 - Wenn Claude Code das Abo nicht nutzen kann, zeigt das Live-Terminal einen Hinweis mit Link zur Abrechnung. Die Meldung allein belegt keine offene Zahlung.

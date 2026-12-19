@@ -632,4 +632,5 @@
     <string name="tab_color_blue">Blue</string>
     <string name="tab_color_purple">Purple</string>
     <string name="tab_color_gray">Gray</string>
+    <string name="quota_as_of">As of %1$s</string>
 </resources>

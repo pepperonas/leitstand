@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.3] - 2026-12-19
+
+- An older quota reading (Codex reports only while it is used) keeps its bars on the host card instead of just "Last known only", with the time of the reading below. A window whose reset has passed since counts as free.
+
 ## [0.15.2] - 2026-12-19
 
 - When Claude Code cannot use a subscription, the live terminal shows a billing link. The message alone does not confirm an overdue payment.

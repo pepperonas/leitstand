@@ -125,11 +125,17 @@ private fun status(a: Availability): String? = when {
     a.provider.state == UsageState.LoginNeeded -> stringResource(R.string.usage_login_short)
     a.provider.state == UsageState.Unavailable -> stringResource(R.string.usage_unavailable_short)
     a.sessionQuota() == SessionQuota.LastEmpty -> stringResource(R.string.last_empty)
-    a.stale -> stringResource(R.string.quota_old)
     a.best == null -> stringResource(R.string.usage_not_applying)
-    !a.comparable -> stringResource(R.string.quota_pending)
+    // An old reading still shows its bars (with its time): see [stripUsed].
     else -> null
 }
+
+/**
+ * What a bar shows. A window whose reset has passed is free again, whatever the last reading said;
+ * otherwise the last reading stands (Codex reports only while it is used, and unused means unspent).
+ */
+internal fun stripUsed(b: UsageBucket, now: Long): Float =
+    if (b.note == "reset" || (b.resetsAt ?: Long.MAX_VALUE) <= now) 0f else b.used
 
 @Composable
 internal fun quotaClock(): Long {
@@ -204,17 +210,24 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
                                     UsageWindow.Week -> stringResource(R.string.usage_window_week_short)
                                     else -> windowLabel(group.narrowest)
                                 }
-                                val spoken = if (b == null) "$label –" else windowLabel(b) + " " + stringResource(R.string.quota_free, UsageFormat.remaining(b.used))
+                                val used = b?.let { stripUsed(it, now) }
+                                val spoken = if (b == null || used == null) "$label –" else windowLabel(b) + " " + stringResource(R.string.quota_free, UsageFormat.remaining(used))
                                 Row(Modifier.weight(1f).heightIn(min = 24.dp).clearAndSetSemantics { contentDescription = spoken },
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text(label, style = MaterialTheme.typography.labelSmall)
-                                    if (b == null) Text("–") else {
-                                        val tint = levelColor(UsageMath.level(b.used))
-                                        UsageBar(1f - b.used, tint, Modifier.weight(1f).testTag(usageBarTag(p.tool.wire, window)))
-                                        Text(UsageFormat.remaining(b.used), style = MaterialTheme.typography.labelMedium, color = tint)
+                                    if (b == null || used == null) Text("–") else {
+                                        val tint = levelColor(UsageMath.level(used))
+                                        UsageBar(1f - used, tint, Modifier.weight(1f).testTag(usageBarTag(p.tool.wire, window)))
+                                        Text(UsageFormat.remaining(used), style = MaterialTheme.typography.labelMedium, color = tint)
                                     }
                                 }
                             }
+                        }
+                        // An old reading says how old it is instead of hiding its numbers.
+                        if (a.stale) p.measuredAt?.let { at ->
+                            val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+                            Text(stringResource(R.string.quota_as_of, UsageFormat.moment(at, now, h24)),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -312,12 +325,17 @@ private fun ProviderCard(a: Availability) {
                     else -> stringResource(R.string.usage_limited)
                 })
                 UsageState.Ok -> {
-                    status(a)?.let { Text(when {
-                            !a.cached -> it
-                            p.retryAt != null && p.retryAt > now -> stringResource(R.string.usage_cached_until, retryClock(p.retryAt, now))
-                            else -> stringResource(R.string.usage_cached)
-                        },
-                        color = muted, style = MaterialTheme.typography.labelMedium) }
+                    // The sheet names an old reading as such; the host card shows its bars with the time instead.
+                    val line = when {
+                        a.cached && p.retryAt != null && p.retryAt > now -> stringResource(R.string.usage_cached_until, retryClock(p.retryAt, now))
+                        a.cached -> stringResource(R.string.usage_cached)
+                        else -> status(a) ?: when {
+                            a.stale -> stringResource(R.string.quota_old)
+                            !a.comparable -> stringResource(R.string.quota_pending)
+                            else -> null
+                        }
+                    }
+                    line?.let { Text(it, color = muted, style = MaterialTheme.typography.labelMedium) }
                     if (!expanded) {
                         a.groups.sortedByDescending { it.narrowest.used }.forEach { group ->
                             if (group.scope != null || a.groups.size > 1) Text(group.scope ?: stringResource(R.string.quota_shared),

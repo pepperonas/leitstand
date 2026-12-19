@@ -618,4 +618,5 @@
     <string name="tab_color_blue">Blau</string>
     <string name="tab_color_purple">Lila</string>
     <string name="tab_color_gray">Grau</string>
+    <string name="quota_as_of">Stand %1$s</string>
 </resources>

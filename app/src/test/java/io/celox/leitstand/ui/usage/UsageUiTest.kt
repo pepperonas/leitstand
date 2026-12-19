@@ -67,6 +67,26 @@ class UsageUiTest {
         assertTrue(blocked.boundsInRoot.top < alternative.boundsInRoot.top)
     }
 
+    /**
+     * Codex reports its limits only while it is used. An old reading is still worth showing: without
+     * use nothing was spent, and a window whose reset has passed is free again. The age is named.
+     */
+    @Test fun anOldReadingStillShowsBarsWithItsTime() {
+        val measured = now - 3 * 60 * min
+        val old = ProviderUsage(Tool.Codex, UsageState.Ok, measured, buckets = listOf(
+            UsageBucket("primary", UsageWindow.FiveHours, 0.7f, resetsAt = now - 30 * min),
+            UsageBucket("secondary", UsageWindow.Week, 0.98f, resetsAt = now + 3 * 24 * 60 * min),
+        ))
+        strip(listOf(old))
+        compose.onNodeWithText("Last known only", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag(usageBarTag("codex", UsageWindow.FiveHours), useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("100%", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("2%", useUnmergedTree = true).assertExists()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val clock = UsageFormat.moment(measured, now, android.text.format.DateFormat.is24HourFormat(ctx))
+        compose.onNodeWithText("As of $clock", substring = true, useUnmergedTree = true).assertExists()
+    }
+
     @Test fun nothingWithoutReadings() {
         strip(emptyList())
         compose.onNodeWithTag(USAGE_STRIP_TAG).assertDoesNotExist()
