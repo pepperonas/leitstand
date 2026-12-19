@@ -606,7 +606,8 @@
     <string name="hist_quota">Quota-Limits</string>
     <string name="hist_error">Fehler</string>
     <string name="hist_prompt">Prompts</string>
-    <string name="issue_subscription">Claude kann dein Abo nicht nutzen. Prüfe Konto und Abrechnung. Sende die Nachricht danach erneut.</string>
+    <string name="claude_billing">Claude-Abrechnung öffnen</string>
+    <string name="issue_subscription">Claude Code kann dein Abo gerade nicht nutzen. Prüfe, ob eine Zahlung offen ist. Schon bezahlt? Warte kurz und sende die Nachricht erneut.</string>
     <string name="issue_model">Limit erreicht. Wähle „Switch model“ mit den Pfeiltasten und bestätige mit Enter.</string>
     <string name="usage_limited_until">Anthropic lässt die nächste Abfrage ab %1$s zu.</string>
     <string name="usage_cached_until">Letzter Stand · nächste Abfrage ab %1$s</string>

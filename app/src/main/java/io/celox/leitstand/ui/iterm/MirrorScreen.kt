@@ -348,6 +348,14 @@ fun MirrorScreen(
                 Text(stringResource(it), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
+            if (live && history is MirrorHistory.Off && issue == R.string.issue_subscription) {
+                val handler = androidx.compose.ui.platform.LocalUriHandler.current
+                androidx.compose.material3.TextButton(onClick = {
+                    runCatching { handler.openUri("https://claude.ai/settings/billing") }.onFailure {
+                        android.widget.Toast.makeText(context, R.string.open_link_failed, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text(stringResource(R.string.claude_billing)) }
+            }
             if (history is MirrorHistory.Off) AgentControls(
                 vm, ui.tool, live && !sending && upload == null, currentDraft,
                 replaceDraft = { injectedText = it; injectedToken++ },

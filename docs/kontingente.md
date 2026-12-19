@@ -1,5 +1,7 @@
 # Wo habe ich noch Kontingent frei?
 
+Wenn Claude Code das Abo nicht nutzen kann, zeigt das Live-Terminal einen Hinweis mit Link zur Abrechnung. Die Meldung allein belegt keine offene Zahlung.
+
 Bei 0 % zeigt die Host-Karte direkt unter der Modellgruppe, wann sie wieder frei ist. Wenn mehrere Limits ausgeschöpft sind, zählt der letzte Reset. Fehlt eine Zeitangabe, bleibt die Uhrzeit offen.
 
 Tippe auf der Host-Karte auf **Freie Kontingente**. Oben siehst du die Modellgruppe mit der größten relativen Reserve. Tippe auf die Karte eines Anbieters für einzelne Limits, Reset-Zeiten und Verlauf. **So liest du die Kontingente** öffnet die Kurzanleitung.

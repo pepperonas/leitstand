@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.2] - 2026-12-19
+
+- When Claude Code cannot use a subscription, the live terminal shows a billing link. The message alone does not confirm an overdue payment.
+
 ## [0.15.1] - 2026-12-19
 
 - The old meerkat image is removed completely and no longer ships with the app. About shows the robot agent; the app icon and the lock screen show the terminal mark.

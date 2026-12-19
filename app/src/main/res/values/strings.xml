@@ -620,7 +620,8 @@
     <string name="hist_quota">Quota limits</string>
     <string name="hist_error">Errors</string>
     <string name="hist_prompt">Prompts</string>
-    <string name="issue_subscription">Claude cannot use your subscription. Check your account and billing, then resend.</string>
+    <string name="claude_billing">Open Claude billing</string>
+    <string name="issue_subscription">Claude Code cannot use your subscription. Check for an overdue payment. Already paid? Wait a moment and resend your message.</string>
     <string name="issue_model">Limit reached. Use the arrows to select Switch model, then press Enter.</string>
     <string name="usage_limited_until">Anthropic accepts the next check from %1$s.</string>
     <string name="usage_cached_until">Last known · next check from %1$s</string>

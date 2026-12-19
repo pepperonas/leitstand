@@ -207,8 +207,7 @@ class MirrorViewModel(
     private fun updateInteraction(frame: Frame) {
         val tail = PromptExcerpt.plain(frame.lines.takeLast(28)).joinToString(" ") { it.trim() }
         _issue.value = when {
-            _ui.value.tool == Tool.Claude && tail.contains("Once fixed, resend your message", true) &&
-                tail.replace('’', '\'').contains("Claude Code can't use your Claude subscription", true) -> R.string.issue_subscription
+            _ui.value.tool == Tool.Claude && claudeSubscriptionBlocked(tail) -> R.string.issue_subscription
             _ui.value.tool == Tool.Agy && tail.contains("quota limit reached", true) &&
                 tail.contains("Switch model", true) && tail.contains("Navigate", true) -> R.string.issue_model
             else -> null
@@ -293,6 +292,7 @@ class MirrorViewModel(
     private suspend fun follow(b: ItermBridge?) {
         generation++
         lastFrame = null
+        _issue.value = null
         _interaction.value = Interaction.Normal
         if (b == null) {
             _ui.update {
@@ -671,6 +671,7 @@ class MirrorViewModel(
         _messages.close()
         clearAttachments()
         lastFrame = null
+        _issue.value = null
         generation++
         _interaction.value = Interaction.Normal
         _terminal.value?.detach()
@@ -742,4 +743,17 @@ internal class Utf8Stream {
         out.flip()
         return out.toString()
     }
+}
+
+// Terminal wrapping can split words, including the billing URL.
+internal fun claudeSubscriptionBlocked(tail: String): Boolean {
+    val compact = tail.lowercase().replace('’', '\'').filterNot { it.isWhitespace() }
+    val start = compact.lastIndexOf("claudecodecan'tuseyourclaudesubscription")
+    if (start < 0) return false
+    val error = compact.substring(start)
+    val nextPrompt = error.substringAfterLast('❯', "")
+    if (nextPrompt.isNotEmpty() && !nextPrompt.startsWith("oncefixed,resendyourmessage") &&
+        !nextPrompt.startsWith("bypasspermissions") && !nextPrompt.startsWith("?forshortcuts")) return false
+    return "claude.ai/settings/billing" in error || "paymentispastdue" in error ||
+        "oncefixed,resendyourmessage" in error
 }
