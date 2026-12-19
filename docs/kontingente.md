@@ -16,6 +16,15 @@ Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session b
 
 <img src="screenshots/de-usage.webp" width="350" alt="Beispiel mit einer freien und einer ausgeschöpften Antigravity-Gruppe">
 
+## Der Hintergrund
+
+Hinter der Hostliste ist jeder Agent eine langsame, zähe Farbmasse: Claude orange, Codex grün,
+Antigravity blau. Je mehr vom knappsten Limit frei ist, desto größer und satter ist sie. Sie
+bewegt sich schneller, solange das Limit sich gerade füllt (nach den Messungen der letzten
+Stunde), und kriecht, wenn der Agent ruht. Ein ausgeschöpftes Limit sinkt grau nach unten. Bei
+mehreren Macs zählt je Agent die neueste Messung. „Animationen entfernen“ (Bedienungshilfen) oder
+der Energiesparmodus halten sie still.
+
 ## Die kürzere Reserve zählt
 
 | Beispiel | 5 Stunden frei | Woche frei | Für den Vergleich |

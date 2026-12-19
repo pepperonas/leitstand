@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.16.0] - 2026-12-19
+
+- Die Hostliste hat einen lebendigen Hintergrund: je Agent eine langsame, zähe Farbmasse in seiner Farbe (Claude orange, Codex grün, Antigravity blau). Größe und Sättigung zeigen, wie viel vom knappsten Limit noch frei ist, das Tempo, wie schnell gerade verbraucht wird. Ein ausgeschöpftes Limit sinkt grau nach unten. Nahe Massen fließen ineinander, eine neue Messung lässt sie fließend wachsen oder schrumpfen. Mit „Animationen entfernen“ oder im Energiesparmodus steht das Bild still, und es läuft nur, solange die App vorne ist, mit 30 Bildern pro Sekunde.
+
 ## [0.15.5] - 2026-12-19
 
 - Die Kontingentübersicht zeigt die verbleibende Zeit bis zum Reset direkt neben der Uhrzeit. Die Anzeige wird alle 30 Sekunden aktualisiert.

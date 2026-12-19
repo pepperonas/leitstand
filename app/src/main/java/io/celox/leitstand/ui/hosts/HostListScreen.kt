@@ -1,5 +1,10 @@
 package io.celox.leitstand.ui.hosts
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import io.celox.leitstand.ui.usage.UsageBackdrop
+import io.celox.leitstand.ui.usage.rememberBackdropMotion
+import io.celox.leitstand.ui.usage.usageBackdrop
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -232,9 +237,20 @@ fun HostListScreen(
         }
     }
 
+    // Behind the list: one viscous mass per agent, its size the free share, its drift the current pace.
+    val backdropBlobs = remember(usage) {
+        UsageBackdrop.blobs(usage, System.currentTimeMillis())
+    }
+    val backdropBase = MaterialTheme.colorScheme.background
+    val backdropMotion = rememberBackdropMotion()
     Scaffold(
+        modifier = Modifier.testTag(HOSTS_BACKDROP_TAG).usageBackdrop(
+            backdropBlobs, backdropBase, dark = backdropBase.luminance() < .5f, animate = backdropMotion,
+        ),
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     // Keys and "add host" live in the settings; the bar only leads there.
@@ -643,3 +659,5 @@ private fun EmptyHosts(modifier: Modifier, hasKeys: Boolean, onAddHost: () -> Un
 
 /** Bottom padding of the host list: FAB (56 dp) + its margin (16 dp) + a gap, so the last row can scroll clear of it. */
 internal val FAB_ROOM = 104.dp
+
+const val HOSTS_BACKDROP_TAG = "hosts-backdrop"

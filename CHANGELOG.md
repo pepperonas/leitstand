@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2026-12-19
+
+- The host list has a living background: one slow, viscous mass per agent in its colour (Claude orange, Codex green, Antigravity blue). Its size and fullness show how much of the tightest limit is left, its drift shows how fast it is being used right now, and an exhausted limit sinks grey to the bottom. Masses close to each other melt together. A new reading morphs the masses instead of jumping. The motion stops with "Remove animations" or battery saver and runs only while the app is in front, at 30 frames per second.
+
 ## [0.15.5] - 2026-12-19
 
 - The quota overview shows the time remaining alongside the reset time and refreshes every 30 seconds.

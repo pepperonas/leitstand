@@ -16,6 +16,14 @@ Grey icons with an empty quota label mark exhausted limits. You can still open t
 
 <img src="screenshots/en-usage.webp" width="350" alt="Sample showing one available and one exhausted Antigravity group">
 
+## The background
+
+Behind the host list each agent is a slow, viscous mass in its colour: Claude orange, Codex green,
+Antigravity blue. The more of its tightest limit is left, the larger and fuller it is. It drifts
+faster while the limit is filling (by the readings of the last hour) and creeps when the agent
+rests. An exhausted limit sinks grey to the bottom. With several Macs, the newest reading of each
+agent counts. "Remove animations" (Android accessibility) or battery saver keep it still.
+
 ## The tightest limit counts
 
 | Example | Five hours left | Week left | Comparison |
