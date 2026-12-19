@@ -143,9 +143,9 @@ class SettingsScreenTest {
         assertEquals("codex", app.container.agentCommands.commandFor(codex))
     }
 
-    /** The mascot greets in About; the launcher layers it replaced are gone from the card. */
+    /** The robot agent greets in About; the launcher layers it replaced are gone from the card. */
     @Test
-    fun `about shows the mascot`() {
+    fun `about shows the agent`() {
         show()
         compose.onNodeWithTag(ABOUT_ART_TAG).performScrollTo().assertIsDisplayed()
         val src = java.io.File(
@@ -153,6 +153,7 @@ class SettingsScreenTest {
             "java/io/celox/leitstand/ui/settings/AboutSection.kt",
         ).readText()
         assertEquals(false, src.contains("R.drawable.ic_launcher_"))
+        assertEquals(true, src.contains("R.drawable.about_agent"))
     }
 
     @Test

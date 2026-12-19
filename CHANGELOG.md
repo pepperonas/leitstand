@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.15.1] - 2026-12-19
+
+- The old meerkat image is removed completely and no longer ships with the app. About shows the robot agent; the app icon and the lock screen show the terminal mark.
+
 ## [0.15.0] - 2026-12-19
 
 - The mirror now wraps the Mac terminal's lines to the phone itself, in a readable font and without sideways panning. Separator lines are cut to the phone's width, and a short screen sits at the bottom next to the prompt field. Two fingers change the font size, dragging down opens the history. The Mac window stays as it is; the real terminal view is still available under Menu → Auto format.

@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.15.1] - 2026-12-19
+
+- Das alte Erdmännchen-Bild ist vollständig entfernt und wird nicht mehr mit der App ausgeliefert. Über Leitstand zeigt den Roboter-Agenten, App-Symbol und Sperrbildschirm zeigen das Terminal-Zeichen.
+
 ## [0.15.0] - 2026-12-19
 
 - Der Spiegel bricht die Zeilen des Mac-Terminals jetzt selbst auf Handybreite um, in lesbarer Schrift und ohne seitliches Verschieben. Trennlinien werden auf Handybreite gekürzt, kurze Bildschirme stehen unten am Eingabefeld. Zwei Finger ändern die Schriftgröße, Ziehen nach unten öffnet den Verlauf. Das Mac-Fenster bleibt unverändert, die echte Terminalansicht gibt es weiter über Menü → Auto-Format.

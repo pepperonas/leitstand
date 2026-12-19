@@ -123,14 +123,11 @@ class LauncherIconTest {
         assertTrue("silhouette too small or too big: $painted", painted in 240 * 240 / 10..240 * 240 * 3 / 5)
     }
 
+    /** The meerkat is gone: no image of it ships in the app. */
     @Test
-    fun `the about image is a small webp`() {
-        val f = File(res, "drawable-nodpi/about_mascot.webp")
-        assertTrue(f.exists())
-        assertTrue("${f.length()} bytes", f.length() in 1..60_000)
-        val head = f.readBytes().copyOfRange(0, 12)
-        assertEquals("RIFF", String(head, 0, 4, Charsets.US_ASCII))
-        assertEquals("WEBP", String(head, 8, 4, Charsets.US_ASCII))
+    fun `no meerkat ships in the app`() {
+        assertTrue(!File(res, "drawable-nodpi/about_mascot.webp").exists())
+        assertTrue(File(res, "drawable/about_agent.xml").exists())
     }
 
     /** The committed vectors and SVGs are what the script writes — nobody edited them by hand. */

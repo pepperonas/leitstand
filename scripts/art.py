@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Artwork and launcher icons for Leitstand, from one deterministic script.
 
-    python3 scripts/art.py             # launcher vectors, SVGs, mascot, banner, hero
+    python3 scripts/art.py             # launcher vectors, SVGs, banner, hero
     python3 scripts/art.py --mobile    # German and English stories and feed images
     python3 scripts/art.py --marketing # hero, README banner, GitHub and Open Graph previews
     python3 scripts/art.py --check     # exit 1 if a generated SVG/XML differs from the committed one
@@ -11,8 +11,7 @@
 Visual identity (matching Color.kt — "a control room at night"):
   - App logo / launcher icon / status-bar icon / website mark: the classic, clean terminal prompt
     mark `>_` (signal cyan `#7FD8E8` chevron + warm amber `#F2B45A` cursor) on deep slate `#0F1720`.
-  - Mascot (About card): a calm, alert, natural meerkat
-    sentinel keeping watch over terminals in the same dark-slate, cyan and amber palette.
+  - About card: a robot agent, a hand-drawn vector (res/drawable/about_agent.xml).
 """
 import math
 import pathlib
@@ -36,17 +35,7 @@ CYAN = "#7FD8E8"
 CYAN_DIM = "#2B6978"
 AMBER = "#F2B45A"
 AMBER_DIM = "#633F00"
-WHITE = "#FFFFFF"
 
-# Natural meerkat palette
-OUTLINE = "#161210"
-COCOA = "#2E2019"
-COCOA_SOFT = "#4A3429"
-FUR = "#D8A36C"
-FUR_D = "#B57F4A"
-FUR_L = "#E8BE8E"
-CREAM = "#F5E5CC"
-COLLAR = "#1E2C36"
 
 
 # --------------------------------------------------------------------------- shape helpers
@@ -131,147 +120,6 @@ def svg_icon(clip=None, flat=False, size=512):
     vb = "18 18 72 72" if clip else "0 0 108 108"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="{size}" height="{size}">'
             f"{defs}{body}</svg>\n")
-
-
-# --------------------------------------------------------------------------- watchful meerkat mascot
-
-def meerkat(badge=CYAN, head_turn=0.0, head_only=False, paws="together"):
-    """A natural, friendly, alert meerkat sentinel in a 400 x 520 box.
-
-    Stands upright in classic lookout posture on a sleek control-room perch, with seamless warm
-    sandy fur, characteristic cocoa eye masks, glossy warm chestnut eyes and soft fur details.
-    """
-    hx = head_turn  # subtle horizontal gaze/turn shift (-6..+6)
-    out = []
-    if not head_only:
-        out += [
-            # Sleek dark-slate lookout perch / console base
-            El(rrect_d(122, 476, 156, 24, 12), SLATE_HEADER, SLATE_EDGE, sw=2.6),
-            El(rrect_d(166, 486, 68, 4, 2), badge, opacity=0.8),
-            # Classic tripod balance tail curving smoothly to the right with a dark cocoa tip
-            P("M224,412 C268,420 304,444 320,476 C324,484 316,490 308,485 C290,460 260,442 220,434 Z",
-              FUR_D, OUTLINE, sw=3.4),
-            P("M299,463 C310,470 318,478 320,482 C322,487 314,490 308,485 C302,478 296,471 291,467 Z",
-              COCOA, OUTLINE, sw=3.0),
-            # Seamless upright body + hind legs in one organic silhouette (no boxy hip seam)
-            P("M174,196 C158,224 148,280 149,344 C150,384 156,412 163,432 "
-              "C164,448 164,462 166,475 L193,475 C194,458 195,442 196,434 "
-              "Q200,437 204,434 C205,442 206,458 207,475 L234,475 "
-              "C236,462 236,448 237,432 C244,412 250,384 251,344 "
-              "C252,280 242,224 226,196 Z",
-              FUR, OUTLINE, sw=3.6),
-            # Soft flank shading for depth
-            P("M155,250 C150,305 153,372 165,425 C171,412 172,380 171,330 C170,286 164,258 155,250 Z",
-              FUR_D, opacity=0.45),
-            P("M245,250 C250,305 247,372 235,425 C229,412 228,380 229,330 C230,286 236,258 245,250 Z",
-              FUR_D, opacity=0.45),
-            # Characteristic warm meerkat dorsal bands peeking along the flanks
-            P("M151,290 C161,287 168,289 174,293", None, COCOA_SOFT, sw=4.2, opacity=0.5),
-            P("M150,318 C160,315 168,317 174,321", None, COCOA_SOFT, sw=4.2, opacity=0.5),
-            P("M151,346 C161,343 168,345 174,349", None, COCOA_SOFT, sw=4.2, opacity=0.5),
-            P("M249,290 C239,287 232,289 226,293", None, COCOA_SOFT, sw=4.2, opacity=0.5),
-            P("M250,318 C240,315 232,317 226,321", None, COCOA_SOFT, sw=4.2, opacity=0.5),
-            P("M249,346 C239,343 232,345 226,349", None, COCOA_SOFT, sw=4.2, opacity=0.5),
-            # Continuous soft cream throat, chest & belly
-            P("M200,198 C221,198 231,252 229,330 C227,386 215,420 200,420 "
-              "C185,420 173,386 171,330 C169,252 179,198 200,198 Z",
-              CREAM),
-            # Soft chest fur tuft
-            P("M195,216 l5,7 l5,-7", None, FUR_L, sw=2.2, opacity=0.7),
-            # Neat hind paws on the perch
-            E(177, 476, 18.5, 7.8, FUR_L, OUTLINE, sw=3.2),
-            E(223, 476, 18.5, 7.8, FUR_L, OUTLINE, sw=3.2),
-            P("M170,474 v4.5 M177,474 v4.5 M184,474 v4.5", None, COCOA, sw=2.0),
-            P("M216,474 v4.5 M223,474 v4.5 M230,474 v4.5", None, COCOA, sw=2.0),
-        ]
-        # Seamless lookout forelegs & relaxed hanging paws (open shoulder join so fur blends naturally)
-        if paws == "together":
-            out += [
-                P("M163,222 C148,250 151,290 172,310 C182,318 191,312 187,300 C176,284 173,256 177,228 Z", FUR),
-                P("M161,226 C148,252 151,290 172,310 C181,317 190,312 187,301 C177,286 174,262 176,238",
-                  None, OUTLINE, sw=3.4),
-                P("M237,222 C252,250 249,290 228,310 C218,318 209,312 213,300 C224,284 227,256 223,228 Z", FUR),
-                P("M239,226 C252,252 249,290 228,310 C219,317 210,312 213,301 C223,286 226,262 224,238",
-                  None, OUTLINE, sw=3.4),
-                P("M176,304 C172,318 175,332 184,334 C191,335 195,323 191,308 Z", FUR_L, OUTLINE, sw=3.0),
-                P("M224,304 C228,318 225,332 216,334 C209,335 205,323 209,308 Z", FUR_L, OUTLINE, sw=3.0),
-                P("M180,326 v5.5 M186,327 v5.5", None, COCOA, sw=1.9),
-                P("M214,327 v5.5 M220,326 v5.5", None, COCOA, sw=1.9),
-            ]
-        else:
-            out += [
-                P("M161,224 C145,258 147,300 163,322 C170,330 179,324 176,312 C167,294 167,260 174,232 Z", FUR),
-                P("M159,228 C145,260 147,300 163,322 C170,330 179,324 176,312", None, OUTLINE, sw=3.4),
-                P("M239,224 C255,258 253,300 237,322 C230,330 221,324 224,312 C233,294 233,260 226,232 Z", FUR),
-                P("M241,228 C255,260 253,300 237,322 C230,330 221,324 224,312", None, OUTLINE, sw=3.4),
-            ]
-
-    # Head, low-set crescent ears, fluffy cheek ruffs, teardrop eye masks & soulful glossy eyes
-    lx, rx = 173 + hx * 0.85, 227 + hx * 0.85
-    out += [
-        # Low-set dark cocoa crescent ears on the sides of the head
-        E(140 + hx * 0.35, 147, 12.5, 17.5, COCOA, OUTLINE, sw=3.3, rot=(-14, 140 + hx * 0.35, 147)),
-        E(260 + hx * 0.35, 147, 12.5, 17.5, COCOA, OUTLINE, sw=3.3, rot=(14, 260 + hx * 0.35, 147)),
-        E(142 + hx * 0.35, 148, 6, 9.5, COCOA_SOFT, rot=(-14, 142 + hx * 0.35, 148)),
-        E(258 + hx * 0.35, 148, 6, 9.5, COCOA_SOFT, rot=(14, 258 + hx * 0.35, 148)),
-        # Organic meerkat head shape: soft dome, gentle cheek ruffs, tapering to delicate chin
-        P(f"M{n(200 + hx * 0.5)},93 "
-          f"C{n(235 + hx * 0.5)},93 {n(257 + hx * 0.4)},114 {n(259 + hx * 0.4)},144 "
-          f"C{n(261 + hx * 0.4)},164 {n(250 + hx * 0.5)},180 {n(234 + hx * 0.6)},193 "
-          f"C{n(220 + hx * 0.7)},204 {n(209 + hx * 0.7)},208 {n(200 + hx * 0.7)},208 "
-          f"C{n(191 + hx * 0.7)},208 {n(180 + hx * 0.7)},204 {n(166 + hx * 0.6)},193 "
-          f"C{n(150 + hx * 0.5)},180 {n(139 + hx * 0.4)},164 {n(141 + hx * 0.4)},144 "
-          f"C{n(143 + hx * 0.4)},114 {n(165 + hx * 0.5)},93 {n(200 + hx * 0.5)},93 Z",
-          FUR, OUTLINE, sw=3.6),
-        # Subtle crown fur tuft & forehead highlight
-        P(f"M{n(193 + hx * 0.5)},94 Q{n(197 + hx * 0.5)},85 {n(201 + hx * 0.5)},93 "
-          f"Q{n(205 + hx * 0.5)},87 {n(208 + hx * 0.5)},94",
-          FUR, OUTLINE, sw=2.8),
-        E(200 + hx * 0.55, 113, 28, 10, FUR_L, opacity=0.45),
-        # Soft cream cheeks, muzzle & lower face
-        P(f"M{n(200 + hx * 0.9)},146 "
-          f"C{n(222 + hx * 0.9)},146 {n(235 + hx * 0.8)},162 {n(228 + hx * 0.8)},183 "
-          f"C{n(222 + hx * 0.8)},198 {n(211 + hx * 0.85)},205 {n(200 + hx * 0.85)},205 "
-          f"C{n(189 + hx * 0.85)},205 {n(178 + hx * 0.8)},198 {n(172 + hx * 0.8)},183 "
-          f"C{n(165 + hx * 0.8)},162 {n(178 + hx * 0.9)},146 {n(200 + hx * 0.9)},146 Z",
-          CREAM),
-        # Characteristic teardrop cocoa eye masks tapering gently toward the snout bridge
-        P(f"M{n(lx - 19)},143 C{n(lx - 19)},130 {n(lx + 4)},127 {n(lx + 16)},139 "
-          f"C{n(lx + 21)},145 {n(lx + 18)},157 {n(lx + 5)},159 "
-          f"C{n(lx - 10)},161 {n(lx - 19)},154 {n(lx - 19)},143 Z",
-          COCOA),
-        P(f"M{n(rx + 19)},143 C{n(rx + 19)},130 {n(rx - 4)},127 {n(rx - 16)},139 "
-          f"C{n(rx - 21)},145 {n(rx - 18)},157 {n(rx - 5)},159 "
-          f"C{n(rx + 10)},161 {n(rx + 19)},154 {n(rx + 19)},143 Z",
-          COCOA),
-        # Sandy fur bridge stripe down to the snout
-        P(f"M{n(200 + hx * 0.85)},130 C{n(206 + hx * 0.9)},136 {n(207 + hx * 0.95)},154 {n(200 + hx)},166 "
-          f"C{n(193 + hx * 0.95)},154 {n(194 + hx * 0.9)},136 {n(200 + hx * 0.85)},130 Z",
-          FUR_L, opacity=0.75),
-        # Warm, glossy, soulful dark eyes (warm chestnut iris + deep pupil + crisp catchlights, no wide white ring)
-        C(lx + 1, 144, 10.2, "#3B2418", OUTLINE, sw=1.8),
-        C(rx - 1, 144, 10.2, "#3B2418", OUTLINE, sw=1.8),
-        C(lx + 1.4, 144.2, 6.8, "#110D0B"),
-        C(rx - 0.6, 144.2, 6.8, "#110D0B"),
-        C(lx - 2.0, 140.6, 3.1, WHITE),
-        C(rx - 4.0, 140.6, 3.1, WHITE),
-        C(lx + 4.2, 147.2, 1.5, badge, opacity=0.9),
-        C(rx + 2.2, 147.2, 1.5, badge, opacity=0.9),
-        # Delicate dark triangular nose, friendly calm smile & fine whiskers
-        P(f"M{n(191.5 + hx)},169.5 Q{n(200 + hx)},164.5 {n(208.5 + hx)},169.5 "
-          f"Q{n(205.5 + hx)},179 {n(200 + hx)},180 Q{n(194.5 + hx)},179 {n(191.5 + hx)},169.5 Z",
-          COCOA),
-        E(198 + hx, 169, 3.0, 1.2, WHITE, opacity=0.35),
-        P(f"M{n(200 + hx)},180 v5.5 "
-          f"M{n(200 + hx)},185.5 q-6.5,5.5 -12,1 "
-          f"M{n(200 + hx)},185.5 q6.5,5.5 12,1",
-          None, COCOA, sw=2.4),
-        P(f"M{n(174 + hx * 0.7)},176 q-14,-2 -24,1 M{n(175 + hx * 0.7)},182 q-13,2 -22,6",
-          None, COCOA_SOFT, sw=1.5, opacity=0.55),
-        P(f"M{n(226 + hx * 0.7)},176 q14,-2 24,1 M{n(225 + hx * 0.7)},182 q13,2 22,6",
-          None, COCOA_SOFT, sw=1.5, opacity=0.55),
-    ]
-    return out
 
 
 # --------------------------------------------------------------------------- SVG writer & scenes
@@ -418,20 +266,6 @@ def backdrop(w, h, cx, cy, halo_r):
         + radar_arcs(cx, cy, [halo_r * 0.48, halo_r * 0.76, halo_r * 1.05])
         + f'<rect width="{w}" height="{h}" fill="url(#vig)"/>'
     )
-
-
-def mascot_scene(size=1024):
-    """The watchful meerkat in its calm control room — About card."""
-    s = size / 600
-    fx = (size - 400 * s) / 2
-    fy = size * 0.055
-    cx, cy = size * 0.5, size * 0.46
-    bg = (
-        backdrop(size, size, cx, cy, size * 0.46)
-        + terminal(size * 0.07, size * 0.20, size * 0.24, size * 0.16, "#FF8A4C", None, 2, 3)
-        + terminal(size * 0.69, size * 0.24, size * 0.24, size * 0.16, "#5BE38C", AMBER, 2, 7)
-    )
-    return svg_doc(size, size, bg + svg_group(meerkat(head_turn=2.0), fx, fy, s))
 
 
 def mobile_terminal(cx, cy, scale):
@@ -786,9 +620,6 @@ def main():
         return
     for path, text in text_files().items():
         path.write_text(text, encoding="utf-8")
-    nodpi = ROOT / "app/src/main/res/drawable-nodpi"
-    nodpi.mkdir(exist_ok=True)
-    webp(mascot_scene(1024), 1024, 1024, nodpi / "about_mascot.webp", 78, (384, 384))
     marketing()
     render(svg_icon(flat=True, size=180), 180, 180, ROOT / "docs/apple-touch-icon.png")
     print("artwork written")
