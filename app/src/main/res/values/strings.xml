@@ -636,4 +636,5 @@
     <string name="subscription_short">Check plan</string>
     <string name="subscription_session">Claude Code cannot use the subscription in one session. Check your account and billing.</string>
     <string name="quota_under_minute">under 1 min</string>
+    <string name="codex_usage_open">Open Codex usage</string>
 </resources>

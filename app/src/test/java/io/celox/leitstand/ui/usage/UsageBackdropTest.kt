@@ -56,6 +56,14 @@ class UsageBackdropTest {
         assertEquals(.7f, blob.free, 1e-4f)
     }
 
+    @Test fun aToolWithAnotherUsableModelGroupDoesNotBurn() {
+        // Antigravity: Gemini used up, Claude and GPT models 80 % free: the tool still works.
+        val blob = UsageBackdrop.blobs(mapOf(1L to listOf(provider(Tool.Agy,
+            UsageBucket("g", UsageWindow.Week, 1f, "Gemini", resetsAt = now + hour),
+            UsageBucket("c", UsageWindow.Week, .2f, "Claude", resetsAt = now + hour)))), now).single()
+        assertEquals(.8f, blob.free, 1e-4f)
+    }
+
     @Test fun aLimitWhoseResetPassedIsWhollyFree() {
         val blob = UsageBackdrop.blobs(mapOf(1L to listOf(provider(Tool.Agy, bucket(1f, resetsAt = now - 1)))), now).single()
         assertEquals(1f, blob.free, 0f)
@@ -87,21 +95,40 @@ class UsageBackdropTest {
         assertTrue(!old.fresh && busy.fresh)
     }
 
-    @Test fun moreFreeMeansALargerFullerMassAndExhaustedSinksGrey() {
-        val full = UsageBackdrop.look(BackdropBlob(Tool.Claude, free = 1f, pace = 0f, fresh = true))
-        val half = UsageBackdrop.look(BackdropBlob(Tool.Claude, free = .5f, pace = 0f, fresh = true))
-        val gone = UsageBackdrop.look(BackdropBlob(Tool.Claude, free = 0f, pace = 0f, fresh = true))
-        assertTrue(full.radius > half.radius && half.radius > gone.radius)
-        assertTrue(full.alpha > half.alpha)
-        assertTrue(gone.exhausted && !half.exhausted)
-        assertTrue(gone.anchorY >= .85f && half.anchorY < .85f)
+    @Test fun plentyGlowsInTheToolColourScarcityBurns() {
+        fun m(free: Float) = UsageBackdrop.mood(BackdropBlob(Tool.Claude, free = free, pace = 0f, fresh = true))
+        val full = m(1f); val half = m(.5f); val low = m(.15f); val gone = m(0f)
+        assertEquals(BackdropMood.Bloom, full.mood)
+        assertEquals(BackdropMood.Bloom, half.mood)
+        assertTrue(full.intensity > half.intensity)
+        assertEquals(BackdropMood.Fire, low.mood)
+        assertEquals(BackdropMood.Fire, gone.mood)
+        assertTrue(gone.intensity > low.intensity)
+        assertEquals(1f, gone.intensity, .001f)
+        val stale = UsageBackdrop.mood(BackdropBlob(Tool.Claude, free = 1f, pace = 0f, fresh = false))
+        assertTrue(stale.intensity < full.intensity)
     }
 
-    @Test fun aBusyMassMovesFasterButARestingOneStillCreeps() {
-        val rest = UsageBackdrop.look(BackdropBlob(Tool.Codex, free = .5f, pace = 0f, fresh = true))
-        val busy = UsageBackdrop.look(BackdropBlob(Tool.Codex, free = .5f, pace = 1f, fresh = true))
+    @Test fun aBusyZoneMovesFasterButARestingOneStillDrifts() {
+        val rest = UsageBackdrop.mood(BackdropBlob(Tool.Codex, free = .5f, pace = 0f, fresh = true))
+        val busy = UsageBackdrop.mood(BackdropBlob(Tool.Codex, free = .5f, pace = 1f, fresh = true))
         assertTrue(rest.speed > 0f)
         assertTrue(busy.speed > 2 * rest.speed)
+    }
+
+    @Test fun anExhaustedLimitSetsTheBottomOnFire() {
+        val base = Color(0xFF101418)
+        val blobs = listOf(BackdropBlob(Tool.Codex, free = 0f, pace = 0f, fresh = true))
+        compose.setContent {
+            Box(Modifier.size(200.dp).testTag("bd").usageBackdrop(blobs, base, dark = true, animate = false))
+        }
+        val px = compose.onNodeWithTag("bd").captureToImage().toPixelMap()
+        var red = 0
+        for (x in 0 until px.width step 4) for (y in px.height * 3 / 4 until px.height step 4) {
+            val c = px[x, y]
+            if (c.red > c.green + .1f && c.red > c.blue + .1f) red++
+        }
+        assertTrue("fire glows at the bottom ($red)", red > 50)
     }
 
     @Test fun theMassTintsTheBackgroundInTheToolColour() {
@@ -112,11 +139,11 @@ class UsageBackdropTest {
         }
         val px = compose.onNodeWithTag("bd").captureToImage().toPixelMap()
         var green = 0
-        for (x in 0 until px.width step 4) for (y in 0 until px.height step 4) {
+        for (x in 0 until px.width step 4) for (y in 0 until px.height / 2 step 4) {
             val c = px[x, y]
             if (c.green > c.red + .05f && c.green > base.green + .05f) green++
         }
-        assertTrue("codex green shows in the background ($green)", green > 50)
+        assertTrue("codex green glows from the top ($green)", green > 50)
     }
 
     @Test fun aStillBackgroundRedrawsWhenTheReadingChanges() {

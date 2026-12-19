@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.0] - 2026-12-19
+
+- The host list background now looks like the stocks app: each agent gets its own zone, split by slowly breathing seams. Plenty left glows from above in the agent's colour with rising sparks; little left (20 % or less) burns from below with embers, and the screen edge glows red. A busy agent moves faster. For Antigravity the model group that still works counts, so an empty Gemini limit does not set it on fire while Claude and GPT models are free.
+- Codex no longer shows "Inactive" when its limit is used up. Codex now writes further, empty limit entries after its own, and the helper read the last one. The overview shows Codex's own last message (for example "You've hit your usage limit … try again at 6:32 PM") with a button to the Codex usage page. Needs helper 0.11.2.
+
 ## [0.16.0] - 2026-12-19
 
 - The host list has a living background: one slow, viscous mass per agent in its colour (Claude orange, Codex green, Antigravity blue). Its size and fullness show how much of the tightest limit is left, its drift shows how fast it is being used right now, and an exhausted limit sinks grey to the bottom. Masses close to each other melt together. A new reading morphs the masses instead of jumping. The motion stops with "Remove animations" or battery saver and runs only while the app is in front, at 30 frames per second.

@@ -111,8 +111,16 @@ def codex_from_rate_limits(rl: dict, measured_at: float | None, now: float) -> P
     return Provider("codex", "ok", measured_at, buckets, plan=plan)
 
 
-def _last_rate_limits(path: Path, tail_bytes: int = 512 * 1024) -> tuple[dict, float | None] | None:
-    """The last ``rate_limits`` entry of a session log, read from its end."""
+def _codex_limit(rl: Any) -> bool:
+    """Codex's own limit: other entries (``premium``, ``base_model_inference``) follow it in the log."""
+    if not isinstance(rl, dict) or rl.get("limit_id") not in (None, "codex"):
+        return False
+    return isinstance(rl.get("primary"), dict) or isinstance(rl.get("secondary"), dict)
+
+
+def _last_rate_limits(path: Path, tail_bytes: int = 512 * 1024) -> tuple[dict, float | None, str | None] | None:
+    """The last Codex ``rate_limits`` entry of a session log, read from its end, and Codex's last
+    error message if it came after that reading (``usage_limit_exceeded``, an ended plan, ...)."""
     try:
         with open(path, "rb") as f:
             f.seek(0, os.SEEK_END)
@@ -121,16 +129,27 @@ def _last_rate_limits(path: Path, tail_bytes: int = 512 * 1024) -> tuple[dict, f
             data = f.read()
     except OSError:
         return None
+    error: str | None = None
+    error_seen = False
     for line in reversed(data.split(b"\n")):
-        if b'"rate_limits"' not in line:
+        has_limits = b'"rate_limits"' in line
+        if not has_limits and (error_seen or b'"codex_error_info"' not in line):
             continue
         try:
             obj = json.loads(line)
         except ValueError:
             continue  # the cut first line, or a line being written
-        rl = (obj.get("payload") or {}).get("rate_limits") if isinstance(obj, dict) else None
-        if isinstance(rl, dict):
-            return rl, _iso(obj.get("timestamp"))
+        payload = (obj.get("payload") or {}) if isinstance(obj, dict) else {}
+        if not isinstance(payload, dict):
+            continue
+        if not has_limits:
+            err = payload.get("error")
+            if isinstance(err, dict) and isinstance(err.get("message"), str):
+                error, error_seen = err["message"], True
+            continue
+        rl = payload.get("rate_limits")
+        if _codex_limit(rl):
+            return rl, _iso(obj.get("timestamp")), error
     return None
 
 
@@ -145,14 +164,17 @@ def codex_usage(home: str, now: float, max_files: int = 8) -> Provider | None:
             files.append((p.stat().st_mtime, p))
         except OSError:
             pass
-    best: tuple[dict, float | None] | None = None
+    best: tuple[dict, float | None, str | None] | None = None
     for _, p in sorted(files, reverse=True)[:max_files]:
         got = _last_rate_limits(p)
         if got and (best is None or (got[1] or 0) > (best[1] or 0)):
             best = got
     if best is None:
         return Provider("codex", "unavailable", message="no_data")
-    return codex_from_rate_limits(best[0], best[1], now)
+    p = codex_from_rate_limits(best[0], best[1], now)
+    if best[2] and not any(b.note == "reset" for b in p.buckets):
+        p.message = best[2]  # what Codex itself said last (limit reached, plan ended, ...)
+    return p
 
 
 # --- Antigravity -----------------------------------------------------------------------------

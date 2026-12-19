@@ -622,4 +622,5 @@
     <string name="subscription_short">Abo prüfen</string>
     <string name="subscription_session">Claude Code kann das Abo in einer Session nicht nutzen. Prüfe Konto und Abrechnung.</string>
     <string name="quota_under_minute">weniger als 1 Min.</string>
+    <string name="codex_usage_open">Codex-Nutzung öffnen</string>
 </resources>

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import io.celox.leitstand.R
 import io.celox.leitstand.iterm.ProviderUsage
 import io.celox.leitstand.iterm.UsageBucket
+import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.iterm.UsageState
 import io.celox.leitstand.iterm.UsageWindow
 import io.celox.leitstand.ui.iterm.toolColor
@@ -357,6 +358,8 @@ private fun ProviderCard(a: Availability) {
                         }
                     }
                     line?.let { Text(it, color = muted, style = MaterialTheme.typography.labelMedium) }
+                    // What Codex itself said last (limit reached, plan ended): its own words, not a guess.
+                    if (p.tool == Tool.Codex && !a.cached) p.message?.let { CodexNotice(it) }
                     if (!expanded) {
                         a.groups.sortedByDescending { it.narrowest.used }.forEach { group ->
                             if (group.scope != null || a.groups.size > 1) Text(group.scope ?: stringResource(R.string.quota_shared),
@@ -388,12 +391,24 @@ private fun ProviderCard(a: Availability) {
                             androidx.compose.material3.HorizontalDivider()
                             BucketRow(b, now, a.comparable)
                         }
-                        if (!a.cached) p.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted) }
+                        if (!a.cached && p.tool != Tool.Codex) p.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted) }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CodexNotice(message: String) {
+    Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    val handler = androidx.compose.ui.platform.LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.material3.TextButton(onClick = {
+        runCatching { handler.openUri("https://chatgpt.com/settings/usage") }.onFailure {
+            android.widget.Toast.makeText(context, R.string.open_link_failed, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }) { Text(stringResource(R.string.codex_usage_open)) }
 }
 
 /** Limits that apply first; within them the fullest model group first, then 5 h before week. */

@@ -51,6 +51,13 @@ class UsageUiTest {
         compose.onNodeWithText("Available again in $expected · ", substring = true, useUnmergedTree = true).assertExists()
     }
 
+    @Test fun codexOwnErrorStandsInTheSheetWithAWayToItsUsagePage() {
+        val p = codex(1f, .66f).copy(message = "You've hit your usage limit.")
+        compose.setContent { LeitstandTheme { UsageSheetContent(listOf(p), "mac", now) } }
+        compose.onNodeWithText("You've hit your usage limit.", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Open Codex usage", useUnmergedTree = true).assertExists()
+    }
+
     @Test fun billingWarningWorksEvenWithoutUsage() {
         val tab = io.celox.leitstand.iterm.ItermTab("a", 1, 1, "test", null, Tool.Claude,
             io.celox.leitstand.iterm.Status.Done, 80, 24, hint = "subscription")

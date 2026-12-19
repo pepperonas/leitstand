@@ -46,6 +46,46 @@ def test_codex_takes_the_newest_entry_of_the_newest_logs(tmp_path):
     assert p.measured_at == usage._iso("2026-12-16T11:00:00Z")
 
 
+def _limit_line(ts, limit_id, p5=None, pw=None):
+    win = lambda used, minutes: None if used is None else {"used_percent": used, "window_minutes": minutes, "resets_at": NOW + 3600}
+    return json.dumps({"timestamp": ts, "type": "event_msg", "payload": {"type": "token_count", "rate_limits": {
+        "limit_id": limit_id, "primary": win(p5, 300), "secondary": win(pw, 10080), "plan_type": "plus"}}})
+
+
+def test_codex_ignores_other_limits_written_after_its_own(tmp_path):
+    # Codex writes an empty "premium" and a "gpt-reserve" entry after the real one; the newest
+    # line is not the Codex limit (this showed "Inactive" with 5 h at 100 %).
+    _rollout(tmp_path / ".codex/sessions/2026/12/18/rollout-a.jsonl", [
+        _limit_line("2026-12-18T14:00:00Z", "codex", 100, 66),
+        _limit_line("2026-12-18T14:00:01Z", "premium"),
+        _limit_line("2026-12-18T14:00:02Z", "base_model_inference", 100),
+    ])
+    p = usage.codex_usage(str(tmp_path), NOW)
+    assert [(b.window, round(b.used, 2)) for b in p.buckets] == [("5h", 1.0), ("week", 0.66)]
+
+
+def _error_line(ts, info, message):
+    return json.dumps({"timestamp": ts, "type": "event_msg", "payload": {"type": "task_complete",
+        "error": {"message": message, "codex_error_info": info}}})
+
+
+def test_codex_passes_on_its_last_error_after_the_reading(tmp_path):
+    msg = "You've hit your usage limit. Upgrade to Pro or try again at 6:32 PM."
+    _rollout(tmp_path / ".codex/sessions/2026/12/18/rollout-a.jsonl", [
+        _limit_line("2026-12-18T14:00:00Z", "codex", 100, 66),
+        _error_line("2026-12-18T14:18:00Z", "usage_limit_exceeded", msg),
+    ])
+    assert usage.codex_usage(str(tmp_path), NOW).message == msg
+
+
+def test_codex_forgets_an_error_older_than_the_reading(tmp_path):
+    _rollout(tmp_path / ".codex/sessions/2026/12/18/rollout-a.jsonl", [
+        _error_line("2026-12-18T13:00:00Z", "usage_limit_exceeded", "old"),
+        _limit_line("2026-12-18T14:00:00Z", "codex", 10, 20),
+    ])
+    assert usage.codex_usage(str(tmp_path), NOW).message is None
+
+
 def test_codex_window_that_ended_counts_as_reset(tmp_path):
     _rollout(tmp_path / ".codex/sessions/2026/12/16/rollout-a.jsonl", [_rl_line("2026-12-16T11:00:00Z", 70, 40, r5=NOW - 10)])
     five = usage.codex_usage(str(tmp_path), NOW).buckets[0]

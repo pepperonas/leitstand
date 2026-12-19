@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.16.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1005-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-22.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.17.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1008-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-22.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-15.3k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -109,10 +109,10 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   und welche Modellgruppe den größten freien Anteil im engsten Limit haben. Tippe auf eine
   Karte für Reset-Zeiten, Verlauf und Prognose. [So liest du die Werte](docs/kontingente.md).
   Die optionalen Warnungen melden 80 % Verbrauch und ein ausgeschöpftes Limit.
-  Der Hintergrund der Hostliste zeigt dasselbe auf einen Blick: je Agent eine zähe Farbmasse,
-  so groß wie sein knappstes Limit noch Platz hat, unruhiger, solange gerade verbraucht wird;
-  ein ausgeschöpftes Limit sinkt grau nach unten. Mit „Animationen entfernen“ oder im
-  Energiesparmodus steht sie still.
+  Der Hintergrund der Hostliste zeigt dasselbe auf einen Blick, im Stil der stocks-App: je Agent
+  eine Zone; viel frei leuchtet von oben in seiner Farbe mit aufsteigenden Funken, wenig frei
+  brennt von unten, und der Rand glüht rot. Mit „Animationen entfernen“ oder im
+  Energiesparmodus steht das Bild still.
   Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session bleibt bedienbar. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind.
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen
