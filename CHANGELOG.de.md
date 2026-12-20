@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.19.1] - 2026-12-20
+
+- Hintergrund-Benachrichtigungen („ist fertig“ / „wartet“) zeigen jetzt zuverlässig die eigentliche letzte Antwort bzw. Frage des Agenten statt TUI-Rahmen, Statusleisten oder nur des Tab-Titels: `PromptExcerpt` schneidet die Eingabebox samt benannter Session-Trennlinien, geschützter Leerzeichen nach dem Prompt (`❯\u00a0`), Update-Hinweisen, Laufzeit-Zeilen, vorheriger Tool-Aufrufe/Prompts sowie mehrzeiliger Custom-Statusleisten (Quota-Balken, Diff-Statistik) strukturell ab. Zudem halten `AppContainer` und `BackgroundSupervisor` die SSH-Bridge beim Übergang des letzten laufenden Agenten nach Ablauf der 30-Sekunden-Hintergrundfrist so lange offen, bis der Bildschirmauszug für die Benachrichtigung gelesen wurde.
+
 ## [0.19.0] - 2026-12-20
 
 - Neuer KI-Optimierungs-Button (`✨`) direkt unter der Büroklammer links neben dem Prompt-Eingabefeld in der Spiegelansicht: Formuliert grobe oder per Sprache diktierte Entwürfe anhand des gesamten Session-Verlaufs, angehängter Dateien/Bilder und des Projekt-/Git-Kontexts (`git status`, letzte Commits, Dateien, `CLAUDE.md` / `AGENTS.md`) über ein angemeldetes KI-CLI auf dem Host (`claude`, `codex` oder `agy`, mit automatischem Fallback bei erschöpftem Kontingent) optimal aus – inklusive Abbrechen während des Laufs und „Rückgängig“-Aktion.

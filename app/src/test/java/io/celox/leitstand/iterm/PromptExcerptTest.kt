@@ -108,4 +108,84 @@ class PromptExcerptTest {
         assertTrue(PromptExcerpt.question(emptyList()).isEmpty)
         assertTrue(PromptExcerpt.question(listOf("", "────", "> ", "? for shortcuts")).isEmpty)
     }
+
+    @Test fun claudeSummaryStripsLabeledSessionRuleNbspPromptUpdateBannerAndCustomQuotaStatusBar() {
+        val screen = listOf(
+            "❯ erstelle einen plan für die web app",
+            "",
+            "⏺ Write(docs/web-app-plan.md)",
+            "  ⎿  Wrote 148 lines to docs/web-app-plan.md",
+            "",
+            "⏺ Der Architektur-Plan liegt in docs/web-app-plan.md:",
+            "  - Auth & Session-Handling",
+            "  - Live-Sync über WebSockets",
+            "",
+            "✻ Cogitated for 18s",
+            "✔ Update installed · Restart to update",
+            "────────────────────────────── leitstand-web-app-plan ──",
+            "❯\u00a0",
+            "────────────────────────────────────────────────────────",
+            "5h █░░░░░░░░░░░░░ 7% 🙂 ↻ 4h38m ⚠ empty",
+            "~Mon 04:08 7d █░░|░░░░░░ 7% 😎 ↻ 6d 0h",
+            "Σ today +2,083 new ~175 edited -84 deleted",
+        )
+        val e = PromptExcerpt.summary(screen)
+        assertEquals(
+            listOf(
+                "Der Architektur-Plan liegt in docs/web-app-plan.md:",
+                "- Auth & Session-Handling",
+                "- Live-Sync über WebSockets",
+            ),
+            e.lines,
+        )
+    }
+
+    @Test fun antigravitySummarySkipsBoxedPromptWorkspaceFooterAndMultipleBlankLines() {
+        val screen = listOf(
+            "> fixe die benachrichtigung",
+            "",
+            "✦ Ich habe die Benachrichtigungs-Vorschau bereinigt.",
+            "  Version 0.19.1 ist gebaut und deployed.",
+            "",
+            "",
+            "╭──────────────────────────────────────────────────────────╮",
+            "│ >\u00a0                                                       │",
+            "╰──────────────────────────────────────────────────────────╯",
+            "  leitstand                                      Gemini 2.5",
+        )
+        val e = PromptExcerpt.summary(screen)
+        assertEquals(
+            listOf(
+                "Ich habe die Benachrichtigungs-Vorschau bereinigt.",
+                "Version 0.19.1 ist gebaut und deployed.",
+            ),
+            e.lines,
+        )
+    }
+
+    @Test fun codexUnboxedComposerAndPreviousUserPromptDoNotLeakIntoSummary() {
+        val screen = listOf(
+            "› run tests and commit",
+            "",
+            "• All 14 tests pass.",
+            "  Committed a41c2e9.",
+            "",
+            "› Summarize recent commits",
+            "  gpt-5.4 · 82% context left · ~/claude/leitstand",
+            "  ← for agents · ? for shortcuts",
+        )
+        val e = PromptExcerpt.summary(screen)
+        assertEquals(listOf("All 14 tests pass.", "Committed a41c2e9."), e.lines)
+    }
+
+    @Test fun permissionDialogAboveCustomQuotaStatusBarStillFindsOptions() {
+        val screen = claudeBox + listOf(
+            "5h █░░░░░░░░░░░░░ 7% 🙂 ↻ 4h38m ⚠ empty",
+            "~Mon 04:08 7d █░░|░░░░░░ 7% 😎 ↻ 6d 0h",
+            "Σ today +2,083 new ~175 edited -84 deleted",
+        )
+        val e = PromptExcerpt.question(screen)
+        assertEquals(listOf("1", "2", "3"), e.options.map { it.key })
+        assertEquals("Do you want to proceed?", e.lines.last())
+    }
 }

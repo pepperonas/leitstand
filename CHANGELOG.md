@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.19.1] - 2026-12-20
+
+- Fixed background agent notifications ("is done" / "is waiting") showing TUI chrome instead of the agent's message, or falling back to just the session title: `PromptExcerpt` now structurally strips boxed and unboxed input prompts, labeled session-title rules, non-breaking-space prompts (`❯\u00a0`), update banners, turn-duration timers, earlier tool calls/prompts, and custom multi-line quota/diff status bars below the composer. `AppContainer` and `BackgroundSupervisor` now also hold the SSH bridge open while fetching the final screen excerpt when the last running agent finishes after the 30-second background grace period.
+
 ## [0.19.0] - 2026-12-20
 
 - Added an AI prompt-optimizer button (`✨`) right below the paperclip next to the prompt field in the mirror view. Tapping it rewrites rough or voice-dictated drafts into a clear, actionable prompt using the full live session transcript, queued attachments, and workspace git/project context (`git status`, recent commits, files, `CLAUDE.md` / `AGENTS.md`) via an authenticated remote CLI (`claude`, `codex`, or `agy`, automatically falling back if a tool's quota is exhausted). Includes in-flight cancel and one-tap Undo.

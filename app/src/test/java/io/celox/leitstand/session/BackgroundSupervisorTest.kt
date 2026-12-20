@@ -245,4 +245,77 @@ class BackgroundSupervisorTest {
             ioScope.cancel()
         }
     }
+
+    /**
+     * Regression for 0.19.1: when the last running agent transitions to Done after the 30 s grace
+     * period, a hold taken inside [BackgroundSupervisor.onAgentDone] (to fetch `history` for the
+     * notification excerpt) must prevent `closeAll()` until that fetch releases the hold.
+     */
+    @Test
+    fun holdAcquiredInsideOnAgentDoneKeepsBridgeAliveUntilExcerptFinishes() {
+        val dispatcher = StandardTestDispatcher()
+        val testScope = TestScope(dispatcher)
+        val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val helpers = mutableListOf<FakeCommandChannel>()
+        val registry = BridgeRegistry({ h, _ ->
+            val ch = FakeCommandChannel().also { helpers += it }
+            ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = ch) }, ioScope)
+        })
+        try {
+            val sessions = SessionManager(FakeSshClient(), testScope.backgroundScope, FakeBackendFactory(), releaseOnMain = { it.run() })
+            var pendingRelease: (() -> Unit)? = null
+            var bridgeOpenInDoneCallback = false
+            lateinit var sup: BackgroundSupervisor
+            sup = BackgroundSupervisor(
+                scope = testScope.backgroundScope,
+                sessions = sessions,
+                registryProvider = { registry },
+                closeDelayMs = 30_000L,
+                maxAgentWatchMs = 600_000L,
+                onServiceState = {},
+                onAgentWaiting = { _, _ -> },
+                onAgentDone = { hId, _ ->
+                    pendingRelease = sup.hold()
+                    bridgeOpenInDoneCallback = registry.bridge(hId) != null
+                },
+            )
+            sup.attachRegistry(registry)
+            val bridge = registry.ensure(host)!!
+            val helper = helpers.single()
+            fun remote(line: String) {
+                helper.remote.write((line + "\n").toByteArray(Charsets.UTF_8))
+                helper.remote.flush()
+            }
+            remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
+            remote("""{"op":"tabs","tabs":[{"id":"t1","window":0,"tab":0,"title":"leitstand","cwd":null,"tool":"agy","status":"running","cols":80,"rows":24}]}""")
+            val deadline = System.currentTimeMillis() + 5_000
+            while (bridge.state.value !is BridgeState.Ready && System.currentTimeMillis() < deadline) Thread.sleep(10)
+            testScope.runCurrent()
+
+            sup.onStop()
+            testScope.advanceTimeBy(31_000L)
+            testScope.runCurrent()
+            assertTrue(registry.bridges.value.isNotEmpty())
+
+            // Last running agent finishes: hold taken inside onAgentDone must keep bridge open.
+            remote("""{"op":"tabs","tabs":[{"id":"t1","window":0,"tab":0,"title":"leitstand","cwd":null,"tool":"agy","status":"done","cols":80,"rows":24}]}""")
+            val doneDeadline = System.currentTimeMillis() + 5_000
+            while ((bridge.state.value as? BridgeState.Ready)?.tabs?.singleOrNull()?.status?.wire != "done" &&
+                System.currentTimeMillis() < doneDeadline
+            ) Thread.sleep(10)
+            testScope.runCurrent()
+
+            assertTrue(bridgeOpenInDoneCallback)
+            assertTrue("bridge must stay open while excerpt hold is active", registry.bridges.value.isNotEmpty())
+
+            // Once excerpt reading finishes and releases the hold, the bridge closes automatically.
+            pendingRelease?.invoke()
+            testScope.runCurrent()
+            assertTrue("bridge closes once excerpt hold is released", registry.bridges.value.isEmpty())
+        } finally {
+            registry.closeAll()
+            helpers.forEach { runCatching { it.remote.close() } }
+            ioScope.cancel()
+        }
+    }
 }

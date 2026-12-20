@@ -11,6 +11,7 @@ import io.celox.leitstand.status.AgentStatus
 import io.celox.leitstand.status.AgentTileService
 import io.celox.leitstand.status.AgentWidget
 import io.celox.leitstand.iterm.AgentExcerpt
+import io.celox.leitstand.iterm.ItermTab
 import io.celox.leitstand.iterm.PromptExcerpt
 import io.celox.leitstand.notify.AgentNotifications
 import io.celox.leitstand.notify.UsageNotifications
@@ -148,19 +149,41 @@ class AppContainer(context: Context) {
             registryProvider = { if (registryLazy.isInitialized()) bridgeRegistry else null },
             onServiceState = { banner -> SessionService.sync(appContext, banner) },
             onAgentWaiting = { hostId, tab ->
-                if (notificationPrefs.agentWaiting.value) processScope.launch {
-                    AgentNotifications.waiting(appContext, hostId, tab, excerptOf(hostId, tab.id, PromptExcerpt::question))
+                if (notificationPrefs.agentWaiting.value) {
+                    notifyWithExcerpt(hostId, tab, PromptExcerpt::question, AgentNotifications::waiting)
                 }
             },
             onAgentDone = { hostId, tab ->
-                if (notificationPrefs.agentDone.value) processScope.launch {
-                    AgentNotifications.done(appContext, hostId, tab, excerptOf(hostId, tab.id, PromptExcerpt::summary))
+                if (notificationPrefs.agentDone.value) {
+                    notifyWithExcerpt(hostId, tab, PromptExcerpt::summary, AgentNotifications::done)
                 }
             },
             onAgentLeftWaiting = { hostId, tab -> AgentNotifications.cancelWaiting(appContext, hostId, tab.id) },
             onSummary = agentStatus::update,
         ).also { sup ->
             if (registryLazy.isInitialized()) sup.attachRegistry(bridgeRegistry)
+        }
+    }
+
+    /**
+     * Holds the background bridge open while fetching the tab's screen so a last-running agent
+     * transitioning to Waiting/Done after the 30 s grace period does not close its own bridge
+     * before `history` returns.
+     */
+    private fun notifyWithExcerpt(
+        hostId: Long,
+        tab: ItermTab,
+        read: (List<String>) -> AgentExcerpt,
+        post: (Context, Long, ItermTab, AgentExcerpt) -> Unit,
+    ) {
+        val release = if (supervisorLazy.isInitialized()) backgroundSupervisor.hold() else ({})
+        processScope.launch {
+            val excerpt = try {
+                excerptOf(hostId, tab.id, read)
+            } finally {
+                release()
+            }
+            post(appContext, hostId, tab, excerpt)
         }
     }
 

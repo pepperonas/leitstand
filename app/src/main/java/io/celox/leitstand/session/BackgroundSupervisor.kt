@@ -86,14 +86,15 @@ class BackgroundSupervisor(
         }
 
         scope.launch {
-            combine(openSessions, bridgeTabs, inBackground, backgroundCapReached, holds) { ssh, tabsByHost, bg, capped, held ->
+            combine(openSessions, bridgeTabs, inBackground, backgroundCapReached, holds) { ssh, tabsByHost, bg, capped, _ ->
                 updateTabTransitions(tabsByHost, notify = bg)
                 onSummary(AgentSummary.of(tabsByHost, clock()))
                 val anyRunning = tabsByHost.values.any { tabs -> tabs.any { it.status == Status.Running || it.hint == "queued" } }
-                if (bg && gracePassed && (!anyRunning || capped) && held == 0) {
+                val heldNow = holds.value
+                if (bg && gracePassed && (!anyRunning || capped) && heldNow == 0) {
                     registryProvider()?.closeAll()
                 }
-                val watching = bg && !capped && anyRunning
+                val watching = bg && !capped && (anyRunning || heldNow > 0)
                 ServiceBanner(
                     openSshCount = ssh.size,
                     singleSessionId = ssh.singleOrNull()?.id,
