@@ -220,4 +220,53 @@ class PromptEditorTest {
         compose.waitForIdle()
         fieldIs("")
     }
+
+    @Test fun aiButtonSitsBelowPaperclipOptimizesDraftAndSupportsCancel() {
+        val optimizedCalls = mutableListOf<String>()
+        var cancelled = 0
+        var optimizing by mutableStateOf(false)
+        var injected by mutableStateOf<Pair<Int, String>?>(null)
+
+        compose.setContent {
+            PromptEditor(
+                onSend = {},
+                sentCount = 0,
+                onImages = {},
+                onFiles = {},
+                hasAttachments = false,
+                busy = false,
+                injectedPrompt = injected,
+                onOptimize = { optimizedCalls += it },
+                optimizing = optimizing,
+                onCancelOptimize = { cancelled++ },
+            )
+        }
+
+        val attachBounds = compose.onNodeWithTag(PROMPT_ATTACH_TAG).fetchSemanticsNode().boundsInRoot
+        val optimizeBounds = compose.onNodeWithTag(PROMPT_OPTIMIZE_TAG).fetchSemanticsNode().boundsInRoot
+        val fieldBounds = compose.onNodeWithTag(PROMPT_FIELD_TAG).fetchSemanticsNode().boundsInRoot
+        // Stacked directly beneath the paperclip, to the left of the prompt input field
+        org.junit.Assert.assertTrue(optimizeBounds.top >= attachBounds.bottom - 1f)
+        org.junit.Assert.assertTrue(optimizeBounds.right <= fieldBounds.left + 4f)
+
+        // Disabled while empty, enabled once the user types or dictates text
+        compose.onNodeWithTag(PROMPT_OPTIMIZE_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(PROMPT_FIELD_TAG).performTextInput("Pommes Eingabefeld Mädels KI")
+        compose.onNodeWithTag(PROMPT_OPTIMIZE_TAG).assertIsEnabled().performClick()
+        assertEquals(listOf("Pommes Eingabefeld Mädels KI"), optimizedCalls)
+
+        // While optimizing, send & attach lock, and tapping the spinner cancels
+        optimizing = true
+        compose.waitForIdle()
+        compose.onNodeWithTag(PROMPT_SEND_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(PROMPT_OPTIMIZE_TAG).assertIsEnabled().performClick()
+        assertEquals(1, cancelled)
+
+        // Delivering the optimized prompt replaces the draft in the input field
+        optimizing = false
+        injected = 1 to "Optimierter KI-Prompt anhand des Session-Kontexts"
+        compose.waitForIdle()
+        fieldIs("Optimierter KI-Prompt anhand des Session-Kontexts")
+    }
 }

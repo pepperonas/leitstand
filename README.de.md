@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.18.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1011-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-22.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-15.5k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.19.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1018-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-23.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-15.7k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -130,7 +130,10 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Zeile, in beide Richtungen: eine Farbe vom Mac zeigt das Handy, eine vom Handy zeigt iTerm2.
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
   Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange
-  Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Schlägt Shell oder Agent einen
+  Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Direkt unter der Büroklammer
+  optimiert ein KI-Knopf (`✨`) grobe oder diktierte Entwürfe anhand des gesamten Session-Verlaufs,
+  angehängter Dateien und des Git-/Projekt-Kontexts über ein auf dem Host angemeldetes CLI
+  (`claude`, `codex` oder `agy`) – mit „Rückgängig“ per Fingertipp. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
   oder Abschicken. Im ⋮-Menü liegen die Änderungen,
   Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an). Mit Auto-Format bricht das Handy die Zeilen auf seine Breite um, lesbar und ohne seitliches Verschieben; mit zwei Fingern änderst du die Schriftgröße. Ausgeschaltet siehst du das echte Terminal, das du zoomst und verschiebst. Das Desktopfenster behält seine Größe.

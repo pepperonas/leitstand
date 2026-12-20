@@ -174,6 +174,12 @@
     <string name="prompt_hint">Prompt (dictate with the keyboard\'s microphone)</string>
     <string name="prompt_send">Send prompt</string>
     <string name="prompt_attach">Attach</string>
+    <string name="prompt_optimize">Optimize prompt with AI</string>
+    <string name="prompt_optimize_cancel">Cancel AI optimization</string>
+    <string name="prompt_optimized_done">Prompt optimized with session context</string>
+    <string name="prompt_optimize_undo">Undo</string>
+    <string name="prompt_optimize_no_cli">No AI CLI (claude, codex or agy) found on the host</string>
+    <string name="prompt_optimize_failed">AI prompt optimization failed</string>
     <string name="attachment_image">Attachment %1$d</string>
     <string name="attachment_remove">Remove attachment %1$d</string>
     <string name="attachment_preparing">Preparing images</string>

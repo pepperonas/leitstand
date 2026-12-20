@@ -16,6 +16,9 @@ import io.celox.leitstand.iterm.BridgeRegistry
 import io.celox.leitstand.iterm.AgentContextEngine
 import io.celox.leitstand.iterm.Interaction
 import io.celox.leitstand.iterm.PromptExcerpt
+import io.celox.leitstand.iterm.PromptOptimizeContext
+import io.celox.leitstand.iterm.PromptOptimizeResult
+import io.celox.leitstand.iterm.PromptOptimizer
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.Frame
 import io.celox.leitstand.iterm.FrameAnsi
@@ -117,6 +120,12 @@ sealed interface MirrorHistory {
     data class Shown(val lines: List<List<Run>>, val newBelow: Boolean, val agentWaiting: Boolean) : MirrorHistory
 }
 
+data class OptimizedPromptEvent(
+    val token: Int,
+    val optimized: String,
+    val original: String,
+)
+
 data class MirrorUi(
     val status: MirrorStatus = MirrorStatus.Connecting,
     val title: String? = null,
@@ -159,6 +168,8 @@ class MirrorViewModel(
     initialPhoneFormat: Boolean = false,
     /** Copies a picked file or recording unchanged (`ImagePreparer.prepareFile`). */
     private val prepareFile: suspend (Uri) -> PreparedAttachment = prepare,
+    /** Rewrites a draft prompt with full session + workspace context over SSH. */
+    private val optimizeRunner: (suspend (ItermBridge, PromptOptimizeContext) -> PromptOptimizeResult)? = null,
 ) : ViewModel() {
 
     /** Declared before the init blocks that start collecting: the first frame may arrive at once. */
@@ -651,6 +662,76 @@ class MirrorViewModel(
         uploadJob?.cancel()
     }
 
+    private val _optimizing = MutableStateFlow(false)
+    /** True while an AI prompt optimization request is running over SSH. */
+    val optimizing: StateFlow<Boolean> = _optimizing.asStateFlow()
+
+    private val _optimizedPrompt = MutableStateFlow<OptimizedPromptEvent?>(null)
+    /** Emits each completed optimization with a monotonic [OptimizedPromptEvent.token] (survives rotation). */
+    val optimizedPrompt: StateFlow<OptimizedPromptEvent?> = _optimizedPrompt.asStateFlow()
+
+    private var optimizeJob: Job? = null
+    private var optimizeSeq = 0
+
+    /**
+     * Rewrites [draft] into an optimal prompt using the full live session history, tab metadata,
+     * queued attachments, and workspace git context via an authenticated remote AI CLI.
+     */
+    fun optimizePrompt(draft: String) {
+        if (draft.isBlank() || _optimizing.value || _sending.value || _upload.value != null) return
+        if (_ui.value.status != MirrorStatus.Live) return
+        val b = registry.bridge(hostId)
+        if (b == null) {
+            _messages.trySend(UiText(R.string.prompt_optimize_failed))
+            return
+        }
+        _optimizing.value = true
+        optimizeJob = viewModelScope.launch {
+            try {
+                val rawLines = b.history(tabId, PromptOptimizer.HISTORY_LINES, PromptOptimizer.HISTORY_TIMEOUT_MS)
+                    ?: lastFrame?.lines.orEmpty()
+                val mine = _ui.value.tabs.firstOrNull { it.id == tabId }
+                val ctx = PromptOptimizeContext(
+                    draft = draft,
+                    tool = mine?.tool ?: _ui.value.tool,
+                    tabTitle = mine?.title?.ifBlank { null } ?: _ui.value.title,
+                    cwd = mine?.cwd,
+                    sessionLines = PromptExcerpt.plain(rawLines),
+                    attachments = _attachments.value.map { "${it.kind.name}: ${it.label}" },
+                    usage = _ui.value.usage,
+                )
+                val result = if (optimizeRunner != null) {
+                    optimizeRunner.invoke(b, ctx)
+                } else {
+                    val conn = b.activeConnection()
+                    if (conn == null) PromptOptimizeResult.Failed()
+                    else PromptOptimizer.optimize(conn, ctx)
+                }
+                when (result) {
+                    is PromptOptimizeResult.Ok -> {
+                        _optimizedPrompt.value = OptimizedPromptEvent(++optimizeSeq, result.prompt, draft)
+                    }
+                    PromptOptimizeResult.NoCliAvailable -> {
+                        _messages.trySend(UiText(R.string.prompt_optimize_no_cli))
+                    }
+                    PromptOptimizeResult.EmptyResult, is PromptOptimizeResult.Failed -> {
+                        _messages.trySend(UiText(R.string.prompt_optimize_failed))
+                    }
+                }
+            } finally {
+                _optimizing.value = false
+                optimizeJob = null
+            }
+        }
+    }
+
+    /** Cancels an in-flight AI prompt optimization; leaves the current draft untouched. */
+    fun cancelOptimize() {
+        optimizeJob?.cancel()
+        optimizeJob = null
+        _optimizing.value = false
+    }
+
     fun setPhoneFormat(on: Boolean) {
         _ui.update { it.copy(phoneFormat = on) }
     }
@@ -666,6 +747,7 @@ class MirrorViewModel(
     }
 
     override fun onCleared() {
+        optimizeJob?.cancel()
         input.close()
         drainInput()
         _messages.close()

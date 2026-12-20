@@ -1,17 +1,24 @@
 package io.celox.leitstand.ui.iterm
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,12 +89,14 @@ const val PROMPT_SEND_TAG = "prompt-send"
 fun hasSendableImages(attached: Int, preparing: Boolean) = attached > 0 || preparing
 
 const val PROMPT_ATTACH_TAG = "prompt-attach"
+const val PROMPT_OPTIMIZE_TAG = "prompt-optimize"
 
 /**
- * Paperclip, text field for long prompts (system keyboard incl. dictation) and send button.
+ * Paperclip (with optional AI prompt-optimize button stacked right below it), text field for long
+ * prompts (system keyboard incl. dictation) and send button.
  * [onSend] gets the raw field text; the send itself runs in the view model. When [injectedPrompt]
- * arrives with a new token (e.g. `Tab` copied a suggested prompt from the terminal), the text is
- * placed into the field with the cursor at the end so the user can edit or send right away.
+ * arrives with a new token (e.g. `Tab` copied a suggested prompt or AI optimization finished), the
+ * text is placed into the field with the cursor at the end so the user can edit or send right away.
  */
 @Composable
 fun PromptEditor(
@@ -101,11 +110,15 @@ fun PromptEditor(
     enabled: Boolean = true,
     injectedPrompt: Pair<Int, String>? = null,
     onTextChange: (String) -> Unit = {},
+    onOptimize: ((String) -> Unit)? = null,
+    optimizing: Boolean = false,
+    onCancelOptimize: (() -> Unit)? = null,
 ) {
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var seenCount by rememberSaveable { mutableIntStateOf(sentCount) }
     var seenInjected by rememberSaveable { mutableIntStateOf(0) }
     val focusRequester = remember { FocusRequester() }
+    val locked = busy || optimizing
 
     LaunchedEffect(sentCount) {
         if (sentCount > seenCount) {
@@ -126,19 +139,54 @@ fun PromptEditor(
     }
 
     Row(modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        AttachButton(
-            enabled = enabled && !busy,
-            onImages = onImages,
-            onFiles = onFiles,
-            modifier = Modifier.testTag(PROMPT_ATTACH_TAG),
-        )
+        if (onOptimize == null) {
+            AttachButton(
+                enabled = enabled && !locked,
+                onImages = onImages,
+                onFiles = onFiles,
+                modifier = Modifier.testTag(PROMPT_ATTACH_TAG),
+            )
+        } else {
+            val cancelLabel = stringResource(R.string.prompt_optimize_cancel)
+            val canOptimize = enabled && !busy && field.text.isNotBlank()
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AttachButton(
+                    enabled = enabled && !locked,
+                    onImages = onImages,
+                    onFiles = onFiles,
+                    modifier = Modifier.size(40.dp).testTag(PROMPT_ATTACH_TAG),
+                )
+                IconButton(
+                    onClick = {
+                        if (optimizing) onCancelOptimize?.invoke()
+                        else if (canOptimize) onOptimize(field.text)
+                    },
+                    enabled = if (optimizing) (enabled && onCancelOptimize != null) else canOptimize,
+                    modifier = Modifier.size(40.dp).testTag(PROMPT_OPTIMIZE_TAG),
+                ) {
+                    if (optimizing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp).semantics { contentDescription = cancelLabel },
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = stringResource(R.string.prompt_optimize),
+                            tint = if (canOptimize) MaterialTheme.colorScheme.primary
+                            else LocalContentColor.current.copy(alpha = 0.38f),
+                        )
+                    }
+                }
+            }
+        }
         OutlinedTextField(
             value = field,
             onValueChange = {
                 field = it
                 onTextChange(it.text)
             },
-            readOnly = busy,
+            readOnly = locked,
             placeholder = { Text(stringResource(R.string.prompt_hint)) },
             maxLines = 6,
             shape = MaterialTheme.shapes.large,
@@ -147,7 +195,7 @@ fun PromptEditor(
         Spacer(Modifier.width(8.dp))
         FilledIconButton(
             onClick = { onSend(field.text) },
-            enabled = enabled && !busy && (field.text.isNotBlank() || hasAttachments),
+            enabled = enabled && !locked && (field.text.isNotBlank() || hasAttachments),
             modifier = Modifier.testTag(PROMPT_SEND_TAG),
         ) {
             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.prompt_send))

@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.19.0] - 2026-12-20
+
+- Added an AI prompt-optimizer button (`✨`) right below the paperclip next to the prompt field in the mirror view. Tapping it rewrites rough or voice-dictated drafts into a clear, actionable prompt using the full live session transcript, queued attachments, and workspace git/project context (`git status`, recent commits, files, `CLAUDE.md` / `AGENTS.md`) via an authenticated remote CLI (`claude`, `codex`, or `agy`, automatically falling back if a tool's quota is exhausted). Includes in-flight cancel and one-tap Undo.
+
 ## [0.18.1] - 2026-12-20
 
 - Matched the usage backdrop visually 1:1 to the stocks app's `MarketBackdrop`: healthy reserves (> 20 % free) now glow in stocks' signature emerald-mint and warm sunlight gold with volumetric rays and mint/gold bokeh sparks, while scarce limits (≤ 20 % free) burn in crimson-orange magma with rising embers. Instead of three unclipped tool colours mixing together, mixed states now render stocks' clean two-world split (healthy headroom on the left, tightest burning limit on the right), clipped along the breathing centre S-wave and topped by the three-layer glowing energy seam and split edge vignette.

@@ -422,6 +422,7 @@ abstract class ScreenshotTest {
                 AttachmentRow(images = images, upload = null, onRemove = {}, onCancel = {}, modifier = Modifier.padding(top = 4.dp))
                 PromptEditor(
                     onSend = {}, sentCount = 0, onImages = {}, onFiles = {}, hasAttachments = images.isNotEmpty(), busy = false,
+                    onOptimize = {},
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
             }

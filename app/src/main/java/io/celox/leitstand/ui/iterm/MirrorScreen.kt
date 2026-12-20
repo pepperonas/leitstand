@@ -165,6 +165,8 @@ fun MirrorScreen(
     val preparing by vm.preparing.collectAsStateWithLifecycle()
     val sending by vm.sending.collectAsStateWithLifecycle()
     val sentCount by vm.sentCount.collectAsStateWithLifecycle()
+    val optimizing by vm.optimizing.collectAsStateWithLifecycle()
+    val optimizedEvent by vm.optimizedPrompt.collectAsStateWithLifecycle()
     val live = ui.status == MirrorStatus.Live
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -207,6 +209,26 @@ fun MirrorScreen(
     var editingShortcut by remember { mutableStateOf<Shortcut?>(null) }
     var injectedToken by rememberSaveable { mutableIntStateOf(0) }
     var injectedText by rememberSaveable { mutableStateOf("") }
+    var seenOptimizedToken by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(optimizedEvent) {
+        val ev = optimizedEvent ?: return@LaunchedEffect
+        if (ev.token > seenOptimizedToken) {
+            seenOptimizedToken = ev.token
+            injectedText = ev.optimized
+            injectedToken++
+            launch {
+                val res = snackbar.showSnackbar(
+                    message = resources.getString(R.string.prompt_optimized_done),
+                    actionLabel = resources.getString(R.string.prompt_optimize_undo),
+                    duration = SnackbarDuration.Short,
+                )
+                if (res == SnackbarResult.ActionPerformed) {
+                    injectedText = ev.original
+                    injectedToken++
+                }
+            }
+        }
+    }
     val canAdoptSuggestion = remember(suggestedPrompt, currentDraft) {
         val s = suggestedPrompt
         s != null && currentDraft.trim() != s.trim() && !currentDraft.trimEnd().endsWith(s.trim())
@@ -406,6 +428,9 @@ fun MirrorScreen(
                 enabled = live,
                 injectedPrompt = if (injectedToken > 0) (injectedToken to injectedText) else null,
                 onTextChange = { currentDraft = it },
+                onOptimize = vm::optimizePrompt,
+                optimizing = optimizing,
+                onCancelOptimize = vm::cancelOptimize,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
         }

@@ -161,6 +161,12 @@
     <string name="prompt_hint">Prompt (Diktat über das Mikrofon der Tastatur)</string>
     <string name="prompt_send">Prompt senden</string>
     <string name="prompt_attach">Anhängen</string>
+    <string name="prompt_optimize">Prompt mit KI optimieren</string>
+    <string name="prompt_optimize_cancel">KI-Optimierung abbrechen</string>
+    <string name="prompt_optimized_done">Prompt anhand des Session-Kontexts optimiert</string>
+    <string name="prompt_optimize_undo">Rückgängig</string>
+    <string name="prompt_optimize_no_cli">Kein KI-CLI (claude, codex oder agy) auf dem Host gefunden</string>
+    <string name="prompt_optimize_failed">KI-Optimierung des Prompts fehlgeschlagen</string>
     <string name="attachment_image">Anhang %1$d</string>
     <string name="attachment_remove">Anhang %1$d entfernen</string>
     <string name="attachment_preparing">Bilder werden vorbereitet</string>

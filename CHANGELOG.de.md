@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.19.0] - 2026-12-20
+
+- Neuer KI-Optimierungs-Button (`✨`) direkt unter der Büroklammer links neben dem Prompt-Eingabefeld in der Spiegelansicht: Formuliert grobe oder per Sprache diktierte Entwürfe anhand des gesamten Session-Verlaufs, angehängter Dateien/Bilder und des Projekt-/Git-Kontexts (`git status`, letzte Commits, Dateien, `CLAUDE.md` / `AGENTS.md`) über ein angemeldetes KI-CLI auf dem Host (`claude`, `codex` oder `agy`, mit automatischem Fallback bei erschöpftem Kontingent) optimal aus – inklusive Abbrechen während des Laufs und „Rückgängig“-Aktion.
+
 ## [0.18.1] - 2026-12-20
 
 - Den Kontingent-Hintergrund optisch 1:1 an das `MarketBackdrop` der stocks-App angeglichen: Freie Reserven (> 20 %) leuchten jetzt im typischen Smaragd-Mint und warmen Sonnengold mit Lichtstrahlen und Mint-/Gold-Bokeh-Funken, knappe Limits (≤ 20 %) brennen in Karminrot und Orange mit aufsteigender Glut. Statt drei unclippter Tool-Farben zeigt ein gemischter Zustand wie in stocks den klaren Zwei-Welten-Split (links freie Reserve, rechts engstes/brennendes Limit), sauber entlang der atmenden S-Welle geclippt, mit der kräftigen dreistufigen Energienaht und geteiltem Bildschirmrand-Schein.
