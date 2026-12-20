@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import io.celox.leitstand.usage.Availability
 import io.celox.leitstand.usage.SessionQuota
 import io.celox.leitstand.usage.sessionQuota
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -253,67 +255,94 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
 fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, modifier: Modifier = Modifier) {
     val entries = Availability.sorted(providers, now)
     var help by rememberSaveable { mutableStateOf(false) }
-    Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding()
-            .padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    val sheetBlobs = remember(providers, now) { UsageBackdrop.fromProviders(providers, now) }
+    val sheetBase = MaterialTheme.colorScheme.surfaceContainerLow
+    val dark = sheetBase.luminance() < 0.5f
+    val motion = rememberBackdropMotion()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .then(
+                if (sheetBlobs.isNotEmpty()) Modifier.usageBackdrop(sheetBlobs, sheetBase, dark = dark, animate = motion)
+                else Modifier,
+            ),
     ) {
-        Text(stringResource(R.string.usage_title, host), style = MaterialTheme.typography.titleLarge)
-        if (entries.isEmpty()) {
-            Text(stringResource(R.string.usage_none))
-            return@Column
-        }
-        val winner = entries.firstOrNull { !it.provider.subscriptionWarning && it.rank < 1f }
-        if (winner != null) {
-            val group = winner.best!!
-            val b = group.narrowest
-            val providerName = stringResource(toolName(winner.provider.tool))
-            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(when {
-                        winner.rank >= UsageMath.WARN -> R.string.quota_low
-                        entries.count { it.comparable && !it.provider.subscriptionWarning } == 1 -> R.string.quota_current
-                        else -> R.string.quota_best
-                    }),
-                        style = MaterialTheme.typography.labelMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(group.scope ?: providerName, style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold)
-                            if (group.scope != null) Text(providerName, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 132.dp)) {
-                            Text(stringResource(R.string.quota_free, UsageFormat.remaining(b.used)), style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold)
-                            Text(windowLabel(b), style = MaterialTheme.typography.bodySmall)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
+                .navigationBarsPadding().padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(stringResource(R.string.usage_title, host), style = MaterialTheme.typography.titleLarge)
+            if (entries.isEmpty()) {
+                Text(stringResource(R.string.usage_none))
+                return@Column
+            }
+            val winner = entries.firstOrNull { !it.provider.subscriptionWarning && it.rank < 1f }
+            if (winner != null) {
+                val group = winner.best!!
+                val b = group.narrowest
+                val providerName = stringResource(toolName(winner.provider.tool))
+                val primaryBase = MaterialTheme.colorScheme.primaryContainer
+                Surface(
+                    color = if (sheetBlobs.isNotEmpty()) primaryBase.copy(alpha = 0.88f) else primaryBase,
+                    contentColor = contentColorFor(primaryBase),
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(when {
+                            winner.rank >= UsageMath.WARN -> R.string.quota_low
+                            entries.count { it.comparable && !it.provider.subscriptionWarning } == 1 -> R.string.quota_current
+                            else -> R.string.quota_best
+                        }),
+                            style = MaterialTheme.typography.labelMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(group.scope ?: providerName, style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold)
+                                if (group.scope != null) Text(providerName, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 132.dp)) {
+                                Text(stringResource(R.string.quota_free, UsageFormat.remaining(b.used)), style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold)
+                                Text(windowLabel(b), style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
+            } else {
+                Text(stringResource(if (entries.all { it.rank == 1f }) R.string.quota_none else R.string.quota_unknown),
+                    style = MaterialTheme.typography.titleMedium)
             }
-        } else {
-            Text(stringResource(if (entries.all { it.rank == 1f }) R.string.quota_none else R.string.quota_unknown),
-                style = MaterialTheme.typography.titleMedium)
+            androidx.compose.material3.TextButton(onClick = { help = !help }) {
+                Text(stringResource(if (help) R.string.quota_hide else R.string.quota_guide))
+            }
+            if (help) {
+                Text(stringResource(R.string.quota_explain), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.usage_footer), style = MaterialTheme.typography.bodySmall)
+            }
+            entries.forEach { a -> androidx.compose.runtime.key(a.provider.tool) { ProviderCard(a, dark, sheetBlobs.isNotEmpty()) } }
         }
-        androidx.compose.material3.TextButton(onClick = { help = !help }) {
-            Text(stringResource(if (help) R.string.quota_hide else R.string.quota_guide))
-        }
-        if (help) {
-            Text(stringResource(R.string.quota_explain), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.usage_footer), style = MaterialTheme.typography.bodySmall)
-        }
-        entries.forEach { a -> androidx.compose.runtime.key(a.provider.tool) { ProviderCard(a) } }
     }
 }
 
 @Composable
-private fun ProviderCard(a: Availability) {
+private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
     val p = a.provider
     val now = a.now
     val name = stringResource(toolName(p.tool))
     var expanded by rememberSaveable(p.tool) { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().testTag(usageCardTag(p.tool.wire))) {
+    val cardBlobs = remember(p, now) { UsageBackdrop.fromProviders(listOf(p), now) }
+    val baseContainer = MaterialTheme.colorScheme.surfaceContainerHigh
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (translucent) baseContainer.copy(alpha = 0.86f) else baseContainer,
+            contentColor = contentColorFor(baseContainer),
+        ),
+        border = UsageBackdrop.cardBorder(cardBlobs, dark),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().testTag(usageCardTag(p.tool.wire)),
+    ) {
         val toggle = if (p.state == UsageState.Ok) Modifier.clickable { expanded = !expanded } else Modifier
         Column(toggle.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

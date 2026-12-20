@@ -1,11 +1,15 @@
 package io.celox.leitstand.ui.hosts
 
-import androidx.compose.ui.graphics.luminance
+import android.Manifest
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.contentColorFor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import io.celox.leitstand.ui.usage.BackdropBlob
 import io.celox.leitstand.ui.usage.UsageBackdrop
+import io.celox.leitstand.ui.usage.quotaClock
 import io.celox.leitstand.ui.usage.rememberBackdropMotion
 import io.celox.leitstand.ui.usage.usageBackdrop
-import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -237,20 +241,24 @@ fun HostListScreen(
         }
     }
 
-    // Behind the list: one viscous mass per agent, its size the free share, its drift the current pace.
-    val backdropBlobs = remember(usage) {
-        UsageBackdrop.blobs(usage, System.currentTimeMillis())
+    val quotaNow = quotaClock()
+    val backdropBlobs = remember(usage, quotaNow) {
+        UsageBackdrop.blobs(usage, quotaNow)
     }
     val backdropBase = MaterialTheme.colorScheme.background
+    val backdropDark = backdropBase.luminance() < 0.5f
     val backdropMotion = rememberBackdropMotion()
     Scaffold(
         modifier = Modifier.testTag(HOSTS_BACKDROP_TAG).usageBackdrop(
-            backdropBlobs, backdropBase, dark = backdropBase.luminance() < .5f, animate = backdropMotion,
+            blobs = backdropBlobs,
+            base = backdropBase,
+            dark = backdropDark,
+            animate = backdropMotion,
         ),
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     // Keys and "add host" live in the settings; the bar only leads there.
@@ -325,6 +333,9 @@ fun HostListScreen(
                                         onToggleTelemetry = { vm.toggleTelemetry(row.host) },
                                         onOpenFiles = { onOpenFiles(row.host.id) },
                                         usage = usage[row.host.id],
+                                        backdropBlobs = backdropBlobs,
+                                        quotaNow = quotaNow,
+                                        dark = backdropDark,
                                         onOpenUsage = { usageSheetHost = row.host.id },
                                         helper = {
                                             HelperBanner(row.host.id, helperInfos[row.host.id],
@@ -516,6 +527,9 @@ private fun HostCard(
     onToggleTelemetry: () -> Unit,
     onOpenFiles: () -> Unit = {},
     usage: List<io.celox.leitstand.iterm.ProviderUsage>? = null,
+    backdropBlobs: List<BackdropBlob> = emptyList(),
+    quotaNow: Long = 0L,
+    dark: Boolean = true,
     onOpenUsage: () -> Unit = {},
     helper: @Composable () -> Unit = {},
     detailsHidden: Boolean = false,
@@ -524,11 +538,18 @@ private fun HostCard(
     val foldState = stringResource(if (detailsHidden) R.string.host_details_folded else R.string.host_details_unfolded)
     val connected = row.sessionState is TerminalSession.State.Open
     val ended = row.sessionState as? TerminalSession.State.Closed
+    val hostBlobs = remember(usage, quotaNow) {
+        usage?.let { UsageBackdrop.fromProviders(it, quotaNow) }.orEmpty()
+    }
+    val hasAtmosphere = backdropBlobs.isNotEmpty() || hostBlobs.isNotEmpty()
+    val baseCardColor = if (connected) MaterialTheme.colorScheme.secondaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerHigh
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (connected) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (hasAtmosphere) baseCardColor.copy(alpha = 0.86f) else baseCardColor,
+            contentColor = contentColorFor(baseCardColor),
         ),
+        border = UsageBackdrop.cardBorder(hostBlobs.ifEmpty { backdropBlobs }, dark),
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.fillMaxWidth(),
     ) {

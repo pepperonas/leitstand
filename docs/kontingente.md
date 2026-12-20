@@ -18,15 +18,19 @@ Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session b
 
 ## Der Hintergrund
 
-Hinter der Hostliste bekommt jeder Agent eine eigene Zone, getrennt durch langsam atmende
-Grenzen, wie in der stocks-App. Ist vom knappsten Limit mehr als 20 % frei, leuchtet die Zone von
-oben in der Farbe des Agenten (Claude orange, Codex grün, Antigravity blau) mit aufsteigenden
-Funken, umso heller, je mehr frei ist. Bei 20 % oder weniger brennt sie von unten mit Glut, und der
-Bildschirmrand glüht rot; ein ausgeschöpftes Limit brennt am stärksten. Je schneller das Limit sich
-gerade füllt (nach den Messungen der letzten Stunde), desto schneller bewegt sich die Zone. Hat ein
-Agent mehrere Modellgruppen, zählt die, mit der man noch arbeiten kann. Bei mehreren Macs zählt je
-Agent die neueste Messung. „Animationen entfernen“ (Bedienungshilfen) oder der Energiesparmodus
-halten das Bild still.
+Hinter der Hostliste und in der Kontingentübersicht bekommt jeder aktive Agent einen eigenen, zäh
+wabernden Bereich im Stil der stocks-App – weich ineinanderfließend entlang einer organisch
+atmenden, dreistufig leuchtenden Energiewelle ohne harte Schnittkanten. Karten und Zeilen liegen als
+leicht transluzentes Glas mit feiner stimmungsgefärbter Kontur darüber. Ist vom knappsten Limit mehr
+als 20 % frei, wogen die Farbmassen in der Farbe des Agenten (Claude orange, Codex grün,
+Antigravity blau) mit goldenen Lichtstrahlen, aufsteigenden Funken und dezent pulsierendem
+Bildschirmrand – umso größer und leuchtender, je mehr Reserve bleibt. Bei 20 % oder weniger brodelt
+der Bereich von unten mit Magmazungen und funkensprühender Glut, während der Bildschirmrand rot
+pulsiert; ein ausgeschöpftes Limit brennt am stärksten. Je schneller das Limit sich gerade füllt
+(nach den Messungen der letzten Stunde), desto schneller strömt die Masse. Hat ein Agent mehrere
+Modellgruppen, zählt die, mit der man noch arbeiten kann. Bei mehreren Macs zählt je Agent die
+neueste Messung; abgelaufene Reset-Zeiten schalten den Hintergrund alle 30 Sekunden automatisch frei.
+„Animationen entfernen“ (Bedienungshilfen) oder der Energiesparmodus halten das Bild still.
 
 ## Die kürzere Reserve zählt
 

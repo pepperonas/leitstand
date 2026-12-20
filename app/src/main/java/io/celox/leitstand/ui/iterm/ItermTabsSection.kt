@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -304,6 +305,12 @@ internal fun TabRow(
     val closeLabel = stringResource(R.string.tab_close)
     val colorLabel = stringResource(R.string.tab_color)
     val menuLabel = stringResource(R.string.tab_actions)
+    val baseRowColor = when {
+        waiting -> MaterialTheme.colorScheme.tertiaryContainer
+        selected -> MaterialTheme.colorScheme.secondaryContainer
+        empty -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> MaterialTheme.colorScheme.surfaceContainer
+    }
     Box {
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -316,11 +323,12 @@ internal fun TabRow(
             else -> null
         },
         color = when {
-            waiting -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
-            selected -> MaterialTheme.colorScheme.secondaryContainer
-            empty -> MaterialTheme.colorScheme.surfaceContainerLow
-            else -> MaterialTheme.colorScheme.surfaceContainer
+            waiting -> baseRowColor.copy(alpha = 0.55f)
+            selected -> baseRowColor
+            empty -> baseRowColor.copy(alpha = 0.86f)
+            else -> if (quota != null) baseRowColor.copy(alpha = 0.86f) else baseRowColor
         },
+        contentColor = if (waiting) MaterialTheme.colorScheme.onSurface else contentColorFor(baseRowColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

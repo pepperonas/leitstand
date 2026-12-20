@@ -18,14 +18,18 @@ Grey icons with an empty quota label mark exhausted limits. You can still open t
 
 ## The background
 
-Behind the host list each agent gets its own zone, split by slowly breathing seams, as in the
-stocks app. With more than 20% of its tightest limit left, the zone glows from above in the agent's
-colour (Claude orange, Codex green, Antigravity blue) with rising sparks, brighter the more is left.
-At 20% or less it burns from below with embers and the screen edge glows red; an exhausted limit
-burns hardest. The faster the limit is filling (by the readings of the last hour), the faster the
-zone moves. For an agent with several model groups, the group you can still work with counts. With
-several Macs, the newest reading of each agent counts. "Remove animations" (Android accessibility)
-or battery saver keep it still.
+Behind the host list and inside the quota sheet each active agent owns a viscous, slowly undulating
+domain in the style of the stocks app — melting seamlessly into neighbouring domains across a
+three-layered glowing energy seam without hard edges. Cards sit above it as subtly translucent
+frosted surfaces with a mood-tinted hairline border. With more than 20% of its tightest limit left,
+the domain blooms in the agent's colour (Claude orange, Codex green, Antigravity blue) with golden
+light rays, rising sparks and a gentle edge aura — fuller and brighter the more reserve remains. At
+20% or less it churns from below with magma tongues and trailing embers while the screen edge pulses
+red; an exhausted limit burns hardest. The faster the limit is filling (by the readings of the last
+hour), the faster the viscous mass flows. For an agent with several model groups, the group you can
+still work with counts. With several Macs, the newest reading of each agent counts, and passed
+resets clear automatically every 30 seconds. "Remove animations" (Android accessibility) or battery
+saver keep it still.
 
 ## The tightest limit counts
 
