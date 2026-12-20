@@ -21,6 +21,7 @@ import io.celox.leitstand.iterm.UsagePoint
 import io.celox.leitstand.iterm.UsageState
 import io.celox.leitstand.iterm.UsageWindow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -28,7 +29,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -52,7 +52,7 @@ class UsageBackdropTest {
         state: UsageState = UsageState.Ok,
     ) = ProviderUsage(tool, state, measuredAt = at, buckets = b.toList())
 
-    @Test fun oneDomainPerToolAndNewestReadingWins() {
+    @Test fun oneReadingPerToolAndNewestWins() {
         val blobs = UsageBackdrop.blobs(
             mapOf(
                 1L to listOf(provider(Tool.Claude, bucket(0.9f), at = now - hour)),
@@ -109,10 +109,10 @@ class UsageBackdropTest {
         val p = ProviderUsage(Tool.Claude, UsageState.Ok, measuredAt = null, buckets = listOf(bucket(0.3f, history = rising)))
         val blob = UsageBackdrop.blobs(mapOf(1L to listOf(p)), now).single()
         assertEquals(0f, blob.pace, 0f)
-        assertTrue(!blob.fresh)
+        assertFalse(blob.fresh)
     }
 
-    @Test fun noReadingMeansNoDomainsAndNoCardBorder() {
+    @Test fun noReadingMeansNullLayoutAndNoCardBorder() {
         val blobs = UsageBackdrop.blobs(
             mapOf(
                 1L to listOf(
@@ -123,6 +123,7 @@ class UsageBackdropTest {
             now,
         )
         assertTrue(blobs.isEmpty())
+        assertNull(UsageBackdrop.layout(blobs))
         assertNull(UsageBackdrop.cardBorder(blobs, dark = true))
     }
 
@@ -149,7 +150,7 @@ class UsageBackdropTest {
         assertTrue(!old.fresh && busy.fresh)
     }
 
-    @Test fun plentyBloomsInToolColourAndScarcityBurns() {
+    @Test fun plentyBloomsAndScarcityBurns() {
         fun m(free: Float) = UsageBackdrop.mood(BackdropBlob(Tool.Claude, free = free, pace = 0f, fresh = true))
         val full = m(1f)
         val half = m(0.5f)
@@ -158,7 +159,6 @@ class UsageBackdropTest {
         assertEquals(BackdropMood.Bloom, full.mood)
         assertEquals(BackdropMood.Bloom, half.mood)
         assertTrue(full.intensity > half.intensity)
-        assertTrue(full.weight > half.weight)
         assertEquals(BackdropMood.Fire, low.mood)
         assertEquals(BackdropMood.Fire, gone.mood)
         assertTrue(gone.intensity > low.intensity)
@@ -167,27 +167,48 @@ class UsageBackdropTest {
         assertTrue(stale.intensity < full.intensity)
     }
 
-    @Test fun busyDomainFlowsMuchFasterWhileRestingDomainStillUndulates() {
+    @Test fun busyWorldMovesFasterWhileRestingWorldStillDrifts() {
         val rest = UsageBackdrop.mood(BackdropBlob(Tool.Codex, free = 0.5f, pace = 0f, fresh = true))
         val busy = UsageBackdrop.mood(BackdropBlob(Tool.Codex, free = 0.5f, pace = 1f, fresh = true))
         assertTrue(rest.speed > 0f)
         assertTrue(busy.speed > 3f * rest.speed)
     }
 
-    @Test fun stocksCardBorderReflectsFireOrDominantTool() {
-        val bloomBorder = UsageBackdrop.cardBorder(
-            listOf(BackdropBlob(Tool.Codex, free = 0.9f, pace = 0f, fresh = true)),
-            dark = true,
-        )
-        assertNotNull(bloomBorder)
-        val fireBorder = UsageBackdrop.cardBorder(
+    @Test fun layoutSplitsHealthyLeftAgainstBurningRightLikeStocks() {
+        val split = UsageBackdrop.layout(
             listOf(
-                BackdropBlob(Tool.Codex, free = 0.9f, pace = 0f, fresh = true),
-                BackdropBlob(Tool.Claude, free = 0.05f, pace = 0.5f, fresh = true),
+                BackdropBlob(Tool.Claude, free = 0.29f, pace = 0.2f, fresh = true),
+                BackdropBlob(Tool.Codex, free = 0.14f, pace = 0.8f, fresh = true),
+                BackdropBlob(Tool.Agy, free = 0.80f, pace = 0.1f, fresh = true),
             ),
-            dark = true,
-        )
-        assertNotNull(fireBorder)
+        )!!
+        assertTrue(split.split)
+        assertEquals(BackdropMood.Bloom, split.left.mood)
+        assertEquals(BackdropMood.Fire, split.right.mood)
+
+        val unified = UsageBackdrop.layout(
+            listOf(
+                BackdropBlob(Tool.Claude, free = 0.82f, pace = 0f, fresh = true),
+                BackdropBlob(Tool.Agy, free = 0.76f, pace = 0f, fresh = true),
+            ),
+        )!!
+        assertFalse(unified.split)
+        assertEquals(BackdropMood.Bloom, unified.left.mood)
+
+        val allFire = UsageBackdrop.layout(
+            listOf(
+                BackdropBlob(Tool.Claude, free = 0.10f, pace = 0f, fresh = true),
+                BackdropBlob(Tool.Codex, free = 0f, pace = 0.9f, fresh = true),
+            ),
+        )!!
+        assertFalse(allFire.split)
+        assertEquals(BackdropMood.Fire, allFire.left.mood)
+        assertEquals(1f, allFire.left.intensity, 0.001f)
+    }
+
+    @Test fun stocksCardBorderIsEmeraldInBloomAndOrangeRedInFire() {
+        assertNotNull(UsageBackdrop.cardBorder(listOf(BackdropBlob(Tool.Claude, 0.8f, 0f, true)), dark = true))
+        assertNotNull(UsageBackdrop.cardBorder(listOf(BackdropBlob(Tool.Claude, 0.1f, 0f, true)), dark = true))
     }
 
     @Test fun exhaustedLimitSetsBottomOnFire() {
@@ -207,42 +228,37 @@ class UsageBackdropTest {
         assertTrue("fire glows at the bottom ($red)", red > 50)
     }
 
-    @Test fun bloomDomainTintsBackgroundInToolColour() {
+    @Test fun healthyReserveGlowsInStocksEmeraldEvenForClaude() {
         val base = Color(0xFF101418)
-        val blobs = listOf(BackdropBlob(Tool.Codex, free = 1f, pace = 0f, fresh = true))
+        val blobs = listOf(BackdropBlob(Tool.Claude, free = 1f, pace = 0f, fresh = true))
         compose.setContent {
             Box(Modifier.size(200.dp).testTag("bd").usageBackdrop(blobs, base, dark = true, animate = false))
         }
         val px = compose.onNodeWithTag("bd").captureToImage().toPixelMap()
-        var green = 0
+        var emerald = 0
         for (x in 0 until px.width step 4) {
             for (y in 0 until px.height / 2 step 4) {
                 val c = px[x, y]
-                if (c.green > c.red + 0.05f && c.green > base.green + 0.05f) green++
+                if (c.green > c.red + 0.05f && c.green > base.green + 0.05f) emerald++
             }
         }
-        assertTrue("codex green glows from the top ($green)", green > 50)
+        assertTrue("stocks emerald glows from the top ($emerald)", emerald > 50)
     }
 
-    @Test fun adjacentBloomAndFireDomainsBlendWithoutHardClipCliff() {
+    @Test fun mixedReadingsRenderEmeraldLeftFireRightAndGoldenSeamInMiddle() {
         val base = Color(0xFF101418)
         val blobs = listOf(
-            BackdropBlob(Tool.Claude, free = 1f, pace = 0f, fresh = true),
+            BackdropBlob(Tool.Agy, free = 0.95f, pace = 0f, fresh = true),
             BackdropBlob(Tool.Codex, free = 0f, pace = 0f, fresh = true),
         )
         compose.setContent {
             Box(Modifier.size(240.dp).testTag("bd").usageBackdrop(blobs, base, dark = true, animate = false))
         }
         val px = compose.onNodeWithTag("bd").captureToImage().toPixelMap()
-        val y = px.height / 6
-        var maxStep = 0f
-        for (x in 1 until px.width) {
-            val prev = px[x - 1, y]
-            val cur = px[x, y]
-            val step = maxOf(abs(cur.red - prev.red), abs(cur.green - prev.green), abs(cur.blue - prev.blue))
-            if (step > maxStep) maxStep = step
-        }
-        assertTrue("no razor-sharp clip step across top seam (maxStep=$maxStep)", maxStep < 0.22f)
+        val leftTop = px[px.width / 6, px.height / 6]
+        val rightBottom = px[px.width * 5 / 6, px.height * 5 / 6]
+        assertTrue("left side is emerald ($leftTop)", leftTop.green > leftTop.red + 0.04f)
+        assertTrue("right bottom is fire ($rightBottom)", rightBottom.red > rightBottom.green + 0.08f)
     }
 
     @Test fun stillBackgroundRedrawsWhenReadingChanges() {
@@ -264,7 +280,7 @@ class UsageBackdropTest {
         val before = greens()
         blobs = emptyList()
         compose.waitForIdle()
-        assertTrue("the mass clears after readings disappear ($before -> ${greens()})", greens() < before / 4)
+        assertTrue("the emerald glow clears when readings disappear ($before -> ${greens()})", greens() < before / 4)
     }
 
     @Test fun withoutReadingsBackgroundStaysPlain() {

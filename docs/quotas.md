@@ -18,18 +18,18 @@ Grey icons with an empty quota label mark exhausted limits. You can still open t
 
 ## The background
 
-Behind the host list and inside the quota sheet each active agent owns a viscous, slowly undulating
-domain in the style of the stocks app — melting seamlessly into neighbouring domains across a
-three-layered glowing energy seam without hard edges. Cards sit above it as subtly translucent
-frosted surfaces with a mood-tinted hairline border. With more than 20% of its tightest limit left,
-the domain blooms in the agent's colour (Claude orange, Codex green, Antigravity blue) with golden
-light rays, rising sparks and a gentle edge aura — fuller and brighter the more reserve remains. At
-20% or less it churns from below with magma tongues and trailing embers while the screen edge pulses
-red; an exhausted limit burns hardest. The faster the limit is filling (by the readings of the last
-hour), the faster the viscous mass flows. For an agent with several model groups, the group you can
-still work with counts. With several Macs, the newest reading of each agent counts, and passed
-resets clear automatically every 30 seconds. "Remove animations" (Android accessibility) or battery
-saver keep it still.
+Behind the host list and inside the quota sheet the surface breathes 1:1 like the `MarketBackdrop`
+of the stocks app, beneath dark frosted-glass cards with a mood-tinted hairline border. When active
+agents have more than 20% left, the backdrop glows from above in emerald-mint and warm gold with
+light rays, rising mint/gold bokeh sparks and a subtle edge aura — stronger the more headroom
+remains. At 20% or less across active tools it burns from below in crimson-orange with flame
+tongues, trailing embers and a pulsing red screen edge. When at least one agent still has comfortable
+headroom while another runs scarce or empty (or two healthy reserves sit far apart), stocks'
+three-layered glowing S-wave seam splits both worlds down the middle: best remaining reserve on the
+left, tightest or burning limit on the right. The faster a limit has filled over the last hour, the
+faster its side moves. For an agent with several model groups, the group you can still work with
+counts, and passed resets clear automatically every 30 seconds. "Remove animations" (Android
+accessibility) or battery saver keep it still.
 
 ## The tightest limit counts
 

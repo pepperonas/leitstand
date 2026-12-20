@@ -542,11 +542,14 @@ private fun HostCard(
         usage?.let { UsageBackdrop.fromProviders(it, quotaNow) }.orEmpty()
     }
     val hasAtmosphere = backdropBlobs.isNotEmpty() || hostBlobs.isNotEmpty()
-    val baseCardColor = if (connected) MaterialTheme.colorScheme.secondaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerHigh
+    val baseCardColor = when {
+        connected -> MaterialTheme.colorScheme.secondaryContainer
+        hasAtmosphere -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (hasAtmosphere) baseCardColor.copy(alpha = 0.86f) else baseCardColor,
+            containerColor = if (hasAtmosphere) baseCardColor.copy(alpha = 0.88f) else baseCardColor,
             contentColor = contentColorFor(baseCardColor),
         ),
         border = UsageBackdrop.cardBorder(hostBlobs.ifEmpty { backdropBlobs }, dark),

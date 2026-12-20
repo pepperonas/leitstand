@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.18.1] - 2026-12-20
+
+- Matched the usage backdrop visually 1:1 to the stocks app's `MarketBackdrop`: healthy reserves (> 20 % free) now glow in stocks' signature emerald-mint and warm sunlight gold with volumetric rays and mint/gold bokeh sparks, while scarce limits (≤ 20 % free) burn in crimson-orange magma with rising embers. Instead of three unclipped tool colours mixing together, mixed states now render stocks' clean two-world split (healthy headroom on the left, tightest burning limit on the right), clipped along the breathing centre S-wave and topped by the three-layer glowing energy seam and split edge vignette.
+
 ## [0.18.0] - 2026-12-20
 
 - Rebuilt the living usage backdrop from scratch in the style of the stocks app — behind both the host list and the quota overview sheet. Each active agent now drives a viscous, elliptically breathing domain that melts smoothly into neighbouring domains across a three-layered luminous energy seam (no hard vertical cuts). Cards and session rows sit above it as subtly translucent frosted glass with a mood-tinted hairline border. Reserves above 20 % bloom in the agent's colour with golden light rays, twinkling sparks and a gentle edge aura; 20 % or less churns with molten magma tongues, trailing embers and a pulsing red screen edge. Expired reset timers now clear the background automatically every 30 seconds, and pre-cached radial brushes eliminate per-frame shader allocations.

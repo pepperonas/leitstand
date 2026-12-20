@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.18.1] - 2026-12-20
+
+- Den Kontingent-Hintergrund optisch 1:1 an das `MarketBackdrop` der stocks-App angeglichen: Freie Reserven (> 20 %) leuchten jetzt im typischen Smaragd-Mint und warmen Sonnengold mit Lichtstrahlen und Mint-/Gold-Bokeh-Funken, knappe Limits (≤ 20 %) brennen in Karminrot und Orange mit aufsteigender Glut. Statt drei unclippter Tool-Farben zeigt ein gemischter Zustand wie in stocks den klaren Zwei-Welten-Split (links freie Reserve, rechts engstes/brennendes Limit), sauber entlang der atmenden S-Welle geclippt, mit der kräftigen dreistufigen Energienaht und geteiltem Bildschirmrand-Schein.
+
 ## [0.18.0] - 2026-12-20
 
 - Den animierten Kontingent-Hintergrund komplett neu im Stil der stocks-App aufgebaut – hinter der Hostliste und jetzt auch im Kontingent-Blatt. Jeder aktive Agent formt einen zäh wabernden, elliptisch atmenden Bereich, der entlang einer dreistufig leuchtenden Energiewelle weich in Nachbarbereiche überfließt (ohne harte Schnittkanten). Karten und Sitzungszeilen liegen als leicht transluzentes Frost-Glas mit feiner stimmungsgefärbter Kontur darüber. Über 20 % Reserve wogen die Farbmassen in der Farbe des Agenten mit goldenen Lichtstrahlen, funkelnden Partikeln und sanftem Randschein; ab 20 % oder darunter brodeln Magmazungen mit leuchtenden Glutspuren von unten, während der Bildschirmrand rot pulsiert. Abgelaufene Reset-Zeiten aktualisieren den Hintergrund alle 30 Sekunden von selbst; gecachte Radial-Brushes vermeiden jegliche Shader-Allokationen im Render-Loop.

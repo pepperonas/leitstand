@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.18.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1010-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-22.9k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-15.4k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.18.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1011-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-22.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-15.5k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -109,12 +109,12 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   und welche Modellgruppe den größten freien Anteil im engsten Limit haben. Tippe auf eine
   Karte für Reset-Zeiten, Verlauf und Prognose. [So liest du die Werte](docs/kontingente.md).
   Die optionalen Warnungen melden 80 % Verbrauch und ein ausgeschöpftes Limit.
-  Der Hintergrund der Hostliste und der Kontingentübersicht zeigt dasselbe auf einen Blick, im Stil
-  der stocks-App: je Agent ein zäh wabernder Bereich, der entlang einer leuchtenden Energiewelle
-  unter leicht transluzenten Karten weich ineinanderfließt; viel frei wogt in seiner Farbe mit
-  goldenen Strahlen und aufsteigenden Funken, wenig frei brodelt von unten mit Glut und rot
-  pulsierendem Bildschirmrand. Mit „Animationen entfernen“ oder im Energiesparmodus steht das Bild
-  still.
+  Der Hintergrund der Hostliste und der Kontingentübersicht zeigt dasselbe auf einen Blick, 1:1 wie
+  in der stocks-App: Viel Reserve (> 20 %) leuchtet von oben in Smaragd-Mint und warmem Gold mit
+  Lichtstrahlen und Bokeh-Funken, knappes Kontingent (≤ 20 %) brennt von unten mit Glut und rot
+  pulsierendem Rand; hat ein Agent noch Platz, während ein anderer heißläuft, treffen beide Welten
+  entlang der atmenden S-Wellen-Energienaht unter leicht transluzenten Karten aufeinander. Mit
+  „Animationen entfernen“ oder im Energiesparmodus steht das Bild still.
   Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session bleibt bedienbar. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind.
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen

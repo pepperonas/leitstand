@@ -18,19 +18,19 @@ Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session b
 
 ## Der Hintergrund
 
-Hinter der Hostliste und in der Kontingentübersicht bekommt jeder aktive Agent einen eigenen, zäh
-wabernden Bereich im Stil der stocks-App – weich ineinanderfließend entlang einer organisch
-atmenden, dreistufig leuchtenden Energiewelle ohne harte Schnittkanten. Karten und Zeilen liegen als
-leicht transluzentes Glas mit feiner stimmungsgefärbter Kontur darüber. Ist vom knappsten Limit mehr
-als 20 % frei, wogen die Farbmassen in der Farbe des Agenten (Claude orange, Codex grün,
-Antigravity blau) mit goldenen Lichtstrahlen, aufsteigenden Funken und dezent pulsierendem
-Bildschirmrand – umso größer und leuchtender, je mehr Reserve bleibt. Bei 20 % oder weniger brodelt
-der Bereich von unten mit Magmazungen und funkensprühender Glut, während der Bildschirmrand rot
-pulsiert; ein ausgeschöpftes Limit brennt am stärksten. Je schneller das Limit sich gerade füllt
-(nach den Messungen der letzten Stunde), desto schneller strömt die Masse. Hat ein Agent mehrere
-Modellgruppen, zählt die, mit der man noch arbeiten kann. Bei mehreren Macs zählt je Agent die
-neueste Messung; abgelaufene Reset-Zeiten schalten den Hintergrund alle 30 Sekunden automatisch frei.
-„Animationen entfernen“ (Bedienungshilfen) oder der Energiesparmodus halten das Bild still.
+Hinter der Hostliste und in der Kontingentübersicht atmet die Oberfläche 1:1 wie das
+`MarketBackdrop` der stocks-App, während Karten als dunkles Frost-Glas mit stimmungsgefärbter
+1-dp-Kontur darüberliegen. Haben alle aktiven Agenten mehr als 20 % frei, leuchtet der Hintergrund
+von oben in Smaragd-Mint und warmem Gold mit Lichtstrahlen, aufsteigenden Mint-/Gold-Funken und
+sanftem Randschein – kräftiger, je höher die Reserve ist. Liegen alle bei 20 % oder darunter,
+brennt er von unten in Karminrot und Orange mit Magmazungen, Glutspuren und rot pulsierendem
+Bildschirmrand. Hat mindestens ein Agent noch Komfortreserve, während ein anderer knapp oder leer
+ist (oder liegen zwei gesunde Reserven weit auseinander), teilt eine organisch atmende, dreistufig
+leuchtende S-Welle in der Mitte beide Welten: links die beste freie Reserve, rechts das engste bzw.
+brennende Limit. Je schneller ein Limit sich in der letzten Stunde gefüllt hat, desto schneller
+strömt seine Seite. Hat ein Agent mehrere Modellgruppen, zählt die, mit der man noch arbeiten kann;
+abgelaufene Reset-Zeiten schalten den Hintergrund alle 30 Sekunden automatisch frei. „Animationen
+entfernen“ (Bedienungshilfen) oder der Energiesparmodus halten das Bild still.
 
 ## Die kürzere Reserve zählt
 

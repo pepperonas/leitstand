@@ -333,10 +333,10 @@ private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
     var expanded by rememberSaveable(p.tool) { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val cardBlobs = remember(p, now) { UsageBackdrop.fromProviders(listOf(p), now) }
-    val baseContainer = MaterialTheme.colorScheme.surfaceContainerHigh
+    val baseContainer = if (translucent) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (translucent) baseContainer.copy(alpha = 0.86f) else baseContainer,
+            containerColor = if (translucent) baseContainer.copy(alpha = 0.88f) else baseContainer,
             contentColor = contentColorFor(baseContainer),
         ),
         border = UsageBackdrop.cardBorder(cardBlobs, dark),
