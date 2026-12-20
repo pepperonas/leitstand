@@ -96,6 +96,8 @@ class HostsViewModel(
     private val hostPrefs: HostPrefs? = null,
     /** Optional SSH client for on-demand live resource telemetry when no bridge or shell is open. */
     private val sshClient: SshClient? = null,
+    /** Locally persisted usage readings per host so the backdrop renders on frame 0 before SSH connects. */
+    private val cachedUsage: StateFlow<Map<Long, List<io.celox.leitstand.iterm.ProviderUsage>>> = MutableStateFlow(emptyMap()),
 ) : ViewModel() {
 
     private val connectingHostId = MutableStateFlow<Long?>(null)
@@ -134,15 +136,24 @@ class HostsViewModel(
             else combine(map.map { (id, b) -> b.caps.map { id to it } }) { it.toMap() }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** The AI tools' usage limits per host, as its helper last read them. */
+    /** The AI tools' usage limits per host: instant from local cache, replaced live once the helper answers. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val bridgeUsage: StateFlow<Map<Long, List<io.celox.leitstand.iterm.ProviderUsage>>> =
+    val bridgeUsage: StateFlow<Map<Long, List<io.celox.leitstand.iterm.ProviderUsage>>> = combine(
         (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
             if (map.isEmpty()) flowOf(emptyMap())
             else combine(map.map { (id, b) -> b.displayUsage.map { id to it } }) { pairs ->
                 pairs.mapNotNull { (id, u) -> u?.let { id to it } }.toMap()
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        },
+        cachedUsage,
+        bridgeHostIds,
+    ) { live, cached, remembered ->
+        cached.filterKeys { it in remembered || it in live } + live
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        cachedUsage.value.filterKeys { it in bridgeHostIds.value },
+    )
 
     /** Per host: the helper's version against the one this app expects, and whether it can update itself. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -598,8 +609,18 @@ class HostsViewModel(
         fun factory(c: AppContainer) = viewModelFactory {
             initializer {
                 HostsViewModel(
-                    c.hosts, c.keys, c.sessions, c.bridgeHosts::forget, c.bridgeRegistry, c.bridgeHosts.ids, c.pendingShare,
-                    c.launchPrefs, c.agentCommands, c.hostPrefs, c.sshClient,
+                    c.hosts,
+                    c.keys,
+                    c.sessions,
+                    { id -> c.bridgeHosts.forget(id); c.usageCache.forget(id) },
+                    c.bridgeRegistry,
+                    c.bridgeHosts.ids,
+                    c.pendingShare,
+                    c.launchPrefs,
+                    c.agentCommands,
+                    c.hostPrefs,
+                    c.sshClient,
+                    c.usageCache.byHost,
                 )
             }
         }

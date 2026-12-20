@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.20.0] - 2026-12-21
+
+- Removed the repeated remaining-percentage mini-bars (`88 % left`) from individual session rows so every session card stays clean and uniform (only actual exhausted/partial quota warnings appear on a row, while full per-tool quotas live in the host card strip and quota sheet).
+- Instant `0 ms` usage backdrop and quota strip loading: persisted the last known per-host quota snapshot locally (`UsageCache`) so the background and quota strip render immediately on app launch and foreground resume before SSH reconnects, snapped initial backdrop intensity on first paint, and parallelised `claude`, `codex` and `agy` usage queries in the Mac helper (`asyncio.gather`).
+- Rebuilt the `UsageBackdrop` renderer at native QHD+ pixel resolution with hardware dithering (`Paint.DITHER_FLAG`), RGB-preserving zero-alpha gradient stops (eliminating dark-grey midtone banding), portrait-calibrated elliptical viscous pools over deep OLED obsidian, pinpoint bokeh shaders, smooth 96-step quadratic curves with true `BlurMaskFilter` Gaussian glow on the `Bloom | Fire` clash seam, and unified full-width rendering whenever all agents are in the healthy green zone.
+
 ## [0.19.1] - 2026-12-20
 
 - Fixed background agent notifications ("is done" / "is waiting") showing TUI chrome instead of the agent's message, or falling back to just the session title: `PromptExcerpt` now structurally strips boxed and unboxed input prompts, labeled session-title rules, non-breaking-space prompts (`❯\u00a0`), update banners, turn-duration timers, earlier tool calls/prompts, and custom multi-line quota/diff status bars below the composer. `AppContainer` and `BackgroundSupervisor` now also hold the SSH bridge open while fetching the final screen excerpt when the last running agent finishes after the 30-second background grace period.

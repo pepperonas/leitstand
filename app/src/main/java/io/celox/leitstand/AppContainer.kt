@@ -35,6 +35,7 @@ import io.celox.leitstand.iterm.BridgeHosts
 import io.celox.leitstand.iterm.BridgeRegistry
 import io.celox.leitstand.iterm.ItermBridges
 import io.celox.leitstand.iterm.NetworkReconnect
+import io.celox.leitstand.iterm.UsageCache
 import io.celox.leitstand.keys.AndroidKeyVault
 import io.celox.leitstand.keys.KeyFactory
 import io.celox.leitstand.keys.KeyVault
@@ -107,6 +108,9 @@ class AppContainer(context: Context) {
     /** Hosts on which the iTerm2 helper answered (plain ids, not secret). */
     val bridgeHosts: BridgeHosts by lazy { BridgeHosts(appContext) }
 
+    /** Last known AI tool quota snapshot per host for instant 0 ms backdrop & strip rendering. */
+    val usageCache: UsageCache by lazy { UsageCache(appContext) }
+
     /**
      * Whether the app is in front (set by the process lifecycle). In front everything updates
      * quickly; behind it the helper polls slowly and the limits are read seldom.
@@ -115,7 +119,8 @@ class AppContainer(context: Context) {
 
     /** Opens iTerm2 bridges with the same connect path (keys, host key policy) as sessions. */
     val bridges: ItermBridges by lazy {
-        ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader, onUsage = { _, providers ->
+        ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader, onUsage = { hostId, providers ->
+            usageCache.put(hostId, providers)
             UsageNotifications.check(appContext, notificationPrefs, providers)
         }, live = appInFront)
     }

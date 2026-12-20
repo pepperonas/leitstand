@@ -188,8 +188,9 @@ class UsageBackdropTest {
 
         val unified = UsageBackdrop.layout(
             listOf(
-                BackdropBlob(Tool.Claude, free = 0.82f, pace = 0f, fresh = true),
-                BackdropBlob(Tool.Agy, free = 0.76f, pace = 0f, fresh = true),
+                BackdropBlob(Tool.Claude, free = 0.88f, pace = 0f, fresh = true),
+                BackdropBlob(Tool.Codex, free = 0.50f, pace = 0f, fresh = true),
+                BackdropBlob(Tool.Agy, free = 0.71f, pace = 0f, fresh = true),
             ),
         )!!
         assertFalse(unified.split)

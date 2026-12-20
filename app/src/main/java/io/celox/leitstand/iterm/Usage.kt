@@ -75,4 +75,49 @@ internal object UsageWire {
     private fun str(o: JSONObject, k: String): String? = if (o.isNull(k)) null else o.optString(k).ifEmpty { null }
     private fun seconds(o: JSONObject, k: String): Long? =
         if (!o.has(k) || o.isNull(k)) null else o.optDouble(k).takeIf { !it.isNaN() }?.let { (it * 1000).toLong() }
+
+    /** Encodes [providers] back to the wire JSON shape (capping history to recent points for local cache). */
+    fun encode(providers: List<ProviderUsage>, maxHistoryPoints: Int = 48): JSONArray = JSONArray().apply {
+        for (p in providers) {
+            if (p.tool == Tool.Shell) continue
+            put(
+                JSONObject().apply {
+                    put("tool", p.tool.wire)
+                    put("state", p.state.wire)
+                    p.measuredAt?.let { put("measured_at", it / 1000.0) }
+                    p.plan?.let { put("plan", it) }
+                    p.message?.let { put("message", it) }
+                    p.retryAt?.let { put("retry_at", it / 1000.0) }
+                    put(
+                        "buckets",
+                        JSONArray().apply {
+                            for (b in p.buckets) {
+                                put(
+                                    JSONObject().apply {
+                                        put("id", b.id)
+                                        put("window", b.window.wire)
+                                        put("used", b.used.toDouble())
+                                        b.scope?.let { put("scope", it) }
+                                        b.resetsAt?.let { put("resets_at", it / 1000.0) }
+                                        if (b.disabled) put("disabled", true)
+                                        b.note?.let { put("note", it) }
+                                        if (b.history.isNotEmpty()) {
+                                            put(
+                                                "history",
+                                                JSONArray().apply {
+                                                    for (pt in b.history.takeLast(maxHistoryPoints)) {
+                                                        put(JSONArray().put(pt.time / 1000.0).put(pt.used.toDouble()))
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        },
+                    )
+                },
+            )
+        }
+    }
 }

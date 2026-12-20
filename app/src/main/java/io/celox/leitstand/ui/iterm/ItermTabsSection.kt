@@ -325,8 +325,7 @@ internal fun TabRow(
         color = when {
             waiting -> baseRowColor.copy(alpha = 0.55f)
             selected -> baseRowColor
-            empty -> baseRowColor.copy(alpha = 0.86f)
-            else -> if (quota != null) baseRowColor.copy(alpha = 0.86f) else baseRowColor
+            else -> baseRowColor.copy(alpha = 0.88f)
         },
         contentColor = if (waiting) MaterialTheme.colorScheme.onSurface else contentColorFor(baseRowColor),
         modifier = Modifier.fillMaxWidth(),
@@ -377,7 +376,9 @@ internal fun TabRow(
                 }
                 if (hint != null) Text(stringResource(hint), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium)
-                if (!billing && quota != null && quota != SessionQuota.Old) QuotaHint(quota, tab.id)
+                if (!billing && quota != null && quota != SessionQuota.Old && quota !is SessionQuota.Meter) {
+                    QuotaHint(quota, tab.id)
+                }
             }
             // The texts ellipsize before the badge, never under it.
             if (trailing != null) trailing() else {

@@ -59,11 +59,12 @@ class ItermTabsSectionTest {
         }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
 
     /**
-     * The remaining quota is a small bar beside its text, not a fill behind the row: a fill with an
-     * edge line ran through the title and the tool icon. The row background stays one colour.
+     * Normal remaining percentages (`SessionQuota.Meter`, e.g. "88 % left") stay in the host card's
+     * quota strip rather than repeating on every session row; only exhausted/partial warnings show
+     * on the row, and the row background stays one uniform colour.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun quotaIsASmallBarNotARowFill() {
+    fun remainingPercentageIsOmittedOnSessionRowsWhileExhaustedStillWarns() {
         var quota by mutableStateOf<SessionQuota?>(SessionQuota.Meter(0.87f))
         compose.setContent {
             LeitstandTheme(darkTheme = true) {
@@ -73,13 +74,7 @@ class ItermTabsSectionTest {
         val row = compose.onNodeWithTag("iterm-tab-A").captureToImage().toPixelMap()
         val y = row.height / 8
         assertEquals(row[row.width / 10, y], row[row.width * 9 / 10, y])
-        fun bar() = compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).captureToImage().toPixelMap()
-        val low = bar()
-        // 13 % left: the start is filled, the end is the bare track.
-        assertTrue(low[1, low.height / 2] != low[low.width - 2, low.height / 2])
-        quota = SessionQuota.Meter(0.23f)
-        val high = bar()
-        assertTrue(high[high.width * 7 / 10, high.height / 2] != high[high.width - 2, high.height / 2])
+        compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).assertDoesNotExist()
         quota = SessionQuota.Empty(null)
         compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).assertExists()
         quota = SessionQuota.Old

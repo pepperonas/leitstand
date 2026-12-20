@@ -409,6 +409,7 @@ class UsageCollector:
         async with self._lock:
             now = self.clock()
             changed = False
+            due: list[tuple[str, Callable[[str, float], Provider | None]]] = []
             for tool, read in self.readers.items():
                 last = self._last.get(tool)
                 if tool == "claude":
@@ -416,10 +417,18 @@ class UsageCollector:
                         continue
                 elif last is not None and now - last[0] < FRESH.get(tool, 300.0):
                     continue
+                due.append((tool, read))
+
+            async def _read_one(
+                tool: str, read: Callable[[str, float], Provider | None],
+            ) -> tuple[str, Provider | None]:
                 try:
-                    p = await asyncio.to_thread(read, self.home, now)
+                    return tool, await asyncio.to_thread(read, self.home, now)
                 except Exception:  # noqa: BLE001 - one tool must not hide the others
-                    p = Provider(tool, "unavailable", message="failed")
+                    return tool, Provider(tool, "unavailable", message="failed")
+
+            results = await asyncio.gather(*(_read_one(tool, read) for tool, read in due)) if due else []
+            for tool, p in results:
                 if tool == "claude":
                     if p and p.message == "http_429":
                         # Back off, and never ask before Anthropic allows it again.

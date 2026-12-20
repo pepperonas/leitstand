@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.20.0] - 2026-12-21
+
+- Die wiederholte Prozentanzeige (`Noch 88 % frei` samt kleinem Balken) aus den einzelnen Session-Karten entfernt: Session-Zeilen bleiben damit ruhig und einheitlich (nur echte „Kontingent aufgebraucht“-Warnungen erscheinen an der Zeile; die freien Prozente stehen gesammelt im Kontingent-Streifen der Hostkarte und im Kontingent-Blatt).
+- Sofortiges Laden (`0 ms`) von Hintergrund und Kontingent-Streifen: Den letzten Kontingent-Stand pro Host lokal gecacht (`UsageCache`), sodass Hintergrundanimation und Kontingente beim Öffnen und Zurückkehren sofort ohne Warten auf SSH-Handshake da sind; zusätzlich Start-Intensität ohne Einblend-Verzögerung gesetzt und die Abfragen von `claude`, `codex` und `agy` im Mac-Hilfsdienst per `asyncio.gather` parallelisiert.
+- Den Kontingent-Hintergrund (`UsageBackdrop`) auf natives QHD+-Pixel-Rendering mit Hardware-Dithering (`Paint.DITHER_FLAG`) und farbgetreuen Zero-Alpha-Verläufen umgestellt (kein 8-Bit-Banding, kein milchig-grauer Schleier mehr), die wabernden Ellipsen-Pools auf Hochformat-OLED kalibriert, scharfe Bokeh-Glanzpunkte ergänzt, den Mittel-Split auf echte `Bloom | Fire`-Kontraste beschränkt (kein künstlicher Trennstrich mehr zwischen zwei grünen Bereichen) und die Energienaht als 96-stufige glatte Kurve mit echtem Gauß-Schein (`BlurMaskFilter`) gezeichnet.
+
 ## [0.19.1] - 2026-12-20
 
 - Hintergrund-Benachrichtigungen („ist fertig“ / „wartet“) zeigen jetzt zuverlässig die eigentliche letzte Antwort bzw. Frage des Agenten statt TUI-Rahmen, Statusleisten oder nur des Tab-Titels: `PromptExcerpt` schneidet die Eingabebox samt benannter Session-Trennlinien, geschützter Leerzeichen nach dem Prompt (`❯\u00a0`), Update-Hinweisen, Laufzeit-Zeilen, vorheriger Tool-Aufrufe/Prompts sowie mehrzeiliger Custom-Statusleisten (Quota-Balken, Diff-Statistik) strukturell ab. Zudem halten `AppContainer` und `BackgroundSupervisor` die SSH-Bridge beim Übergang des letzten laufenden Agenten nach Ablauf der 30-Sekunden-Hintergrundfrist so lange offen, bis der Bildschirmauszug für die Benachrichtigung gelesen wurde.
