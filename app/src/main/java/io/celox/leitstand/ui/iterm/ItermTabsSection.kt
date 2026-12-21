@@ -326,7 +326,7 @@ internal fun TabRow(
         color = when {
             waiting -> baseRowColor.copy(alpha = 0.55f)
             selected -> baseRowColor
-            else -> baseRowColor.copy(alpha = 0.88f)
+            else -> baseRowColor.copy(alpha = 0.82f)
         },
         contentColor = if (waiting) MaterialTheme.colorScheme.onSurface else contentColorFor(baseRowColor),
         modifier = Modifier.fillMaxWidth(),

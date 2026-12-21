@@ -259,6 +259,17 @@ class UsageBackdropTest {
         assertTrue("Claude top-left cell glows emerald ($topLeft)", topLeft.green > topLeft.red + 0.03f)
         assertTrue("Codex top-right cell burns crimson ($topRightFire)", topRightFire.red > topRightFire.green + 0.05f)
         assertTrue("Antigravity bottom cell glows above base ($bottom)", bottom.green > base.green + 0.02f || bottom.blue > base.blue + 0.02f)
+
+        // Codex's neutral greyscale watermark in the top-right cell must add clear luminance contrast
+        var brightNeutralPixels = 0
+        for (x in px.width * 3 / 5 until px.width step 2) {
+            for (y in px.height / 10 until px.height / 2 step 2) {
+                val c = px[x, y]
+                // Frosted silver-grey watermark lifts green & blue significantly above pure red-fire background
+                if (c.green > 0.22f && c.blue > 0.20f) brightNeutralPixels++
+            }
+        }
+        assertTrue("Codex greyscale emblem is clearly visible in top-right cell ($brightNeutralPixels)", brightNeutralPixels >= 20)
     }
 
     @Test fun stocksCardBorderIsEmeraldInBloomAndOrangeRedInFire() {

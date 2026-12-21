@@ -181,7 +181,7 @@ object UsageBackdrop {
     }
 
     /** Territory weight of a provider with [free] (0..1): higher remaining quota claims a larger cell. */
-    fun territoryWeight(free: Float): Float = 0.30f + 0.70f * free.coerceIn(0f, 1f)
+    fun territoryWeight(free: Float): Float = 0.38f + 0.62f * free.coerceIn(0f, 1f)
 
     private fun toCell(b: BackdropBlob): BackdropCell {
         val m = mood(b)
@@ -266,6 +266,12 @@ private class HighResPaintKit(val dark: Boolean, density: Float) {
     }
     val starPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
         style = Paint.Style.FILL
+    }
+    val logoShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
+        style = Paint.Style.FILL_AND_STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        maskFilter = BlurMaskFilter(max(1f, 7.5f * density), BlurMaskFilter.Blur.NORMAL)
     }
     val logoGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
         style = Paint.Style.STROKE
@@ -507,7 +513,8 @@ fun Modifier.usageBackdrop(
                         }
                     }
 
-                    // Etched glass watermarks & sparks gently clipped inside each territory
+                    // Etched monochrome silver-grey watermarks & sparks framed inside each territory
+                    val twoLogoR = (min(w, h) * 0.125f).coerceIn(22f * density, 58f * density)
                     if (s0.intensity > 0.002f) {
                         ensureWorldParticles(s0, areaFactor = 0.46f, xMin = 0f, xMax = splitX, yMin = 0f, yMax = h, still = still)
                         val sv = nc.save()
@@ -515,9 +522,9 @@ fun Modifier.usageBackdrop(
                         drawEtchedWatermark(
                             nc = nc,
                             slot = s0,
-                            cx = splitX * 0.46f,
+                            cx = splitX * 0.47f,
                             cy = h * 0.46f,
-                            radius = min(splitX * 0.25f, h * 0.105f).coerceIn(20f * density, 58f * density),
+                            radius = min(twoLogoR, splitX * 0.32f),
                             still = still,
                             dark = dark,
                             d = density,
@@ -533,9 +540,9 @@ fun Modifier.usageBackdrop(
                         drawEtchedWatermark(
                             nc = nc,
                             slot = s1,
-                            cx = splitX + (w - splitX) * 0.54f,
+                            cx = splitX + (w - splitX) * 0.53f,
                             cy = h * 0.54f,
-                            radius = min((w - splitX) * 0.25f, h * 0.105f).coerceIn(20f * density, 58f * density),
+                            radius = min(twoLogoR, (w - splitX) * 0.32f),
                             still = still,
                             dark = dark,
                             d = density,
@@ -573,7 +580,8 @@ fun Modifier.usageBackdrop(
                         }
                     }
 
-                    // 2. Etched gradient-glass provider watermarks & micro-sparks framed cleanly inside each cell
+                    // 2. Monochrome frosted-grey provider watermarks & micro-sparks at balanced, equal scale
+                    val baseLogoR = (min(w, h) * 0.122f).coerceIn(22f * density, 54f * density)
                     if (s0.intensity > 0.002f) {
                         val yEnd0 = max(jy, ly)
                         ensureWorldParticles(s0, areaFactor = 0.30f, xMin = 0f, xMax = jx, yMin = 0f, yMax = yEnd0, still = still)
@@ -582,9 +590,9 @@ fun Modifier.usageBackdrop(
                         drawEtchedWatermark(
                             nc = nc,
                             slot = s0,
-                            cx = jx * 0.42f,
-                            cy = (jy * 0.50f + ly * 0.50f) * 0.44f,
-                            radius = min(jx * 0.23f, yEnd0 * 0.16f).coerceIn(18f * density, 52f * density),
+                            cx = jx * 0.46f,
+                            cy = (jy * 0.45f + ly * 0.55f) * 0.52f,
+                            radius = min(baseLogoR, min(jx * 0.31f, yEnd0 * 0.24f)),
                             still = still,
                             dark = dark,
                             d = density,
@@ -602,9 +610,9 @@ fun Modifier.usageBackdrop(
                         drawEtchedWatermark(
                             nc = nc,
                             slot = s1,
-                            cx = jx + (w - jx) * 0.58f,
-                            cy = (jy * 0.50f + ry * 0.50f) * 0.44f,
-                            radius = min((w - jx) * 0.23f, yEnd1 * 0.16f).coerceIn(18f * density, 52f * density),
+                            cx = jx + (w - jx) * 0.54f,
+                            cy = (jy * 0.45f + ry * 0.55f) * 0.52f,
+                            radius = min(baseLogoR, min((w - jx) * 0.31f, yEnd1 * 0.24f)),
                             still = still,
                             dark = dark,
                             d = density,
@@ -623,9 +631,9 @@ fun Modifier.usageBackdrop(
                         drawEtchedWatermark(
                             nc = nc,
                             slot = s2,
-                            cx = w * 0.42f + (jx - w * 0.5f) * 0.18f,
+                            cx = w * 0.43f + (jx - w * 0.5f) * 0.16f,
                             cy = bottomTop + (h - bottomTop) * 0.46f,
-                            radius = min(w * 0.145f, (h - jy) * 0.19f).coerceIn(20f * density, 56f * density),
+                            radius = min(baseLogoR * 1.04f, (h - jy) * 0.22f),
                             still = still,
                             dark = dark,
                             d = density,
@@ -840,8 +848,8 @@ private fun buildThreeCellYPaths(
     val topSum = max(0.01f, w0 + w1)
     val allSum = max(0.01f, topSum + w2)
 
-    val baseJx = w * (w0 / topSum).coerceIn(0.30f, 0.70f)
-    val baseJy = h * (topSum / allSum).coerceIn(0.36f, 0.68f)
+    val baseJx = w * (w0 / topSum).coerceIn(0.36f, 0.64f)
+    val baseJy = h * (topSum / allSum).coerceIn(0.38f, 0.64f)
 
     val jx = baseJx + (if (still) sin(2.04f) * 0.022f else sin(t * 0.44f) * 0.032f) * w
     val jy = baseJy + (if (still) cos(1.52f) * 0.016f else cos(t * 0.36f) * 0.024f) * h
@@ -924,11 +932,12 @@ private fun buildSmoothBranchPath(xs: FloatArray, ys: FloatArray, n: Int, out: N
 }
 
 /**
- * Etched gradient-glass provider emblem (`Claude`, `Codex`, `Antigravity`):
- * - Soft blurred backlight halo (no white sticker outline!),
- * - Directional diagonal `LinearGradient` across the vector path so top-left catches the light and
- *   bottom-right melts gently into the liquid glass,
- * - Whisper-subtle tonal edge (`alpha <= 0.11`) for QHD+ sharpness without looking like CAD line-art.
+ * Monochrome frosted silver-grey provider emblem (`Claude`, `Codex`, `Antigravity`):
+ * - Pure achromatic greyscale (no brand tint) so every emblem stands out uniformly against both
+ *   emerald `Bloom` and crimson `Fire` territories without colour camouflage,
+ * - Soft dark ambient shadow cushion so bright pools and Codex's `>_` cutout retain strong contrast,
+ * - Sculpted frosted silver-grey gradient fill + crisp silver bevel rim so all three emblems remain
+ *   clearly legible even behind translucent frosted glass cards.
  */
 private fun drawEtchedWatermark(
     nc: NativeCanvas,
@@ -945,29 +954,19 @@ private fun drawEtchedWatermark(
     if (radius <= 6f || slot.intensity <= 0.01f) return
 
     val t = slot.t
-    val driftX = if (still) 0f else sin(t * 0.48f + slot.seed * 1.3f) * 5f * d
-    val driftY = if (still) 0f else cos(t * 0.39f + slot.seed * 1.7f) * 4.5f * d
-    val breath = if (still) 1f else 0.965f + 0.035f * sin(t * 0.82f + slot.seed)
-    val quotaScale = 0.90f + 0.14f * slot.free
-    val effR = radius * breath * quotaScale
+    val driftX = if (still) 0f else sin(t * 0.48f + slot.seed * 1.3f) * 4.5f * d
+    val driftY = if (still) 0f else cos(t * 0.39f + slot.seed * 1.7f) * 4.0f * d
+    val breath = if (still) 1f else 0.97f + 0.03f * sin(t * 0.82f + slot.seed)
+    val effR = radius * breath
 
-    val style = toolStyle(slot.tool)
-    val brand = if (dark) style.dark else style.light
-    val moodAccent = if (slot.mood == BackdropMood.Fire) {
-        if (dark) Color(0xFFFF6E3A) else Color(0xFFD6361F)
-    } else {
-        if (dark) Color(0xFF42E6A0) else Color(0xFF009460)
-    }
-    val tint = lerp(brand, moodAccent, if (slot.mood == BackdropMood.Fire) 0.56f else 0.30f)
-    val hiTone = if (dark) lerp(tint, Color.White, 0.24f) else tint
-    val tr = (tint.red * 255f).roundToInt()
-    val tg = (tint.green * 255f).roundToInt()
-    val tb = (tint.blue * 255f).roundToInt()
-    val hr = (hiTone.red * 255f).roundToInt()
-    val hg = (hiTone.green * 255f).roundToInt()
-    val hb = (hiTone.blue * 255f).roundToInt()
+    // Pure achromatic silver-slate greyscale (R == G == B): zero colour tint, uniform clarity
+    val hiG = if (dark) 228 else 72
+    val midG = if (dark) 194 else 94
+    val loG = if (dark) 160 else 116
+    val rimG = if (dark) 236 else 64
 
-    val vis = min(1f, slot.intensity.pow(0.75f))
+    // Never dim an exhausted (0 %) provider's emblem; only fade smoothly when appearing/disappearing
+    val vis = (slot.intensity / 0.18f).coerceIn(0f, 1f)
     val lx = cx + driftX
     val ly = cy + driftY
 
@@ -979,32 +978,39 @@ private fun drawEtchedWatermark(
     basePath.transform(kit.logoMatrix, kit.logoDrawPath)
     kit.logoDrawPath.fillType = basePath.fillType
 
-    // 1. Soft Gaussian glow aura radiating from the emblem's contours
-    val glowAlpha = (if (dark) 0.10f + 0.08f * slot.intensity else 0.08f + 0.06f * slot.intensity) * vis
-    kit.logoGlowPaint.strokeWidth = max(2f, 5.5f * d)
-    kit.logoGlowPaint.color = argb(glowAlpha, tr, tg, tb)
+    // 1. Soft dark ambient cushion underneath so the grey emblem pops against bright green/orange pools
+    kit.logoShadowPaint.strokeWidth = max(2f, 3.5f * d)
+    kit.logoShadowPaint.color = if (dark) argb(0.28f * vis, 6, 8, 10) else argb(0.16f * vis, 255, 255, 255)
+    nc.drawPath(kit.logoDrawPath, kit.logoShadowPaint)
+
+    // 2. Soft neutral grey halo
+    kit.logoGlowPaint.strokeWidth = max(2f, 5.0f * d)
+    kit.logoGlowPaint.color = argb((if (dark) 0.22f else 0.16f) * vis, midG, midG, midG)
     nc.drawPath(kit.logoDrawPath, kit.logoGlowPaint)
 
-    // 2. Sculpted directional glass gradient fill (luminous top-left -> melting into background bottom-right)
-    val fillHi = (if (dark) 0.17f + 0.11f * slot.intensity else 0.15f + 0.09f * slot.intensity) * vis
-    val fillMid = fillHi * 0.58f
-    val fillLo = fillHi * 0.22f
+    // 3. Frosted monochrome silver-grey gradient fill (Codex's EVEN_ODD keeps its `>_` prompt cut cleanly)
+    val fillHi = (if (dark) 0.42f else 0.34f) * vis
+    val fillMid = (if (dark) 0.32f else 0.26f) * vis
+    val fillLo = (if (dark) 0.23f else 0.18f) * vis
     kit.logoFillPaint.shader = LinearGradient(
         lx - effR,
         ly - effR,
         lx + effR,
         ly + effR,
-        intArrayOf(argb(fillHi, hr, hg, hb), argb(fillMid, tr, tg, tb), argb(fillLo, tr, tg, tb)),
+        intArrayOf(
+            argb(fillHi, hiG, hiG, hiG),
+            argb(fillMid, midG, midG, midG),
+            argb(fillLo, loG, loG, loG),
+        ),
         floatArrayOf(0f, 0.52f, 1f),
         Shader.TileMode.CLAMP,
     )
     nc.drawPath(kit.logoDrawPath, kit.logoFillPaint)
     kit.logoFillPaint.shader = null
 
-    // 3. Subtle same-hue glass bevel (never an opaque white sticker outline)
-    val rimAlpha = (if (dark) 0.09f + 0.06f * slot.intensity else 0.08f + 0.05f * slot.intensity) * vis
-    kit.logoRimPaint.strokeWidth = max(0.8f, 0.75f * d)
-    kit.logoRimPaint.color = argb(rimAlpha, hr, hg, hb)
+    // 4. Crisp frosted grey bevel contour (outlines both outer silhouette and Codex's inner `>_` prompt)
+    kit.logoRimPaint.strokeWidth = max(1.0f, 1.35f * d)
+    kit.logoRimPaint.color = argb((if (dark) 0.48f else 0.40f) * vis, rimG, rimG, rimG)
     nc.drawPath(kit.logoDrawPath, kit.logoRimPaint)
 }
 

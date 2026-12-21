@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.23.1] - 2026-12-21
+
+- **Deutlich sichtbarere, neutral-gräuliche Provider-Wasserzeichen (`UsageBackdrop`):** Alle drei Provider-Icons im Hintergrund (`Claude`, `Codex`, `Antigravity`) werden jetzt komplett farblos in neutralem Milchglas-Silbergrau dargestellt (kein Grün-auf-Grün-Verschwinden und kein Verfärben auf rotem Grund mehr), mit weichem dunklem Kontrastschatten sowie klarer silbergrauer Kante rund um das `>_`-Symbol in der Codex-Wolke gezeichnet und auch bei `0 %` Kontingent gleichwertig groß und kräftig gehalten; zusätzlich die Karten-Deckkraft leicht auf `0.80` / `0.82` reduziert, damit die Logos auch hinter Karten gut erkennbar durchscheinen.
+
 ## [0.23.0] - 2026-12-21
 
 - Wochenprognosen für Claude Code, Codex und Antigravity zeigen, ob die Reserve bis zum Reset reicht. Die Empfehlung vergleicht freie Anteile und Verbrauchstempo je Modellgruppe und nennt Datenlücken.

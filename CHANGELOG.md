@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.23.1] - 2026-12-21
+
+- **Monochrome silver-grey provider watermarks with equalised visibility (`UsageBackdrop`):** Switched all three background provider icons (`Claude`, `Codex`, `Antigravity`) to pure neutral frosted silver-grey (no brand colour tint that camouflaged green-on-green or turned muddy over red fire), added a soft dark ambient shadow cushion plus a crisp frosted silver bevel outlining Codex's inner `>_` prompt cutout, kept exhausted (`0 %`) provider cells and emblems at balanced full visibility instead of shrinking/dimming them, and softened frosted card opacity (`0.80` / `0.82`) so the icons remain clearly visible behind cards.
+
 ## [0.23.0] - 2026-12-21
 
 - Weekly forecasts for Claude Code, Codex and Antigravity show whether each allowance should last until reset. Recommendations compare available shares and usage rates by model group and flag missing data.

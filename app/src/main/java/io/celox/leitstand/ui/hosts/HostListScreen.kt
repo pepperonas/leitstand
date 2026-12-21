@@ -555,7 +555,7 @@ private fun HostCard(
     }
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (hasAtmosphere) baseCardColor.copy(alpha = 0.88f) else baseCardColor,
+            containerColor = if (hasAtmosphere) baseCardColor.copy(alpha = 0.80f) else baseCardColor,
             contentColor = contentColorFor(baseCardColor),
         ),
         border = UsageBackdrop.cardBorder(hostBlobs.ifEmpty { backdropBlobs }, dark),
