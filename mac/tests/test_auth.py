@@ -144,3 +144,31 @@ def test_installed_iterm2_still_authenticates_the_way_the_patch_expects():
     assert src.index("authenticate(False)") < src.index("_get_connect_coro")
     assert "status_code == 401" in src
     assert src.index("status_code == 401") < src.index("authenticate(True)")
+
+
+def test_reconnect_clears_cached_iterm2_app_singleton_and_notification_handlers():
+    state = {"instance": "stale-app", "invalidated": 0}
+    handlers = {("tok", 1): "old-callback"}
+
+    def invalidate_app():
+        state["invalidated"] += 1
+        state["instance"] = None
+
+    mod = fake_iterm2(lambda *_a, **_k: True, lambda _c, _f: asyncio.sleep(0, result="conn2"))
+    mod.app = SimpleNamespace(invalidate_app=invalidate_app)
+    mod.notifications = SimpleNamespace(_handlers=handlers)
+
+    async def get_app(conn):
+        assert state["instance"] is None
+        state["instance"] = SimpleNamespace(conn=conn)
+        return state["instance"]
+
+    mod.async_get_app = get_app
+
+    async def t():
+        b = await ItermBackend.connect(iterm2_module=mod)
+        assert b._conn == "conn2"
+        assert state["invalidated"] == 1
+        assert handlers == {}
+
+    run(t())

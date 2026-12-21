@@ -147,7 +147,7 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
     }
 
     if (viewer != null) {
-        FileViewerScreen(vm, viewer, ui.exporting)
+        FileViewerScreen(vm, viewer, ui.exporting, ui.hostLabel)
     } else {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
@@ -399,20 +399,21 @@ private fun ErrorBlock(text: String, onRetry: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting: RemoteEntry?) {
+private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting: RemoteEntry?, hostLabel: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     val entry = viewer.entry
-    var pendingSave by remember { mutableStateOf<File?>(null) }
+    var pendingSavePath by androidx.compose.runtime.saveable.rememberSaveable(entry.path) { mutableStateOf<String?>(null) }
     val savedText = stringResource(R.string.files_saved, entry.name)
     val saveFailedText = stringResource(R.string.files_save_failed)
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(FileKinds.mimeType(entry.name))) { uri ->
-        val file = pendingSave
-        pendingSave = null
-        if (uri != null && file != null) {
+        val savedPath = pendingSavePath
+        pendingSavePath = null
+        if (uri != null) {
             scope.launch {
-                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FileIntents.copyTo(context, file, uri) }
+                val file = savedPath?.let(::File)?.takeIf { it.isFile } ?: vm.localCopy(entry)
+                val ok = file != null && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FileIntents.copyTo(context, file, uri) }
                 Toast.makeText(context, if (ok) savedText else saveFailedText, Toast.LENGTH_SHORT).show()
             }
         }
@@ -421,6 +422,7 @@ private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting:
         scope.launch { vm.localCopy(entry)?.let(action) }
     }
     val noApp = stringResource(R.string.files_no_app)
+    val canExport = exporting == null && viewer !is ViewerState.Loading && viewer !is ViewerState.Failed
 
     Scaffold(
         topBar = {
@@ -432,15 +434,15 @@ private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting:
                     }
                 },
                 actions = {
-                    IconButton(onClick = { withCopy { FileIntents.start(context, FileIntents.share(context, it)) } }, enabled = exporting == null) {
+                    IconButton(onClick = { withCopy { FileIntents.start(context, FileIntents.share(context, it)) } }, enabled = canExport) {
                         Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.files_share))
                     }
-                    IconButton(onClick = { withCopy { pendingSave = it; saveLauncher.launch(entry.name) } }, enabled = exporting == null) {
+                    IconButton(onClick = { withCopy { pendingSavePath = it.absolutePath; saveLauncher.launch(entry.name) } }, enabled = canExport) {
                         Icon(Icons.Filled.SaveAlt, contentDescription = stringResource(R.string.files_save))
                     }
                     IconButton(onClick = {
                         withCopy { if (!FileIntents.start(context, FileIntents.view(context, it))) Toast.makeText(context, noApp, Toast.LENGTH_SHORT).show() }
-                    }, enabled = exporting == null) {
+                    }, enabled = canExport) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.files_open_with))
                     }
                 },
@@ -457,7 +459,9 @@ private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting:
                         Text(stringResource(R.string.files_loading, progress), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                is ViewerState.Failed -> ErrorBlock(filesErrorText(viewer.error, viewer.entry.path, "").resolve()) { vm.view(viewer.entry) }
+                is ViewerState.Failed -> ErrorBlock(filesErrorText(viewer.error, viewer.entry.path, hostLabel).resolve()) {
+                    vm.retryViewer(viewer)
+                }
                 is ViewerState.NoPreview -> NoPreview(viewer) { withCopy { FileIntents.start(context, FileIntents.share(context, it)) } }
                 is ViewerState.Ready -> when (viewer.kind) {
                     FileKind.IMAGE -> ImageFileView(viewer.file)

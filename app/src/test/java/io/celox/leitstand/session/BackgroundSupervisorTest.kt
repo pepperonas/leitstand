@@ -318,4 +318,79 @@ class BackgroundSupervisorTest {
             ioScope.cancel()
         }
     }
+
+    @Test
+    fun closingAWaitingTabOrReconnectingAfterItMovedOnFiresOnAgentLeftWaiting() {
+        val dispatcher = StandardTestDispatcher()
+        val testScope = TestScope(dispatcher)
+        val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val helpers = mutableListOf<FakeCommandChannel>()
+        val registry = BridgeRegistry({ h, _ ->
+            val ch = FakeCommandChannel().also { helpers += it }
+            ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = ch) }, ioScope)
+        })
+        try {
+            val sessions = SessionManager(FakeSshClient(), testScope.backgroundScope, FakeBackendFactory(), releaseOnMain = { it.run() })
+            val left = mutableListOf<String>()
+            val sup = BackgroundSupervisor(
+                scope = testScope.backgroundScope,
+                sessions = sessions,
+                registryProvider = { registry },
+                onServiceState = {},
+                onAgentWaiting = { _, _ -> },
+                onAgentLeftWaiting = { _, tab -> left += tab.id },
+            )
+            sup.attachRegistry(registry)
+            val bridge1 = registry.ensure(host)!!
+            val helper1 = helpers.last()
+            fun remote(ch: FakeCommandChannel, line: String) {
+                ch.remote.write((line + "\n").toByteArray(Charsets.UTF_8))
+                ch.remote.flush()
+            }
+            remote(helper1, """{"op":"hello","version":1,"iterm":"3.7.4"}""")
+            remote(
+                helper1,
+                """{"op":"tabs","tabs":[
+                    {"id":"t1","window":0,"tab":0,"title":"one","cwd":null,"tool":"claude","status":"waiting","cols":80,"rows":24},
+                    {"id":"t2","window":0,"tab":1,"title":"two","cwd":null,"tool":"codex","status":"waiting","cols":80,"rows":24}
+                ]}""".replace("\n", ""),
+            )
+            val d1 = System.currentTimeMillis() + 5_000
+            while (bridge1.state.value !is BridgeState.Ready && System.currentTimeMillis() < d1) Thread.sleep(10)
+            testScope.runCurrent()
+
+            // t1 is closed on the Mac while bridge1 is connected -> dismisses t1's waiting notification.
+            remote(
+                helper1,
+                """{"op":"tabs","tabs":[
+                    {"id":"t2","window":0,"tab":1,"title":"two","cwd":null,"tool":"codex","status":"waiting","cols":80,"rows":24}
+                ]}""".replace("\n", ""),
+            )
+            val d2 = System.currentTimeMillis() + 5_000
+            while ((bridge1.state.value as? BridgeState.Ready)?.tabs?.size != 1 && System.currentTimeMillis() < d2) Thread.sleep(10)
+            testScope.runCurrent()
+            assertEquals(listOf("t1"), left)
+
+            // Bridge closes in background, then reconnects later after t2 finished on the Mac -> dismisses t2 too.
+            registry.closeAll()
+            testScope.runCurrent()
+            val bridge2 = registry.ensure(host, force = true)!!
+            val helper2 = helpers.last()
+            remote(helper2, """{"op":"hello","version":1,"iterm":"3.7.4"}""")
+            remote(
+                helper2,
+                """{"op":"tabs","tabs":[
+                    {"id":"t2","window":0,"tab":1,"title":"two","cwd":null,"tool":"codex","status":"done","cols":80,"rows":24}
+                ]}""".replace("\n", ""),
+            )
+            val d3 = System.currentTimeMillis() + 5_000
+            while (bridge2.state.value !is BridgeState.Ready && System.currentTimeMillis() < d3) Thread.sleep(10)
+            testScope.runCurrent()
+            assertEquals(listOf("t1", "t2"), left)
+        } finally {
+            registry.closeAll()
+            helpers.forEach { runCatching { it.remote.close() } }
+            ioScope.cancel()
+        }
+    }
 }

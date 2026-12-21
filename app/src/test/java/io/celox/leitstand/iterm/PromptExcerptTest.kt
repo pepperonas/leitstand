@@ -188,4 +188,27 @@ class PromptExcerptTest {
         assertEquals(listOf("1", "2", "3"), e.options.map { it.key })
         assertEquals("Do you want to proceed?", e.lines.last())
     }
+
+    @Test fun numberedProseListAboveTextComposerBoxIsNotTreatedAsSingleKeyMenu() {
+        val screen = listOf(
+            "⏺ Welchen Ansatz bevorzugst du?",
+            "  1. In-Memory LRU Store im AppContainer",
+            "  2. Verschlüsselte Persistenz auf Disk",
+            "",
+            "────────────────────────────────────────────────────────────",
+            "❯ ",
+            "────────────────────────────────────────────────────────────",
+            "  ? for shortcuts",
+        )
+        val e = PromptExcerpt.question(screen)
+        assertTrue("composer box means free-text input, not single-key menu", e.options.isEmpty())
+        assertEquals(
+            listOf(
+                "Welchen Ansatz bevorzugst du?",
+                "1. In-Memory LRU Store im AppContainer",
+                "2. Verschlüsselte Persistenz auf Disk",
+            ),
+            e.lines,
+        )
+    }
 }

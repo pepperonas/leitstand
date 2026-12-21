@@ -16,6 +16,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -135,7 +136,7 @@ fun HostListScreen(
     val helperInfos by vm.bridgeHelpers.collectAsStateWithLifecycle()
     val hiddenDetails by vm.hiddenDetails.collectAsStateWithLifecycle()
     val helperUpdates by vm.helperUpdates.collectAsStateWithLifecycle()
-    var usageSheetHost by remember { mutableStateOf<Long?>(null) }
+    var usageSheetHost by rememberSaveable { mutableStateOf<Long?>(null) }
     val backends by vm.bridgeBackends.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val telemetry by vm.telemetry.collectAsStateWithLifecycle()
@@ -380,7 +381,10 @@ fun HostListScreen(
             onDismissRequest = { pickingMacForAgent = false },
             title = { Text(stringResource(R.string.agent_pick_mac_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     candidates.forEach { host ->
                         val ready = groups[host.id] is BridgeState.Ready
                         Surface(

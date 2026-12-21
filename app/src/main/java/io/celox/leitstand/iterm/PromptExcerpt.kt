@@ -98,12 +98,14 @@ object PromptExcerpt {
     /** A waiting agent: its question and numbered choices. */
     fun question(screen: List<String>): AgentExcerpt {
         val rows = screen.map(::toRow)
-        val block = optionBlock(rows)
-        if (block != null) {
-            val (first, options) = block
-            return AgentExcerpt(above(rows, first, MAX_QUESTION_LINES), options)
-        }
         val stripped = stripComposerTail(rows)
+        if (stripped.size == rows.size) {
+            val block = optionBlock(rows)
+            if (block != null) {
+                val (first, options) = block
+                return AgentExcerpt(above(rows, first, MAX_QUESTION_LINES), options)
+            }
+        }
         return AgentExcerpt(lastText(stripped, MAX_QUESTION_LINES, oneParagraph = true), emptyList())
     }
 

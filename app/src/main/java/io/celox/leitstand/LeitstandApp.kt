@@ -17,10 +17,12 @@ class LeitstandApp : Application() {
         super.onCreate()
         val startedAt = System.currentTimeMillis()
         installBouncyCastle()
-        // Only leftovers of an earlier process: an image prepared during start-up must survive.
+        // Only leftovers of an earlier process: an image prepared during start-up must survive
+        // (2 s slack accounts for filesystems with whole-second mtime resolution).
+        val staleCutoffMs = startedAt - 2_000L
         container.processScope.launch(Dispatchers.IO) {
-            container.imagePreparer.clearStale(startedAt)
-            container.fileCache.clearStale(startedAt)
+            container.imagePreparer.clearStale(staleCutoffMs)
+            container.fileCache.clearStale(staleCutoffMs)
         }
         // Keeps the daily update check alive (unless switched off: then nothing is enqueued). Only
         // enqueues work; a WorkManager problem must never stop the app from starting.

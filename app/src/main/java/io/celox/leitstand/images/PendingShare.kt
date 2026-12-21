@@ -6,6 +6,7 @@ import androidx.core.content.IntentCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,31 +89,39 @@ class PendingShare(
         val wanted = uris.take(ImagePolicy.MAX_ATTACHMENTS)
         val cut = truncated || uris.size > wanted.size
         _preparing.value = true
-        job = scope.launch {
+        lateinit var thisJob: Job
+        thisJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             val done = mutableListOf<PreparedAttachment>()
             val errors = mutableListOf<Throwable>()
-            var finished = false
+            var committed = false
             try {
                 for (u in wanted) {
+                    ensureActive()
                     try {
                         done += prepare(u)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
+                        ensureActive()
                         errors += e
                     }
                 }
-                finished = true
-            } finally {
-                if (finished) {
+                ensureActive()
+                if (job === thisJob) {
                     _images.value = done
                     _preparing.value = false
-                } else {
+                    job = null
+                    committed = true
+                    if (errors.isNotEmpty() || cut) _report.value = ShareReport(errors, cut)
+                }
+            } finally {
+                if (!committed) {
                     done.forEach(discardImage) // replaced or discarded meanwhile: nobody will take them
                 }
             }
-            if (errors.isNotEmpty() || cut) _report.value = ShareReport(errors, cut)
         }
+        job = thisJob
+        thisJob.start()
     }
 
     /** Hands the images over (and forgets them): the caller owns the files from here on. */

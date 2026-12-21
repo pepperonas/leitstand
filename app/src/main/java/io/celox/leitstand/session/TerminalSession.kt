@@ -92,10 +92,12 @@ class TerminalSession(
 
     init {
         val ctx = job + Dispatchers.IO
-        scope.launch(ctx) { readLoop() }
+        val reader = scope.launch(ctx) { readLoop() }
         scope.launch(ctx) { writeLoop() }
         scope.launch(ctx) {
             channel.closed.first()
+            // Let trailing output bytes and any read exception arrive before reporting clean exit.
+            kotlinx.coroutines.withTimeoutOrNull(1_000) { reader.join() }
             markClosed(null, byUser = false)
         }
     }

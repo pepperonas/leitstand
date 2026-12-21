@@ -24,10 +24,11 @@ TOOLS = ("claude", "codex", "agy")
 TAIL = 20          # non-empty lines from the bottom that are inspected
 FOOTER_MAX = 8     # lines allowed below the input box (mode line, custom status lines)
 BOX_MAX = 6        # lines an input box may span (multi-line input)
-DIALOG_FOOTER = 3  # the dialog footer must be among the last N lines
+DIALOG_FOOTER = 8  # the dialog footer must lie below the options within the last N lines
 ABOVE_BOX_MAX = 8  # lines right above the input box inspected for active spinners
 
 _RULE = re.compile(r"^\s*─{8,}")  # may carry a label at the end
+_SPINNER_GLYPH = re.compile(r"^\s*[·✢✳✶✻✽⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏⣾⣽⣻⢿⡿⣟⣯⣷◐◓◑◒]\s+\S")
 # Active Claude / Agy spinner glyph followed by a present-participle / status ending in ellipsis
 # (e.g. "✻ Roosting… (3s)", "✶ Thinking…", "⣽  Generating...", "⢿  1/6 steps · Running command...").
 # Completed turns say e.g. "✻ Cogitated for 18s · done 5:14" (no ellipsis).
@@ -78,10 +79,13 @@ def _has_active_spinner_above(above: list[str]) -> bool:
     """True when the status block immediately above the input box shows a live spinner.
 
     Walks upward from the rule above the prompt box over indented/checklist sub-lines
-    (such as ``⎿`` step lists) so old scrollback above a completed ``⏺`` answer is ignored.
+    (such as ``⎿`` step lists) and single-line narrow-terminal wraps so old scrollback
+    above a completed ``⏺`` answer is ignored.
     """
     window = above[-ABOVE_BOX_MAX:]
-    for line in reversed(window):
+    i = len(window) - 1
+    while i >= 0:
+        line = window[i]
         stripped = line.lstrip()
         lower = stripped.lower()
         if "esc to interrupt" in lower or "ctrl+c to interrupt" in lower:
@@ -90,7 +94,18 @@ def _has_active_spinner_above(above: list[str]) -> bool:
             return True
         # Keep walking past indented checklist / sub-output lines right under a spinner header.
         if line.startswith("  ") or _SUBLINE.match(line):
+            i -= 1
             continue
+        # On narrow phone-resized panes a long spinner status line can hard-wrap onto column 0.
+        if (i > 0
+                and not stripped.startswith(("⏺", "✦"))
+                and _SPINNER_GLYPH.match(window[i - 1])):
+            combined = window[i - 1].rstrip() + " " + stripped
+            comb_low = combined.lower()
+            if "esc to interrupt" in comb_low or "ctrl+c to interrupt" in comb_low:
+                return True
+            if _ACTIVE_SPINNER.match(combined):
+                return True
         break
     return False
 
@@ -102,14 +117,24 @@ def _dialog(tail: list[str], marker: str, footer: str) -> bool:
     """A permission dialog: numbered options (1., 2., …) forming one block,
     the cursor marker on any of them (not typed into the input box, i.e. not
     directly below a rule), options 1. and 2. both visible, and the dialog
-    footer in the last lines."""
-    if not any(footer in l for l in tail[-DIALOG_FOOTER:]):
+    footer below the options in the last lines."""
+    footer_low = footer.lower()
+    start = max(0, len(tail) - DIALOG_FOOTER)
+    footer_indices = [i for i in range(start, len(tail)) if footer_low in tail[i].lower()]
+    if not footer_indices:
         return False
+    last_footer_idx = footer_indices[-1]
     option = re.compile(r"^\s*(?:" + re.escape(marker) + r"\s*)?(\d+)\.\s")
     cursor = re.compile(r"^\s*" + re.escape(marker) + r"\s*\d+\.\s")
     block: list[int] = []   # indices of the current block of option lines
 
     def is_dialog(idx: list[int]) -> bool:
+        if idx[-1] >= last_footer_idx:
+            return False
+        # An input box (two horizontal rules) between the options and the footer means the
+        # options belong to earlier scrollback above the active prompt box.
+        if sum(1 for k in range(idx[-1] + 1, last_footer_idx) if _RULE.match(tail[k])) >= 2:
+            return False
         numbers = {option.match(tail[i]).group(1) for i in idx}
         has_cursor = any(cursor.match(tail[i]) and not (i > 0 and _RULE.match(tail[i - 1]))
                          for i in idx)
@@ -138,7 +163,7 @@ def _claude(tail: list[str]) -> str:
         if _has_active_spinner_above(above):
             return "running"
         return "done"
-    last = tail[-DIALOG_FOOTER:]
+    last = tail[-3:]
     if any("esc to interrupt" in l.lower() for l in last):
         return "running"
     if any("? for shortcuts" in l.lower() for l in last):
@@ -162,15 +187,10 @@ def _agy(tail: list[str]) -> str:
 
 
 def _codex_dialog(tail: list[str]) -> bool:
-    last = [l.lower() for l in tail[-DIALOG_FOOTER:]]
-    if not any("esc to cancel" in l or "esc to decline" in l for l in last):
-        return False
-    # Codex uses › (or ❯) on numbered approval options; its footer is lowercase in the TUI.
-    lowered = tail[:-DIALOG_FOOTER] + last
-    return (_dialog(lowered, "›", "esc to cancel")
-            or _dialog(lowered, "›", "esc to decline")
-            or _dialog(lowered, "❯", "esc to cancel")
-            or _dialog(lowered, "❯", "esc to decline"))
+    return (_dialog(tail, "›", "esc to cancel")
+            or _dialog(tail, "›", "esc to decline")
+            or _dialog(tail, "❯", "esc to cancel")
+            or _dialog(tail, "❯", "esc to decline"))
 
 
 def queued(lines: list[str]) -> bool:
@@ -214,8 +234,18 @@ def _codex(tail: list[str]) -> str:
          if tail[i].lstrip().startswith("›") and len(tail) - i <= BOX_MAX + 3),
         None,
     )
-    active_zone = tail[max(0, prompt_idx - 2):] if prompt_idx is not None else tail[-6:]
-    if any("esc to interrupt" in l.lower() for l in active_zone):
+    if prompt_idx is not None:
+        if any("esc to interrupt" in l.lower() for l in tail[max(0, prompt_idx - 2):]):
+            return "running"
+        # Queued follow-up inputs and status sub-lines sit between "• Working (...)" and "› ".
+        for j in range(prompt_idx - 1, max(-1, prompt_idx - ABOVE_BOX_MAX - 1), -1):
+            s = tail[j].lstrip()
+            if "esc to interrupt" in s.lower():
+                return "running"
+            if tail[j].startswith("  ") or s.startswith(("•", "↳", "⌥", "?", "⇧", "⎿")):
+                continue
+            break
+    elif any("esc to interrupt" in l.lower() for l in tail[-6:]):
         return "running"
     if any("? for shortcuts" in l.lower() for l in tail[-4:]) or prompt_idx is not None:
         return "done"

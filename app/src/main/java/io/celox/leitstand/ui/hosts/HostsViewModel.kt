@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -98,9 +99,12 @@ class HostsViewModel(
     private val sshClient: SshClient? = null,
     /** Locally persisted usage readings per host so the backdrop renders on frame 0 before SSH connects. */
     private val cachedUsage: StateFlow<Map<Long, List<io.celox.leitstand.iterm.ProviderUsage>>> = MutableStateFlow(emptyMap()),
+    /** Clears unsent prompt drafts when a tab is closed from the host list. */
+    private val clearTabDraft: (Long, String) -> Unit = { _, _ -> },
 ) : ViewModel() {
 
     private val connectingHostId = MutableStateFlow<Long?>(null)
+    private val hostKeyMutex = kotlinx.coroutines.sync.Mutex()
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val sessionInfos: Flow<List<SessionInfo>> = sessions.sessions.flatMapLatest { list ->
@@ -304,10 +308,28 @@ class HostsViewModel(
         if (!v.ok) return v
         viewModelScope.launch {
             try {
-                val savedId = repo.save(v.form.toEntity())
+                val previous = if (v.form.id != 0L) rows.value?.firstOrNull { it.host.id == v.form.id }?.host else null
+                val entity = v.form.toEntity()
+                val savedId = repo.save(entity)
                 val id = if (v.form.id != 0L) v.form.id else savedId
+                val savedEntity = entity.copy(id = id)
                 hostPrefs?.setTmux(id, v.form.tmux)
                 _editing.value = null
+                if (previous != null &&
+                    (previous.hostname != savedEntity.hostname ||
+                        previous.port != savedEntity.port ||
+                        previous.username != savedEntity.username ||
+                        previous.keyId != savedEntity.keyId)
+                ) {
+                    stopTelemetry(id)
+                    _telemetry.update { it - id }
+                    driveKinds.remove(id)
+                    val reg = bridgeRegistry
+                    if (reg != null && (reg.bridge(id) != null || id in bridgeHostIds.value)) {
+                        reg.close(id)
+                        reg.ensure(savedEntity, force = true)
+                    }
+                }
             } catch (e: IllegalArgumentException) {
                 _messages.send(UiText(R.string.host_save_failed))
             }
@@ -372,15 +394,17 @@ class HostsViewModel(
     }
 
     private suspend fun askHostKey(where: String, decision: HostKeyDecision): Boolean = when (decision) {
-        is HostKeyDecision.Unknown -> {
+        is HostKeyDecision.Unknown -> hostKeyMutex.withLock {
             val answer = CompletableDeferred<Boolean>()
-            _prompt.value = HostKeyPrompt.Confirm(where, decision, answer)
+            val confirm = HostKeyPrompt.Confirm(where, decision, answer)
+            _prompt.value = confirm
             try { answer.await() } finally {
-                if (_prompt.value is HostKeyPrompt.Confirm) _prompt.value = null
+                if (_prompt.value === confirm) _prompt.value = null
             }
         }
         // Shown until the user closes it; the connection is refused regardless.
         is HostKeyDecision.Mismatch, is HostKeyDecision.OtherKeyType -> {
+            (_prompt.value as? HostKeyPrompt.Confirm)?.answer?.complete(false)
             _prompt.value = HostKeyPrompt.Refused(where, decision)
             false
         }
@@ -527,7 +551,10 @@ class HostsViewModel(
 
     private fun closeDedicatedConnection(hostId: Long) {
         val dedicated = dedicatedTelemetryConnections.remove(hostId) ?: return
-        viewModelScope.launch(NonCancellable + Dispatchers.IO) { runCatching { dedicated.close() } }
+        // ATOMIC so a close triggered inside onCleared() (after viewModelScope is already cancelled) still runs.
+        viewModelScope.launch(NonCancellable + Dispatchers.IO, start = kotlinx.coroutines.CoroutineStart.ATOMIC) {
+            runCatching { dedicated.close() }
+        }
     }
 
     /** Pull-to-refresh: retries every shown bridge that ended (at most every few seconds). */
@@ -579,6 +606,7 @@ class HostsViewModel(
     fun closeTab(hostId: Long, tabId: String) {
         viewModelScope.launch {
             val r = bridge(hostId)?.closeTab(tabId) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            if (r == TabManageResult.Ok) clearTabDraft(hostId, tabId)
             tabManageFailure(r, rename = false)?.let { _messages.send(it) }
         }
     }
@@ -612,7 +640,11 @@ class HostsViewModel(
                     c.hosts,
                     c.keys,
                     c.sessions,
-                    { id -> c.bridgeHosts.forget(id); c.usageCache.forget(id) },
+                    { id ->
+                        c.bridgeHosts.forget(id)
+                        c.usageCache.forget(id)
+                        c.promptDrafts.clearHost(id)
+                    },
                     c.bridgeRegistry,
                     c.bridgeHosts.ids,
                     c.pendingShare,
@@ -621,6 +653,7 @@ class HostsViewModel(
                     c.hostPrefs,
                     c.sshClient,
                     c.usageCache.byHost,
+                    c.promptDrafts::clear,
                 )
             }
         }

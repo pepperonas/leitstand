@@ -17,6 +17,7 @@ MAX_ROWS = 1000
 MIN_COLS = 10
 MIN_ROWS = 2
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+_SURROGATE_RE = re.compile(r"[\ud800-\udfff]")
 MAX_NAME = 80  # characters of a session name set by `rename`
 
 Color = Union[str, int, None]  # "#rrggbb", palette index 0-255, or default
@@ -76,7 +77,10 @@ def hello(backend_version: str, backend: str = "iterm2") -> dict:
 
 
 def encode(msg: dict) -> str:
-    return json.dumps(msg, ensure_ascii=False, separators=(",", ":")) + "\n"
+    raw = json.dumps(msg, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+    if _SURROGATE_RE.search(raw):
+        raw = _SURROGATE_RE.sub("\ufffd", raw)
+    return raw
 
 
 def run(text: str, style: Style) -> Run:

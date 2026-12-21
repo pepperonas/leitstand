@@ -57,6 +57,8 @@ class ImagePreparer(
     private val maxSourceBytes: Long = ImagePolicy.MAX_SOURCE_BYTES,
     private val maxFileBytes: Long = ImagePolicy.MAX_FILE_BYTES,
 ) {
+    /** Files prepared by this process instance, protected from concurrent start-up [clearStale]. */
+    private val createdThisProcess: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     suspend fun prepare(uri: Uri): PreparedAttachment = withContext(Dispatchers.IO) {
         dir.mkdirs()
         val id = UUID.randomUUID().toString()
@@ -92,7 +94,9 @@ class ImagePreparer(
             }
             if (out.length() > maxResultBytes) throw ImagePrepareError.TooLarge()
             currentCoroutineContext().ensureActive()
-            PreparedAttachment(id, out, ext, out.length(), thumbnail(out))
+            val thumb = thumbnail(out)
+            createdThisProcess += out.absolutePath
+            PreparedAttachment(id, out, ext, out.length(), thumb)
         } catch (t: Throwable) {
             source.delete(); result.delete(); keptPng.delete()
             throw t
@@ -114,6 +118,7 @@ class ImagePreparer(
             val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull()
             val name = UploadName.forDisplayName(label)
             val kind = if (mime?.startsWith("audio/") == true || name.suffix in AUDIO_SUFFIXES) AttachmentKind.Audio else AttachmentKind.File
+            createdThisProcess += target.absolutePath
             PreparedAttachment(id, target, name, target.length(), null, kind, label ?: name.stem ?: id)
         } catch (t: Throwable) {
             target.delete()
@@ -143,16 +148,20 @@ class ImagePreparer(
     }
 
     fun discard(image: PreparedAttachment) {
+        createdThisProcess -= image.file.absolutePath
         image.file.delete()
     }
 
     fun clearAll() {
+        createdThisProcess.clear()
         dir.listFiles()?.forEach { it.deleteRecursively() }
     }
 
     /** Removes files last modified before [olderThanMs] (epoch millis): leftovers of an earlier process. */
     fun clearStale(olderThanMs: Long) {
-        dir.listFiles()?.forEach { if (it.lastModified() < olderThanMs) it.deleteRecursively() }
+        dir.listFiles()?.forEach {
+            if (it.absolutePath !in createdThisProcess && it.lastModified() < olderThanMs) it.deleteRecursively()
+        }
         recordingsDir.listFiles()?.forEach { if (it.lastModified() < olderThanMs) it.delete() }
     }
 

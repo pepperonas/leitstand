@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.22.0] - 2026-12-21
+
+- **Per-session prompt draft persistence (`PromptDrafts`):** Unsent text typed into a session's prompt field in the mirror view is now kept per `(hostId, tabId)` when returning to the host overview or switching between session tabs, and cleared automatically once sent, emptied, or when the session/host is closed.
+- **Exhausted quota reset countdown & organic 3-cell `UsageBackdrop` refinement:** An exhausted provider limit (`0 %` left) with a known future `resetsAt` timestamp (e.g. Codex) now keeps displaying its live reset countdown (`Empty · until …`) instead of degrading after 15 minutes to `"Last 0 % left · Outdated"`. Eliminated hard `clipPath` gradient cliffs, bright seam lines, and white logo outlines in `UsageBackdrop` in favour of unclipped 5-stop radial liquid territories, Gaussian-blurred energy veins, soft elliptical light plumes, tapered 4-point diamond stars, and etched glass watermarks placed in UI safe zones.
+- **Comprehensive Android & helper (`0.11.3`) bug-fix sweep:** Hardened `SessionService` foreground-service start/stop ordering on Android 12–15, cancelled superseded waiting-excerpt fetches and dismissed stale waiting notifications when tabs close or move on (`AppContainer`, `BackgroundSupervisor`), serialised `ItermBridge` `Watch`/`Unwatch` wire transitions, made `SshjConnection.exec` cancellation-responsive, prevented numbered prose lists above a text input box from acting as single-key menus (`PromptExcerpt`), guarded `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` notification replays and rotation signals (`MainActivity`), added per-file locks in `FileCache` and 4096 px PDF render bounds (`FileViewers`), and fixed `iterm2` singleton invalidation on iTerm2 restarts, RPC hang timeouts, tmux cross-process `@leitstand-owners` resize tracking, DEC ACS box drawing, wrapped-spinner/queued-Codex classification, and macOS hex-keychain / >512 KB Codex rollout parsing in `leitstand-iterm` (`0.11.3`).
+
 ## [0.21.0] - 2026-12-21
 
 - Added a **Background animation** toggle under **Settings → Appearance** (`BackdropPrefs`) to turn the animated usage background behind the host list and quota overview completely on or off.

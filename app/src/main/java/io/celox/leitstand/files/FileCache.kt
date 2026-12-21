@@ -2,8 +2,11 @@ package io.celox.leitstand.files
 
 import io.celox.leitstand.ssh.RemoteEntry
 import io.celox.leitstand.ssh.RemoteFiles
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Local copies of remote files, so they can be rendered, shared and saved. A copy lives at
@@ -12,6 +15,7 @@ import java.security.MessageDigest
  * `remote-files` folder in the app's cache, the only folder the FileProvider exposes.
  */
 class FileCache(val root: File) {
+    private val fetchLocks = ConcurrentHashMap<String, Mutex>()
 
     fun fileFor(hostId: Long, entry: RemoteEntry): File {
         val key = sha256("${entry.path}\u0000${entry.size}\u0000${entry.mtime}").take(24)
@@ -23,21 +27,27 @@ class FileCache(val root: File) {
         fileFor(hostId, entry).takeIf { it.isFile && it.length() == entry.size }
 
     /**
-     * Fetches [entry] unless a complete copy is cached. Writes to a `.part` file first, so a
-     * cancelled or failed download never looks complete. Cancellable.
+     * Fetches [entry] unless a complete copy is cached. Serializes concurrent downloads of the same
+     * target and writes to a unique temporary `.part` file first, so neither parallel Markdown image
+     * loads nor cancelled downloads can corrupt the cached file. Cancellable.
      */
     suspend fun fetch(hostId: Long, entry: RemoteEntry, files: RemoteFiles, onProgress: (Long) -> Unit = {}): File {
         cached(hostId, entry)?.let { return it }
         val target = fileFor(hostId, entry)
-        target.parentFile?.mkdirs()
-        val part = File(target.parentFile, target.name + ".part")
-        try {
-            part.outputStream().use { out -> files.download(entry.path, out, onProgress) }
-            if (!part.renameTo(target)) throw java.io.IOException("cannot store ${target.name}")
-            return target
-        } catch (e: Throwable) {
-            part.delete()
-            throw e
+        val lock = fetchLocks.computeIfAbsent(target.absolutePath) { Mutex() }
+        return lock.withLock {
+            cached(hostId, entry)?.let { return@withLock it }
+            val dir = target.parentFile?.also { it.mkdirs() }
+            val part = File.createTempFile(".${target.name}.", ".part", dir)
+            try {
+                part.outputStream().use { out -> files.download(entry.path, out, onProgress) }
+                if (target.exists()) target.delete()
+                if (!part.renameTo(target)) throw java.io.IOException("cannot store ${target.name}")
+                target
+            } catch (e: Throwable) {
+                part.delete()
+                throw e
+            }
         }
     }
 

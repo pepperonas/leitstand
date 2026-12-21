@@ -96,6 +96,39 @@ class UsageBackdropTest {
         assertEquals(0.8f, blob.free, 1e-4f)
     }
 
+    @Test fun sharedBucketDoesNotMaskExhaustedModelGroupsAndSubscriptionWarningBurns() {
+        val exhaustedModels = UsageBackdrop.blobs(
+            mapOf(
+                1L to listOf(
+                    provider(
+                        Tool.Claude,
+                        UsageBucket("shared", UsageWindow.FiveHours, 0.2f, scope = null, resetsAt = now + hour),
+                        UsageBucket("opus", UsageWindow.Week, 1f, scope = "Opus", resetsAt = now + hour),
+                        UsageBucket("sonnet", UsageWindow.Week, 1f, scope = "Sonnet", resetsAt = now + hour),
+                    ),
+                ),
+            ),
+            now,
+        ).single()
+        assertEquals(0f, exhaustedModels.free, 1e-4f)
+
+        val subBlocked = UsageBackdrop.blobs(
+            mapOf(
+                1L to listOf(
+                    ProviderUsage(
+                        Tool.Claude,
+                        UsageState.Ok,
+                        measuredAt = now,
+                        buckets = listOf(bucket(0.1f)),
+                        subscriptionWarning = true,
+                    ),
+                ),
+            ),
+            now,
+        )
+        assertTrue(subBlocked.isEmpty())
+    }
+
     @Test fun limitWhoseResetPassedIsWhollyFree() {
         val blob = UsageBackdrop.blobs(
             mapOf(1L to listOf(provider(Tool.Agy, bucket(1f, resetsAt = now - 1)))),

@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.22.0] - 2026-12-21
+
+- **Prompt-Entwürfe bleiben pro Session erhalten (`PromptDrafts`):** Ungesendeter Text im Eingabefeld einer Session bleibt beim Zurückgehen in die Host-Übersicht sowie beim Tab-Wechsel innerhalb der Spiegelansicht pro `(hostId, tabId)` erhalten und wird erst nach erfolgreichem Senden, Leeren oder Schließen der Session verworfen.
+- **Rücksetz-Countdown statt „Stand veraltet“ bei 0 % & verfeinerter `UsageBackdrop`:** Ein ausgeschöpftes Kontingent (`0 %` frei) mit bekannter zukünftiger Rücksetz-Zeit (`resetsAt > now`, z. B. bei Codex) zeigt auf der Hostkarte und im Kontingent-Blatt durchgehend die Rücksetz-Zeit (`Aufgebraucht · bis …`) statt nach 15 Minuten auf „Zuletzt 0 % frei · Stand veraltet“ zurückzufallen. Im 3-Zellen-`UsageBackdrop` wurden harte `clipPath`-Kanten, helle Trennlinien und weiße Logo-Konturen durch weich ineinanderfließende 5-Stop-Radialpools, Gauß-gefilterte Energieadern, weiche Lichtfahnen, Diamant-Glanzsterne und dezente Glas-Wasserzeichen außerhalb von Hostkarte und FAB ersetzt.
+- **Gründlicher Bugfix-Sweep in App und Hilfsdienst (`0.11.3`):** Foreground-Service-Start/Stop-Rennen auf Android 12–15 abgesichert (`SessionService`), überholte „wartet“-Benachrichtigungen beim Beantworten oder Schließen von Tabs zuverlässig abgebrochen (`AppContainer`, `BackgroundSupervisor`), `Watch`/`Unwatch`-Reihenfolge in `ItermBridge` serialisiert, `SshjConnection.exec` sofort abbrechbar gemacht, nummerierte Listen über einer normalen Text-Eingabebox nicht mehr als Ein-Tasten-Menü fehlinterpretiert (`PromptExcerpt`), Recents-Replays und Rotations-Signale in `MainActivity` geschützt, parallele Downloads in `FileCache` sowie große PDF-Seiten (`FileViewers`) abgesichert und im Hilfsdienst (`0.11.3`) u. a. den Reconnect nach iTerm2-Neustart (`App.instance`-Reset), RPC-Timeouts, tmux-Resize-Tracking über mehrere SSH-Prozesse (`@leitstand-owners`), DEC-ACS-Rahmenzeichen, gewrappte Spinner-/Codex-Queue-Erkennung sowie Hex-Keychain- und >512-KB-Codex-Log-Parsing behoben.
+
 ## [0.21.0] - 2026-12-21
 
 - Neuer Schalter **„Hintergrund-Animation“** unter **Einstellungen → Darstellung** (`BackdropPrefs`), mit dem sich der animierte Kontingent-Hintergrund hinter der Hostliste und im Kontingent-Blatt jederzeit komplett deaktivieren und wieder einschalten lässt.

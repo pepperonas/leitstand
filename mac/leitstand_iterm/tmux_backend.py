@@ -32,6 +32,31 @@ SEND_CHUNK = 1024           # bytes per send-keys call (2 hex digits + NUL each 
 NEW_SESSION = "leitstand"   # created (detached) when the user has no tmux session at all
 COLOR_OPTION = "@leitstand-color"  # window user option holding the tab colour set from the phone
 ORIG_OPTION = "@leitstand-orig"  # window user option holding the size before our first resize
+OWNERS_OPTION = "@leitstand-owners"  # space-separated live PIDs currently holding the window resized
+
+_ACS_TABLE = str.maketrans(
+    "`abcdefghijklmnopqrstuvwxyz{|}~",
+    "◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·",
+)
+
+
+def _pid_alive(pid_str: str) -> bool:
+    if not pid_str.isdigit():
+        return False
+    pid = int(pid_str)
+    if pid <= 0:
+        return False
+    if pid == os.getpid():
+        return True
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
 
 _HEX = re.compile(r"#[0-9a-f]{6}")
 _SEP = "\x1f"  # field separator for -F formats; tmux refuses control characters in names
@@ -143,12 +168,21 @@ def _apply_sgr(style: Style, params: str) -> Style:
 def parse_cells(s: str, style: Style = protocol.DEFAULT_STYLE) -> tuple[list[tuple[str, Style]], Style]:
     """One line of ``capture-pane -e`` output → cells (one per character drawn, a wide
     character is one cell string but two columns, as in the iTerm2 path) and the style at
-    the end of the line. Cell strings are NFC. Escapes other than SGR are skipped."""
+    the end of the line. Cell strings are NFC. Escapes other than SGR / ACS are skipped."""
     cells: list[tuple[str, Style]] = []
     n = len(s)
     pos = 0
+    acs = False
     while pos < n:
         ch = s[pos]
+        if ch == "\x0e":
+            acs = True
+            pos += 1
+            continue
+        if ch == "\x0f":
+            acs = False
+            pos += 1
+            continue
         if ch == "\x1b":
             nxt = s[pos + 1] if pos + 1 < n else ""
             if nxt == "[":
@@ -163,10 +197,15 @@ def parse_cells(s: str, style: Style = protocol.DEFAULT_STYLE) -> tuple[list[tup
                 while end < n and s[end] != "\x07" and not (s[end] == "\x1b" and s[end + 1:end + 2] == "\\"):
                     end += 1
                 pos = end + (2 if end < n and s[end] == "\x1b" else 1)
-            else:  # ESC, intermediates (charset designations like ESC ( B), final byte
+            else:  # ESC, intermediates (charset designations like ESC ( 0 / ESC ( B), final byte
                 end = pos + 1
                 while end < n and "\x20" <= s[end] <= "\x2f":
                     end += 1
+                if nxt == "(" and end < n:
+                    if s[end] == "0":
+                        acs = True
+                    elif s[end] == "B":
+                        acs = False
                 pos = end + 1
             continue
         pos += 1
@@ -174,6 +213,8 @@ def parse_cells(s: str, style: Style = protocol.DEFAULT_STYLE) -> tuple[list[tup
             ch = " "
         elif unicodedata.category(ch) == "Cc":
             continue
+        elif acs:
+            ch = ch.translate(_ACS_TABLE)
         if cells and _joins_previous(ch, cells[-1][0]):
             cells[-1] = (cells[-1][0] + ch, cells[-1][1])
             continue
@@ -277,8 +318,22 @@ class TmuxBackend:
             proc = await asyncio.create_subprocess_exec(
                 "ps", "-A", "-o", "pid=,tpgid=,args=", stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        except OSError:
+            return {}
+        try:
             out, _ = await asyncio.wait_for(proc.communicate(), self.timeout)
-        except (OSError, asyncio.TimeoutError):
+        except asyncio.TimeoutError:
+            if proc.returncode is None:
+                proc.kill()
+            await proc.wait()
+            return {}
+        except asyncio.CancelledError:
+            if proc.returncode is None:
+                proc.kill()
+            raise
+        except OSError:
+            if proc.returncode is None:
+                proc.kill()
             return {}
         args: dict[str, str] = {}
         tpgid: dict[str, str] = {}
@@ -380,14 +435,23 @@ class TmuxBackend:
 
     async def get_frame(self, window_key: str) -> Any:
         """The window's size and its own ``window-size`` option before our first resize.
-        Stored on the window too (``@leitstand-orig``), so a second helper process resizing
-        the same window does not take the shrunken size for the original."""
+        Stored on the window too (``@leitstand-orig``) alongside live owner PIDs
+        (``@leitstand-owners``), so separate SSH ``serve`` processes neither mistake a shrunken
+        size for the original nor restore the window underneath an active sibling process."""
+        owners_raw = await self._run("show-options", "-w", "-q", "-v", "-t", window_key,
+                                     OWNERS_OPTION, sid=window_key)
+        me = str(os.getpid())
+        owners = [p for p in owners_raw.split() if _pid_alive(p)]
+        if me not in owners:
+            owners.append(me)
         out = await self._run("show-options", "-w", "-q", "-v", "-t", window_key, ORIG_OPTION,
                               sid=window_key)
         stored = out.strip()
         if stored:
             parts = stored.split(" ")
             if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
+                await self._run("set-option", "-w", "-t", window_key, OWNERS_OPTION,
+                                " ".join(owners), sid=window_key)
                 return (int(parts[0]), int(parts[1]), None if parts[2] == "-" else parts[2])
         size = await self._run("display-message", "-p", "-t", window_key,
                                "#{window_width} #{window_height}", sid=window_key)
@@ -399,13 +463,23 @@ class TmuxBackend:
                                sid=window_key)).strip() or None
         await self._run("set-option", "-w", "-t", window_key, ORIG_OPTION,
                         f"{w} {h} {opt or '-'}", sid=window_key)
+        await self._run("set-option", "-w", "-t", window_key, OWNERS_OPTION,
+                        " ".join(owners), sid=window_key)
         return (w, h, opt)
 
     async def set_frame(self, window_key: str, frame: Any) -> None:
-        """Back to the recorded size, then the window's ``window-size`` as it was (usually
-        unset again, so it follows the attached clients as before)."""
+        """Back to the recorded size once the last live owner process lets go, then the window's
+        ``window-size`` as it was (usually unset again, so it follows attached clients)."""
         w, h, opt = frame
         try:
+            owners_raw = await self._run("show-options", "-w", "-q", "-v", "-t", window_key,
+                                         OWNERS_OPTION, sid=window_key)
+            me = str(os.getpid())
+            remaining = [p for p in owners_raw.split() if p != me and _pid_alive(p)]
+            if remaining:
+                await self._run("set-option", "-w", "-t", window_key, OWNERS_OPTION,
+                                " ".join(remaining), sid=window_key)
+                return
             await self._run("resize-window", "-t", window_key, "-x", str(w), "-y", str(h),
                             sid=window_key)
             if opt is None:
@@ -415,6 +489,8 @@ class TmuxBackend:
                 await self._run("set-option", "-w", "-t", window_key, "window-size", opt,
                                 sid=window_key)
             await self._run("set-option", "-w", "-u", "-t", window_key, ORIG_OPTION,
+                            sid=window_key)
+            await self._run("set-option", "-w", "-u", "-t", window_key, OWNERS_OPTION,
                             sid=window_key)
         except TabGone:
             return  # window gone, nothing to restore

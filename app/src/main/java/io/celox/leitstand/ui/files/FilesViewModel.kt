@@ -110,6 +110,7 @@ class FilesViewModel(
     private var uploadJob: Job? = null
 
     private val openLock = Mutex()
+    private val hostKeyMutex = Mutex()
     @Volatile private var opened: OpenedFiles? = null
     private var listJob: Job? = null
     private var viewJob: Job? = null
@@ -236,6 +237,12 @@ class FilesViewModel(
         }
     }
 
+    /** Retries a failed viewer open: re-stats unmeasured relative link paths before opening. */
+    fun retryViewer(failed: ViewerState.Failed) {
+        if (failed.entry.size == 0L && failed.entry.mtime == 0L) openPath(failed.entry.path)
+        else view(failed.entry)
+    }
+
     fun closeViewer() {
         viewJob?.cancel()
         _ui.update { it.copy(viewer = null) }
@@ -345,13 +352,15 @@ class FilesViewModel(
 
     private suspend fun askHostKey(where: String, decision: HostKeyDecision): Boolean {
         return when (decision) {
-            is HostKeyDecision.Unknown -> {
+            is HostKeyDecision.Unknown -> hostKeyMutex.withLock {
                 val answer = CompletableDeferred<Boolean>()
-                _prompt.value = HostKeyPrompt.Confirm(where, decision, answer)
-                try { answer.await() } finally { if (_prompt.value is HostKeyPrompt.Confirm) _prompt.value = null }
+                val confirm = HostKeyPrompt.Confirm(where, decision, answer)
+                _prompt.value = confirm
+                try { answer.await() } finally { if (_prompt.value === confirm) _prompt.value = null }
             }
             HostKeyDecision.Trusted -> true
             else -> {
+                (_prompt.value as? HostKeyPrompt.Confirm)?.answer?.complete(false)
                 _prompt.value = HostKeyPrompt.Refused(where, decision)
                 false
             }

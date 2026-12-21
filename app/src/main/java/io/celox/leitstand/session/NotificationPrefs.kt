@@ -32,14 +32,28 @@ class NotificationPrefs(context: Context) {
 
     /** Limit warnings already shown (tool/limit/reset/step), so each shows once. */
     @Synchronized
-    fun usageWarned(): Set<String> = prefs.getStringSet(KEY_USAGE_SEEN, emptySet()).orEmpty().toSet()
+    fun usageWarned(): Set<String> = readOrderedWarned().toSet()
 
-    /** Remembers [keys] as warned; keeps the newest [USAGE_SEEN_MAX] (old reset periods drop out). */
+    /** Remembers [keys] as warned; keeps the newest [USAGE_SEEN_MAX] in insertion order (old reset periods drop out). */
     @Synchronized
     fun markUsageWarned(keys: Collection<String>) {
         if (keys.isEmpty()) return
-        val all = (usageWarned() + keys).toList()
-        prefs.edit { putStringSet(KEY_USAGE_SEEN, all.takeLast(USAGE_SEEN_MAX).toSet()) }
+        val ordered = LinkedHashSet(readOrderedWarned())
+        keys.forEach { ordered.add(it.replace('\n', ' ')) }
+        val trimmed = ordered.toList().takeLast(USAGE_SEEN_MAX)
+        prefs.edit {
+            remove(KEY_USAGE_SEEN)
+            putString(KEY_USAGE_SEEN_LIST, trimmed.joinToString("\n"))
+        }
+    }
+
+    private fun readOrderedWarned(): List<String> {
+        val list = prefs.getString(KEY_USAGE_SEEN_LIST, null)
+        if (list != null) {
+            return if (list.isEmpty()) emptyList() else list.split('\n').filter { it.isNotEmpty() }
+        }
+        val legacy = prefs.all[KEY_USAGE_SEEN] as? Set<*>
+        return legacy?.filterIsInstance<String>().orEmpty()
     }
 
     fun setAgentWaiting(enabled: Boolean) {
@@ -66,6 +80,7 @@ class NotificationPrefs(context: Context) {
         private const val KEY_ASKED = "agent_permission_asked"
         private const val KEY_USAGE = "usage_alerts"
         private const val KEY_USAGE_SEEN = "usage_warned"
+        private const val KEY_USAGE_SEEN_LIST = "usage_warned_list"
         const val USAGE_SEEN_MAX = 200
     }
 }

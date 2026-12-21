@@ -304,3 +304,49 @@ def test_claude_subscription_hint():
     assert classify.hint("claude", lines, "running") is None
     assert classify.hint("claude", lines + ["❯ Next task"], "done") is None
     assert classify.hint("claude", ["https://claude.ai/settings/billing"], "done") is None
+
+
+def test_codex_running_with_queued_normal_followup_inputs():
+    rows = [
+        "• Working (24s • esc to interrupt)",
+        "• Queued follow-up inputs",
+        "  ↳ also update the changelog",
+        "  ⌥↑ edit",
+        "› Ask Codex to do anything",
+        "  gpt-5.4 high · ~/proj",
+    ]
+    assert classify.status("codex", rows) == "running"
+
+
+def test_narrow_phone_wrapped_spinner_above_box_is_still_running():
+    claude_wrapped = [
+        "✻ Accomplishing… (1m 24s · ↓ 2.4k tokens ·",
+        "thinking with high effort)",
+        RULE,
+        "❯",
+        RULE,
+        "  ⏵⏵ bypass permissions on",
+    ]
+    agy_wrapped = [
+        "⢿  1/6 steps · Running command: pytest",
+        "mac/tests/test_server.py ...",
+        RULE,
+        ">",
+        RULE,
+        "  Gemini 4 Neon",
+    ]
+    assert classify.status("claude", claude_wrapped) == "running"
+    assert classify.status("agy", agy_wrapped) == "running"
+
+
+def test_scrollback_options_above_active_input_box_do_not_trigger_waiting():
+    rows = [
+        "Do you want to proceed?",
+        "❯ 1. Yes",
+        "  2. No",
+        RULE,
+        "❯ ",
+        RULE,
+        "  Esc to cancel",
+    ]
+    assert classify.status("claude", rows) == "done"

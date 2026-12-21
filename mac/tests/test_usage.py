@@ -374,3 +374,49 @@ def test_claude_429_carries_when_to_ask_again(tmp_path, monkeypatch):
 
     p = usage.claude_usage(str(tmp_path), NOW, read_keychain=lambda: json.dumps({"claudeAiOauth": {"accessToken": "x"}}), fetch=fetch)
     assert p.message == "http_429" and p.retry_at == NOW + 1688
+
+
+def test_claude_hex_encoded_keychain_secret_and_weekly_all_kind_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr(usage.sys, "platform", "darwin")
+    (tmp_path / ".claude").mkdir()
+    secret = json.dumps({"claudeAiOauth": {"accessToken": "tok-ü", "subscriptionType": "max"}})
+    hex_secret = secret.encode("utf-8").hex() + "\n"
+    seen = []
+
+    def fetch(token):
+        seen.append(token)
+        return {"limits": [{"kind": "weekly_all", "percent": 25, "resets_at": "2026-12-28T00:00:00Z"}]}
+
+    p = usage.claude_usage(str(tmp_path), NOW, read_keychain=lambda: hex_secret, fetch=fetch)
+    assert seen == ["tok-ü"]
+    assert p.state == "ok" and p.plan == "max"
+    assert p.buckets[0].window == "week" and p.buckets[0].used == 0.25
+
+
+def test_codex_large_rollout_tail_and_null_rate_limits_error_line(tmp_path):
+    day = tmp_path / ".codex" / "sessions" / "2026" / "12" / "21"
+    day.mkdir(parents=True)
+    log = day / "rollout-1.jsonl"
+    limit_line = json.dumps({
+        "timestamp": "2026-12-21T06:00:00Z",
+        "payload": {"rate_limits": {"primary": {"window_minutes": 300, "used_percent": 100, "resets_at": NOW + 3600}}},
+    })
+    padding = json.dumps({"payload": {"blob": "x" * (700 * 1024)}})
+    err_line = json.dumps({
+        "timestamp": "2026-12-21T06:01:00Z",
+        "payload": {"rate_limits": None, "codex_error_info": "limit", "error": {"message": "usage_limit_exceeded"}},
+    })
+    log.write_text("\n".join([limit_line, padding, err_line]) + "\n")
+    p = usage.codex_usage(str(tmp_path), NOW)
+    assert p.state == "ok"
+    assert p.buckets[0].used == 1.0
+    assert p.message == "usage_limit_exceeded"
+
+
+def test_protocol_encode_sanitizes_lone_surrogates_and_rejects_nan():
+    from leitstand_iterm import protocol  # noqa: PLC0415
+    encoded = protocol.encode({"op": "error", "code": "bad_request", "message": "x\ud800y"})
+    assert "\ufffd" in encoded
+    encoded.encode("utf-8")  # must not raise UnicodeEncodeError
+    with pytest.raises(ValueError):
+        protocol.encode({"op": "pong", "bad": float("nan")})

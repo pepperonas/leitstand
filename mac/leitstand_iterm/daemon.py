@@ -93,6 +93,12 @@ class Daemon:
     def _drop(self, backend: Any) -> None:
         if self._backend is backend and backend is not None:
             _log("iTerm2 connection lost")
+            close = getattr(backend, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:  # noqa: BLE001
+                    pass
             self._backend = None
             self._ready.clear()
             self._wake.set()
@@ -131,7 +137,9 @@ class Daemon:
                 pass
 
     async def _wait_backend(self) -> Any:
-        if self._backend is not None and _alive(self._backend):
+        if self._backend is not None and not _alive(self._backend):
+            self._drop(self._backend)
+        if self._backend is not None:
             return self._backend
         self._wake.set()  # a client is waiting: try now, not after the backoff
         try:
@@ -190,12 +198,20 @@ class Daemon:
         finally:
             keeper.cancel()
             server.close()
+            await asyncio.sleep(0)  # let any just-accepted client callback register in self._clients
             # Every client restores its windows on cancellation (Server.run's finally).
             clients = list(self._clients)
             for c in clients:
                 c.cancel()
-            if clients:
-                await asyncio.gather(*clients, return_exceptions=True)
+            await asyncio.gather(keeper, *clients, return_exceptions=True)
+            await server.wait_closed()
+            if self._backend is not None:
+                close = getattr(self._backend, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except Exception:  # noqa: BLE001
+                        pass
             try:
                 os.unlink(path)
             except OSError:

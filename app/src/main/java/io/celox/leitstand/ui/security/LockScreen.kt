@@ -51,7 +51,11 @@ const val LOCK_UNLOCK_TAG = "lock-unlock"
  * cancel the button asks again.
  */
 @Composable
-fun LockScreen(onUnlock: (onResult: (AuthResult) -> Unit) -> Unit, onLeave: () -> Unit) {
+fun LockScreen(
+    onUnlock: (onResult: (AuthResult) -> Unit) -> Unit,
+    onLeave: () -> Unit,
+    available: Boolean = true,
+) {
     var failed by remember { mutableStateOf(false) }
     val ask = { onUnlock { r -> failed = r == AuthResult.Failed } }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -83,7 +87,13 @@ fun LockScreen(onUnlock: (onResult: (AuthResult) -> Unit) -> Unit, onLeave: () -
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                stringResource(if (failed) R.string.lock_failed else R.string.lock_body),
+                stringResource(
+                    when {
+                        !available -> R.string.lock_settings_unavailable
+                        failed -> R.string.lock_failed
+                        else -> R.string.lock_body
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -101,16 +111,25 @@ fun LockScreen(onUnlock: (onResult: (AuthResult) -> Unit) -> Unit, onLeave: () -
 /** Wires [LockScreen] to Android's prompt for the activity it is shown in. */
 @Composable
 fun AppLockGate(onUnlocked: () -> Unit, onLeave: () -> Unit) {
-    val activity = LocalContext.current.findFragmentActivity()
+    val context = LocalContext.current
+    val activity = context.findFragmentActivity()
+    var canAuthenticate by remember { mutableStateOf(Authenticator.available(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(context) {
+        canAuthenticate = Authenticator.available(context)
+        onPauseOrDispose { }
+    }
     val title = stringResource(R.string.lock_prompt_title)
     LockScreen(
         onUnlock = { report ->
-            if (activity == null) report(AuthResult.Failed)
+            val okNow = Authenticator.available(context)
+            canAuthenticate = okNow
+            if (activity == null || !okNow) report(AuthResult.Failed)
             else Authenticator.prompt(activity, title, null) { r ->
                 if (r == AuthResult.Success) onUnlocked()
                 report(r)
             }
         },
         onLeave = onLeave,
+        available = canAuthenticate,
     )
 }

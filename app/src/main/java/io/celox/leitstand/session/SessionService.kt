@@ -26,21 +26,10 @@ class SessionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_DISCONNECT_ALL) {
-            container.sessions.closeAll()
-            container.closeBridges()
-            stopForegroundCompat()
-            stopSelf()
-            return START_NOT_STICKY
-        }
-        val count = intent?.getIntExtra(EXTRA_OPEN_COUNT, 0) ?: 0
+        val disconnectAll = intent?.action == ACTION_DISCONNECT_ALL
+        val count = (intent?.getIntExtra(EXTRA_OPEN_COUNT, 0) ?: 0).coerceAtLeast(0)
         val singleId = intent?.getStringExtra(EXTRA_SINGLE_SESSION_ID)
         val watching = intent?.getBooleanExtra(EXTRA_WATCHING_AGENTS, false) == true
-        if (count <= 0 && !watching) {
-            stopForegroundCompat()
-            stopSelf()
-            return START_NOT_STICKY
-        }
         ensureSessionChannel(this)
         val notification = buildBannerNotification(this, count, singleId, watching)
         val started = runCatching {
@@ -53,8 +42,32 @@ class SessionService : Service() {
                 } else 0,
             )
         }.isSuccess
-        if (!started) stopSelf()
+        val shouldStop = synchronized(stateLock) {
+            starting = false
+            val deferredStop = stopPending
+            stopPending = false
+            val stop = !started || disconnectAll || deferredStop || (count <= 0 && !watching)
+            running = !stop
+            stop
+        }
+        if (disconnectAll) {
+            container.sessions.closeAll()
+            container.closeBridges()
+        }
+        if (shouldStop) {
+            stopForegroundCompat()
+            stopSelf()
+        }
         return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        synchronized(stateLock) {
+            running = false
+            starting = false
+            stopPending = false
+        }
+        super.onDestroy()
     }
 
     private fun stopForegroundCompat() {
@@ -70,14 +83,30 @@ class SessionService : Service() {
         private const val EXTRA_SINGLE_SESSION_ID = "single_session_id"
         private const val EXTRA_WATCHING_AGENTS = "watching_agents"
 
+        private val stateLock = Any()
         private var running = false
+        private var starting = false
+        private var stopPending = false
 
         /** Starts, updates or stops [SessionService] according to [banner]. Never crashes if denied by OS. */
         fun sync(context: Context, banner: ServiceBanner) {
             val app = context.applicationContext
             if (!banner.needed) {
-                if (running) {
-                    running = false
+                val stopNow = synchronized(stateLock) {
+                    when {
+                        starting -> {
+                            stopPending = true
+                            false
+                        }
+                        running -> {
+                            running = false
+                            stopPending = false
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                if (stopNow) {
                     runCatching { app.stopService(Intent(app, SessionService::class.java)) }
                 }
                 return
@@ -86,8 +115,19 @@ class SessionService : Service() {
                 .putExtra(EXTRA_OPEN_COUNT, banner.openSshCount)
                 .putExtra(EXTRA_SINGLE_SESSION_ID, banner.singleSessionId)
                 .putExtra(EXTRA_WATCHING_AGENTS, banner.watchingAgents)
+            synchronized(stateLock) {
+                stopPending = false
+                if (!running) starting = true
+            }
             val ok = runCatching { ContextCompat.startForegroundService(app, intent) }.isSuccess
-            if (ok) running = true
+            if (!ok) {
+                synchronized(stateLock) {
+                    if (!running) {
+                        starting = false
+                        stopPending = false
+                    }
+                }
+            }
         }
 
         private fun ensureSessionChannel(context: Context) {

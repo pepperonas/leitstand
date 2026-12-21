@@ -313,7 +313,10 @@ fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, m
                     }
                 }
             } else {
-                Text(stringResource(if (entries.all { it.rank == 1f }) R.string.quota_none else R.string.quota_unknown),
+                val allOut = entries.all {
+                    it.rank == 1f || (!it.cached && (it.sessionQuota() as? SessionQuota.Empty)?.readyAt != null)
+                }
+                Text(stringResource(if (allOut) R.string.quota_none else R.string.quota_unknown),
                     style = MaterialTheme.typography.titleMedium)
             }
             androidx.compose.material3.TextButton(onClick = { help = !help }) {
@@ -380,10 +383,12 @@ private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
                 })
                 UsageState.Ok -> {
                     // The sheet names an old reading as such; the host card shows its bars with the time instead.
+                    val quota = a.sessionQuota()
                     val line = when {
                         a.cached && p.retryAt != null && p.retryAt > now -> stringResource(R.string.usage_cached_until, retryClock(p.retryAt, now))
                         a.cached -> stringResource(R.string.usage_cached)
                         else -> status(a) ?: when {
+                            quota is SessionQuota.Empty && quota.readyAt != null -> null
                             a.stale -> stringResource(R.string.quota_old)
                             !a.comparable -> stringResource(R.string.quota_pending)
                             else -> null
@@ -398,7 +403,9 @@ private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
                                 style = MaterialTheme.typography.labelMedium, color = muted)
                             val own = group.limits.filter { it.scope == group.scope }
                             own.sortedBy { it.window.ordinal }.forEach { b ->
-                                val tint = if (a.comparable) levelColor(UsageMath.level(b.used)) else muted
+                                val validMeasured = p.measuredAt != null && p.measuredAt <= now + 60_000L
+                                val confirmedEmpty = !a.cached && validMeasured && b.used >= UsageMath.FULL && (b.resetsAt ?: 0L) > now
+                                val tint = if (a.comparable || confirmedEmpty) levelColor(UsageMath.level(b.used)) else muted
                                 val value = when {
                                     b.note == "reset" || (b.resetsAt ?: Long.MAX_VALUE) <= now -> stringResource(R.string.quota_pending)
                                     b.used >= 1f -> stringResource(R.string.quota_empty)
@@ -410,10 +417,11 @@ private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
                                         if (a.comparable) UsageBar(1f - b.used, tint, Modifier.weight(1f))
                                         Text(value, style = MaterialTheme.typography.labelLarge, color = tint)
                                     }
-                                    if (a.comparable && b.resetsAt != null && b.resetsAt > now) {
+                                    if (b.resetsAt != null && b.resetsAt > now && (a.comparable || confirmedEmpty)) {
+                                        val countdownTint = if (b.used >= UsageMath.WARN) levelColor(UsageMath.level(b.used)) else muted
                                         Text(alignedDots(resetCountdown(b.resetsAt, now, b.used >= UsageMath.FULL)),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = if (b.used >= UsageMath.WARN) tint else muted)
+                                            color = countdownTint)
                                     }
                                 }
                             }

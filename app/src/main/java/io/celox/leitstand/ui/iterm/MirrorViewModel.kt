@@ -15,6 +15,7 @@ import io.celox.leitstand.data.HostEntity
 import io.celox.leitstand.iterm.BridgeRegistry
 import io.celox.leitstand.iterm.AgentContextEngine
 import io.celox.leitstand.iterm.Interaction
+import io.celox.leitstand.iterm.PromptDrafts
 import io.celox.leitstand.iterm.PromptExcerpt
 import io.celox.leitstand.iterm.PromptOptimizeContext
 import io.celox.leitstand.iterm.PromptOptimizeResult
@@ -170,7 +171,17 @@ class MirrorViewModel(
     private val prepareFile: suspend (Uri) -> PreparedAttachment = prepare,
     /** Rewrites a draft prompt with full session + workspace context over SSH. */
     private val optimizeRunner: (suspend (ItermBridge, PromptOptimizeContext) -> PromptOptimizeResult)? = null,
+    /** Process-wide unsent prompt draft store per `(hostId, tabId)`. */
+    private val promptDrafts: PromptDrafts = PromptDrafts(),
 ) : ViewModel() {
+
+    /** Saved unsent draft for this session when opening or returning to the mirror view. */
+    val initialDraft: String = promptDrafts.get(hostId, tabId)
+
+    /** Persists the current unsent prompt draft in memory for `(hostId, tabId)`. */
+    fun updateDraft(text: String) {
+        promptDrafts.set(hostId, tabId, text)
+    }
 
     /** Declared before the init blocks that start collecting: the first frame may arrive at once. */
     private var shareOffered = false
@@ -320,6 +331,7 @@ class MirrorViewModel(
                 b.state.collect { st ->
                     if (st is BridgeState.Ready) {
                         val sorted = ItermBridge.sorted(st.tabs)
+                        promptDrafts.retainTabs(hostId, sorted.map { it.id }.toSet())
                         val mine = sorted.firstOrNull { it.id == tabId }
                         if (mine != null && mine.tool != _ui.value.tool) generation++
                         _ui.update {
@@ -378,12 +390,18 @@ class MirrorViewModel(
         viewModelScope.launch {
             val r = registry.bridge(hostId)?.closeTab(id) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
             tabManageFailure(r, rename = false)?.let { _messages.trySend(it) }
-            if (r == TabManageResult.Ok && id == tabId) _leave.trySend(Unit)
+            if (r == TabManageResult.Ok) {
+                promptDrafts.clear(hostId, id)
+                if (id == tabId) _leave.trySend(Unit)
+            }
         }
     }
 
     private fun endStatus(reason: WatchEnd, b: ItermBridge): MirrorStatus = when (reason) {
-        WatchEnd.TabGone -> MirrorStatus.TabGone
+        WatchEnd.TabGone -> {
+            promptDrafts.clear(hostId, tabId)
+            MirrorStatus.TabGone
+        }
         WatchEnd.Unavailable -> MirrorStatus.Disconnected(b.state.value as? BridgeState.Unavailable)
         WatchEnd.Closed -> MirrorStatus.Disconnected(null)
     }
@@ -575,7 +593,12 @@ class MirrorViewModel(
     }
 
     private suspend fun runSend(text: String, failedBefore: Int): Boolean = try {
-        sendNow(text, failedBefore).also { if (it) _sentCount.update { n -> n + 1 } }
+        sendNow(text, failedBefore).also { sent ->
+            if (sent) {
+                promptDrafts.clear(hostId, tabId)
+                _sentCount.update { n -> n + 1 }
+            }
+        }
     } finally {
         _sending.value = false
     }
@@ -686,7 +709,8 @@ class MirrorViewModel(
             return
         }
         _optimizing.value = true
-        optimizeJob = viewModelScope.launch {
+        lateinit var job: Job
+        job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
                 val rawLines = b.history(tabId, PromptOptimizer.HISTORY_LINES, PromptOptimizer.HISTORY_TIMEOUT_MS)
                     ?: lastFrame?.lines.orEmpty()
@@ -719,17 +743,22 @@ class MirrorViewModel(
                     }
                 }
             } finally {
-                _optimizing.value = false
-                optimizeJob = null
+                if (optimizeJob === job) {
+                    _optimizing.value = false
+                    optimizeJob = null
+                }
             }
         }
+        optimizeJob = job
+        job.start()
     }
 
     /** Cancels an in-flight AI prompt optimization; leaves the current draft untouched. */
     fun cancelOptimize() {
-        optimizeJob?.cancel()
+        val old = optimizeJob
         optimizeJob = null
         _optimizing.value = false
+        old?.cancel()
     }
 
     fun setPhoneFormat(on: Boolean) {
@@ -801,6 +830,7 @@ class MirrorViewModel(
                     pendingShare = c.pendingShare,
                     initialPhoneFormat = MirrorDisplayPrefs(c.appContext).phoneFormat,
                     prepareFile = c.imagePreparer::prepareFile,
+                    promptDrafts = c.promptDrafts,
                 )
             }
         }

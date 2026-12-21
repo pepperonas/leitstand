@@ -31,7 +31,7 @@ class TransportOutput:
     def send(self, msg: dict) -> None:
         if self._transport.is_closing():
             return
-        self._transport.write(protocol.encode(msg).encode("utf-8"))
+        self._transport.write(protocol.encode(msg).encode("utf-8", errors="replace"))
 
     def backlog(self) -> int:
         try:

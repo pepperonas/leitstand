@@ -64,12 +64,30 @@ class WindowRegistry:
     def owns(self, client: Any) -> bool:
         return any(client in o for o in self._owners.values())
 
-    async def acquire(self, key: str, client: Any, get_frame: Callable[[], Any]) -> None:
+    async def acquire(self, key: str, client: Any, get_frame: Callable[[], Any]) -> bool:
         async with self._lock:
             if key not in self._originals:
                 self._originals[key] = await get_frame()
-            self._owners.setdefault(key, set()).add(client)
+            owners = self._owners.setdefault(key, set())
+            added = client not in owners
+            owners.add(client)
             self._resizers.setdefault(key, set()).add(client)
+            return added
+
+    async def discard_unresized(self, key: str, client: Any) -> None:
+        """Rolls back a fresh ``acquire`` when the immediately following ``set_grid_size`` failed."""
+        async with self._lock:
+            owners = self._owners.get(key)
+            if owners is not None:
+                owners.discard(client)
+                if not owners:
+                    del self._owners[key]
+                    self._originals.pop(key, None)
+            resizers = self._resizers.get(key)
+            if resizers is not None:
+                resizers.discard(client)
+                if not resizers:
+                    del self._resizers[key]
 
     async def release(self, client: Any, set_frame: Callable[[str, Any], Any], *,
                       notify_self: bool, log: bool = True) -> bool:
@@ -168,6 +186,7 @@ class Server:
         self._pace_changed = asyncio.Event()
         poll = asyncio.ensure_future(self._poll_loop())
         watchdog = asyncio.ensure_future(self._watchdog_loop())
+        reading: asyncio.Task | None = None
         try:
             self._send(protocol.hello(await self.backend.version(),
                                       getattr(self.backend, "name", "iterm2")))
@@ -184,6 +203,8 @@ class Server:
             self._send(protocol.error("iterm_unavailable", str(e)))
             return EXIT_ITERM_UNAVAILABLE
         finally:
+            if reading is not None:
+                reading.cancel()
             poll.cancel()
             watchdog.cancel()
             for sid in list(self._watches):
@@ -215,15 +236,47 @@ class Server:
         if self._fatal is not None and not self._fatal.done():
             self._fatal.set_result(str(e))
 
-    async def _read_loop(self, reader: asyncio.StreamReader) -> None:
+    @staticmethod
+    async def _discard_rest_of_line(reader: asyncio.StreamReader, consumed: int) -> None:
         while True:
+            if consumed > 0:
+                try:
+                    await reader.readexactly(consumed)
+                except asyncio.IncompleteReadError:
+                    return
             try:
-                raw = await reader.readline()
-            except (ValueError, asyncio.LimitOverrunError):
-                self._send(protocol.error("bad_request", "line too long"))
-                continue
-            if not raw:
-                return  # EOF: session over
+                await reader.readuntil(b"\n")
+                return
+            except asyncio.LimitOverrunError as e:
+                consumed = e.consumed
+            except asyncio.IncompleteReadError:
+                return
+
+    async def _read_loop(self, reader: asyncio.StreamReader) -> None:
+        use_readuntil = hasattr(reader, "readuntil") and hasattr(reader, "readexactly")
+        while True:
+            if use_readuntil:
+                try:
+                    raw = await reader.readuntil(b"\n")
+                except asyncio.IncompleteReadError as e:
+                    if not e.partial:
+                        return  # EOF: session over
+                    raw = e.partial
+                except asyncio.LimitOverrunError as e:
+                    await self._discard_rest_of_line(reader, e.consumed)
+                    self._send(protocol.error("bad_request", "line too long"))
+                    continue
+                except ValueError:
+                    self._send(protocol.error("bad_request", "line too long"))
+                    continue
+            else:
+                try:
+                    raw = await reader.readline()
+                except (ValueError, asyncio.LimitOverrunError):
+                    self._send(protocol.error("bad_request", "line too long"))
+                    continue
+                if not raw:
+                    return  # EOF: session over
             self._last_request = self._clock()
             text = raw.decode("utf-8", errors="replace").strip()
             if not text:
@@ -471,8 +524,13 @@ class Server:
     async def _op_resize(self, req: dict) -> None:
         sid = req["id"]
         key = await self.backend.window_key(sid)
-        await self._registry.acquire(key, self, lambda: self.backend.get_frame(key))
-        await self.backend.set_grid_size(sid, req["cols"], req["rows"])
+        added = await self._registry.acquire(key, self, lambda: self.backend.get_frame(key))
+        try:
+            await self.backend.set_grid_size(sid, req["cols"], req["rows"])
+        except BaseException:
+            if added:
+                await self._registry.discard_unresized(key, self)
+            raise
         self._send({"op": "resized", "id": sid, "cols": req["cols"], "rows": req["rows"]})
 
     # --- project folders, starting agents ----------------------------------

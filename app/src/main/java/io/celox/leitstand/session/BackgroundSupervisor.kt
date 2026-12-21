@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the foreground service displays while keeping connections alive. */
 data class ServiceBanner(
@@ -62,8 +64,8 @@ class BackgroundSupervisor(
     private var stopTimerJob: Job? = null
     private var maxWatchJob: Job? = null
     private var lastServiceBanner: ServiceBanner? = null
-    /** `(hostId to tabId) -> Status` seen so far; transitions into [Status.Waiting] while backgrounded notify once. */
-    private val seenStatuses = HashMap<Pair<Long, String>, Pair<Status, String?>>()
+    /** `(hostId to tabId) -> last seen tab`; transitions into [Status.Waiting] while backgrounded notify once. */
+    private val seenTabs = HashMap<Pair<Long, String>, ItermTab>()
 
     /**
      * Set once a [BridgeRegistry] exists so its flows join supervision. Declared BEFORE `init`:
@@ -91,10 +93,10 @@ class BackgroundSupervisor(
                 onSummary(AgentSummary.of(tabsByHost, clock()))
                 val anyRunning = tabsByHost.values.any { tabs -> tabs.any { it.status == Status.Running || it.hint == "queued" } }
                 val heldNow = holds.value
-                if (bg && gracePassed && (!anyRunning || capped) && heldNow == 0) {
+                if (bg && (gracePassed || capped) && (!anyRunning || capped) && heldNow == 0) {
                     registryProvider()?.closeAll()
                 }
-                val watching = bg && !capped && (anyRunning || heldNow > 0)
+                val watching = bg && ((anyRunning && !capped) || heldNow > 0)
                 ServiceBanner(
                     openSshCount = ssh.size,
                     singleSessionId = ssh.singleOrNull()?.id,
@@ -114,12 +116,11 @@ class BackgroundSupervisor(
      * the grace period. Calling it twice releases once.
      */
     fun hold(): () -> Unit {
-        holds.value += 1
-        var released = false
+        holds.update { it + 1 }
+        val released = AtomicBoolean(false)
         return {
-            if (!released) {
-                released = true
-                holds.value -= 1
+            if (released.compareAndSet(false, true)) {
+                holds.update { (it - 1).coerceAtLeast(0) }
             }
         }
     }
@@ -145,9 +146,9 @@ class BackgroundSupervisor(
             for (tab in tabs) {
                 val key = hostId to tab.id
                 activeKeys += key
-                val old = seenStatuses.put(key, tab.status to tab.hint)
-                val prev = old?.first
-                val changed = prev == Status.Waiting && old.second != tab.hint
+                val old = seenTabs.put(key, tab)
+                val prev = old?.status
+                val changed = prev == Status.Waiting && old.hint != tab.hint
                 if (prev == Status.Waiting && (changed || tab.status != Status.Waiting)) onAgentLeftWaiting(hostId, tab)
                 // Notify only on real transitions while backgrounded: into Waiting (needs input),
                 // or from Running into Done (a running task completed its turn).
@@ -160,7 +161,21 @@ class BackgroundSupervisor(
                 }
             }
         }
-        seenStatuses.keys.retainAll(activeKeys)
+        val iter = seenTabs.entries.iterator()
+        while (iter.hasNext()) {
+            val (key, prevTab) = iter.next()
+            if (key in activeKeys) continue
+            val hostConnected = key.first in tabsByHost
+            if (hostConnected) {
+                // Tab vanished from an active bridge (closed on the Mac): dismiss any waiting notification.
+                iter.remove()
+                if (prevTab.status == Status.Waiting) onAgentLeftWaiting(key.first, prevTab)
+            } else if (prevTab.status != Status.Waiting) {
+                // Bridge temporarily closed: drop non-waiting entries, keep Waiting ones so a later
+                // reconnect dismisses stale notifications if the agent moved on or closed meanwhile.
+                iter.remove()
+            }
+        }
     }
 
     fun onStart() {
@@ -200,7 +215,9 @@ class BackgroundSupervisor(
         maxWatchJob = scope.launch {
             delay(maxAgentWatchMs)
             backgroundCapReached.value = true
-            registryProvider()?.closeAll()
+            if (holds.value == 0) {
+                registryProvider()?.closeAll()
+            }
         }
     }
 

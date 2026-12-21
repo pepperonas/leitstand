@@ -34,10 +34,27 @@ async def _connect_tmux() -> TmuxBackend:
     return await TmuxBackend.connect(socket_args=default_socket_args())
 
 
+async def _pump_file_stdin(reader: asyncio.StreamReader) -> None:
+    """Fallback when ``stdin`` is a regular file or ``/dev/null`` (rejected by ``connect_read_pipe``)."""
+    buf = getattr(sys.stdin, "buffer", None)
+    try:
+        while buf is not None:
+            chunk = await asyncio.to_thread(buf.read, 65536)
+            if not chunk:
+                break
+            reader.feed_data(chunk)
+    except OSError:
+        pass
+    finally:
+        reader.feed_eof()
+
+
 async def _serve_direct(connect=None) -> int:
     """The Server in this process, on stdin/stdout, with the backend ``connect`` returns
     (iTerm2 by default)."""
     out = await stdout_output()
+    read_transport = None
+    stdin_pump: asyncio.Task | None = None
     try:
         try:
             backend = await (connect or ItermBackend.connect)()
@@ -47,7 +64,12 @@ async def _serve_direct(connect=None) -> int:
 
         loop = asyncio.get_running_loop()
         reader = asyncio.StreamReader(limit=READ_LIMIT)
-        await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
+        try:
+            read_transport, _ = await loop.connect_read_pipe(
+                lambda: asyncio.StreamReaderProtocol(reader), sys.stdin
+            )
+        except ValueError:  # stdin redirected from a regular file
+            stdin_pump = asyncio.ensure_future(_pump_file_stdin(reader))
 
         server = Server(backend, out.send, backlog=out.backlog)
         task = asyncio.ensure_future(server.run(reader))
@@ -67,6 +89,10 @@ async def _serve_direct(connect=None) -> int:
         except asyncio.CancelledError:
             return EXIT_OK  # sizes were restored in Server.run's finally
     finally:
+        if stdin_pump is not None:
+            stdin_pump.cancel()
+        if read_transport is not None:
+            read_transport.close()
         await out.aclose()
 
 

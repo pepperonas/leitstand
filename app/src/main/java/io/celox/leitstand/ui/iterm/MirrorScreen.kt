@@ -202,7 +202,8 @@ fun MirrorScreen(
     // Kept here, not in the terminal view: the pan survives a visit to the history.
     val viewport = remember(ui.phoneFormat, vm) { MirrorViewport() }
     var tabSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var currentDraft by rememberSaveable { mutableStateOf("") }
+    val sessionKey = "${vm.hostId}:${vm.tabId}"
+    var currentDraft by rememberSaveable(sessionKey) { mutableStateOf(vm.initialDraft) }
     val shortcutStore = LocalContext.current.container.shortcuts
     val shortcuts by shortcutStore.list.collectAsStateWithLifecycle()
     /** The shortcut being edited; [NEW_SHORTCUT] for a new one. */
@@ -238,8 +239,8 @@ fun MirrorScreen(
     }
     val canSwitch = ui.tabs.size > 1
     /** „Tab umbenennen“ from the ⋮ menu: the rename dialog for this tab. */
-    var renaming by remember { mutableStateOf(TabDialog.None) }
-    var usageOpen by remember { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf(TabDialog.None) }
+    var usageOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -311,8 +312,10 @@ fun MirrorScreen(
                     Column(Modifier.fillMaxSize()) {
                         HistoryView(lines, fontSp = font, modifier = Modifier.weight(1f).fillMaxWidth(),
                             onUse = { text ->
-                                injectedText = if (currentDraft.isBlank()) text else "$currentDraft\n$text"
-                                injectedToken++
+                                if (!sending && !optimizing && upload == null) {
+                                    injectedText = if (currentDraft.isBlank()) text else "$currentDraft\n$text"
+                                    injectedToken++
+                                }
                                 vm.closeHistory()
                             }, onLeave = vm::closeHistory)
                         HistoryOverlay(shown, onClose = vm::closeHistory)
@@ -379,7 +382,7 @@ fun MirrorScreen(
                 }) { Text(stringResource(R.string.claude_billing)) }
             }
             if (history is MirrorHistory.Off) AgentControls(
-                vm, ui.tool, live && !sending && upload == null, currentDraft,
+                vm, ui.tool, live && !sending && !optimizing && upload == null, currentDraft,
                 replaceDraft = { injectedText = it; injectedToken++ },
                 notice = { snackbar.showSnackbar(it) },
             ) { canType ->
@@ -389,7 +392,7 @@ fun MirrorScreen(
                 hasSuggestion = canAdoptSuggestion,
                 onTabClick = {
                     val s = suggestedPrompt
-                    if (canAdoptSuggestion && s != null && !sending && upload == null) {
+                    if (canAdoptSuggestion && s != null && !sending && !optimizing && upload == null) {
                         vm.closeHistory()
                         injectedText = if (currentDraft.isBlank()) s else "${currentDraft.trimEnd()} $s"
                         injectedToken++
@@ -426,8 +429,13 @@ fun MirrorScreen(
                 hasAttachments = hasSendableImages(attachments.size, preparing),
                 busy = sending || upload != null,
                 enabled = live,
+                sessionKey = sessionKey,
+                initialText = vm.initialDraft,
                 injectedPrompt = if (injectedToken > 0) (injectedToken to injectedText) else null,
-                onTextChange = { currentDraft = it },
+                onTextChange = {
+                    currentDraft = it
+                    vm.updateDraft(it)
+                },
                 onOptimize = vm::optimizePrompt,
                 optimizing = optimizing,
                 onCancelOptimize = vm::cancelOptimize,

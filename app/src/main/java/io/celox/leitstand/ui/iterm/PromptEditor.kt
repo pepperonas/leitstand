@@ -58,8 +58,9 @@ fun pasteSafe(text: String): String = text.filter { c ->
  * are removed first ([pasteSafe]), so the text cannot end the paste early.
  */
 fun promptPayload(text: String): String? {
-    if (text.isBlank()) return null
-    return PASTE_START + pasteSafe(text) + PASTE_END + "\r"
+    val safe = pasteSafe(text)
+    if (safe.isBlank()) return null
+    return PASTE_START + safe + PASTE_END + "\r"
 }
 
 /** A prompt with images: [block] is written first, [submit] in a second write after [PROMPT_SUBMIT_DELAY_MS]. */
@@ -108,15 +109,19 @@ fun PromptEditor(
     busy: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    sessionKey: Any = Unit,
+    initialText: String = "",
     injectedPrompt: Pair<Int, String>? = null,
     onTextChange: (String) -> Unit = {},
     onOptimize: ((String) -> Unit)? = null,
     optimizing: Boolean = false,
     onCancelOptimize: (() -> Unit)? = null,
 ) {
-    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
-    var seenCount by rememberSaveable { mutableIntStateOf(sentCount) }
-    var seenInjected by rememberSaveable { mutableIntStateOf(0) }
+    var field by rememberSaveable(sessionKey, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(text = initialText, selection = TextRange(initialText.length)))
+    }
+    var seenCount by rememberSaveable(sessionKey) { mutableIntStateOf(sentCount) }
+    var seenInjected by rememberSaveable(sessionKey) { mutableIntStateOf(0) }
     val focusRequester = remember { FocusRequester() }
     val locked = busy || optimizing
 

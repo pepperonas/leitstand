@@ -44,7 +44,14 @@ fun interface LockConfirm {
 fun SecuritySection(lock: AppLock, confirm: LockConfirm? = null, available: Boolean? = null) {
     val context = LocalContext.current
     val enabled by lock.enabled.collectAsState()
-    val canLock = available ?: remember { Authenticator.available(context) }
+    var liveAvailable by remember { mutableStateOf(available ?: Authenticator.available(context)) }
+    if (available == null) {
+        androidx.lifecycle.compose.LifecycleResumeEffect(context) {
+            liveAvailable = Authenticator.available(context)
+            onPauseOrDispose { }
+        }
+    }
+    val canLock = available ?: liveAvailable
     var message by remember { mutableStateOf<Int?>(null) }
     val title = stringResource(R.string.lock_prompt_title)
     val ask = confirm ?: LockConfirm { onResult ->
@@ -56,11 +63,15 @@ fun SecuritySection(lock: AppLock, confirm: LockConfirm? = null, available: Bool
         Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(APP_LOCK_SWITCH_TAG)
             .toggleable(value = enabled, enabled = canLock || enabled, role = Role.Switch) { on ->
                 message = null
-                ask.confirm { r ->
-                    when (r) {
-                        AuthResult.Success -> lock.setEnabled(on)
-                        AuthResult.Failed -> message = R.string.lock_settings_failed
-                        AuthResult.Cancelled -> Unit
+                if (!canLock && confirm == null) {
+                    message = R.string.lock_settings_unavailable
+                } else {
+                    ask.confirm { r ->
+                        when (r) {
+                            AuthResult.Success -> lock.setEnabled(on)
+                            AuthResult.Failed -> message = R.string.lock_settings_failed
+                            AuthResult.Cancelled -> Unit
+                        }
                     }
                 }
             },

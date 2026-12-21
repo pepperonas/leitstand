@@ -58,6 +58,13 @@ fun Availability.sessionQuota(): SessionQuota? {
     if (groups.any { group -> group.limits.any { it.note == "reset" || (it.resetsAt ?: Long.MAX_VALUE) <= now } }) return null
     val models = groups.filter { it.scope != null }.ifEmpty { groups }
     val blocked = models.filter { it.narrowest.used >= UsageMath.FULL }
+    // An exhausted quota cannot recover before its reset time: while every blocked group has a
+    // known future reset (and is not an HTTP 429 cache fallback), keep showing its live reset time
+    // instead of degrading after 15 minutes of idle waiting into "Last seen at 0 % · Outdated".
+    val hasValidMeasurement = provider.measuredAt != null && provider.measuredAt <= now + 60_000L
+    if (!cached && hasValidMeasurement && blocked.size == models.size && blocked.all { (it.readyAt ?: 0L) > now }) {
+        return SessionQuota.Empty(blocked.maxOf { it.readyAt!! })
+    }
     if (!comparable) return if (blocked.size == models.size) SessionQuota.LastEmpty else SessionQuota.Old
     if (blocked.size == models.size) {
         // With no session model, only promise a time when every group has recovered.

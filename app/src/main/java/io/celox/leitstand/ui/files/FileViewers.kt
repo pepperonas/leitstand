@@ -128,8 +128,13 @@ private fun maxBitmapSide(): Int {
 @Composable
 fun ImageFileView(file: File) {
     val maxSide = maxBitmapSide()
-    val bitmap by produceState<Bitmap?>(null, file) { value = withContext(Dispatchers.IO) { decodeSampled(file, maxSide) } }
-    val decoded = bitmap
+    val state by produceState<Result<Bitmap>?>(null, file, maxSide) {
+        value = withContext(Dispatchers.IO) {
+            decodeSampled(file, maxSide)?.let { Result.success(it) } ?: Result.failure(java.io.IOException("decode failed"))
+        }
+    }
+    val result = state ?: return
+    val decoded = result.getOrNull()
     Box(Modifier.fillMaxSize().testTag(IMAGE_VIEW_TAG), contentAlignment = Alignment.Center) {
         if (decoded != null) {
             Zoomable(Modifier.fillMaxSize()) {
@@ -150,11 +155,16 @@ private class PdfDocument(file: File) : AutoCloseable {
     @Volatile private var closed = false
 
     suspend fun render(index: Int, width: Int): Bitmap? = lock.withLock {
-        if (closed) return null
+        if (closed || width <= 0) return null
         withContext(Dispatchers.IO) {
             renderer.openPage(index).use { page ->
-                val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
-                val bmp = androidx.core.graphics.createBitmap(width, height)
+                if (page.width <= 0 || page.height <= 0) return@use null
+                val rawHeight = (width.toFloat() * page.height / page.width).coerceAtLeast(1f)
+                val maxSide = 4096f
+                val scale = if (rawHeight > maxSide) maxSide / rawHeight else 1f
+                val outW = (width * scale).toInt().coerceAtLeast(1)
+                val outH = (rawHeight * scale).toInt().coerceAtLeast(1)
+                val bmp = androidx.core.graphics.createBitmap(outW, outH)
                 bmp.eraseColor(AndroidColor.WHITE)
                 page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 bmp

@@ -233,6 +233,8 @@ class ItermBridge(
     /** The helper's message of its `iterm_unavailable` error, once one arrived. */
     private var itermUnavailable: String? = null
     private val watchers = HashMap<String, Watcher>()
+    /** Active wire watcher per tab id; guarded by [lock] and written under [writeMutex]. */
+    private val watchedOnWire = HashMap<String, Watcher>()
     /** Pending [history] calls by tab id; completed with null when the bridge ends. */
     private val historyWaiters = HashMap<String, CompletableDeferred<List<List<Run>>?>>()
     /** Pending `dirs`/`launch` by request id; completed with null when the bridge ends. */
@@ -258,7 +260,7 @@ class ItermBridge(
      * collectors of one id share one subscription; the last one to stop unwatches.
      */
     fun watch(id: String): Flow<WatchUpdate> = flow {
-        val (w, sendNow) = synchronized(lock) {
+        val (w, shouldSync) = synchronized(lock) {
             when {
                 closed -> null
                 _state.value is BridgeState.Unavailable -> null
@@ -274,17 +276,17 @@ class ItermBridge(
             return@flow
         }
         try {
-            if (sendNow) write(BridgeRequest.Watch(id))
+            if (shouldSync) syncWatch(id)
             w.events.transformWhile { emit(it); it is WatchUpdate.Screen }.collect { emit(it) }
         } finally {
             val unwatch = synchronized(lock) {
                 w.refs--
                 if (w.refs == 0 && watchers[id] === w) {
                     watchers.remove(id)
-                    !closed
+                    !closed && helloSeen
                 } else false
             }
-            if (unwatch) work.launch { write(BridgeRequest.Unwatch(id)) }
+            if (unwatch) work.launch { syncWatch(id) }
         }
     }
 
@@ -525,6 +527,48 @@ class ItermBridge(
         }
     }
 
+    /**
+     * Aligns the wire subscription of tab [id] with [watchers] under [writeMutex], so a late
+     * `Unwatch` from a finished collector can never overtake a fresh `Watch` for the same tab.
+     */
+    private suspend fun syncWatch(id: String, forceRewatch: Boolean = false) = withContext(io) {
+        writeMutex.withLock {
+            val (req, ch, targetWatcher) = synchronized(lock) {
+                if (closed || !helloSeen || _state.value is BridgeState.Unavailable) return@withLock
+                val ch = channel ?: return@withLock
+                val current = watchers[id]
+                val onWire = watchedOnWire[id]
+                val next = when {
+                    current != null && (forceRewatch || onWire !== current) -> BridgeRequest.Watch(id)
+                    current == null && onWire != null -> BridgeRequest.Unwatch(id)
+                    else -> null
+                }
+                Triple(next, ch, current)
+            }
+            if (req == null) return@withLock
+            val bytes = BridgeProtocol.encode(req).toByteArray(Charsets.UTF_8)
+            val ok = try {
+                ch.stdin.write(bytes)
+                true
+            } catch (_: IOException) {
+                false
+            }
+            if (ok) {
+                synchronized(lock) {
+                    when (req) {
+                        is BridgeRequest.Watch -> {
+                            if (targetWatcher != null && watchers[id] === targetWatcher) {
+                                watchedOnWire[id] = targetWatcher
+                            }
+                        }
+                        is BridgeRequest.Unwatch -> if (watchers[id] == null) watchedOnWire.remove(id)
+                        else -> Unit
+                    }
+                }
+            }
+        }
+    }
+
     private suspend fun write(req: BridgeRequest): Boolean = withContext(io) {
         val bytes = BridgeProtocol.encode(req).toByteArray(Charsets.UTF_8)
         writeMutex.withLock {
@@ -555,7 +599,7 @@ class ItermBridge(
         } catch (e: Throwable) {
             // Keep the original as cause: the connect error texts recognise e.g. a locked key.
             val err = e.toSshError()
-            fail(if (err is SshError.Unreachable || err is SshError.Timeout) UnavailableReason.Unreachable else UnavailableReason.Failed, e)
+            fail(if (err.isNetworkLoss()) UnavailableReason.Unreachable else UnavailableReason.Failed, e)
             return
         }
         if (synchronized(lock) { closed }) { withContext(NonCancellable) { runCatching { conn.close() } }; return }
@@ -567,7 +611,7 @@ class ItermBridge(
         } catch (e: Throwable) {
             runCatching { conn.close() }
             val err = e.toSshError()
-            fail(if (err is SshError.Disconnected || err is SshError.Unreachable) UnavailableReason.Unreachable else UnavailableReason.Failed, e)
+            fail(if (err.isNetworkLoss()) UnavailableReason.Unreachable else UnavailableReason.Failed, e)
             return
         }
         val lateClose = synchronized(lock) {
@@ -619,10 +663,15 @@ class ItermBridge(
                 _caps.value = e.caps
                 _backend.value = e.backend
                 _helper.value = e.helper
-                val ids = synchronized(lock) { helloSeen = true; watchers.keys.toList() }
+                val (firstHello, ids) = synchronized(lock) {
+                    val first = !helloSeen
+                    helloSeen = true
+                    first to watchers.keys.toList()
+                }
+                if (!firstHello) return
                 work.launch {
                     write(BridgeRequest.List)
-                    ids.forEach { write(BridgeRequest.Watch(it)) }
+                    ids.forEach { syncWatch(it) }
                 }
                 // The helper polls tabs fast while the app is in front and slowly behind it.
                 if (CAP_PACE in e.caps) work.launch {
@@ -632,8 +681,11 @@ class ItermBridge(
                 if (CAP_USAGE in e.caps) work.launch {
                     while (true) {
                         refreshUsage()
-                        val wait = if (live.value) usageLiveMs else usageIdleMs
-                        withTimeoutOrNull(wait) { live.drop(1).first { it } }
+                        if (live.value) {
+                            delay(usageLiveMs)
+                        } else {
+                            withTimeoutOrNull(usageIdleMs) { live.first { it } }
+                        }
                     }
                 }
             }
@@ -676,7 +728,7 @@ class ItermBridge(
                         resolveHistory(id, null)
                         work.launch {
                             delay(REWATCH_DELAY_MS)
-                            if (synchronized(lock) { id in watchers && !closed }) write(BridgeRequest.Watch(id))
+                            if (synchronized(lock) { id in watchers && !closed }) syncWatch(id, forceRewatch = true)
                         }
                     }
                     "iterm_unavailable" -> {
@@ -704,7 +756,10 @@ class ItermBridge(
     }
 
     private fun endWatcher(id: String, why: WatchEnd) {
-        val w = synchronized(lock) { watchers.remove(id) } ?: return
+        val w = synchronized(lock) {
+            watchedOnWire.remove(id)
+            watchers.remove(id)
+        } ?: return
         w.events.tryEmit(WatchUpdate.Ended(why))
     }
 
@@ -725,9 +780,15 @@ class ItermBridge(
     }
 
     private fun endWatchers(why: WatchEnd) {
-        val all = synchronized(lock) { watchers.values.toList().also { watchers.clear() } }
+        val all = synchronized(lock) {
+            watchedOnWire.clear()
+            watchers.values.toList().also { watchers.clear() }
+        }
         all.forEach { it.events.tryEmit(WatchUpdate.Ended(why)) }
     }
+
+    private fun SshError.isNetworkLoss(): Boolean =
+        this is SshError.Unreachable || this is SshError.Timeout || this is SshError.Disconnected
 
     companion object {
         /** Started through the user's login shell by sshd's exec. */

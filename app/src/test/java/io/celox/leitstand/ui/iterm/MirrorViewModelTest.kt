@@ -15,6 +15,7 @@ import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.FrameAnsi
 import io.celox.leitstand.iterm.ItermBridge
+import io.celox.leitstand.iterm.PromptDrafts
 import io.celox.leitstand.images.AttachmentKind
 import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImagePrepareError
@@ -76,6 +77,7 @@ class MirrorViewModelTest {
     }
 
     private var share: PendingShare? = null
+    private val sharedDrafts = PromptDrafts()
 
     private fun vm(initialPhoneFormat: Boolean = false): MirrorViewModel = ViewModelProvider.create(store, viewModelFactory {
         initializer {
@@ -87,6 +89,7 @@ class MirrorViewModelTest {
                     preparedFiles += u.lastPathSegment!!
                     image(u.lastPathSegment!!).copy(ext = UploadName("pdf", "bericht"), kind = AttachmentKind.File, label = "Bericht.pdf")
                 },
+                promptDrafts = sharedDrafts,
             )
         }
     })[MirrorViewModel::class.java]
@@ -984,5 +987,33 @@ class MirrorViewModelTest {
         idleUntil("shown") { vm.history.value is MirrorHistory.Shown }
         main.launch { vm.send("y") }
         idleUntil("closed by send") { vm.history.value == MirrorHistory.Off }
+    }
+
+    @Test fun unsentPromptDraftSurvivesLeavingMirrorAndClearsOnceSentOrTabGone() {
+        val first = live()
+        assertEquals("", first.initialDraft)
+        first.updateDraft("bitte die tests ergänzen")
+
+        // Leaving MirrorScreen pops the NavBackStackEntry and clears its ViewModelStore.
+        store.clear()
+
+        // Re-entering the same session restores the unsent draft.
+        val reopened = vm()
+        assertEquals("bitte die tests ergänzen", reopened.initialDraft)
+        idleUntil("rewatched") { count("watch") >= 2 }
+        remote(frameJson(80, 24, "ready"))
+        idleUntil("reopened live") { reopened.ui.value.status == MirrorStatus.Live }
+
+        // Sending clears the saved draft so a subsequent visit starts empty.
+        reopened.submit("bitte die tests ergänzen")
+        idleUntil("sent") { reopened.sentCount.value == 1 }
+        assertEquals("", sharedDrafts.get(host.id, tabId))
+
+        // Typing a new draft and then having the tab close on the Mac also clears it.
+        reopened.updateDraft("noch ein entwurf")
+        assertEquals("noch ein entwurf", sharedDrafts.get(host.id, tabId))
+        remote("""{"op":"tab_gone","id":"$tabId"}""")
+        idleUntil("tab gone") { reopened.ui.value.status == MirrorStatus.TabGone }
+        assertEquals("", sharedDrafts.get(host.id, tabId))
     }
 }

@@ -95,8 +95,12 @@ fun TerminalKeyBar(
                 val tag = Modifier.testTag(terminalKeyTag(key))
                 val fire = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (key.ctrlOnly) onRawBytes(byteArrayOf(0x03))
-                    else onKey(key.keyCode, key.shift)
+                    if (key.ctrlOnly) {
+                        if (ctrlLatched) onToggleCtrl()
+                        onRawBytes(byteArrayOf(0x03))
+                    } else {
+                        onKey(key.keyCode, key.shift)
+                    }
                 }
                 val icon = key.icon
                 if (icon != null) {

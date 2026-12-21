@@ -30,6 +30,10 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            navSignal = savedInstanceState.getInt(STATE_NAV_SIGNAL, 0)
+            shareSignal = savedInstanceState.getInt(STATE_SHARE_SIGNAL, 0)
+        }
         sessionTarget = sessionIdFrom(intent)
         mirrorTarget = mirrorTargetFrom(intent)
         // A recreated activity gets the original intent again: its share was handled the first time.
@@ -66,6 +70,12 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_NAV_SIGNAL, navSignal)
+        outState.putInt(STATE_SHARE_SIGNAL, shareSignal)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Replaces the launch intent, so a later recreation does not see a stale one.
@@ -96,6 +106,8 @@ class MainActivity : FragmentActivity() {
         /** Opens the mirror of this waiting agent tab (used by the waiting-agent notification). */
         const val EXTRA_MIRROR_HOST_ID = "io.celox.leitstand.MIRROR_HOST_ID"
         const val EXTRA_MIRROR_TAB_ID = "io.celox.leitstand.MIRROR_TAB_ID"
+        private const val STATE_NAV_SIGNAL = "state_nav_signal"
+        private const val STATE_SHARE_SIGNAL = "state_share_signal"
     }
 }
 
@@ -104,14 +116,18 @@ class MainActivity : FragmentActivity() {
  * extra unparcels the whole bundle: a bundle that cannot be read counts as no extra.
  */
 internal fun sessionIdFrom(intent: Intent?): String? = try {
-    intent?.getStringExtra(MainActivity.EXTRA_SESSION_ID)
+    if (intent == null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) null
+    else intent.getStringExtra(MainActivity.EXTRA_SESSION_ID)
 } catch (_: RuntimeException) {
     null
 }
 
 /** The mirrored tab `(hostId to tabId)` to open from a notification intent, or null. Poison-safe. */
 internal fun mirrorTargetFrom(intent: Intent?): Pair<Long, String>? = try {
-    if (intent == null || !intent.hasExtra(MainActivity.EXTRA_MIRROR_HOST_ID)) null
+    if (intent == null ||
+        (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ||
+        !intent.hasExtra(MainActivity.EXTRA_MIRROR_HOST_ID)
+    ) null
     else {
         val hostId = intent.getLongExtra(MainActivity.EXTRA_MIRROR_HOST_ID, -1L)
         val tabId = intent.getStringExtra(MainActivity.EXTRA_MIRROR_TAB_ID)

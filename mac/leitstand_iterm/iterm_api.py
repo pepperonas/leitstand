@@ -201,7 +201,39 @@ def convert_line(lc: Any) -> Line:
 
 
 AUTH_TIMEOUT = 10.0  # seconds for the AppleScript cookie request
+CALL_TIMEOUT = 10.0  # seconds per iTerm2 RPC before treating a silent socket as lost
 _auth_state = {"fresh": False}
+
+
+def _close_connection(conn: Any) -> None:
+    if conn is None:
+        return
+    fut = getattr(conn, "_Connection__dispatch_forever_future", None)
+    if fut is not None and hasattr(fut, "cancel"):
+        fut.cancel()
+    ws = getattr(conn, "websocket", None)
+    close_ws = getattr(ws, "close", None)
+    if callable(close_ws):
+        try:
+            coro = close_ws()
+            if asyncio.iscoroutine(coro):
+                asyncio.ensure_future(coro)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _reset_iterm2_singletons(iterm2_module: Any) -> None:
+    """``iterm2`` caches ``App.instance`` and notification handlers globally and only clears
+    them at the end of ``Connection.run()`` (never ``Connection.async_create()``)."""
+    app_mod = getattr(iterm2_module, "app", None)
+    if hasattr(app_mod, "invalidate_app"):
+        app_mod.invalidate_app()
+    elif hasattr(iterm2_module, "App"):
+        iterm2_module.App.instance = None
+    notif_mod = getattr(iterm2_module, "notifications", None)
+    handlers = getattr(notif_mod, "_handlers", None)
+    if isinstance(handlers, dict):
+        handlers.clear()
 
 
 def _install_auth_patch(iterm2: Any) -> None:
@@ -267,21 +299,32 @@ class ItermBackend:
                       iterm2_module: Any = None) -> "ItermBackend":
         """Connects to iTerm2. The library's AppleScript authentication blocks, so it runs
         on a worker thread with ``auth_timeout``; a hang becomes ``ItermUnavailable``."""
+        conn = None
         try:
             if iterm2_module is None:
                 import iterm2 as iterm2_module  # noqa: PLC0415
             conn = await _create_connection(iterm2_module, timeout, auth_timeout)
+            _reset_iterm2_singletons(iterm2_module)
             app = await asyncio.wait_for(iterm2_module.async_get_app(conn), timeout)
         except ItermUnavailable:
+            _close_connection(conn)
             raise
         except Exception as e:  # noqa: BLE001 — any failure means "not reachable"
+            _close_connection(conn)
             raise ItermUnavailable(f"cannot reach the iTerm2 Python API: {type(e).__name__}: {e}") from e
         if app is None:
+            _close_connection(conn)
             raise ItermUnavailable("iTerm2 returned no app")
         return cls(conn, app, iterm2_module)
 
+    def close(self) -> None:
+        _close_connection(self._conn)
+
     def alive(self) -> bool:
-        """False once the websocket to iTerm2 is closed (iTerm2 quit or restarted)."""
+        """False once the websocket or dispatch task to iTerm2 is closed."""
+        fut = getattr(self._conn, "_Connection__dispatch_forever_future", None)
+        if fut is not None and hasattr(fut, "done") and fut.done():
+            return False
         ws = getattr(self._conn, "websocket", None)
         if ws is None:
             return True
@@ -290,8 +333,25 @@ class ItermBackend:
 
     async def _call(self, coro):
         import websockets  # noqa: PLC0415
+        dispatch = getattr(self._conn, "_Connection__dispatch_forever_future", None)
+        if dispatch is not None and hasattr(dispatch, "done") and dispatch.done():
+            if asyncio.iscoroutine(coro):
+                coro.close()
+            raise ItermUnavailable("connection to iTerm2 lost")
         try:
-            return await coro
+            if isinstance(dispatch, asyncio.Future):
+                task = asyncio.ensure_future(coro)
+                done, _ = await asyncio.wait({task, dispatch}, timeout=CALL_TIMEOUT,
+                                             return_when=asyncio.FIRST_COMPLETED)
+                if task in done:
+                    return task.result()
+                task.cancel()
+                if dispatch in done:
+                    raise ItermUnavailable("connection to iTerm2 lost")
+                raise ItermUnavailable("iTerm2 RPC timed out")
+            return await asyncio.wait_for(coro, CALL_TIMEOUT)
+        except asyncio.TimeoutError:
+            raise ItermUnavailable("iTerm2 RPC timed out") from None
         except (websockets.exceptions.ConnectionClosed, ConnectionError, EOFError) as e:
             raise ItermUnavailable(f"connection to iTerm2 lost: {type(e).__name__}") from e
 

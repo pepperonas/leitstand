@@ -264,6 +264,9 @@ private class SshjConnection(private val client: SSHClient) : Connection {
             closeInBackground(session)
             throw e
         }
+        val cancelHandle = currentCoroutineContext().job.invokeOnCompletion { cause ->
+            if (cause != null) closeInBackground(session)
+        }
         try {
             awaitExec(
                 cmd.inputStream, cmd.errorStream, timeoutMs,
@@ -273,8 +276,12 @@ private class SshjConnection(private val client: SSHClient) : Connection {
                 onJoinFailure = { e ->
                     if (client.isConnected) SshError.Timeout(e) else e.toSshError(client.remoteHostname)
                 },
-            )
+            ).also { currentCoroutineContext().ensureActive() }
+        } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
+            throw e
         } finally {
+            cancelHandle.dispose()
             closeInBackground(session)
         }
     }

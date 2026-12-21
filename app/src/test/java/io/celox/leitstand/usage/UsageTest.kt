@@ -304,8 +304,13 @@ class UsageTest {
         assertEquals(SessionQuota.Empty(now + min), state(full, b))
         assertEquals(SessionQuota.Empty(now + 2 * min), state(a, b.copy(used = 1f, resetsAt = now + 2 * min)))
         assertEquals(SessionQuota.Empty(null), state(full.copy(resetsAt = null)))
-        assertEquals(SessionQuota.LastEmpty, state(full, age = 16 * min))
+        assertEquals(SessionQuota.Empty(now + min), state(full, age = 16 * min))
+        assertEquals(SessionQuota.LastEmpty, state(full.copy(resetsAt = null), age = 16 * min))
         assertEquals(SessionQuota.LastEmpty, state(full, message = "HTTP 429 · Cache"))
+        assertEquals(
+            SessionQuota.LastEmpty,
+            Availability(ProviderUsage(Tool.Codex, UsageState.Ok, null, listOf(full)), now).sessionQuota(),
+        )
         assertEquals(SessionQuota.Old, state(a, b, age = 16 * min))
         assertEquals(SessionQuota.Old, state(b, age = 16 * min))
         assertNull(state(full.copy(resetsAt = now)))

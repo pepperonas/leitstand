@@ -52,7 +52,7 @@ wheels = [
 
 [[package]]
 name = "leitstand-iterm"
-version = "0.11.2"
+version = "0.11.3"
 source = { editable = "." }
 dependencies = [
     { name = "iterm2", marker = "sys_platform == 'darwin'" },

@@ -16,7 +16,9 @@ kept in a small JSON file so it survives restarts (only numbers and times, nothi
 from __future__ import annotations
 
 import asyncio
+import email.utils
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -72,7 +74,7 @@ def _iso(s: Any) -> float | None:
 
 
 def _num(v: Any) -> float | None:
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
 def _window(minutes: Any) -> str:
@@ -107,6 +109,8 @@ def codex_from_rate_limits(rl: dict, measured_at: float | None, now: float) -> P
             used, note = 0.0, "reset"  # the window ended after the last Codex request
         buckets.append(Bucket(id=key, window=_window(b.get("window_minutes")), used=_clamp(used / 100),
                               resets_at=resets, note=note))
+    if not buckets:
+        return Provider("codex", "unavailable", measured_at, message="no_data")
     plan = rl.get("plan_type") if isinstance(rl.get("plan_type"), str) else None
     return Provider("codex", "ok", measured_at, buckets, plan=plan)
 
@@ -115,41 +119,58 @@ def _codex_limit(rl: Any) -> bool:
     """Codex's own limit: other entries (``premium``, ``base_model_inference``) follow it in the log."""
     if not isinstance(rl, dict) or rl.get("limit_id") not in (None, "codex"):
         return False
-    return isinstance(rl.get("primary"), dict) or isinstance(rl.get("secondary"), dict)
+    for key in ("primary", "secondary"):
+        b = rl.get(key)
+        if isinstance(b, dict) and _num(b.get("used_percent")) is not None:
+            return True
+    return False
 
 
-def _last_rate_limits(path: Path, tail_bytes: int = 512 * 1024) -> tuple[dict, float | None, str | None] | None:
-    """The last Codex ``rate_limits`` entry of a session log, read from its end, and Codex's last
-    error message if it came after that reading (``usage_limit_exceeded``, an ended plan, ...)."""
+def _last_rate_limits(path: Path, tail_bytes: int = 512 * 1024,
+                      max_scan_bytes: int = 8 * 1024 * 1024) -> tuple[dict, float | None, str | None] | None:
+    """The last Codex ``rate_limits`` entry of a session log, read backward in windows from its end,
+    and Codex's last error message if it came after that reading (``usage_limit_exceeded``, ...)."""
+    error: str | None = None
+    error_seen = False
     try:
         with open(path, "rb") as f:
             f.seek(0, os.SEEK_END)
-            size = f.tell()
-            f.seek(max(0, size - tail_bytes))
-            data = f.read()
+            end = f.tell()
+            min_pos = max(0, end - max(tail_bytes, max_scan_bytes))
+            carry = b""
+            while end > min_pos:
+                start = max(min_pos, end - tail_bytes)
+                f.seek(start)
+                chunk = f.read(end - start) + carry
+                lines = chunk.split(b"\n")
+                if start > 0:
+                    carry = lines[0]
+                    lines = lines[1:]
+                else:
+                    carry = b""
+                for line in reversed(lines):
+                    has_limits = b'"rate_limits"' in line
+                    has_err = not error_seen and b'"codex_error_info"' in line
+                    if not has_limits and not has_err:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except ValueError:
+                        continue
+                    payload = (obj.get("payload") or {}) if isinstance(obj, dict) else {}
+                    if not isinstance(payload, dict):
+                        continue
+                    if has_limits:
+                        rl = payload.get("rate_limits")
+                        if _codex_limit(rl):
+                            return rl, _iso(obj.get("timestamp")), error
+                    if not error_seen:
+                        err = payload.get("error")
+                        if isinstance(err, dict) and isinstance(err.get("message"), str):
+                            error, error_seen = err["message"], True
+                end = start
     except OSError:
         return None
-    error: str | None = None
-    error_seen = False
-    for line in reversed(data.split(b"\n")):
-        has_limits = b'"rate_limits"' in line
-        if not has_limits and (error_seen or b'"codex_error_info"' not in line):
-            continue
-        try:
-            obj = json.loads(line)
-        except ValueError:
-            continue  # the cut first line, or a line being written
-        payload = (obj.get("payload") or {}) if isinstance(obj, dict) else {}
-        if not isinstance(payload, dict):
-            continue
-        if not has_limits:
-            err = payload.get("error")
-            if isinstance(err, dict) and isinstance(err.get("message"), str):
-                error, error_seen = err["message"], True
-            continue
-        rl = payload.get("rate_limits")
-        if _codex_limit(rl):
-            return rl, _iso(obj.get("timestamp")), error
     return None
 
 
@@ -228,7 +249,10 @@ def agy_usage(now: float, run: Callable[..., Any] = subprocess.run) -> Provider 
 
 # --- Claude Code -----------------------------------------------------------------------------
 
-_CLAUDE_WINDOWS = {"five_hour": "5h", "session": "5h", "weekly": "week", "seven_day": "week"}
+_CLAUDE_WINDOWS = {
+    "five_hour": "5h", "session": "5h",
+    "weekly": "week", "weekly_all": "week", "weekly_scoped": "week", "seven_day": "week",
+}
 
 
 def claude_from_json(doc: dict, now: float) -> Provider:
@@ -251,7 +275,7 @@ def claude_from_json(doc: dict, now: float) -> Provider:
             buckets.append(Bucket(id=kind + (f"-{key}" if key else ""), window=window, used=_clamp(pct / 100),
                                   scope=scope, resets_at=_iso(lim.get("resets_at")),
                                   disabled=lim.get("is_active") is False and scope is not None))
-    else:  # older answer: the fields by name
+    if not buckets:  # older answer: the fields by name
         for key, window, scope in (("five_hour", "5h", None), ("seven_day", "week", None),
                                    ("seven_day_opus", "week", "Opus"), ("seven_day_sonnet", "week", "Sonnet")):
             v = doc.get(key) if isinstance(doc, dict) else None
@@ -267,21 +291,41 @@ def claude_from_json(doc: dict, now: float) -> Provider:
     return Provider("claude", "ok", now, buckets)
 
 
-def _claude_token(read_keychain: Callable[[], str | None], home: str) -> tuple[str | None, str | None]:
-    """(token, plan) from the keychain (macOS) or the credentials file (Linux)."""
-    raw = read_keychain() if sys.platform == "darwin" else None
-    if raw is None:
-        try:
-            raw = Path(home, ".claude", ".credentials.json").read_text()
-        except OSError:
-            return None, None
-    try:
-        o = json.loads(raw).get("claudeAiOauth") or {}
-    except (ValueError, AttributeError):
+def _parse_claude_creds(raw: str | None) -> tuple[str | None, str | None]:
+    if not raw:
         return None, None
-    token = o.get("accessToken") if isinstance(o.get("accessToken"), str) else None
+    s = raw.strip()
+    # macOS `security find-generic-password -w` hex-encodes secrets containing newlines or non-ASCII UTF-8.
+    if s and not s.startswith("{"):
+        try:
+            s = bytes.fromhex(s).decode("utf-8")
+        except ValueError:
+            pass
+    try:
+        doc = json.loads(s)
+    except ValueError:
+        return None, None
+    if not isinstance(doc, dict):
+        return None, None
+    o = doc.get("claudeAiOauth")
+    if not isinstance(o, dict):
+        return None, None
+    token = o.get("accessToken") if isinstance(o.get("accessToken"), str) and o.get("accessToken") else None
     plan = o.get("subscriptionType") if isinstance(o.get("subscriptionType"), str) else None
     return token, plan
+
+
+def _claude_token(read_keychain: Callable[[], str | None], home: str) -> tuple[str | None, str | None]:
+    """(token, plan) from the keychain (macOS) or the credentials file (Linux / fallback)."""
+    if sys.platform == "darwin":
+        token, plan = _parse_claude_creds(read_keychain())
+        if token is not None:
+            return token, plan
+    try:
+        raw = Path(home, ".claude", ".credentials.json").read_text()
+    except OSError:
+        return None, None
+    return _parse_claude_creds(raw)
 
 
 def _keychain() -> str | None:
@@ -301,6 +345,25 @@ def _fetch(token: str) -> dict:
         return json.load(r)
 
 
+def _retry_after_seconds(raw: Any, now: float) -> float:
+    if not raw:
+        return 0.0
+    try:
+        val = float(raw)
+        return val if math.isfinite(val) and val > 0 else 0.0
+    except (TypeError, ValueError):
+        pass
+    if isinstance(raw, str):
+        try:
+            dt = email.utils.parsedate_to_datetime(raw)
+            if dt.tzinfo is None:
+                return 0.0
+            return max(0.0, dt.timestamp() - now)
+        except (TypeError, ValueError, OverflowError):
+            return 0.0
+    return 0.0
+
+
 def claude_usage(home: str, now: float, *, read_keychain: Callable[[], str | None] = _keychain,
                  fetch: Callable[[str], dict] = _fetch) -> Provider | None:
     """None: Claude Code is not set up here."""
@@ -312,16 +375,19 @@ def claude_usage(home: str, now: float, *, read_keychain: Callable[[], str | Non
     try:
         doc = fetch(token)
     except urllib.error.HTTPError as e:
-        state = "login_needed" if e.code in (401, 403) else "unavailable"
-        retry_at = None
-        if e.code == 429:
+        try:
+            state = "login_needed" if e.code in (401, 403) else "unavailable"
+            retry_at = None
+            if e.code == 429:
+                wait = _retry_after_seconds((e.headers or {}).get("Retry-After"), now)
+                if wait > 0:
+                    retry_at = now + min(wait, CLAUDE_MAX_WAIT)
+            return Provider("claude", state, message=f"http_{e.code}", retry_at=retry_at)
+        finally:
             try:
-                wait = float((e.headers or {}).get("Retry-After") or 0)
-            except (TypeError, ValueError):
-                wait = 0
-            if wait > 0:
-                retry_at = now + min(wait, CLAUDE_MAX_WAIT)
-        return Provider("claude", state, message=f"http_{e.code}", retry_at=retry_at)
+                e.close()
+            except Exception:  # noqa: BLE001
+                pass
     except Exception:  # noqa: BLE001 - network, timeout, bad JSON: the others still show
         return Provider("claude", "unavailable", message="no_answer")
     finally:
@@ -343,12 +409,17 @@ class History:
             try:
                 raw = json.loads(path.read_text())
                 if isinstance(raw, dict):
-                    self.points = {k: [[float(t), float(u)] for t, u in v]
-                                   for k, v in raw.items() if isinstance(v, list)}
+                    self.points = {
+                        k: [[ft, fu] for t, u in v
+                            if math.isfinite(ft := float(t)) and math.isfinite(fu := float(u))]
+                        for k, v in raw.items() if isinstance(v, list)
+                    }
             except (OSError, ValueError, TypeError):
                 self.points = {}
 
     def add(self, key: str, t: float, used: float) -> None:
+        if not (math.isfinite(t) and math.isfinite(used)):
+            return
         pts = self.points.setdefault(key, [])
         if pts and abs(pts[-1][0] - t) < 1:
             pts[-1] = [t, used]  # the same reading again
@@ -369,14 +440,17 @@ class History:
     def save(self) -> None:
         if self.path is None:
             return
+        tmp = self.path.with_name(f"{self.path.name}.{os.getpid()}.tmp")
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(self.points))
+            tmp.write_text(json.dumps(self.points, allow_nan=False))
             os.chmod(tmp, 0o600)
             os.replace(tmp, self.path)
-        except OSError:
-            pass
+        except (OSError, ValueError):
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def default_history_path() -> Path:
@@ -490,17 +564,21 @@ class UsageCollector:
         if self._claude_store is None:
             return
         p = self._claude_last_ok
+        tmp = self._claude_store.with_name(f"{self._claude_store.name}.{os.getpid()}.tmp")
         try:
             if p is None:
                 self._claude_store.unlink(missing_ok=True)
                 return
             self._claude_store.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self._claude_store.with_suffix(".tmp")
             tmp.write_text(json.dumps({"measured_at": p.measured_at, "plan": p.plan,
-                                       "buckets": [asdict(b) for b in p.buckets]}))
+                                       "buckets": [asdict(b) for b in p.buckets]}, allow_nan=False))
+            os.chmod(tmp, 0o600)
             os.replace(tmp, self._claude_store)
-        except OSError:
-            pass
+        except (OSError, ValueError):
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def _encode(self, p: Provider) -> dict:
         out = asdict(p)

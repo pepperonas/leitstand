@@ -33,9 +33,15 @@ stop_agent() {
     done
 }
 
+if [ $# -gt 1 ] || { [ $# -eq 1 ] && [ "$1" != "--uninstall" ]; }; then
+    echo "usage: $0 [--uninstall]" >&2
+    exit 2
+fi
+
 if [ "${1:-}" = "--uninstall" ] && [ "$OS" != Darwin ]; then
-    rm -f "$LAUNCHER"
+    rm -f "$LAUNCHER" "$DATA/usage-history.json" "$DATA/claude-last.json"
     rm -rf "$VENV"
+    rmdir "$DATA" 2>/dev/null || true
     echo "uninstalled"
     exit 0
 fi
@@ -44,9 +50,15 @@ if [ "${1:-}" = "--uninstall" ]; then
     stop_agent
     rm -f "$PLIST" "$LAUNCHER"
     rm -rf "$VENV"
-    rm -f "$DATA/iterm.sock"
+    rm -f "$DATA/iterm.sock" "$DATA/usage-history.json" "$DATA/claude-last.json"
+    rmdir "$DATA" 2>/dev/null || true
     echo "uninstalled (log kept: $LOG)"
     exit 0
+fi
+
+# Stop the KeepAlive LaunchAgent before rebuilding or upgrading the venv on macOS.
+if [ "$OS" = Darwin ]; then
+    stop_agent
 fi
 
 # A Homebrew Python upgrade leaves a venv with a dangling interpreter: rebuild it.

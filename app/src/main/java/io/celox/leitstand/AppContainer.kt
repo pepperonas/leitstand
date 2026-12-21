@@ -12,6 +12,7 @@ import io.celox.leitstand.status.AgentTileService
 import io.celox.leitstand.status.AgentWidget
 import io.celox.leitstand.iterm.AgentExcerpt
 import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.iterm.PromptDrafts
 import io.celox.leitstand.iterm.PromptExcerpt
 import io.celox.leitstand.notify.AgentNotifications
 import io.celox.leitstand.notify.UsageNotifications
@@ -112,6 +113,9 @@ class AppContainer(context: Context) {
     /** Last known AI tool quota snapshot per host for instant 0 ms backdrop & strip rendering. */
     val usageCache: UsageCache by lazy { UsageCache(appContext) }
 
+    /** Unsent prompt drafts per `(hostId, tabId)` kept in memory across screen navigation. */
+    val promptDrafts: PromptDrafts = PromptDrafts()
+
     /**
      * Whether the app is in front (set by the process lifecycle). In front everything updates
      * quickly; behind it the helper polls slowly and the limits are read seldom.
@@ -151,6 +155,8 @@ class AppContainer(context: Context) {
     /** Preference for enabling/disabling the animated usage background. */
     val backdropPrefs: BackdropPrefs by lazy { BackdropPrefs(appContext) }
 
+    private val waitingExcerptJobs = java.util.concurrent.ConcurrentHashMap<Pair<Long, String>, kotlinx.coroutines.Job>()
+
     private val supervisorLazy: Lazy<BackgroundSupervisor> = lazy {
         BackgroundSupervisor(
             scope = processScope,
@@ -159,15 +165,20 @@ class AppContainer(context: Context) {
             onServiceState = { banner -> SessionService.sync(appContext, banner) },
             onAgentWaiting = { hostId, tab ->
                 if (notificationPrefs.agentWaiting.value) {
-                    notifyWithExcerpt(hostId, tab, PromptExcerpt::question, AgentNotifications::waiting)
+                    notifyWaitingWithExcerpt(hostId, tab)
                 }
             },
             onAgentDone = { hostId, tab ->
+                val prevWaiting = waitingExcerptJobs.remove(hostId to tab.id)
+                prevWaiting?.cancel()
                 if (notificationPrefs.agentDone.value) {
-                    notifyWithExcerpt(hostId, tab, PromptExcerpt::summary, AgentNotifications::done)
+                    notifyDoneWithExcerpt(hostId, tab, prevWaiting)
                 }
             },
-            onAgentLeftWaiting = { hostId, tab -> AgentNotifications.cancelWaiting(appContext, hostId, tab.id) },
+            onAgentLeftWaiting = { hostId, tab ->
+                waitingExcerptJobs.remove(hostId to tab.id)?.cancel()
+                AgentNotifications.cancelWaiting(appContext, hostId, tab.id)
+            },
             onSummary = agentStatus::update,
         ).also { sup ->
             if (registryLazy.isInitialized()) sup.attachRegistry(bridgeRegistry)
@@ -175,24 +186,54 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Holds the background bridge open while fetching the tab's screen so a last-running agent
-     * transitioning to Waiting/Done after the 30 s grace period does not close its own bridge
-     * before `history` returns.
+     * Holds the background bridge open while fetching the waiting tab's screen, cancelling any
+     * superseded waiting fetch for the same tab and skipping the notification if the agent moved on
+     * or the app returned to the foreground before `history` completed.
      */
-    private fun notifyWithExcerpt(
-        hostId: Long,
-        tab: ItermTab,
-        read: (List<String>) -> AgentExcerpt,
-        post: (Context, Long, ItermTab, AgentExcerpt) -> Unit,
-    ) {
+    private fun notifyWaitingWithExcerpt(hostId: Long, tab: ItermTab) {
+        val key = hostId to tab.id
+        val prev = waitingExcerptJobs.remove(key)
+        prev?.cancel()
         val release = if (supervisorLazy.isInitialized()) backgroundSupervisor.hold() else ({})
-        processScope.launch {
+        val job = processScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            var stillWaiting = true
             val excerpt = try {
-                excerptOf(hostId, tab.id, read)
+                prev?.join()
+                excerptOf(hostId, tab.id, PromptExcerpt::question).also {
+                    val st = if (registryLazy.isInitialized()) bridgeRegistry.bridge(hostId)?.state?.value else null
+                    if (st is io.celox.leitstand.iterm.BridgeState.Ready) {
+                        val liveTab = st.tabs.firstOrNull { it.id == tab.id }
+                        stillWaiting = liveTab?.status == io.celox.leitstand.iterm.Status.Waiting
+                    }
+                }
             } finally {
                 release()
             }
-            post(appContext, hostId, tab, excerpt)
+            if (stillWaiting && !appInFront.value) {
+                AgentNotifications.waiting(appContext, hostId, tab, excerpt)
+            }
+        }
+        waitingExcerptJobs[key] = job
+        job.invokeOnCompletion { waitingExcerptJobs.remove(key, job) }
+        job.start()
+    }
+
+    /**
+     * Holds the background bridge open while fetching a finished agent's screen, awaiting any
+     * cancelled waiting-excerpt `history` request first so the bridge slot for `tab.id` is free.
+     */
+    private fun notifyDoneWithExcerpt(hostId: Long, tab: ItermTab, prevWaiting: kotlinx.coroutines.Job?) {
+        val release = if (supervisorLazy.isInitialized()) backgroundSupervisor.hold() else ({})
+        processScope.launch {
+            val excerpt = try {
+                prevWaiting?.join()
+                excerptOf(hostId, tab.id, PromptExcerpt::summary)
+            } finally {
+                release()
+            }
+            if (!appInFront.value) {
+                AgentNotifications.done(appContext, hostId, tab, excerpt)
+            }
         }
     }
 
