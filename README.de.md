@@ -397,7 +397,8 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
 - Für die Kontingente fragt der Hilfsdienst (nicht das Handy) Anthropics Nutzungs-Endpunkt mit
   Claude Codes eigener Anmeldung aus dem Schlüsselbund, höchstens alle 5 Minuten und nur solange
   die App offen ist. Die Anmeldung bleibt auf dem Rechner; aufs Handy kommen nur Prozentwerte und
-  Zeiten.
+  Zeiten. Den letzten Stand je Host behält es, damit die Übersicht beim nächsten Start sofort da
+  ist.
 - Widget und Kachel zeigen nur Zahlen. Benachrichtigungen zeigen auf dem Sperrbildschirm nur
   ihren Titel, und ihre Antwortknöpfe verlangen ein entsperrtes Handy.
 - Eine Sicherheitslücke melden: [SECURITY.md](SECURITY.md).

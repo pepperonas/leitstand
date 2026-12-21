@@ -375,7 +375,8 @@ over single files.
   of the SSH connection.
 - For the usage limits the helper (not the phone) asks Anthropic's usage endpoint with Claude
   Code's own sign-in from the keychain, at most every 5 minutes and only while the app is open.
-  The sign-in stays on the computer; the phone receives percentages and times only.
+  The sign-in stays on the computer; the phone receives percentages and times only, and keeps the
+  last of them per host so the overview appears at once on the next start.
 - Widget and tile show numbers only. Notifications show only their title on the lock screen, and
   their answer buttons need an unlocked phone.
 - Reporting a vulnerability: [SECURITY.md](SECURITY.md).

@@ -10,9 +10,11 @@ At 0%, the host card shows when the model group becomes available again. If seve
 
 Tap **Remaining limits** on a host. The first suggestion shows the model group with the most relative room. Tap a provider for its reset times, individual limits and history. **How to read these limits** opens the guide.
 
+The phone keeps the last reading per host, so the strip and the background appear at once when the app starts, before the helper answers. A kept reading keeps its original time, so an old value stays marked as old until a new reading replaces it.
+
 ## Session list and tab picker
 
-Grey icons with an empty quota label mark exhausted limits. You can still open the session. If only some models are out of quota, other groups still have room. At 20% left a hint appears in amber, at 5% in red. A single percentage is shown across groups only if their reserves agree. The reset time covers all exhausted groups. Last known readings never grey out a session.
+Grey icons with an empty quota label mark exhausted limits. You can still open the session. If only some models are out of quota, other groups still have room. While a limit still has room, the row shows no percentage: the numbers live in the strip on the host card and in the quota overview. The reset time covers all exhausted groups. Last known readings never grey out a session.
 
 <img src="screenshots/en-usage.webp" width="350" alt="Sample showing one available and one exhausted Antigravity group">
 

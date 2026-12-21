@@ -10,9 +10,11 @@ Bei 0 % zeigt die Host-Karte direkt unter der Modellgruppe, wann sie wieder frei
 
 Tippe auf der Host-Karte auf **Freie Kontingente**. Oben siehst du die Modellgruppe mit der größten relativen Reserve. Tippe auf die Karte eines Anbieters für einzelne Limits, Reset-Zeiten und Verlauf. **So liest du die Kontingente** öffnet die Kurzanleitung.
 
+Das Handy merkt sich den letzten Stand je Host. Streifen und Hintergrund erscheinen deshalb sofort beim Start, noch bevor der Hilfsdienst antwortet. Ein gemerkter Stand behält seine ursprüngliche Uhrzeit; ein alter Wert bleibt also als alt gekennzeichnet, bis eine neue Messung ihn ersetzt.
+
 ## Sessionliste und Tab-Wechsler
 
-Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session bleibt bedienbar. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind. Ab 20 % Rest siehst du einen gelben Hinweis, ab 5 % einen roten. Bei mehreren Modellgruppen erscheint ein exakter Wert nur bei gleicher Reserve. Die Uhrzeit bei „Leer“ berücksichtigt alle betroffenen Gruppen. „Nur letzter Stand“ ist keine Sperre.
+Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session bleibt bedienbar. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind. Solange ein Limit noch Reserve hat, zeigt die Zeile keinen Prozentwert: Die Zahlen stehen im Streifen der Host-Karte und in der Kontingentübersicht. Die Uhrzeit bei „Leer“ berücksichtigt alle betroffenen Gruppen. „Nur letzter Stand“ ist keine Sperre.
 
 <img src="screenshots/de-usage.webp" width="350" alt="Beispiel mit einer freien und einer ausgeschöpften Antigravity-Gruppe">
 
