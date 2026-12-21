@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.20.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1024-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-23.7k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.21.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1026-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-24.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-15.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -109,12 +109,14 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   und welche Modellgruppe den größten freien Anteil im engsten Limit haben. Tippe auf eine
   Karte für Reset-Zeiten, Verlauf und Prognose. [So liest du die Werte](docs/kontingente.md).
   Die optionalen Warnungen melden 80 % Verbrauch und ein ausgeschöpftes Limit.
-  Der Hintergrund der Hostliste und der Kontingentübersicht zeigt dasselbe auf einen Blick, 1:1 wie
-  in der stocks-App: Viel Reserve (> 20 %) leuchtet von oben in Smaragd-Mint und warmem Gold mit
-  Lichtstrahlen und Bokeh-Funken, knappes Kontingent (≤ 20 %) brennt von unten mit Glut und rot
-  pulsierendem Rand; hat ein Agent noch Platz, während ein anderer heißläuft, treffen beide Welten
-  entlang der atmenden S-Wellen-Energienaht unter leicht transluzenten Karten aufeinander. Mit
-  „Animationen entfernen“ oder im Energiesparmodus steht das Bild still.
+  Der Hintergrund der Hostliste und der Kontingentübersicht zeigt alle aktiven Provider gleichzeitig
+  in einem organischen Drei-Zellen-Y-Wellen-Feld im Stil der stocks-App (Claude oben-links, Codex
+  oben-rechts, Antigravity unten): Jede Zelle wächst oder schrumpft mit ihrem freien Kontingent,
+  zeigt das dezent in Markenfarbe getönte Wasserzeichen-Logo des jeweiligen Providers und leuchtet
+  in Smaragd-Mint und warmem Gold (> 20 % frei) mit Lichtstrahlen und Bokeh-Funken bzw. brennt in
+  Karmin-/Orange-Magma mit aufsteigender Glut (≤ 20 % frei). Mit „Animationen entfernen“ oder im
+  Energiesparmodus steht das Bild still; unter Einstellungen → Darstellung lässt sich die
+  Hintergrund-Animation komplett deaktivieren.
   Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session bleibt bedienbar. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind.
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen

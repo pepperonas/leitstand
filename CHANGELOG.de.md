@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.21.0] - 2026-12-21
+
+- Neuer Schalter **„Hintergrund-Animation“** unter **Einstellungen → Darstellung** (`BackdropPrefs`), mit dem sich der animierte Kontingent-Hintergrund hinter der Hostliste und im Kontingent-Blatt jederzeit komplett deaktivieren und wieder einschalten lässt.
+- `UsageBackdrop` auf ein organisches **3-Zellen-Y-Wellen-Feld** für **alle drei Provider gleichzeitig** erweitert (Claude oben-links, Codex oben-rechts, Antigravity unten; bei zwei aktiven Providern S-Wellen-Split, bei einem Vollbild): Jede Zelle atmet und verändert ihre Fläche dynamisch je nach verbleibendem Kontingent, leuchtet im Stocks-Stil in Smaragdgrün/Gold (`> 20 %` frei) bzw. brennt als Karmin-/Orange-Magma mit aufsteigender Glut (`≤ 20 %` frei) im Tempo des aktuellen Verbrauchs und zeigt im Zentrum jeder Sektion das hochauflösende Vektor-Wasserzeichen-Logo des jeweiligen Providers dezent in seiner Markenfarbe.
+
 ## [0.20.0] - 2026-12-21
 
 - Die wiederholte Prozentanzeige (`Noch 88 % frei` samt kleinem Balken) aus den einzelnen Session-Karten entfernt: Session-Zeilen bleiben damit ruhig und einheitlich (nur echte „Kontingent aufgebraucht“-Warnungen erscheinen an der Zeile; die freien Prozente stehen gesammelt im Kontingent-Streifen der Hostkarte und im Kontingent-Blatt).

@@ -255,7 +255,10 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
 fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, modifier: Modifier = Modifier) {
     val entries = Availability.sorted(providers, now)
     var help by rememberSaveable { mutableStateOf(false) }
-    val sheetBlobs = remember(providers, now) { UsageBackdrop.fromProviders(providers, now) }
+    val backdropEnabled = rememberBackdropEnabled()
+    val sheetBlobs = remember(providers, now, backdropEnabled) {
+        if (backdropEnabled) UsageBackdrop.fromProviders(providers, now) else emptyList()
+    }
     val sheetBase = MaterialTheme.colorScheme.surfaceContainerLow
     val dark = sheetBase.luminance() < 0.5f
     val motion = rememberBackdropMotion()

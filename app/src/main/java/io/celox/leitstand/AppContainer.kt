@@ -41,6 +41,7 @@ import io.celox.leitstand.keys.KeyFactory
 import io.celox.leitstand.keys.KeyVault
 import io.celox.leitstand.session.BackgroundSupervisor
 import io.celox.leitstand.session.NotificationPrefs
+import io.celox.leitstand.ui.usage.BackdropPrefs
 import io.celox.leitstand.session.SessionManager
 import io.celox.leitstand.session.SessionService
 import io.celox.leitstand.session.TerminalBackendFactory
@@ -146,6 +147,9 @@ class AppContainer(context: Context) {
 
     /** Preferences for background agent notifications (waiting / finished). */
     val notificationPrefs: NotificationPrefs by lazy { NotificationPrefs(appContext) }
+
+    /** Preference for enabling/disabling the animated usage background. */
+    val backdropPrefs: BackdropPrefs by lazy { BackdropPrefs(appContext) }
 
     private val supervisorLazy: Lazy<BackgroundSupervisor> = lazy {
         BackgroundSupervisor(

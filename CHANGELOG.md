@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.21.0] - 2026-12-21
+
+- Added a **Background animation** toggle under **Settings → Appearance** (`BackdropPrefs`) to turn the animated usage background behind the host list and quota overview completely on or off.
+- Redesigned `UsageBackdrop` to animate **all three providers simultaneously** in an organic **120° 3-cell Y-wave Voronoi field** (Claude top-left, Codex top-right, Antigravity bottom; 2-cell S-wave for two active providers, full screen for one): each provider's cell expands or contracts dynamically with its remaining quota, glows in Stocks emerald/gold (`> 20 %` free) or erupts into crimson-orange magma with rising embers (`≤ 20 %` free) at its live burn pace, and displays the provider's high-resolution vector watermark emblem subtly tinted in its brand colour inside its territory.
+
 ## [0.20.0] - 2026-12-21
 
 - Removed the repeated remaining-percentage mini-bars (`88 % left`) from individual session rows so every session card stays clean and uniform (only actual exhausted/partial quota warnings appear on a row, while full per-tool quotas live in the host card strip and quota sheet).

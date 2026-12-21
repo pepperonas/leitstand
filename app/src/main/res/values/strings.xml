@@ -164,6 +164,9 @@
     <string name="agent_wait_notification_title">%1$s is waiting</string>
     <string name="agent_done_channel_name">Finished agents</string>
     <string name="agent_done_notification_title">%1$s is done</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_backdrop_title">Background animation</string>
+    <string name="settings_backdrop_hint">Animates remaining provider quotas and logos behind the host list and quota overview.</string>
     <string name="settings_notifications">Notifications</string>
     <string name="notifications_waiting_title">When an agent is waiting</string>
     <string name="notifications_waiting_hint">Notifies in the background when a running agent asks for confirmation or input.</string>

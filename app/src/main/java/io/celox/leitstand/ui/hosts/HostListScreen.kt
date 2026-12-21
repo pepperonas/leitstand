@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.luminance
 import io.celox.leitstand.ui.usage.BackdropBlob
 import io.celox.leitstand.ui.usage.UsageBackdrop
 import io.celox.leitstand.ui.usage.quotaClock
+import io.celox.leitstand.ui.usage.rememberBackdropEnabled
 import io.celox.leitstand.ui.usage.rememberBackdropMotion
 import io.celox.leitstand.ui.usage.usageBackdrop
 import android.content.pm.PackageManager
@@ -242,8 +243,9 @@ fun HostListScreen(
     }
 
     val quotaNow = quotaClock()
-    val backdropBlobs = remember(usage, quotaNow) {
-        UsageBackdrop.blobs(usage, quotaNow)
+    val backdropEnabled = rememberBackdropEnabled()
+    val backdropBlobs = remember(usage, quotaNow, backdropEnabled) {
+        if (backdropEnabled) UsageBackdrop.blobs(usage, quotaNow) else emptyList()
     }
     val backdropBase = MaterialTheme.colorScheme.background
     val backdropDark = backdropBase.luminance() < 0.5f

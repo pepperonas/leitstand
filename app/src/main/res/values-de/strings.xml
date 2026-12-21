@@ -151,6 +151,9 @@
     <string name="agent_wait_notification_title">%1$s wartet</string>
     <string name="agent_done_channel_name">Fertige Agenten</string>
     <string name="agent_done_notification_title">%1$s ist fertig</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_backdrop_title">Hintergrund-Animation</string>
+    <string name="settings_backdrop_hint">Animiert die freien Kontingente und Logos der Provider hinter der Hostliste und Kontingentübersicht.</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="notifications_waiting_title">Wenn ein Agent wartet</string>
     <string name="notifications_waiting_hint">Meldet im Hintergrund, sobald ein laufender Agent eine Freigabe oder Eingabe braucht.</string>

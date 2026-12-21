@@ -173,18 +173,39 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `backdrop animation switch defaults to on and persists toggle`() {
+        val prefs = app.container.backdropPrefs
+        prefs.setEnabled(true)
+        show()
+        compose.onNodeWithText(s(R.string.settings_appearance)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(BACKDROP_ANIMATION_SWITCH_TAG).performScrollTo().assertIsOn().performClick()
+        compose.onNodeWithTag(BACKDROP_ANIMATION_SWITCH_TAG).assertIsOff()
+        assertEquals(false, prefs.enabled.value)
+        compose.onNodeWithTag(BACKDROP_ANIMATION_SWITCH_TAG).performClick()
+        compose.onNodeWithTag(BACKDROP_ANIMATION_SWITCH_TAG).assertIsOn()
+        assertEquals(true, prefs.enabled.value)
+    }
+
+    @Test
     fun `back goes back`() {
         show()
         compose.onNodeWithContentDescription(s(R.string.back)).performClick()
         assertEquals(1, backs)
     }
 
-    /** Work first (agents, shortcuts), then what reaches and protects you, then the app itself. */
+    /** Work first (agents, shortcuts), then appearance, what reaches and protects you, then the app itself. */
     @Test
     fun `the cards come in the order of use`() {
         show()
-        val order = listOf(R.string.settings_agents, R.string.settings_shortcuts, R.string.settings_notifications,
-            R.string.settings_security, R.string.settings_updates, R.string.settings_about)
+        val order = listOf(
+            R.string.settings_agents,
+            R.string.settings_shortcuts,
+            R.string.settings_appearance,
+            R.string.settings_notifications,
+            R.string.settings_security,
+            R.string.settings_updates,
+            R.string.settings_about,
+        )
         val tops = order.map { compose.onNodeWithText(s(it)).fetchSemanticsNode().positionInRoot.y }
         assertEquals(tops.sorted(), tops)
         assertEquals("no two cards in one place", tops.size, tops.toSet().size)

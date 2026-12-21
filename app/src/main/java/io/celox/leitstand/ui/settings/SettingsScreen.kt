@@ -46,6 +46,7 @@ import io.celox.leitstand.agents.AgentCommands
 import io.celox.leitstand.security.AppLock
 import io.celox.leitstand.container
 import io.celox.leitstand.session.NotificationPrefs
+import io.celox.leitstand.ui.usage.BackdropPrefs
 import io.celox.leitstand.update.UpdateControls
 import kotlinx.coroutines.launch
 
@@ -61,6 +62,7 @@ fun SettingsScreen(
     controls: UpdateControls = LocalContext.current.container.updateControls,
     agentCommands: AgentCommands = LocalContext.current.container.agentCommands,
     notificationPrefs: NotificationPrefs = LocalContext.current.container.notificationPrefs,
+    backdropPrefs: BackdropPrefs = LocalContext.current.container.backdropPrefs,
     appLock: AppLock = LocalContext.current.container.appLock,
     shortcuts: Shortcuts = LocalContext.current.container.shortcuts,
 ) {
@@ -123,6 +125,7 @@ fun SettingsScreen(
             // (notifications), what protects it (lock), then app maintenance and about.
             SettingsCard(stringResource(R.string.settings_agents)) { AgentCommandsSection(agentCommands) }
             SettingsCard(stringResource(R.string.settings_shortcuts)) { ShortcutsSection(shortcuts) }
+            SettingsCard(stringResource(R.string.settings_appearance)) { AppearanceSection(backdropPrefs) }
             SettingsCard(stringResource(R.string.settings_notifications)) { NotificationsSection(notificationPrefs, onOpenFailed) }
             SettingsCard(stringResource(R.string.settings_security)) { SecuritySection(appLock) }
             SettingsCard(stringResource(R.string.settings_updates)) { UpdateSection(controls, onOpenFailed) }

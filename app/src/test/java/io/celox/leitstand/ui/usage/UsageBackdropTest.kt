@@ -174,37 +174,58 @@ class UsageBackdropTest {
         assertTrue(busy.speed > 3f * rest.speed)
     }
 
-    @Test fun layoutSplitsHealthyLeftAgainstBurningRightLikeStocks() {
-        val split = UsageBackdrop.layout(
+    @Test fun layoutAssignsOneTwoOrThreeLivingCellsScaledByRemainingQuota() {
+        val single = UsageBackdrop.layout(
+            listOf(BackdropBlob(Tool.Claude, free = 0.75f, pace = 0.1f, fresh = true)),
+        )!!
+        assertFalse(single.split)
+        assertEquals(1, single.cells.size)
+        assertEquals(Tool.Claude, single.cells.single().tool)
+
+        val three = UsageBackdrop.layout(
             listOf(
                 BackdropBlob(Tool.Claude, free = 0.29f, pace = 0.2f, fresh = true),
                 BackdropBlob(Tool.Codex, free = 0.14f, pace = 0.8f, fresh = true),
                 BackdropBlob(Tool.Agy, free = 0.80f, pace = 0.1f, fresh = true),
             ),
         )!!
-        assertTrue(split.split)
-        assertEquals(BackdropMood.Bloom, split.left.mood)
-        assertEquals(BackdropMood.Fire, split.right.mood)
+        assertTrue(three.split)
+        assertEquals(listOf(Tool.Claude, Tool.Codex, Tool.Agy), three.cells.map { it.tool })
+        assertEquals(BackdropMood.Bloom, three.cells[0].mood)
+        assertEquals(BackdropMood.Fire, three.cells[1].mood)
+        assertEquals(BackdropMood.Bloom, three.cells[2].mood)
+        assertTrue("higher remaining quota gets larger territory weight", three.cells[2].weight > three.cells[0].weight)
+        assertTrue("higher remaining quota gets larger territory weight", three.cells[0].weight > three.cells[1].weight)
 
-        val unified = UsageBackdrop.layout(
-            listOf(
-                BackdropBlob(Tool.Claude, free = 0.88f, pace = 0f, fresh = true),
-                BackdropBlob(Tool.Codex, free = 0.50f, pace = 0f, fresh = true),
-                BackdropBlob(Tool.Agy, free = 0.71f, pace = 0f, fresh = true),
-            ),
-        )!!
-        assertFalse(unified.split)
-        assertEquals(BackdropMood.Bloom, unified.left.mood)
-
-        val allFire = UsageBackdrop.layout(
+        val two = UsageBackdrop.layout(
             listOf(
                 BackdropBlob(Tool.Claude, free = 0.10f, pace = 0f, fresh = true),
-                BackdropBlob(Tool.Codex, free = 0f, pace = 0.9f, fresh = true),
+                BackdropBlob(Tool.Codex, free = 0.85f, pace = 0.3f, fresh = true),
             ),
         )!!
-        assertFalse(allFire.split)
-        assertEquals(BackdropMood.Fire, allFire.left.mood)
-        assertEquals(1f, allFire.left.intensity, 0.001f)
+        assertTrue(two.split)
+        assertEquals(listOf(Tool.Codex, Tool.Claude), two.cells.map { it.tool })
+        assertEquals(BackdropMood.Bloom, two.left.mood)
+        assertEquals(BackdropMood.Fire, two.right.mood)
+    }
+
+    @Test fun threeProviderYWaveFieldRendersEachCellMoodAndProviderLogos() {
+        val base = Color(0xFF101418)
+        val blobs = listOf(
+            BackdropBlob(Tool.Claude, free = 0.88f, pace = 0.2f, fresh = true), // Top-Left: Bloom
+            BackdropBlob(Tool.Codex, free = 0.05f, pace = 0.7f, fresh = true),  // Top-Right: Fire
+            BackdropBlob(Tool.Agy, free = 0.72f, pace = 0.1f, fresh = true),    // Bottom: Bloom
+        )
+        compose.setContent {
+            Box(Modifier.size(300.dp).testTag("bd3").usageBackdrop(blobs, base, dark = true, animate = false))
+        }
+        val px = compose.onNodeWithTag("bd3").captureToImage().toPixelMap()
+        val topLeft = px[px.width / 6, px.height / 6]
+        val topRightFire = px[px.width * 5 / 6, px.height * 2 / 5]
+        val bottom = px[px.width / 2, px.height * 4 / 5]
+        assertTrue("Claude top-left cell glows emerald ($topLeft)", topLeft.green > topLeft.red + 0.03f)
+        assertTrue("Codex top-right cell burns crimson ($topRightFire)", topRightFire.red > topRightFire.green + 0.05f)
+        assertTrue("Antigravity bottom cell glows above base ($bottom)", bottom.green > base.green + 0.02f || bottom.blue > base.blue + 0.02f)
     }
 
     @Test fun stocksCardBorderIsEmeraldInBloomAndOrangeRedInFire() {
