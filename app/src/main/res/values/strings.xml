@@ -538,6 +538,10 @@
     <string name="session_low">%1$s left</string>
     <string name="session_reset">0 %% left · resets %1$s</string>
     <string name="session_empty" formatted="false">0 % left · Out of quota</string>
+    <string name="row_quota_empty">Out of quota</string>
+    <string name="row_quota_back">Out of quota · back %1$s</string>
+    <string name="row_quota_outdated">Out of quota · reading outdated</string>
+    <string name="row_quota_partial">%1$s out · others free</string>
     <string name="quota_best">Highest remaining percentage</string>
     <string name="quota_low">Little room left</string>
     <string name="quota_next">Resets in %1$s · %2$s</string>

@@ -524,6 +524,10 @@
     <string name="session_low">Noch %1$s frei</string>
     <string name="session_reset">0 %% frei · wieder ab %1$s</string>
     <string name="session_empty" formatted="false">0 % frei · Kontingent aufgebraucht</string>
+    <string name="row_quota_empty">Kontingent aufgebraucht</string>
+    <string name="row_quota_back">Aufgebraucht · wieder ab %1$s</string>
+    <string name="row_quota_outdated">Aufgebraucht · Stand veraltet</string>
+    <string name="row_quota_partial">%1$s aufgebraucht · Rest frei</string>
     <string name="quota_best">Größter freier Anteil</string>
     <string name="quota_low">Nur noch wenig frei</string>
     <string name="quota_next">Neues Kontingent in %1$s · %2$s</string>

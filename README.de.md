@@ -16,7 +16,7 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
 [![version](https://img.shields.io/badge/version-0.21.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1026-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1027-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-24.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-15.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
@@ -117,7 +117,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Karmin-/Orange-Magma mit aufsteigender Glut (≤ 20 % frei). Mit „Animationen entfernen“ oder im
   Energiesparmodus steht das Bild still; unter Einstellungen → Darstellung lässt sich die
   Hintergrund-Animation komplett deaktivieren.
-  Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session bleibt bedienbar. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind.
+  Eine Zeile nennt nur, was ihre Session aufhält, immer in derselben Form: ein farbiger Punkt und eine Zeile. Rot **Aufgebraucht · wieder ab 04:58** (oder **· Stand veraltet** bei altem Stand), gelb **Gemini Models aufgebraucht · Rest frei**, wenn nur einzelne Modelle leer sind. Die Session bleibt in jedem Fall bedienbar.
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen
   weiter, wenn du das Handy drehst oder zur Hostliste zurückgehst.

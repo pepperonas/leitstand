@@ -81,6 +81,38 @@ class ItermTabsSectionTest {
         compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).assertDoesNotExist()
     }
 
+    /**
+     * Every quota hint on a session row has the same form: a dot coloured by severity and one line
+     * "<state> · <detail>", never a percentage (the numbers live in the host card strip).
+     */
+    @Test fun everyQuotaHintOnARowHasTheSameForm() {
+        var quota by mutableStateOf<SessionQuota?>(SessionQuota.Empty(null))
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) { TabRow(tab("A", 0, 0, Status.Done), onClick = {}, quota = quota) }
+        }
+        val readyAt = java.util.Calendar.getInstance().apply {
+            add(java.util.Calendar.HOUR_OF_DAY, 3); set(java.util.Calendar.MINUTE, 58)
+        }.timeInMillis
+        val texts = mutableListOf<String>()
+        listOf(
+            SessionQuota.Empty(null), SessionQuota.Empty(readyAt),
+            SessionQuota.LastEmpty, SessionQuota.Partial("Gemini Models"),
+        ).forEach { q ->
+            quota = q
+            compose.onNodeWithTag(quotaMeterTag("A"), useUnmergedTree = true).assertExists()
+            val text = compose.onAllNodes(androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(itermTabTag("A"))),
+                useUnmergedTree = true).fetchSemanticsNodes()
+                .flatMap { it.config.getOrElseNullable(SemanticsProperties.Text) { null }.orEmpty() }
+                .map { it.text }.single { it != "title A" && !it.startsWith("/") && !it.contains("…/") && it != "done" }
+            texts += text
+            assertTrue("no percentage on a row: $text", '%' !in text)
+        }
+        assertEquals("Out of quota", texts[0])
+        assertTrue(texts[1], texts[1].startsWith("Out of quota · back "))
+        assertEquals("Out of quota · reading outdated", texts[2])
+        assertEquals("Gemini Models out · others free", texts[3])
+    }
+
     @Test fun tabsFollowItermsOrderAndWaitingOnesAreCounted() {
         // Unsorted on purpose: the section must not rely on the bridge's order.
         val tabs = listOf(
@@ -284,9 +316,9 @@ class ItermTabsSectionTest {
             ItermTabsSection(BridgeState.Ready(tabs), host = "mac", onOpenTab = { opened = it.id },
                 onRetry = {}, usage = usage)
         }
-        compose.onNodeWithText("0 % left · Out of quota").performClick()
+        compose.onNodeWithText("Out of quota").performClick()
         assertEquals("A", opened)
         usage = listOf(provider.copy(buckets = listOf(provider.buckets.first().copy(used = 0.1f))))
-        compose.onNodeWithText("0 % left · Out of quota").assertDoesNotExist()
+        compose.onNodeWithText("Out of quota").assertDoesNotExist()
     }
 }

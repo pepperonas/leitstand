@@ -14,7 +14,7 @@ The phone keeps the last reading per host, so the strip and the background appea
 
 ## Session list and tab picker
 
-Grey icons with an empty quota label mark exhausted limits. You can still open the session. If only some models are out of quota, other groups still have room. While a limit still has room, the row shows no percentage: the numbers live in the strip on the host card and in the quota overview. The reset time covers all exhausted groups. Last known readings never grey out a session.
+A row names only what stops its session, always in the same form: a coloured dot and one line. Red **Out of quota · back 04:58** (or **· reading outdated** when the reading is old), amber **Gemini Models out · others free** when only some models are exhausted. The session stays open either way. While a limit still has room, the row shows no percentage: the numbers live in the strip on the host card and in the quota overview. The reset time covers all exhausted groups. Last known readings never grey out a session.
 
 <img src="screenshots/en-usage.webp" width="350" alt="Sample showing one available and one exhausted Antigravity group">
 

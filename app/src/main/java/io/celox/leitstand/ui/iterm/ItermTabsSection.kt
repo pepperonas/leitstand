@@ -67,6 +67,7 @@ import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.iterm.ProviderUsage
 import io.celox.leitstand.usage.Availability
 import io.celox.leitstand.usage.SessionQuota
+import io.celox.leitstand.usage.UsageLevel
 import io.celox.leitstand.usage.sessionQuota
 import io.celox.leitstand.usage.UsageMath
 import io.celox.leitstand.ui.usage.UsageFormat
@@ -442,47 +443,32 @@ internal fun sessionQuotas(usage: List<ProviderUsage>?): Map<Tool, SessionQuota?
 
 @Composable
 private fun QuotaHint(quota: SessionQuota, id: String) {
+    // One form for every hint on a row: a dot in the severity colour and one line "<state> · <detail>".
+    // No percentage and no bar — the numbers live in the host card's strip; a row only says what
+    // stops this session, and when that ends.
     val label = when (quota) {
         SessionQuota.Old -> stringResource(R.string.quota_old)
-        SessionQuota.LastEmpty -> stringResource(R.string.last_empty)
-        is SessionQuota.Partial -> stringResource(R.string.session_partial, quota.models)
+        SessionQuota.LastEmpty -> stringResource(R.string.row_quota_outdated)
+        is SessionQuota.Partial -> stringResource(R.string.row_quota_partial, quota.models)
         is SessionQuota.Meter -> stringResource(R.string.session_low, UsageFormat.remaining(quota.used))
         is SessionQuota.Empty -> quota.readyAt?.let {
             val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
-            stringResource(R.string.session_reset, UsageFormat.moment(it, System.currentTimeMillis(), h24))
-        } ?: stringResource(R.string.session_empty)
-    }
-    // One form for every state: a small bar (what is left) and its text. Nothing is drawn behind
-    // the title, and an empty quota is the same bar, empty, with the text in the error colour.
-    val remaining = when (quota) {
-        is SessionQuota.Meter -> quota.remaining
-        is SessionQuota.Empty, is SessionQuota.Partial -> 0f
-        else -> null
+            stringResource(R.string.row_quota_back, UsageFormat.moment(it, System.currentTimeMillis(), h24))
+        } ?: stringResource(R.string.row_quota_empty)
     }
     val color = when (quota) {
+        is SessionQuota.Empty, SessionQuota.LastEmpty -> levelColor(UsageLevel.Critical)
+        is SessionQuota.Partial -> levelColor(UsageLevel.Warn)
         is SessionQuota.Meter -> levelColor(UsageMath.level(quota.used))
-        is SessionQuota.Partial, is SessionQuota.Empty -> MaterialTheme.colorScheme.error
-        SessionQuota.LastEmpty -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        SessionQuota.Old -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (remaining != null) QuotaMeter(remaining, color, Modifier.testTag(quotaMeterTag(id)))
+        androidx.compose.foundation.Canvas(Modifier.size(8.dp).testTag(quotaMeterTag(id))) { drawCircle(color) }
         Text(label, color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
-/** Test tag of the small quota bar in the tab row [id]. */
+/** Test tag of the quota dot in the tab row [id]. */
 fun quotaMeterTag(id: String) = "quota-meter-$id"
 
-/** A 40 × 4 dp bar: [remaining] of it in [color], the rest a faint track. */
-@Composable
-private fun QuotaMeter(remaining: Float, color: Color, modifier: Modifier = Modifier) {
-    val track = color.copy(alpha = 0.22f)
-    androidx.compose.foundation.Canvas(modifier.size(width = 40.dp, height = 4.dp)) {
-        val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-        drawRoundRect(track, cornerRadius = r)
-        val w = size.width * remaining.coerceIn(0f, 1f)
-        if (w > 0f) drawRoundRect(color, size = Size(maxOf(w, size.height), size.height), cornerRadius = r)
-    }
-}

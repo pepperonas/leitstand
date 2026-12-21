@@ -14,7 +14,7 @@ Das Handy merkt sich den letzten Stand je Host. Streifen und Hintergrund erschei
 
 ## Sessionliste und Tab-Wechsler
 
-Graue Symbole mit „Leer“ markieren ausgeschöpfte Kontingente. Die Session bleibt bedienbar. „Einzelne Modelle leer“ bedeutet, dass andere Modellgruppen noch frei sind. Solange ein Limit noch Reserve hat, zeigt die Zeile keinen Prozentwert: Die Zahlen stehen im Streifen der Host-Karte und in der Kontingentübersicht. Die Uhrzeit bei „Leer“ berücksichtigt alle betroffenen Gruppen. „Nur letzter Stand“ ist keine Sperre.
+Eine Zeile nennt nur, was ihre Session aufhält, immer in derselben Form: ein farbiger Punkt und eine Zeile. Rot **Aufgebraucht · wieder ab 04:58** (oder **· Stand veraltet** bei altem Stand), gelb **Gemini Models aufgebraucht · Rest frei**, wenn nur einzelne Modelle leer sind. Die Session bleibt in jedem Fall bedienbar. Solange ein Limit noch Reserve hat, zeigt die Zeile keinen Prozentwert: Die Zahlen stehen im Streifen der Host-Karte und in der Kontingentübersicht. Die Uhrzeit bei „Aufgebraucht“ berücksichtigt alle betroffenen Gruppen. „Nur letzter Stand“ ist keine Sperre.
 
 <img src="screenshots/de-usage.webp" width="350" alt="Beispiel mit einer freien und einer ausgeschöpften Antigravity-Gruppe">
 
