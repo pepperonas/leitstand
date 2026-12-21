@@ -55,7 +55,10 @@ object UsageMath {
         val reset = b.resetsAt ?: return null
         if (b.used >= FULL || b.disabled || b.note == "reset" || reset <= now) return null
         val window = if (b.window == UsageWindow.FiveHours) PACE_WINDOW_MS else PACE_WINDOW_LONG_MS
-        var pts = b.history.filter { it.time in (now - window)..now }.sortedBy { it.time }
+        val weekly = b.window == UsageWindow.Week
+        val start = if (weekly) maxOf(now - window, reset - 7 * PACE_WINDOW_LONG_MS) else now - window
+        var pts = b.history.filter { it.time in start..now && it.used in 0f..1f }
+            .associateBy { it.time }.values.sortedBy { it.time }
         val drop = pts.indices.drop(1).lastOrNull { pts[it].used < pts[it - 1].used }
         if (drop != null) pts = pts.drop(drop)
         if (pts.size < 2) return null
@@ -64,8 +67,11 @@ object UsageMath {
         val span = last.time - first.time
         if (span < PACE_MIN_SPAN_MS || now - last.time > Availability.FRESH_MS) return null
         if (last.used != b.used || (b.window != UsageWindow.FiveHours && span < PACE_WINDOW_MS)) return null
+        // Avoid projecting a single short burst across an entire week.
+        if (weekly && pts.size < 3 && span < 6 * PACE_WINDOW_MS) return null
         val perMs = (last.used - first.used).toDouble() / span
         if (perMs <= 0.0) return null
+        if ((reset - last.time) * perMs < 1.0 - b.used) return UsageForecast.LastsUntilReset
         // To the second: float shares give ±1 ms noise that would only show as a flicker.
         val at = last.time + Math.round((1.0 - b.used) / perMs / 1000.0) * 1000
         if (at <= now) return null

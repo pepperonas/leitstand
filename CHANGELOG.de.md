@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.23.0] - 2026-12-21
+
+- Wochenprognosen für Claude Code, Codex und Antigravity zeigen, ob die Reserve bis zum Reset reicht. Die Empfehlung vergleicht freie Anteile und Verbrauchstempo je Modellgruppe und nennt Datenlücken.
+
 ## [0.22.0] - 2026-12-21
 
 - **Prompt-Entwürfe bleiben pro Session erhalten (`PromptDrafts`):** Ungesendeter Text im Eingabefeld einer Session bleibt beim Zurückgehen in die Host-Übersicht sowie beim Tab-Wechsel innerhalb der Spiegelansicht pro `(hostId, tabId)` erhalten und wird erst nach erfolgreichem Senden, Leeren oder Schließen der Session verworfen.

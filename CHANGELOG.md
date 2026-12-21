@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.23.0] - 2026-12-21
+
+- Weekly forecasts for Claude Code, Codex and Antigravity show whether each allowance should last until reset. Recommendations compare available shares and usage rates by model group and flag missing data.
+
 ## [0.22.0] - 2026-12-21
 
 - **Per-session prompt draft persistence (`PromptDrafts`):** Unsent text typed into a session's prompt field in the mirror view is now kept per `(hostId, tabId)` when returning to the host overview or switching between session tabs, and cleared automatically once sent, emptied, or when the session/host is closed.

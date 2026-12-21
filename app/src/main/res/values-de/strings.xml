@@ -545,7 +545,7 @@
     <string name="quota_hide">Anleitung schließen</string>
     <string name="quota_open">Limits und Verlauf anzeigen</string>
     <string name="quota_close">Übersicht anzeigen</string>
-    <string name="quota_explain" formatted="false">Die Farbfläche in jeder Session zeigt den freien Anteil. Der graue Rest ist verbraucht. Die Empfehlung gilt nur für die genannte Modellgruppe. Bei alten oder je nach Modell unterschiedlichen Werten bleibt die Fläche neutral.\n\nJe länger der Balken, desto mehr ist frei. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt die Woche. Die Prozentwerte sagen nichts über die Anzahl möglicher Anfragen aus.\n\nFür jede Modellgruppe zählt der kleinste freie Anteil, auch bei gemeinsamen Limits. Inaktive Limits und kostenpflichtige Extras zählen nicht mit. Gelb bedeutet höchstens 20 % frei, Rot höchstens 5 %.\n\nTippe auf eine Karte für Reset-Zeiten, Verlauf und Schätzungen. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben bei Vergleich und Prognose außen vor. Ein Strich steht für einen fehlenden Wert.\n\nGrau bedeutet, dass alle gemeldeten Modellgruppen ausgeschöpft sind. Du kannst die Session weiterhin öffnen. Steht ein Modellname neben „0 % frei“, betrifft das Limit diese Gruppe. „Zuletzt 0 % frei“ ist eine ältere Messung.</string>
+    <string name="quota_explain" formatted="false">Die Farbfläche in jeder Session zeigt den freien Anteil. Der graue Rest ist verbraucht. Die Empfehlung gilt nur für die genannte Modellgruppe. Bei alten oder je nach Modell unterschiedlichen Werten bleibt die Fläche neutral.\n\nJe länger der Balken, desto mehr ist frei. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt die Woche. Die Prozentwerte sagen nichts über die Anzahl möglicher Anfragen aus.\n\nFür jede Modellgruppe zählt der kleinste freie Anteil, auch bei gemeinsamen Limits. Inaktive Limits und kostenpflichtige Extras zählen nicht mit. Gelb bedeutet höchstens 20 % frei, Rot höchstens 5 %.\n\nTippe auf eine Karte für Reset-Zeiten, Verlauf und Schätzungen. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben bei Vergleich und Prognose außen vor. Ein Strich steht für einen fehlenden Wert.\n\nGrau bedeutet, dass alle gemeldeten Modellgruppen ausgeschöpft sind. Du kannst die Session weiterhin öffnen. Steht ein Modellname neben „0 % frei“, betrifft das Limit diese Gruppe. „Zuletzt 0 % frei“ ist eine ältere Messung.\n\nDie Empfehlung berücksichtigt, wie lange der freie Anteil bis zum Reset reicht. Fehlt ein verlässlicher Trend, zählt nur die aktuelle Reserve. Die Wochenprognose nutzt bis zu 24 Stunden Verlauf seit dem letzten Reset.</string>
     <string name="usage_open">Kontingente anzeigen</string>
     <string name="usage_title">Kontingente · %1$s</string>
     <string name="usage_none">Auf diesem Rechner wurde kein KI-Werkzeug mit Limits gefunden.</string>
@@ -562,7 +562,7 @@
     <string name="usage_not_applying">Inaktiv</string>
     <string name="usage_reset_since">Seit der letzten Nutzung zurückgesetzt</string>
     <string name="usage_resets">Neu ab %1$s (noch %2$s)</string>
-    <string name="usage_forecast_full">Bei diesem Tempo aufgebraucht um etwa %1$s</string>
+    <string name="usage_forecast_full">Bei diesem Tempo voraussichtlich leer gegen %1$s</string>
     <string name="usage_forecast_ok">Bei diesem Tempo reicht es bis zum Zurücksetzen</string>
     <string name="usage_trend_cd" formatted="false">Verbleibend · letzte 24 h · gestrichelt bei 20 %</string>
     <string name="usage_menu">Kontingente</string>
@@ -636,4 +636,16 @@
     <string name="subscription_session">Claude Code kann das Abo in einer Session nicht nutzen. Prüfe Konto und Abrechnung.</string>
     <string name="quota_under_minute">weniger als 1 Min.</string>
     <string name="codex_usage_open">Codex-Nutzung öffnen</string>
+    <string name="advice_only">Aktuell einschätzbar · %1$s</string>
+    <string name="advice_prefer">Jetzt bevorzugen · %1$s</string>
+    <string name="advice_detail">%1$s frei (%2$s). %3$s</string>
+    <string name="advice_risk">Auch hier reicht es bei gleichem Tempo nur bis etwa %1$s.</string>
+    <string name="advice_low">Auch hier ist nur wenig frei.</string>
+    <string name="advice_tight">Bei %1$s sind nur %2$s frei.</string>
+    <string name="advice_other_risk">%1$s erreicht bei gleichem Tempo etwa %2$s ein Limit.</string>
+    <string name="advice_safe">Das Wochenkontingent reicht bei gleichem Tempo bis zum Reset.</string>
+    <string name="advice_snapshot">Momentaufnahme ohne belastbare Wochenprognose.</string>
+    <string name="week_missing">Kein aktives Wochenlimit gemeldet.</string>
+    <string name="week_no_reset">Wochenprognose offen – Reset-Zeit fehlt.</string>
+    <string name="week_insufficient">Wochenprognose offen – noch kein verlässliches Verbrauchstempo.</string>
 </resources>

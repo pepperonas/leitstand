@@ -58,6 +58,18 @@ class UsageUiTest {
         compose.onNodeWithText("Open Codex usage", useUnmergedTree = true).assertExists()
     }
 
+    @Test fun recommendationAndUnknownWeeklyPace() {
+        val alternative = codex(.95f, .3f).copy(tool = Tool.Claude, plan = null)
+        compose.setContent {
+            LeitstandTheme { UsageSheetContent(listOf(codex(.1f, .25f), alternative), "mac", now) }
+        }
+        compose.onNodeWithTag("quota-advice").assertExists()
+        compose.onNodeWithText("Prefer now · Codex").assertExists()
+        compose.onNodeWithText("Claude Code has only 5% left.", substring = true).assertExists()
+        compose.onNodeWithText("Plus").performClick()
+        compose.onNodeWithText("Weekly forecast pending", substring = true).assertExists()
+    }
+
     @Test fun billingWarningWorksEvenWithoutUsage() {
         val tab = io.celox.leitstand.iterm.ItermTab("a", 1, 1, "test", null, Tool.Claude,
             io.celox.leitstand.iterm.Status.Done, 80, 24, hint = "subscription")

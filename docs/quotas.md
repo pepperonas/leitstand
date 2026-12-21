@@ -48,6 +48,8 @@ Bars show the **remaining** share. Codex has 82% left in its short window, but o
 - Each model must fit within shared limits as well. The host card shows the best group per tool. Open the sheet to compare groups. Inactive limits and paid extras appear only in the details.
 - When several limits are exhausted, the last of their resets determines when the group can return. If any reset time is missing, the return time stays unknown.
 - **Last known only** flags cached or old readings. The comparison excludes cached readings, missing timestamps and measurements over 15 minutes old. After a reset, wait for a new reading.
+- The recommendation compares all active limits per model group, including shared limits. If a limit is likely to last only halfway to reset, half its remaining share counts. The lowest adjusted share determines the ranking. Without a trend, only current capacity counts. Ties favor weekly coverage, then the earlier reset of the tightest limit. Stale readings and subscription warnings are excluded.
+- Weekly forecasts use up to 24 hours since the last reset. They require three readings spanning at least an hour or two spanning at least six hours. Flat usage leaves the forecast open.
 - Forecasts are estimates. They require a known reset, growing usage and at least ten minutes of history for five-hour limits or an hour for longer periods. The dashed reference line marks 20% remaining.
 
 The helper reads Claude from Anthropic, Codex from the latest session log and Antigravity via `agy usage`. Sign-in credentials stay on the computer. Enable alerts in Settings for 80% usage and exhaustion.

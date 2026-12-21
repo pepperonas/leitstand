@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.celox.leitstand.usage.Availability
+import io.celox.leitstand.usage.recommend
+import io.celox.leitstand.usage.QuotaOption
 import io.celox.leitstand.usage.SessionQuota
 import io.celox.leitstand.usage.sessionQuota
 import androidx.compose.foundation.layout.Box
@@ -252,6 +254,12 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
 }
 
 @Composable
+private fun optionName(option: QuotaOption): String {
+    val name = stringResource(toolName(option.tool))
+    return option.group.scope?.let { "$name · $it" } ?: name
+}
+
+@Composable
 fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, modifier: Modifier = Modifier) {
     val entries = Availability.sorted(providers, now)
     var help by rememberSaveable { mutableStateOf(false) }
@@ -318,6 +326,34 @@ fun UsageSheetContent(providers: List<ProviderUsage>, host: String, now: Long, m
                 }
                 Text(stringResource(if (allOut) R.string.quota_none else R.string.quota_unknown),
                     style = MaterialTheme.typography.titleMedium)
+            }
+            val advice = remember(entries) { recommend(entries) }
+            if (advice != null && entries.size > 1) {
+                val pick = advice.pick
+                val other = advice.alternative
+                val colors = MaterialTheme.colorScheme
+                Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerHigh.copy(alpha = .92f)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp).testTag("quota-advice"),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(if (other == null) R.string.advice_only else R.string.advice_prefer,
+                            optionName(pick)), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                        val h24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+                        val reason = when {
+                            pick.firstShortfall != null -> stringResource(R.string.advice_risk,
+                                UsageFormat.moment(pick.firstShortfall, now, h24))
+                            pick.group.narrowest.used >= UsageMath.WARN -> stringResource(R.string.advice_low)
+                            other != null && other.free <= .200001f -> stringResource(R.string.advice_tight,
+                                optionName(other), UsageFormat.remaining(other.group.narrowest.used))
+                            other?.firstShortfall != null -> stringResource(R.string.advice_other_risk,
+                                optionName(other), UsageFormat.moment(other.firstShortfall, now, h24))
+                            pick.weekCovered -> stringResource(R.string.advice_safe)
+                            else -> stringResource(R.string.advice_snapshot)
+                        }
+                        Text(stringResource(R.string.advice_detail, UsageFormat.remaining(pick.group.narrowest.used),
+                            windowLabel(pick.group.narrowest), reason), style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant)
+                    }
+                }
             }
             androidx.compose.material3.TextButton(onClick = { help = !help }) {
                 Text(stringResource(if (help) R.string.quota_hide else R.string.quota_guide))
@@ -427,6 +463,9 @@ private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
                             }
                         }
                     } else {
+                        if (p.buckets.none { it.window == UsageWindow.Week && !it.disabled && it.scope != "extra" }) {
+                            Text(stringResource(R.string.week_missing), style = MaterialTheme.typography.bodySmall, color = muted)
+                        }
                         ordered(p.buckets).forEach { b ->
                             androidx.compose.material3.HorizontalDivider()
                             BucketRow(b, now, a.comparable)
@@ -498,7 +537,10 @@ private fun BucketRow(b: UsageBucket, now: Long, current: Boolean) {
             UsageForecast.LastsUntilReset -> Text(stringResource(R.string.usage_forecast_ok),
                 style = MaterialTheme.typography.bodySmall, color = levelColor(UsageLevel.Ok),
                 modifier = Modifier.testTag(USAGE_FORECAST_TAG))
-            null -> Unit
+            null -> if (b.window == UsageWindow.Week && b.used < UsageMath.FULL) {
+                Text(stringResource(if (b.resetsAt == null) R.string.week_no_reset else R.string.week_insufficient),
+                    style = MaterialTheme.typography.bodySmall, color = muted)
+            }
         }
         if (current && !b.disabled && b.history.count { it.time in (now - 86_400_000L)..now } >= 3) {
             Text(stringResource(R.string.usage_trend_cd), style = MaterialTheme.typography.labelSmall, color = muted)
