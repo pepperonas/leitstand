@@ -62,13 +62,24 @@ private fun digitKeys(range: Iterable<Int>) = range.map { it.toString() to KeyEv
 internal fun choiceKeys(): List<Pair<String, Int>> =
     listOf("↑" to 19, "↓" to 20, "←" to 21, "→" to 22, "Enter" to 66, "Esc" to 111, "Tab" to 61) + digitKeys(1..9)
 
-/** The keys sheet: digits first (they answer numbered menus and tips), then navigation, F-keys and letters. */
-internal fun panelKeys(): List<Pair<String, Int>> =
-    digitKeys(1..9) + digitKeys(0..0) +
-        listOf("←" to 21, "↑" to 19, "↓" to 20, "→" to 22, "Enter" to 66, "Esc" to 111,
-            "Tab" to 61, "⌫" to 67, "Del" to 112, "Home" to 122, "End" to 123, "PgUp" to 92, "PgDn" to 93) +
-        (1..12).map { "F$it" to KeyEvent.KEYCODE_F1 + it - 1 } +
-        ('A'..'Z').map { it.toString() to KeyEvent.KEYCODE_A + (it - 'A') }
+private typealias KeyRow = List<Pair<String, Int>>
+
+/**
+ * The keys sheet, most used first: confirm/cancel, digits (they answer numbered menus and tips),
+ * then the arrows as a cross with Home/End and the page keys around them. Block → row → key.
+ */
+internal val panelTop: List<List<KeyRow>> = listOf(
+    listOf(listOf("Esc" to 111, "Tab" to 61, "⌫" to 67, "Del" to 112, "Enter" to 66)),
+    listOf(digitKeys(1..5), digitKeys(6..9) + digitKeys(0..0)),
+    listOf(listOf("Home" to 122, "↑" to 19, "End" to 123, "PgUp" to 92),
+        listOf("←" to 21, "↓" to 20, "→" to 22, "PgDn" to 93)),
+)
+
+/** Below the modifiers: letters (only useful with Ctrl or Alt), then the rarely needed F-keys. */
+internal val panelBottom: List<List<KeyRow>> = listOf(
+    ('A'..'Z').map { it.toString() to KeyEvent.KEYCODE_A + (it - 'A') }.chunked(6),
+    (1..12).map { "F$it" to KeyEvent.KEYCODE_F1 + it - 1 }.chunked(6),
+)
 
 internal fun encoded(code: Int, shift: Boolean = false, ctrl: Boolean = false, alt: Boolean = false) =
     KeyEncoder.forKey(code, ctrl, alt, shift)?.toString(Charsets.US_ASCII)
@@ -228,26 +239,41 @@ internal fun AgentControls(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KeyPanel(enabled: Boolean, send: (String) -> Unit) {
+internal fun KeyPanel(enabled: Boolean, send: (String) -> Unit) {
     var shift by remember { mutableStateOf(false) }
     var ctrl by remember { mutableStateOf(false) }
     var alt by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.control_keys), style = MaterialTheme.typography.titleLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(shift, { shift = !shift }, { Text("⇧ Shift") })
-        FilterChip(ctrl, { ctrl = !ctrl }, { Text("Ctrl") })
-        FilterChip(alt, { alt = !alt }, { Text("Alt") })
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        panelKeys().forEach { (text, key) ->
-            val bytes = encoded(key, shift, ctrl, alt)
-            FilledTonalButton(onClick = {
-                if (bytes != null) send(bytes)
-                shift = false; ctrl = false; alt = false
-            }, enabled = enabled && bytes != null, contentPadding = PaddingValues(8.dp),
-                modifier = Modifier.widthIn(min = 48.dp)) { Text(text) }
+    @Composable
+    fun Block(rows: List<KeyRow>) {
+        val columns = rows.maxOf { it.size }
+        Column {
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { (text, key) ->
+                        val bytes = encoded(key, shift, ctrl, alt)
+                        FilledTonalButton(onClick = {
+                            if (bytes != null) send(bytes)
+                            shift = false; ctrl = false; alt = false
+                        }, enabled = enabled && bytes != null, contentPadding = PaddingValues(horizontal = 2.dp),
+                            colors = if (key == KeyEvent.KEYCODE_ENTER) ButtonDefaults.buttonColors()
+                                else ButtonDefaults.filledTonalButtonColors(),
+                            modifier = Modifier.weight(1f)) { Text(text, maxLines = 1, softWrap = false) }
+                    }
+                    // A short last row keeps the column width of the rows above.
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
+    }
+    Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.control_keys), style = MaterialTheme.typography.titleLarge)
+        panelTop.forEach { Block(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(shift, { shift = !shift }, { Text("⇧ Shift") })
+            FilterChip(ctrl, { ctrl = !ctrl }, { Text("Ctrl") })
+            FilterChip(alt, { alt = !alt }, { Text("Alt") })
+        }
+        panelBottom.forEach { Block(it) }
     }
 }

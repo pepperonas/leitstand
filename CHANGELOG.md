@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.24.2] - 2026-12-22
+
+- The Keys sheet is sorted by use, in fixed blocks: Esc, Tab, ⌫, Del and Enter first, then the digits in two rows, then the arrows as a cross with Home, End and the page keys around them. Shift, Ctrl and Alt sit right above the letters; the F-keys come last.
+
 ## [0.24.1] - 2026-12-22
 
 - Number keys for numbered menus: while an agent asks a question, the key row now has 1–9 next to the arrows, and the Keys sheet starts with 0–9. Tips and prompts such as "1: Learn more  2: …" are answered with one tap.

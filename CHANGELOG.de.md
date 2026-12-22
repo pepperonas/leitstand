@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.24.2] - 2026-12-22
+
+- Das Tasten-Blatt ist nach Häufigkeit sortiert, in festen Blöcken: zuerst Esc, Tab, ⌫, Del und Enter, dann die Ziffern in zwei Reihen, dann die Pfeile als Kreuz mit Home, End, PgUp und PgDn daneben. Shift, Ctrl und Alt stehen direkt über den Buchstaben, die F-Tasten ganz unten.
+
 ## [0.24.1] - 2026-12-22
 
 - Zifferntasten für nummerierte Auswahlen: Fragt ein Agent etwas, hat die Tastenzeile neben den Pfeilen jetzt 1–9, und das Tasten-Blatt beginnt mit 0–9. Hinweise und Abfragen wie „1: Learn more  2: …“ lassen sich so mit einem Tipp beantworten.
