@@ -55,6 +55,21 @@ internal fun commandInput(spec: AgentCommandSpec, text: String): String {
     return spec.command + if (spec.arguments) " $arg" else ""
 }
 
+/** Key codes of the digits in [range], each labelled with the digit itself. */
+private fun digitKeys(range: Iterable<Int>) = range.map { it.toString() to KeyEvent.KEYCODE_0 + it }
+
+/** The row shown while an agent asks a question: arrows, Enter/Esc/Tab, then 1–9 for numbered menus. */
+internal fun choiceKeys(): List<Pair<String, Int>> =
+    listOf("↑" to 19, "↓" to 20, "←" to 21, "→" to 22, "Enter" to 66, "Esc" to 111, "Tab" to 61) + digitKeys(1..9)
+
+/** The keys sheet: digits first (they answer numbered menus and tips), then navigation, F-keys and letters. */
+internal fun panelKeys(): List<Pair<String, Int>> =
+    digitKeys(1..9) + digitKeys(0..0) +
+        listOf("←" to 21, "↑" to 19, "↓" to 20, "→" to 22, "Enter" to 66, "Esc" to 111,
+            "Tab" to 61, "⌫" to 67, "Del" to 112, "Home" to 122, "End" to 123, "PgUp" to 92, "PgDn" to 93) +
+        (1..12).map { "F$it" to KeyEvent.KEYCODE_F1 + it - 1 } +
+        ('A'..'Z').map { it.toString() to KeyEvent.KEYCODE_A + (it - 'A') }
+
 internal fun encoded(code: Int, shift: Boolean = false, ctrl: Boolean = false, alt: Boolean = false) =
     KeyEncoder.forKey(code, ctrl, alt, shift)?.toString(Charsets.US_ASCII)
 
@@ -126,7 +141,7 @@ internal fun AgentControls(
                     }
                 }, enabled = canSend && !opening) { Text(stringResource(R.string.action_question) + "  ⇧←") }
                 Interaction.Choice, Interaction.Approval -> Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    for ((key, text) in listOf(19 to "↑",20 to "↓",21 to "←",22 to "→",66 to "Enter",111 to "Esc",61 to "Tab")) {
+                    for ((text, key) in choiceKeys()) {
                         TextButton(onClick = { transmit(encoded(key)!!, generation) }, enabled = canSend,
                             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp), contentPadding = PaddingValues(6.dp)) {
                             Text(text)
@@ -226,11 +241,7 @@ private fun KeyPanel(enabled: Boolean, send: (String) -> Unit) {
         FilterChip(alt, { alt = !alt }, { Text("Alt") })
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        val keys = listOf("←" to 21, "↑" to 19, "↓" to 20, "→" to 22, "Enter" to 66, "Esc" to 111,
-            "Tab" to 61, "⌫" to 67, "Del" to 112, "Home" to 122, "End" to 123, "PgUp" to 92, "PgDn" to 93) +
-            (1..12).map { "F$it" to KeyEvent.KEYCODE_F1 + it - 1 } +
-            ('A'..'Z').map { it.toString() to KeyEvent.KEYCODE_A + (it - 'A') }
-        keys.forEach { (text, key) ->
+        panelKeys().forEach { (text, key) ->
             val bytes = encoded(key, shift, ctrl, alt)
             FilledTonalButton(onClick = {
                 if (bytes != null) send(bytes)

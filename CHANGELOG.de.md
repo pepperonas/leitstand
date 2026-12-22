@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.24.1] - 2026-12-22
+
+- Zifferntasten für nummerierte Auswahlen: Fragt ein Agent etwas, hat die Tastenzeile neben den Pfeilen jetzt 1–9, und das Tasten-Blatt beginnt mit 0–9. Hinweise und Abfragen wie „1: Learn more  2: …“ lassen sich so mit einem Tipp beantworten.
+
 ## [0.24.0] - 2026-12-22
 
 - **Google-Kontingente (`Gemini Models`) bei Antigravity oben in der Übersicht (`Availability`, `UsageUi`):** Im Kontingent-Streifen oben auf der Hostkarte der Session-Übersicht sowie ganz oben in der Antigravity-Detailkarte werden für Antigravity jetzt vorrangig die Google-/Gemini-Kontingente (`Gemini Models`) angezeigt statt ungenutzter Drittanbieter-Buckets (`Claude and GPT models`).

@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.24.1] - 2026-12-22
+
+- Number keys for numbered menus: while an agent asks a question, the key row now has 1–9 next to the arrows, and the Keys sheet starts with 0–9. Tips and prompts such as "1: Learn more  2: …" are answered with one tap.
+
 ## [0.24.0] - 2026-12-22
 
 - **Google / Gemini quotas prioritised for Antigravity in the overview (`Availability`, `UsageUi`):** In the quota strip at the top of the session overview (and at the top of Antigravity's detail card), Antigravity now displays Google's native `Gemini Models` quotas instead of hiding them behind unused third-party `Claude and GPT models` allowances.
