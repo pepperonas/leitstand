@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.23.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1040-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-24.7k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-16.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.24.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1045-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-25.1k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-16.4k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -168,12 +168,12 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   lassen sich auch aus einer anderen App an Leitstand teilen. Alles geht über die SSH-Verbindung der
   Session, und der Agent bekommt die Pfade.
 - **Dateien.** Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP
-  (dieselbe SSH-Verbindung). Markdown, PDF, Bilder und Text zeigt die App selbst an; jede Datei
-  lässt sich teilen, speichern oder mit einer anderen App öffnen. Jeder Eintrag trägt ein Symbol
-  für seinen Typ (Code, Daten, Dokumente, Tabellen, Medien, Archive, Schlüssel und Geheimnisse …).
-  „Hochladen“ legt Dateien vom
-  Handy in den offenen Ordner; gibt es den Namen schon, fragt die App: beide behalten, ersetzen
-  oder überspringen.
+  (dieselbe SSH-Verbindung). Ordner und Dateien lassen sich nach Name oder Änderungsdatum auf- und
+  absteigend sortieren, sofort nach Namen filtern oder auch in Unterordnern durchsuchen. Markdown,
+  PDF, Bilder und Text zeigt die App selbst an; jede Datei lässt sich teilen, speichern oder mit
+  einer anderen App öffnen. Jeder Eintrag trägt ein Symbol für seinen Typ (Code, Daten, Dokumente,
+  Tabellen, Medien, Archive, Schlüssel und Geheimnisse …). „Hochladen“ legt Dateien vom Handy in den
+  offenen Ordner; gibt es den Namen schon, fragt die App: beide behalten, ersetzen oder überspringen.
 - **App-Sperre.** Auf Wunsch fragt Leitstand nach Fingerabdruck, Gesicht oder Displaysperre, wenn
   die App länger als eine Minute im Hintergrund war (Einstellungen → Sicherheit). Ist sie an,
   zeigt die Übersicht „Zuletzt verwendet“ keinen Inhalt der App.

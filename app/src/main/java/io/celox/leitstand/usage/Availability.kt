@@ -1,6 +1,7 @@
 package io.celox.leitstand.usage
 
 import io.celox.leitstand.iterm.ProviderUsage
+import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.iterm.UsageBucket
 import io.celox.leitstand.iterm.UsagePoint
 import io.celox.leitstand.iterm.UsageState
@@ -17,6 +18,10 @@ data class QuotaGroup(val scope: String?, val limits: List<UsageBucket>) {
     }
 }
 
+/** True when [scope] names Google's native model group in Antigravity (e.g. "Gemini Models"). */
+internal fun isGoogleQuotaScope(scope: String?): Boolean =
+    scope != null && (scope.contains("gemini", ignoreCase = true) || scope.contains("google", ignoreCase = true))
+
 data class Availability(val provider: ProviderUsage, val now: Long) {
     val cached = provider.message == "HTTP 429 · Cache"
     val stale = cached || provider.measuredAt?.let { now - it in -60_000L..FRESH_MS } != true
@@ -28,11 +33,25 @@ data class Availability(val provider: ProviderUsage, val now: Long) {
 
     // The shared allowance alone cannot establish that a specific model is usable.
     val best = groups.firstOrNull { groups.size == 1 || it.scope != null }
+
+    /**
+     * Primary model group shown in the overview strip on the host card: for Antigravity, Google's
+     * own Gemini/Google quotas are shown instead of third-party fallback buckets ("Claude and GPT models").
+     */
+    val overviewGroup: QuotaGroup? = when (provider.tool) {
+        Tool.Agy -> groups.filter { isGoogleQuotaScope(it.scope) }.minByOrNull { it.narrowest.used } ?: best
+        else -> best
+    }
+
     val comparable = provider.state == UsageState.Ok && !stale && best != null &&
         regular.none { it.note == "reset" || (it.resetsAt ?: Long.MAX_VALUE) <= now }
     val rank = when {
         !comparable -> 2f
         else -> best!!.narrowest.used
+    }
+    val overviewRank = when {
+        !comparable -> 2f
+        else -> (overviewGroup ?: best)!!.narrowest.used
     }
 
     companion object {

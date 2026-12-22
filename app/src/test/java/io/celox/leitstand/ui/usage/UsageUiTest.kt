@@ -209,6 +209,33 @@ class UsageUiTest {
         compose.onNodeWithText("next check from $clock", substring = true).assertExists()
     }
 
+    @Test fun antigravityPrioritisesGoogleQuotasOverThirdPartyFallbackInStripAndSheet() {
+        val agy = ProviderUsage(Tool.Agy, UsageState.Ok, now - min, buckets = listOf(
+            UsageBucket("3p-5h", UsageWindow.FiveHours, 0f, scope = "Claude and GPT models"),
+            UsageBucket("3p-wk", UsageWindow.Week, 0f, scope = "Claude and GPT models"),
+            UsageBucket("gem-5h", UsageWindow.FiveHours, 0.24f, scope = "Gemini Models", resetsAt = now + 120 * min),
+            UsageBucket("gem-wk", UsageWindow.Week, 0.80f, scope = "Gemini Models", resetsAt = now + 2 * 24 * 60 * min),
+        ))
+        strip(listOf(agy))
+        compose.onNodeWithText("Gemini Models", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("76%", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("20%", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Claude and GPT models", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun antigravityOrdersGoogleQuotasAboveThirdPartyEvenWhenBothAreFullOfRoom() {
+        val agy = ProviderUsage(Tool.Agy, UsageState.Ok, now - min, buckets = listOf(
+            UsageBucket("3p-5h", UsageWindow.FiveHours, 0.5f, scope = "Claude and GPT models"),
+            UsageBucket("gem-5h", UsageWindow.FiveHours, 0.1f, scope = "Gemini Models"),
+        ))
+        assertEquals(listOf("gem-5h", "3p-5h"), ordered(agy.buckets, Tool.Agy).map { it.id })
+        compose.setContent { LeitstandTheme(darkTheme = true) { UsageSheetContent(listOf(agy), "mac", now) } }
+        val inAgyCard = androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(usageCardTag("agy")))
+        val googleNode = compose.onNode(androidx.compose.ui.test.hasText("Gemini Models") and inAgyCard, useUnmergedTree = true).fetchSemanticsNode()
+        val thirdPartyNode = compose.onNode(androidx.compose.ui.test.hasText("Claude and GPT models") and inAgyCard, useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(googleNode.boundsInRoot.top < thirdPartyNode.boundsInRoot.top)
+    }
+
     @Test fun retryTimeIsRead() {
         val list = io.celox.leitstand.iterm.UsageWire.providers(org.json.JSONArray(
             """[{"tool":"claude","state":"unavailable","message":"http_429","retry_at":1800001680.0,"buckets":[]}]"""))

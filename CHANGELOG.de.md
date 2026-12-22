@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.24.0] - 2026-12-22
+
+- **Google-Kontingente (`Gemini Models`) bei Antigravity oben in der Übersicht (`Availability`, `UsageUi`):** Im Kontingent-Streifen oben auf der Hostkarte der Session-Übersicht sowie ganz oben in der Antigravity-Detailkarte werden für Antigravity jetzt vorrangig die Google-/Gemini-Kontingente (`Gemini Models`) angezeigt statt ungenutzter Drittanbieter-Buckets (`Claude and GPT models`).
+- **Dateimanager mit Sortierung nach Name & Datum (auf- und absteigend) sowie Suche (`FilesScreen`, `FilesViewModel`):** Im SFTP-Dateimanager lassen sich Einträge jetzt über das Sortier-Menü nach **Name (A–Z / Z–A)** oder **Datum (neueste / älteste zuerst)** sortieren (Ordner weiterhin vor Dateien) sowie über die neue Suchleiste sofort im aktuellen Ordner und optional auch in Unterordnern durchsuchen.
+
 ## [0.23.1] - 2026-12-21
 
 - **Deutlich sichtbarere, neutral-gräuliche Provider-Wasserzeichen (`UsageBackdrop`):** Alle drei Provider-Icons im Hintergrund (`Claude`, `Codex`, `Antigravity`) werden jetzt komplett farblos in neutralem Milchglas-Silbergrau dargestellt (kein Grün-auf-Grün-Verschwinden und kein Verfärben auf rotem Grund mehr), mit weichem dunklem Kontrastschatten sowie klarer silbergrauer Kante rund um das `>_`-Symbol in der Codex-Wolke gezeichnet und auch bei `0 %` Kontingent gleichwertig groß und kräftig gehalten; zusätzlich die Karten-Deckkraft leicht auf `0.80` / `0.82` reduziert, damit die Logos auch hinter Karten gut erkennbar durchscheinen.

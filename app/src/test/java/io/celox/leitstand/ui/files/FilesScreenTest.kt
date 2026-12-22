@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasText
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
@@ -145,5 +146,51 @@ class FilesScreenTest {
         compose.onNodeWithTag(FILES_LIST_TAG).performScrollToIndex(0)
         compose.waitForIdle()
         compose.onNodeWithText("Upload", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun sortsByDateAndSearchesAcrossSubfolders() {
+        val tree = FakeRemoteFiles(
+            dirs = mapOf(
+                home to listOf(
+                    RemoteEntry("sub", "$home/sub", true, 0, 1_700_000_000),
+                    RemoteEntry("alpha.txt", "$home/alpha.txt", false, 10, 1_700_000_100),
+                    RemoteEntry("zeta.txt", "$home/zeta.txt", false, 20, 1_700_000_900),
+                ),
+                "$home/sub" to listOf(
+                    RemoteEntry("deep_zeta.md", "$home/sub/deep_zeta.md", false, 40, 1_700_001_500),
+                ),
+            ),
+        )
+        val vm = FilesViewModel(1, FilesOpener { _, _ -> OpenedFiles(host, tree, null) }, FileCache(tmp.newFolder("rf-ui")))
+        compose.setContent { LeitstandTheme(darkTheme = true) { FilesScreen(vm, onBack = {}) } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("alpha.txt")).fetchSemanticsNodes().isNotEmpty() }
+
+        // Default is Name (A–Z): alpha.txt sits above zeta.txt.
+        assertTrue(
+            compose.onNodeWithTag(fileEntryTag("$home/alpha.txt")).fetchSemanticsNode().boundsInRoot.top <
+                compose.onNodeWithTag(fileEntryTag("$home/zeta.txt")).fetchSemanticsNode().boundsInRoot.top,
+        )
+
+        // Switch to Date (newest first): zeta.txt moves above alpha.txt while folder "sub" stays at top.
+        compose.onNodeWithTag(FILES_SORT_TAG).performClick()
+        compose.onNodeWithTag(fileSortOptionTag(FileSort.DATE_DESC)).performClick()
+        compose.waitForIdle()
+        val subTop = compose.onNodeWithTag(fileEntryTag("$home/sub")).fetchSemanticsNode().boundsInRoot.top
+        val zetaTop = compose.onNodeWithTag(fileEntryTag("$home/zeta.txt")).fetchSemanticsNode().boundsInRoot.top
+        val alphaTop = compose.onNodeWithTag(fileEntryTag("$home/alpha.txt")).fetchSemanticsNode().boundsInRoot.top
+        assertTrue(subTop < zetaTop && zetaTop < alphaTop)
+
+        // Search filters current folder immediately, then finds subfolder matches on demand.
+        compose.onNodeWithTag(FILES_SEARCH_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(FILES_SEARCH_INPUT_TAG).performTextInput("zeta")
+        compose.waitForIdle()
+        compose.onNodeWithText("alpha.txt").assertDoesNotExist()
+        compose.onNodeWithText("zeta.txt").assertIsDisplayed()
+
+        compose.onNodeWithTag(FILES_SEARCH_SUBFOLDERS_TAG).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("deep_zeta.md")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("deep_zeta.md").assertIsDisplayed()
+        compose.onNodeWithText("sub · ", substring = true).assertIsDisplayed()
     }
 }

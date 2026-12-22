@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.celox.leitstand.usage.Availability
+import io.celox.leitstand.usage.isGoogleQuotaScope
 import io.celox.leitstand.usage.recommend
 import io.celox.leitstand.usage.QuotaOption
 import io.celox.leitstand.usage.SessionQuota
@@ -174,7 +175,9 @@ private fun alignedDots(label: String) = buildAnnotatedString {
 @Composable
 fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Modifier = Modifier, now: Long = quotaClock()) {
     if (providers.isEmpty()) return
-    val entries = Availability.sorted(providers, now)
+    val entries = remember(providers, now) {
+        providers.map { Availability(it, now) }.sortedBy { it.overviewRank }
+    }
     Column(
         modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.usage_open), onClick = onOpen)
             .testTag(USAGE_STRIP_TAG).padding(horizontal = 20.dp, vertical = 8.dp),
@@ -182,30 +185,37 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
     ) {
         Text(stringResource(R.string.quota_strip), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary)
-        entries.forEach { a -> androidx.compose.runtime.key(a.provider.tool, a.best?.scope) {
+        entries.forEach { a -> androidx.compose.runtime.key(a.provider.tool, a.overviewGroup?.scope) {
             val p = a.provider
             val note = status(a)
             val quota = a.sessionQuota()
+            val primaryGroup = a.overviewGroup
+            // For Antigravity, if Google's own Gemini quota still has capacity (even if a 3rd-party
+            // bucket is empty), keep showing the Google quota bars in the overview strip.
+            val googleStillAvailable = p.tool == Tool.Agy && primaryGroup != null &&
+                isGoogleQuotaScope(primaryGroup.scope) && primaryGroup.narrowest.used < UsageMath.FULL
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(toolStyle(p.tool).icon, stringResource(toolName(p.tool)), tint = toolColor(p.tool), modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(10.dp))
                 if (p.subscriptionWarning) {
                     Text(alignedDots(stringResource(toolName(p.tool)) + " · " + stringResource(R.string.subscription_short)),
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
-                } else if (quota is SessionQuota.Partial || quota is SessionQuota.Empty) {
+                } else if (!googleStillAvailable && (quota is SessionQuota.Partial || quota is SessionQuota.Empty)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(toolName(p.tool)), style = MaterialTheme.typography.labelMedium)
                         val models = a.groups.filter { it.scope != null }.ifEmpty { a.groups }
-                        models.filter { it.narrowest.used >= UsageMath.FULL }.forEach { group ->
-                            val blocked = group.scope?.let { stringResource(R.string.session_partial, it) }
-                                ?: stringResource(R.string.session_empty)
-                            Text(alignedDots(blocked), color = MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            group.readyAt?.let { at ->
-                                Text(alignedDots(resetCountdown(at, now, blocked = true)),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        models.filter { it.narrowest.used >= UsageMath.FULL }
+                            .sortedByDescending { p.tool == Tool.Agy && isGoogleQuotaScope(it.scope) }
+                            .forEach { group ->
+                                val blocked = group.scope?.let { stringResource(R.string.session_partial, it) }
+                                    ?: stringResource(R.string.session_empty)
+                                Text(alignedDots(blocked), color = MaterialTheme.colorScheme.error,
+                                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                group.readyAt?.let { at ->
+                                    Text(alignedDots(resetCountdown(at, now, blocked = true)),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
-                        }
                         if (quota is SessionQuota.Partial) a.best?.let { available ->
                             Text(alignedDots(available.scope.orEmpty() + " · " + stringResource(R.string.quota_free,
                                 UsageFormat.remaining(available.narrowest.used))), style = MaterialTheme.typography.bodySmall)
@@ -214,7 +224,7 @@ fun UsageStrip(providers: List<ProviderUsage>, onOpen: () -> Unit, modifier: Mod
                 } else if (note != null) {
                     Text(alignedDots(stringResource(toolName(p.tool)) + " · " + note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    val group = a.best ?: return@Row
+                    val group = primaryGroup ?: return@Row
                     Column(Modifier.weight(1f)) {
                         group.scope?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -434,7 +444,12 @@ private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
                     // What Codex itself said last (limit reached, plan ended): its own words, not a guess.
                     if (p.tool == Tool.Codex && !a.cached) p.message?.let { CodexNotice(it) }
                     if (!expanded) {
-                        a.groups.sortedByDescending { it.narrowest.used }.forEach { group ->
+                        val orderedGroups = a.groups.sortedWith(
+                            compareByDescending<io.celox.leitstand.usage.QuotaGroup> {
+                                p.tool == Tool.Agy && isGoogleQuotaScope(it.scope)
+                            }.thenByDescending { it.narrowest.used },
+                        )
+                        orderedGroups.forEach { group ->
                             if (group.scope != null || a.groups.size > 1) Text(group.scope ?: stringResource(R.string.quota_shared),
                                 style = MaterialTheme.typography.labelMedium, color = muted)
                             val own = group.limits.filter { it.scope == group.scope }
@@ -466,7 +481,7 @@ private fun ProviderCard(a: Availability, dark: Boolean, translucent: Boolean) {
                         if (p.buckets.none { it.window == UsageWindow.Week && !it.disabled && it.scope != "extra" }) {
                             Text(stringResource(R.string.week_missing), style = MaterialTheme.typography.bodySmall, color = muted)
                         }
-                        ordered(p.buckets).forEach { b ->
+                        ordered(p.buckets, p.tool).forEach { b ->
                             androidx.compose.material3.HorizontalDivider()
                             BucketRow(b, now, a.comparable)
                         }
@@ -490,11 +505,17 @@ private fun CodexNotice(message: String) {
     }) { Text(stringResource(R.string.codex_usage_open)) }
 }
 
-/** Limits that apply first; within them the fullest model group first, then 5 h before week. */
-internal fun ordered(buckets: List<UsageBucket>): List<UsageBucket> {
+/** Limits that apply first; for Antigravity Google/Gemini quotas first, then fullest model group, then 5 h before week. */
+internal fun ordered(buckets: List<UsageBucket>, tool: Tool? = null): List<UsageBucket> {
     val groupMax = buckets.filter { !it.disabled }.groupBy { it.scope }.mapValues { (_, l) -> l.maxOf { it.used } }
     return buckets.sortedWith(
-        compareBy<UsageBucket>({ it.disabled }, { -(groupMax[it.scope] ?: 0f) }, { it.scope.orEmpty() }, { it.window.ordinal }),
+        compareBy<UsageBucket>(
+            { it.disabled },
+            { !(tool == Tool.Agy && isGoogleQuotaScope(it.scope)) },
+            { -(groupMax[it.scope] ?: 0f) },
+            { it.scope.orEmpty() },
+            { it.window.ordinal },
+        ),
     )
 }
 

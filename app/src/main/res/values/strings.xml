@@ -662,4 +662,20 @@
     <string name="week_missing">No active weekly limit reported.</string>
     <string name="week_no_reset">Weekly forecast unavailable – reset time unknown.</string>
     <string name="week_insufficient">Weekly forecast pending – no reliable usage rate yet.</string>
+    <string name="files_sort">Sort files</string>
+    <string name="files_sort_name_asc">Name (A–Z)</string>
+    <string name="files_sort_name_desc">Name (Z–A)</string>
+    <string name="files_sort_date_desc">Date (newest first)</string>
+    <string name="files_sort_date_asc">Date (oldest first)</string>
+    <string name="files_search">Search files</string>
+    <string name="files_search_hint">Search files…</string>
+    <string name="files_search_clear">Clear search</string>
+    <string name="files_search_close">Close search</string>
+    <string name="files_search_empty">No matches for “%1$s”.</string>
+    <string name="files_search_subfolders">Search subfolders too</string>
+    <string name="files_searching_subfolders">Searching subfolders…</string>
+    <plurals name="files_subfolder_results">
+        <item quantity="one">%1$d match in subfolders</item>
+        <item quantity="other">%1$d matches in subfolders</item>
+    </plurals>
 </resources>

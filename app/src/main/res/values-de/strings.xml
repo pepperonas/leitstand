@@ -648,4 +648,20 @@
     <string name="week_missing">Kein aktives Wochenlimit gemeldet.</string>
     <string name="week_no_reset">Wochenprognose offen – Reset-Zeit fehlt.</string>
     <string name="week_insufficient">Wochenprognose offen – noch kein verlässliches Verbrauchstempo.</string>
+    <string name="files_sort">Dateien sortieren</string>
+    <string name="files_sort_name_asc">Name (A–Z)</string>
+    <string name="files_sort_name_desc">Name (Z–A)</string>
+    <string name="files_sort_date_desc">Datum (neueste zuerst)</string>
+    <string name="files_sort_date_asc">Datum (älteste zuerst)</string>
+    <string name="files_search">Dateien durchsuchen</string>
+    <string name="files_search_hint">Dateien durchsuchen…</string>
+    <string name="files_search_clear">Suche leeren</string>
+    <string name="files_search_close">Suche schließen</string>
+    <string name="files_search_empty">Keine Treffer für „%1$s“.</string>
+    <string name="files_search_subfolders">Auch in Unterordnern suchen</string>
+    <string name="files_searching_subfolders">Durchsuche Unterordner…</string>
+    <plurals name="files_subfolder_results">
+        <item quantity="one">%1$d Treffer in Unterordnern</item>
+        <item quantity="other">%1$d Treffer in Unterordnern</item>
+    </plurals>
 </resources>

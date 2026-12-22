@@ -273,4 +273,124 @@ class FilesViewModelTest {
         }
         assertEquals(0, fake.downloads.get())
     }
+
+    @Test fun sortsByNameAndDateAscendingAndDescendingKeepingFoldersFirst() {
+        val entries = listOf(
+            RemoteEntry("beta.txt", "$home/beta.txt", isDir = false, size = 10, mtime = 300),
+            RemoteEntry("docs", "$home/docs", isDir = true, size = 0, mtime = 100),
+            RemoteEntry("alpha.txt", "$home/alpha.txt", isDir = false, size = 20, mtime = 100),
+            RemoteEntry("apps", "$home/apps", isDir = true, size = 0, mtime = 500),
+            RemoteEntry("gamma.txt", "$home/gamma.txt", isDir = false, size = 30, mtime = 200),
+        )
+        assertEquals(
+            listOf("apps", "docs", "alpha.txt", "beta.txt", "gamma.txt"),
+            FilesViewModel.sortEntries(entries, FileSort.NAME_ASC).map { it.name },
+        )
+        assertEquals(
+            listOf("docs", "apps", "gamma.txt", "beta.txt", "alpha.txt"),
+            FilesViewModel.sortEntries(entries, FileSort.NAME_DESC).map { it.name },
+        )
+        assertEquals(
+            listOf("apps", "docs", "beta.txt", "gamma.txt", "alpha.txt"),
+            FilesViewModel.sortEntries(entries, FileSort.DATE_DESC).map { it.name },
+        )
+        assertEquals(
+            listOf("docs", "apps", "alpha.txt", "gamma.txt", "beta.txt"),
+            FilesViewModel.sortEntries(entries, FileSort.DATE_ASC).map { it.name },
+        )
+
+        val datedFake = FakeRemoteFiles(
+            dirs = mapOf(
+                home to entries,
+                "$home/docs" to listOf(
+                    RemoteEntry("old.md", "$home/docs/old.md", false, 5, 50),
+                    RemoteEntry("fresh.md", "$home/docs/fresh.md", false, 5, 900),
+                ),
+            ),
+        )
+        val vm = FilesViewModel(1, { _, _ -> OpenedFiles(host, datedFake, null) }, FileCache(tmp.newFolder("rf-sort")))
+        idleUntil("home") { vm.ui.value.dir is DirState.Ready }
+        vm.setSort(FileSort.DATE_DESC)
+        assertEquals(
+            listOf("apps", "docs", "beta.txt", "gamma.txt", "alpha.txt"),
+            (vm.ui.value.dir as DirState.Ready).entries.map { it.name },
+        )
+        // Chosen sort persists across directory navigation.
+        vm.navigate("$home/docs")
+        idleUntil("docs") { vm.ui.value.path == "$home/docs" && vm.ui.value.dir is DirState.Ready }
+        assertEquals(FileSort.DATE_DESC, vm.ui.value.sort)
+        assertEquals(listOf("fresh.md", "old.md"), (vm.ui.value.dir as DirState.Ready).entries.map { it.name })
+    }
+
+    @Test fun filtersCurrentFolderAndSearchesSubfoldersSkippingIgnoredAndDeniedDirs() {
+        val tree = FakeRemoteFiles(
+            dirs = mapOf(
+                home to listOf(
+                    RemoteEntry("src", "$home/src", isDir = true, size = 0, mtime = 200),
+                    RemoteEntry("node_modules", "$home/node_modules", isDir = true, size = 0, mtime = 200),
+                    RemoteEntry(".hidden_dir", "$home/.hidden_dir", isDir = true, size = 0, mtime = 200),
+                    RemoteEntry("secret", "$home/secret", isDir = true, size = 0, mtime = 200),
+                    RemoteEntry("link_out", "$home/link_out", isDir = true, size = 0, mtime = 200, isLink = true),
+                    RemoteEntry("Report_2026.pdf", "$home/Report_2026.pdf", isDir = false, size = 100, mtime = 400),
+                    RemoteEntry("notes.txt", "$home/notes.txt", isDir = false, size = 10, mtime = 100),
+                ),
+                "$home/src" to listOf(
+                    RemoteEntry("sub", "$home/src/sub", isDir = true, size = 0, mtime = 300),
+                    RemoteEntry("annual_report.md", "$home/src/annual_report.md", isDir = false, size = 42, mtime = 500),
+                ),
+                "$home/src/sub" to listOf(
+                    RemoteEntry("report_final.kt", "$home/src/sub/report_final.kt", isDir = false, size = 80, mtime = 350),
+                ),
+                "$home/node_modules" to listOf(
+                    RemoteEntry("report_ignored.js", "$home/node_modules/report_ignored.js", isDir = false, size = 12, mtime = 600),
+                ),
+                "$home/.hidden_dir" to listOf(
+                    RemoteEntry("report_hidden.txt", "$home/.hidden_dir/report_hidden.txt", isDir = false, size = 12, mtime = 600),
+                ),
+                "$home/link_out" to listOf(
+                    RemoteEntry("report_symlink.txt", "$home/link_out/report_symlink.txt", isDir = false, size = 12, mtime = 600),
+                ),
+            ),
+            denied = setOf("$home/secret"),
+        )
+        val vm = FilesViewModel(1, { _, _ -> OpenedFiles(host, tree, null) }, FileCache(tmp.newFolder("rf-search")))
+        idleUntil("home") { vm.ui.value.dir is DirState.Ready }
+
+        vm.openSearch()
+        vm.setSearchQuery("report 2026")
+        val entries = (vm.ui.value.dir as DirState.Ready).entries
+        assertEquals(
+            listOf("Report_2026.pdf"),
+            FilesViewModel.visible(entries, showHidden = false, query = vm.ui.value.searchQuery, sort = vm.ui.value.sort).map { it.name },
+        )
+
+        vm.setSearchQuery("report")
+        vm.setSort(FileSort.DATE_DESC)
+        vm.searchSubfolders()
+        idleUntil("subfolder search") { !vm.ui.value.searchingSubfolders && vm.ui.value.subfolderMatches != null }
+
+        val merged = FilesViewModel.visible(
+            entries = (vm.ui.value.dir as DirState.Ready).entries,
+            showHidden = vm.ui.value.showHidden,
+            query = vm.ui.value.searchQuery,
+            sort = vm.ui.value.sort,
+            subfolderMatches = vm.ui.value.subfolderMatches,
+        )
+        assertEquals(
+            listOf("annual_report.md", "Report_2026.pdf", "report_final.kt"),
+            merged.map { it.name },
+        )
+
+        // Refreshing the same folder preserves search mode & query; navigating away clears search.
+        vm.refresh()
+        idleUntil("refreshed") { vm.ui.value.dir is DirState.Ready }
+        assertTrue(vm.ui.value.searching)
+        assertEquals("report", vm.ui.value.searchQuery)
+
+        vm.navigate("$home/src")
+        idleUntil("src") { vm.ui.value.path == "$home/src" && vm.ui.value.dir is DirState.Ready }
+        assertFalse(vm.ui.value.searching)
+        assertEquals("", vm.ui.value.searchQuery)
+        assertNull(vm.ui.value.subfolderMatches)
+    }
 }

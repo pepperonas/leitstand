@@ -70,6 +70,23 @@ enum class ConflictChoice { KeepBoth, Replace, Skip }
 /** Picks waiting for a [ConflictChoice]; [names] are those already in the folder. */
 data class UploadConflict(val dir: String, val picks: List<LocalPick>, val names: List<String>)
 
+/** Field used to sort folder entries (folders always stay grouped above files). */
+enum class FileSortField { Name, Date }
+
+/** Sort order in the file browser: by [Name] or [Date], [ascending] or descending. */
+data class FileSort(
+    val field: FileSortField = FileSortField.Name,
+    val ascending: Boolean = true,
+) {
+    companion object {
+        val NAME_ASC = FileSort(FileSortField.Name, ascending = true)
+        val NAME_DESC = FileSort(FileSortField.Name, ascending = false)
+        val DATE_DESC = FileSort(FileSortField.Date, ascending = false)
+        val DATE_ASC = FileSort(FileSortField.Date, ascending = true)
+        val ALL = listOf(NAME_ASC, NAME_DESC, DATE_DESC, DATE_ASC)
+    }
+}
+
 /** Upload [index] (1-based) of [count] into the open folder: [name], [sent] of [size] bytes. */
 data class BrowserUpload(val index: Int, val count: Int, val name: String, val sent: Long, val size: Long?)
 
@@ -79,6 +96,12 @@ data class FilesUi(
     val path: String? = null,
     val dir: DirState = DirState.Loading,
     val showHidden: Boolean = false,
+    val sort: FileSort = FileSort.NAME_ASC,
+    val searching: Boolean = false,
+    val searchQuery: String = "",
+    /** Null until the user triggers a recursive subfolder search for the current [searchQuery]. */
+    val subfolderMatches: List<RemoteEntry>? = null,
+    val searchingSubfolders: Boolean = false,
     /** The connection itself failed; nothing else can work until [FilesViewModel.retry]. */
     val connectError: Throwable? = null,
     val viewer: ViewerState? = null,
@@ -114,6 +137,7 @@ class FilesViewModel(
     @Volatile private var opened: OpenedFiles? = null
     private var listJob: Job? = null
     private var viewJob: Job? = null
+    private var searchJob: Job? = null
 
     init {
         start(null)
@@ -153,8 +177,19 @@ class FilesViewModel(
     }
 
     fun navigate(path: String) {
-        listJob?.cancel()
-        listJob = viewModelScope.launch { list(RemotePaths.normalize(path)) }
+        val normalized = RemotePaths.normalize(path)
+        if (normalized != _ui.value.path) {
+            searchJob?.cancel()
+            _ui.update {
+                it.copy(
+                    searching = false,
+                    searchQuery = "",
+                    subfolderMatches = null,
+                    searchingSubfolders = false,
+                )
+            }
+        }
+        reloadPath(normalized)
     }
 
     /** One folder up; false when already at the root (the screen then leaves). */
@@ -165,16 +200,121 @@ class FilesViewModel(
     }
 
     fun refresh() {
-        _ui.value.path?.let(::navigate)
+        val current = _ui.value.path ?: return
+        searchJob?.cancel()
+        _ui.update { it.copy(subfolderMatches = null, searchingSubfolders = false) }
+        reloadPath(current)
     }
 
-    fun toggleHidden() = _ui.update { it.copy(showHidden = !it.showHidden) }
+    private fun reloadPath(normalized: String) {
+        listJob?.cancel()
+        listJob = viewModelScope.launch { list(normalized) }
+    }
+
+    fun toggleHidden() {
+        searchJob?.cancel()
+        _ui.update {
+            it.copy(
+                showHidden = !it.showHidden,
+                subfolderMatches = null,
+                searchingSubfolders = false,
+            )
+        }
+    }
+
+    fun setSort(sort: FileSort) {
+        _ui.update { cur ->
+            val sortedDir = (cur.dir as? DirState.Ready)?.let { DirState.Ready(sortEntries(it.entries, sort)) } ?: cur.dir
+            val sortedSub = cur.subfolderMatches?.let { sortEntries(it, sort) }
+            cur.copy(sort = sort, dir = sortedDir, subfolderMatches = sortedSub)
+        }
+    }
+
+    fun openSearch() {
+        _ui.update { it.copy(searching = true) }
+    }
+
+    fun closeSearch() {
+        searchJob?.cancel()
+        _ui.update {
+            it.copy(
+                searching = false,
+                searchQuery = "",
+                subfolderMatches = null,
+                searchingSubfolders = false,
+            )
+        }
+    }
+
+    fun setSearchQuery(query: String) {
+        if (query == _ui.value.searchQuery) return
+        searchJob?.cancel()
+        _ui.update { it.copy(searchQuery = query, subfolderMatches = null, searchingSubfolders = false) }
+    }
+
+    /**
+     * Searches subfolders beneath the currently open directory over SFTP (breadth-first, bounded in
+     * depth and folder count, skipping symlinks and heavy build/VCS trees).
+     */
+    fun searchSubfolders() {
+        val rootPath = _ui.value.path ?: return
+        val query = _ui.value.searchQuery.trim()
+        val ready = _ui.value.dir as? DirState.Ready ?: return
+        if (query.isEmpty()) return
+        searchJob?.cancel()
+        val showHidden = _ui.value.showHidden
+        _ui.update { it.copy(searchingSubfolders = true, subfolderMatches = emptyList()) }
+        searchJob = viewModelScope.launch {
+            val found = ArrayList<RemoteEntry>()
+            val queue = ArrayDeque<Pair<String, Int>>()
+            for (e in ready.entries) {
+                if (shouldTraverseSubfolder(e, showHidden)) queue.addLast(e.path to 1)
+            }
+            var visitedDirs = 0
+            try {
+                val remote = files().files
+                while (queue.isNotEmpty() && visitedDirs < MAX_SEARCH_DIRS && found.size < MAX_SEARCH_RESULTS) {
+                    val (dirPath, depth) = queue.removeFirst()
+                    visitedDirs++
+                    val children = try {
+                        remote.list(dirPath)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: RemoteFileError) {
+                        continue
+                    }
+                    for (child in children) {
+                        if (!showHidden && child.name.startsWith(".")) continue
+                        if (matchesQuery(child.name, query) && found.size < MAX_SEARCH_RESULTS) {
+                            found += child
+                        }
+                        if (depth < MAX_SEARCH_DEPTH && shouldTraverseSubfolder(child, showHidden)) {
+                            queue.addLast(child.path to (depth + 1))
+                        }
+                    }
+                }
+                _ui.update { cur ->
+                    if (cur.path == rootPath && cur.searchQuery.trim() == query) {
+                        cur.copy(subfolderMatches = sortEntries(found, cur.sort), searchingSubfolders = false)
+                    } else cur
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                _ui.update { cur ->
+                    if (cur.path == rootPath && cur.searchQuery.trim() == query) {
+                        cur.copy(subfolderMatches = sortEntries(found, cur.sort), searchingSubfolders = false)
+                    } else cur
+                }
+            }
+        }
+    }
 
     private suspend fun list(path: String) {
         _ui.update { it.copy(path = path, dir = DirState.Loading) }
         try {
             val entries = files().files.list(path)
-            _ui.update { if (it.path == path) it.copy(dir = DirState.Ready(sortEntries(entries))) else it }
+            _ui.update { if (it.path == path) it.copy(dir = DirState.Ready(sortEntries(entries, it.sort))) else it }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -385,10 +525,44 @@ class FilesViewModel(
 
     companion object {
         const val ARG_HOST = "hostId"
+        private const val MAX_SEARCH_DEPTH = 5
+        private const val MAX_SEARCH_DIRS = 200
+        private const val MAX_SEARCH_RESULTS = 400
+        private val SKIP_SEARCH_DIRS = setOf(
+            ".git", "node_modules", ".gradle", "build", "__pycache__", ".venv", "venv", ".Trash",
+        )
 
-        /** Folders first, then files; each by name, ignoring case. */
-        fun sortEntries(entries: List<RemoteEntry>): List<RemoteEntry> =
-            entries.sortedWith(compareBy<RemoteEntry> { !it.isDir }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        private fun shouldTraverseSubfolder(entry: RemoteEntry, showHidden: Boolean): Boolean =
+            entry.isDir && !entry.isLink &&
+                (showHidden || !entry.name.startsWith(".")) &&
+                entry.name !in SKIP_SEARCH_DIRS
+
+        internal fun matchesQuery(name: String, query: String): Boolean {
+            val trimmed = query.trim()
+            if (trimmed.isEmpty()) return true
+            val terms = trimmed.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            return terms.all { term -> name.contains(term, ignoreCase = true) }
+        }
+
+        /** Folders first, then files; ordered by [sort] (name or modification date, ascending or descending). */
+        fun sortEntries(entries: List<RemoteEntry>, sort: FileSort = FileSort.NAME_ASC): List<RemoteEntry> {
+            val byNameAsc = compareBy<RemoteEntry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.name }
+            val comparator = when (sort.field) {
+                FileSortField.Name -> if (sort.ascending) {
+                    compareBy<RemoteEntry> { !it.isDir }.then(byNameAsc)
+                } else {
+                    compareBy<RemoteEntry> { !it.isDir }
+                        .thenByDescending(String.CASE_INSENSITIVE_ORDER) { it.name }
+                        .thenByDescending { it.name }
+                }
+                FileSortField.Date -> if (sort.ascending) {
+                    compareBy<RemoteEntry> { !it.isDir }.thenBy { it.mtime }.then(byNameAsc)
+                } else {
+                    compareBy<RemoteEntry> { !it.isDir }.thenByDescending { it.mtime }.then(byNameAsc)
+                }
+            }
+            return entries.sortedWith(comparator)
+        }
 
         /**
          * Target name and replace flag per pick. [ConflictChoice.Skip] drops picks whose name is in
@@ -417,8 +591,32 @@ class FilesViewModel(
             return out
         }
 
-        fun visible(entries: List<RemoteEntry>, showHidden: Boolean): List<RemoteEntry> =
-            if (showHidden) entries else entries.filterNot { it.name.startsWith(".") }
+        fun visible(
+            entries: List<RemoteEntry>,
+            showHidden: Boolean,
+            query: String = "",
+            sort: FileSort = FileSort.NAME_ASC,
+            subfolderMatches: List<RemoteEntry>? = null,
+        ): List<RemoteEntry> {
+            val direct = entries.asSequence()
+                .filter { showHidden || !it.name.startsWith(".") }
+                .filter { matchesQuery(it.name, query) }
+                .toList()
+            val combined = if (subfolderMatches.isNullOrEmpty() || query.isBlank()) {
+                direct
+            } else {
+                val seen = HashSet<String>(direct.size + subfolderMatches.size)
+                val merged = ArrayList<RemoteEntry>(direct.size + subfolderMatches.size)
+                for (e in direct) if (seen.add(e.path)) merged += e
+                for (e in subfolderMatches) {
+                    if ((showHidden || !e.name.startsWith(".")) && matchesQuery(e.name, query) && seen.add(e.path)) {
+                        merged += e
+                    }
+                }
+                merged
+            }
+            return sortEntries(combined, sort)
+        }
 
         private fun head(file: File): ByteArray = file.inputStream().use { input ->
             val buf = ByteArray(4096)

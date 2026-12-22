@@ -45,13 +45,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +68,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -68,14 +77,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,7 +114,12 @@ const val FILES_LIST_TAG = "files-list"
 const val FILES_UPLOAD_TAG = "files-upload"
 const val FILES_UPLOAD_PROGRESS_TAG = "files-upload-progress"
 const val FILES_CONFLICT_GO_TAG = "files-conflict-go"
+const val FILES_SORT_TAG = "files-sort"
+const val FILES_SEARCH_BUTTON_TAG = "files-search-button"
+const val FILES_SEARCH_INPUT_TAG = "files-search-input"
+const val FILES_SEARCH_SUBFOLDERS_TAG = "files-search-subfolders"
 fun conflictChoiceTag(c: ConflictChoice) = "files-conflict-${c.name}"
+fun fileSortOptionTag(sort: FileSort) = "files-sort-${sort.field.name.lowercase()}-${if (sort.ascending) "asc" else "desc"}"
 
 /** What went wrong, in words, for a folder or file at [path] on [host]. */
 fun filesErrorText(e: Throwable, path: String, host: String): UiText = when (e) {
@@ -119,7 +139,8 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
     val viewer = ui.viewer
 
     BackHandler(enabled = viewer != null) { vm.closeViewer() }
-    BackHandler(enabled = viewer == null && ui.path != null && ui.path != ui.home && ui.connectError == null) {
+    BackHandler(enabled = viewer == null && ui.searching) { vm.closeSearch() }
+    BackHandler(enabled = viewer == null && !ui.searching && ui.path != null && ui.path != ui.home && ui.connectError == null) {
         if (!vm.up()) onBack()
     }
 
@@ -142,6 +163,17 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
     // One scroll position per folder: going back up lands where you left it.
     val listStates = remember { HashMap<String, LazyListState>() }
     val listState = remember(ui.path) { listStates.getOrPut(ui.path.orEmpty()) { LazyListState() } }
+    LaunchedEffect(ui.sort, ui.searchQuery) {
+        if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+            listState.scrollToItem(0)
+        }
+    }
+    var sortMenuOpen by rememberSaveable { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(ui.searching) {
+        if (ui.searching) runCatching { searchFocus.requestFocus() }
+    }
     val fabExpanded by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
@@ -172,19 +204,85 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
             topBar = {
                 TopAppBar(
                     title = {
-                        Column {
-                            Text(stringResource(R.string.files_title), maxLines = 1)
-                            if (ui.hostLabel.isNotEmpty()) {
-                                Text(ui.hostLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        if (ui.searching) {
+                            TextField(
+                                value = ui.searchQuery,
+                                onValueChange = vm::setSearchQuery,
+                                singleLine = true,
+                                placeholder = { Text(stringResource(R.string.files_search_hint), maxLines = 1) },
+                                trailingIcon = if (ui.searchQuery.isNotEmpty()) ({
+                                    IconButton(onClick = { vm.setSearchQuery("") }) {
+                                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.files_search_clear))
+                                    }
+                                }) else null,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                ),
+                                modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag(FILES_SEARCH_INPUT_TAG),
+                            )
+                        } else {
+                            Column {
+                                Text(stringResource(R.string.files_title), maxLines = 1)
+                                if (ui.hostLabel.isNotEmpty()) {
+                                    Text(ui.hostLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
                             }
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.files_close_cd))
+                        if (ui.searching) {
+                            IconButton(onClick = vm::closeSearch) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.files_search_close))
+                            }
+                        } else {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.files_close_cd))
+                            }
                         }
                     },
                     actions = {
+                        if (!ui.searching) {
+                            IconButton(
+                                onClick = vm::openSearch,
+                                modifier = Modifier.testTag(FILES_SEARCH_BUTTON_TAG),
+                            ) {
+                                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.files_search))
+                            }
+                        }
+                        Box {
+                            IconButton(
+                                onClick = { sortMenuOpen = true },
+                                modifier = Modifier.testTag(FILES_SORT_TAG),
+                            ) {
+                                Icon(
+                                    Icons.Filled.SwapVert,
+                                    contentDescription = stringResource(R.string.files_sort),
+                                    tint = if (ui.sort != FileSort.NAME_ASC) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                                FileSort.ALL.forEach { option ->
+                                    val selected = ui.sort == option
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(sortLabelRes(option))) },
+                                        trailingIcon = if (selected) ({
+                                            Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        }) else null,
+                                        onClick = {
+                                            vm.setSort(option)
+                                            sortMenuOpen = false
+                                        },
+                                        modifier = Modifier.testTag(fileSortOptionTag(option)),
+                                    )
+                                }
+                            }
+                        }
                         IconButton(onClick = vm::toggleHidden) {
                             Icon(
                                 if (ui.showHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
@@ -211,19 +309,35 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
                         }
                         is DirState.Failed -> ErrorBlock(filesErrorText(dir.error, path ?: "/", ui.hostLabel).resolve(), vm::refresh)
                         is DirState.Ready -> PullToRefreshBox(isRefreshing = false, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
-                            val entries = FilesViewModel.visible(dir.entries, ui.showHidden)
-                            if (entries.isEmpty()) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(stringResource(R.string.files_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val trimmedQuery = ui.searchQuery.trim()
+                            val entries = remember(dir.entries, ui.showHidden, trimmedQuery, ui.sort, ui.subfolderMatches) {
+                                FilesViewModel.visible(dir.entries, ui.showHidden, trimmedQuery, ui.sort, ui.subfolderMatches)
+                            }
+                            Column(Modifier.fillMaxSize()) {
+                                if (ui.searching && trimmedQuery.isNotEmpty()) {
+                                    SubfolderSearchBar(
+                                        searchingSubfolders = ui.searchingSubfolders,
+                                        subfolderMatches = ui.subfolderMatches,
+                                        onSearchSubfolders = vm::searchSubfolders,
+                                    )
                                 }
-                            } else {
-                                LazyColumn(
-                                    state = listState,
-                                    // Room under the last row so it can scroll clear of the FAB.
-                                    contentPadding = PaddingValues(bottom = FAB_ROOM),
-                                    modifier = Modifier.fillMaxSize().testTag(FILES_LIST_TAG),
-                                ) {
-                                    items(entries, key = { it.path }) { e -> EntryRow(e) { vm.open(e) } }
+                                if (entries.isEmpty()) {
+                                    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                                        Text(
+                                            if (trimmedQuery.isNotEmpty()) stringResource(R.string.files_search_empty, trimmedQuery)
+                                            else stringResource(R.string.files_empty),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        state = listState,
+                                        // Room under the last row so it can scroll clear of the FAB.
+                                        contentPadding = PaddingValues(bottom = FAB_ROOM),
+                                        modifier = Modifier.fillMaxSize().testTag(FILES_LIST_TAG),
+                                    ) {
+                                        items(entries, key = { it.path }) { e -> EntryRow(e, basePath = path) { vm.open(e) } }
+                                    }
                                 }
                             }
                         }
@@ -352,8 +466,49 @@ private fun Breadcrumbs(path: String, home: String?, onOpen: (String) -> Unit) {
     }
 }
 
+private fun sortLabelRes(sort: FileSort): Int = when (sort.field) {
+    FileSortField.Name -> if (sort.ascending) R.string.files_sort_name_asc else R.string.files_sort_name_desc
+    FileSortField.Date -> if (sort.ascending) R.string.files_sort_date_asc else R.string.files_sort_date_desc
+}
+
 @Composable
-private fun EntryRow(e: RemoteEntry, onClick: () -> Unit) {
+private fun SubfolderSearchBar(
+    searchingSubfolders: Boolean,
+    subfolderMatches: List<RemoteEntry>?,
+    onSearchSubfolders: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (searchingSubfolders) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            when {
+                searchingSubfolders -> Text(
+                    stringResource(R.string.files_searching_subfolders),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                subfolderMatches == null -> AssistChip(
+                    onClick = onSearchSubfolders,
+                    label = { Text(stringResource(R.string.files_search_subfolders)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    modifier = Modifier.testTag(FILES_SEARCH_SUBFOLDERS_TAG),
+                )
+                else -> Text(
+                    pluralStringResource(R.plurals.files_subfolder_results, subfolderMatches.size, subfolderMatches.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryRow(e: RemoteEntry, basePath: String? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp).testTag(fileEntryTag(e.path)),
@@ -367,12 +522,23 @@ private fun EntryRow(e: RemoteEntry, onClick: () -> Unit) {
                 e.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
                 color = if (hidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
+            val relativeFolder = remember(e.path, basePath) {
+                if (basePath == null) null
+                else {
+                    val prefix = if (basePath == "/") "/" else "$basePath/"
+                    if (e.path.startsWith(prefix)) {
+                        val rel = e.path.removePrefix(prefix)
+                        if ('/' in rel) rel.substringBeforeLast('/') else null
+                    } else null
+                }
+            }
             val details = listOfNotNull(
+                relativeFolder,
                 if (e.isDir) null else FileKinds.formatSize(e.size),
                 if (e.mtime > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(e.mtime * 1000)) else null,
             ).joinToString(" · ")
             if (details.isNotEmpty()) {
-                Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             }
         }
         if (e.isDir) {
