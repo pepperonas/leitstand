@@ -35,6 +35,8 @@ data class ItermTab(
     /** iTerm2's tab colour as 0xRRGGBB; null: no colour. */
     val color: Int? = null,
     val hint: String? = null,
+    /** Fire: the helper asks this session once an hour whether everything is done. */
+    val keep: Boolean = false,
 ) {
     /** The agent's turn is over, but a shell or agent it started still works. */
     val inBackground: Boolean get() = status == Status.Done && hint == "background"
@@ -104,6 +106,8 @@ sealed interface BridgeEvent {
     data class Moved(val req: String, val id: String) : BridgeEvent
     /** Reply to [BridgeRequest.SetColor]: the tab of session [id] has its colour. */
     data class Colored(val req: String, val id: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Keep]: Fire is [on] or off for session [id]. */
+    data class Kept(val req: String, val id: String, val on: Boolean) : BridgeEvent
     /** Reply to [BridgeRequest.Update]: [version] is installed. */
     data class Updated(val req: String, val version: String) : BridgeEvent
     /** Reply to [BridgeRequest.Usage]: the AI tools' limits on that machine. */
@@ -143,6 +147,8 @@ sealed interface BridgeRequest {
     data class Move(val id: String, val to: String, val before: Boolean, val req: String) : BridgeRequest
     /** Sets the tab colour of session [id] to 0xRRGGBB [color], or removes it (null). */
     data class SetColor(val id: String, val color: Int?, val req: String) : BridgeRequest
+    /** Fire for session [id] [on] or off; the helper asks in [lang] (`de`, else English). Needs cap `keep`. */
+    data class Keep(val id: String, val on: Boolean, val lang: String, val req: String) : BridgeRequest
     /** The usage limits of Claude Code, Codex and Antigravity on the machine. */
     data class Usage(val req: String) : BridgeRequest
     /** Install the helper of Leitstand release [tag] (`vX.Y.Z`). */
@@ -233,6 +239,7 @@ object BridgeProtocol {
                 "closed" -> BridgeEvent.Closed(o.str("req"), o.str("id"))
                 "moved" -> BridgeEvent.Moved(o.str("req"), o.str("id"))
                 "colored" -> BridgeEvent.Colored(o.str("req"), o.str("id"))
+                "kept" -> BridgeEvent.Kept(o.str("req"), o.str("id"), o.getBoolean("on"))
                 "updated" -> BridgeEvent.Updated(o.str("req"), o.str("version"))
                 "usage" -> BridgeEvent.Usage(o.str("req"), UsageWire.providers(o.optJSONArray("providers")))
                 "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
@@ -265,6 +272,8 @@ object BridgeProtocol {
             is BridgeRequest.Usage -> o.put("op", "usage").put("req", req.req)
             is BridgeRequest.Update -> o.put("op", "update").put("tag", req.tag).put("req", req.req)
             is BridgeRequest.Pace -> o.put("op", "pace").put("live", req.live)
+            is BridgeRequest.Keep -> o.put("op", "keep").put("id", req.id).put("on", req.on)
+                .put("lang", req.lang).put("req", req.req)
             is BridgeRequest.SetColor -> o.put("op", "color").put("id", req.id)
                 .put("color", req.color?.let(TabColor::format) ?: JSONObject.NULL).put("req", req.req)
         }
@@ -286,6 +295,7 @@ object BridgeProtocol {
         cols = o.int("cols"),
         rows = o.int("rows"),
         hint = o.opt("hint") as? String,
+        keep = o.opt("keep") == true,
         color = TabColor.parse(o.opt("color") as? String),
     )
 

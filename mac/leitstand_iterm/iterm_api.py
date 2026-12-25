@@ -56,6 +56,8 @@ class Backend(Protocol):
     async def version(self) -> str: ...
     async def list_tabs(self) -> list[TabInfo]: ...
     async def screen(self, sid: str) -> Screen: ...
+    async def typed_text(self, sid: str) -> list[str]:
+        """The screen's plain text without faint cells (placeholders and suggestions in a prompt)."""
     async def watch_screen(self, sid: str, on_change: Callable[[], None]) -> None:
         """Call ``on_change`` once as soon as the subscription is in place
         (covers changes between the first frame and subscribing), then on
@@ -177,6 +179,15 @@ def cell_strings(lc: Any) -> list[str]:
             out.append(units[pos:end].decode("utf-16-le", errors="replace"))
             pos = end
     return out
+
+
+def without_faint(lc: Any) -> str:
+    """The line's text with faint cells blanked."""
+    out = []
+    for x, cell in enumerate(cell_strings(lc)):
+        style = lc.style_at(x)
+        out.append(" " if style is not None and style.faint else cell)
+    return "".join(out).replace("\x00", " ")
 
 
 def convert_line(lc: Any) -> Line:
@@ -417,6 +428,18 @@ class ItermBackend:
         cur = contents.cursor_coord
         return Screen(cols=size.width if size else 0, rows=size.height if size else 0,
                       cursor=(cur.x, cur.y), lines=lines, text=text)
+
+    async def typed_text(self, sid: str) -> list[str]:
+        s = self._session(sid)
+        try:
+            contents = await self._call(s.async_get_screen_contents())
+        except ItermUnavailable:
+            raise
+        except Exception as e:  # RPCException when the session just closed
+            if self._app.get_session_by_id(sid) is None:
+                raise TabGone(sid) from e
+            raise
+        return [without_faint(contents.line(i)) for i in range(contents.number_of_lines)]
 
     async def watch_screen(self, sid: str, on_change: Callable[[], None]) -> None:
         s = self._session(sid)

@@ -140,8 +140,11 @@ class Server:
                  home: str | None = None,
                  usage: Any = None,
                  updater: Callable[[str], str] | None = None,
-                 on_updated: Callable[[], None] | None = None) -> None:
+                 on_updated: Callable[[], None] | None = None,
+                 keeper: Any = None) -> None:
         self.backend = backend
+        # `keep` needs a process that outlives the app's connection: only the daemon has a keeper.
+        self._keeper = keeper
         # `dirs` and `launch` never leave this folder (tests pass a temporary one).
         self.home = home if home is not None else paths.user_home()
         # Usage limits of the AI tools (`usage`); by default the process-wide collector.
@@ -189,7 +192,8 @@ class Server:
         reading: asyncio.Task | None = None
         try:
             self._send(protocol.hello(await self.backend.version(),
-                                      getattr(self.backend, "name", "iterm2")))
+                                      getattr(self.backend, "name", "iterm2"),
+                                      ("keep",) if self._keeper is not None else ()))
             reading = asyncio.ensure_future(self._read_loop(reader))
             done, _ = await asyncio.wait({reading, self._fatal},
                                          return_when=asyncio.FIRST_COMPLETED)
@@ -383,6 +387,8 @@ class Server:
                          "cwd": unicodedata.normalize("NFC", t.cwd) if t.cwd else t.cwd,
                          "tool": tool, "status": status,
                          "cols": t.cols, "rows": t.rows, "color": t.color})
+            if self._keeper is not None and self._keeper.on(t.id):
+                tabs[-1]["keep"] = True
             info = self._status_cache.get(t.id)
             if info and info[2]:
                 tabs[-1]["hint"] = info[2]
@@ -618,6 +624,14 @@ class Server:
         await self.backend.set_tab_color(req["id"], req["color"])
         # The colour reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "colored", "req": req["req"], "id": req["id"], "color": req["color"]})
+
+    async def _op_keep(self, req: dict) -> None:
+        if self._keeper is None:
+            raise ProtocolError("bad_request", "'keep' needs the daemon", req["id"], req["req"])
+        await self._known_session(req["id"])
+        self._keeper.set(req["id"], req["on"], req["lang"])
+        # The mark reaches the app through the next `tabs` message (poll loop).
+        self._send({"op": "kept", "req": req["req"], "id": req["id"], "on": req["on"]})
 
     async def _op_close(self, req: dict) -> None:
         await self._known_session(req["id"])

@@ -446,3 +446,27 @@ def test_the_daemon_defaults_to_the_sshd_policy(monkeypatch):
     assert Daemon(lambda: None)._allow_peer is peer.started_by_sshd
     monkeypatch.setenv(peer.ALLOW_ENV, "1")
     assert Daemon(lambda: None)._allow_peer(None) is True
+
+
+def test_the_daemon_keeps_asking_without_any_client(sock_dir):
+    from leitstand_iterm.keep import Keeper
+
+    async def t():
+        b = FakeBackend()
+        rule = "─" * 40
+        b.add("S1", job="claude", cmd="claude", text=["⏺ ok", rule, "❯", rule, "  ? for shortcuts"])
+
+        async def connect():
+            return b
+        now = [0.0]
+        k = Keeper(None, clock=lambda: now[0], submit_delay=0)
+        k.set("S1", True, "de")
+        now[0] = 3600.0
+        d, task = await start(sock_dir / "s", connect, keeper=k, keep_interval=0.02)
+        for _ in range(100):
+            if len(b.sessions["S1"].sent) >= 2:
+                break
+            await asyncio.sleep(0.02)
+        await stop(d, task)
+        assert len(b.sessions["S1"].sent) == 2
+    asyncio.run(t())

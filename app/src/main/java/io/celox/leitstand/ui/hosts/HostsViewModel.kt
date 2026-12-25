@@ -594,6 +594,14 @@ class HostsViewModel(
         }
     }
 
+    /** Fire (the hourly question) on or off; the mark arrives with the next tab list. */
+    fun keepTab(hostId: Long, tabId: String, on: Boolean) {
+        viewModelScope.launch {
+            val r = bridge(hostId)?.setKeep(tabId, on) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, R.string.tab_keep_failed)?.let { _messages.send(it) }
+        }
+    }
+
     /** Moves a tab in iTerm2 itself; the new order arrives with the next tab list. */
     fun moveTab(hostId: Long, step: io.celox.leitstand.ui.iterm.TabMoveStep) {
         viewModelScope.launch {

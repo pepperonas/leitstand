@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.24.4-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1055-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.25.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1060-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-25.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-16.5k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![test code](https://img.shields.io/badge/test%20code-16.6k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -127,7 +127,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   in der Reihenfolge von iTerm2, wartende werden gezählt. Der Pfeile-Knopf schaltet den
   Sortiermodus ein: Verschieben ändert die Reihenfolge in iTerm2 selbst, und was du am Mac
   verschiebst, steht auch auf dem Handy so. Der Pfeil klappt die Liste ein, jeder Host merkt sich
-  das. Langes Drücken auf einen Tab benennt ihn um, gibt ihm eine Farbe oder schließt ihn; der neue Name
+  das. Langes Drücken auf einen Tab benennt ihn um, gibt ihm eine Farbe, schließt ihn oder schaltet **Fire** ein: Der Helfer fragt den Agenten stündlich, ob alles fertig ist, und lässt ihn sonst weitermachen, auch bei geschlossener App; der neue Name
   steht allein, ohne iTerm2s „(claude)“. Die Tab-Farben aus iTerm2 erscheinen als Rahmen der
   Zeile, in beide Richtungen: eine Farbe vom Mac zeigt das Handy, eine vom Handy zeigt iTerm2.
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,

@@ -91,6 +91,9 @@ class FakeBackend:
         return Screen(cols=cols, rows=rows, cursor=(0, len(s.text) - 1), lines=lines,
                       text=list(s.text))
 
+    async def typed_text(self, sid) -> list[str]:
+        return list(self._get(sid).text)
+
     async def watch_screen(self, sid, on_change) -> None:
         self._get(sid)
         self.listeners.setdefault(sid, []).append(on_change)

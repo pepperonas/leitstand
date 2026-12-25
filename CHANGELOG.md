@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.25.0] - 2026-12-25
+
+- **Fire** in the long-press menu of a session: once an hour the helper asks the agent whether everything is done and, if not, to go on, even while the app is closed. A flame marks the session. It types only when the agent's turn is over and its prompt field is empty, never into a question, a draft or a shell, and it switches itself off once the agent reports that everything is done. Needs the helper 0.12.0; Mac with iTerm2 only.
+
 ## [0.24.4] - 2026-12-25
 
 - The Keys sheet opens over the lower half only, so the agent's screen stays readable: Esc to Enter, the digits, the arrows and Shift/Ctrl/Alt are there at once, letters and F-keys after pulling it up. In landscape it still opens in full.

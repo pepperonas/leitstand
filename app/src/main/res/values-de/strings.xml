@@ -506,6 +506,11 @@
     <string name="tab_list_expand">Tabs aufklappen</string>
     <string name="mirror_more">Mehr</string>
     <string name="mirror_rename">Tab umbenennen</string>
+    <string name="tab_keep_on">Fire: dranbleiben</string>
+    <string name="tab_keep_off">Fire ausschalten</string>
+    <string name="tab_keep_hint">Fragt stündlich nach, ob alles fertig ist</string>
+    <string name="tab_keep_active">Fire ist an</string>
+    <string name="tab_keep_failed">Fire konnte nicht umgeschaltet werden.</string>
     <string name="tab_color">Farbe</string>
     <string name="tab_color_title">Tab-Farbe</string>
     <string name="tab_color_none">Keine Farbe</string>

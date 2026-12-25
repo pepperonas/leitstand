@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
@@ -57,6 +59,7 @@ const val TAB_RENAME_FIELD_TAG = "tab-rename-field"
 const val TAB_RENAME_CONFIRM_TAG = "tab-rename-confirm"
 const val TAB_CLOSE_CONFIRM_TAG = "tab-close-confirm"
 
+const val TAB_MENU_KEEP_TAG = "tab-menu-keep"
 const val TAB_MENU_COLOR_TAG = "tab-menu-color"
 const val TAB_COLOR_NONE_TAG = "tab-color-none"
 fun tabColorSwatchTag(rgb: Int) = "tab-color-%06x".format(rgb)
@@ -67,8 +70,10 @@ class TabActions(
     val onClose: (() -> Unit)?,
     /** Sets the tab colour (0xRRGGBB) or removes it (null). */
     val onColor: ((Int?) -> Unit)? = null,
+    /** Switches Fire (the hourly question whether everything is done) on or off. */
+    val onKeep: ((Boolean) -> Unit)? = null,
 ) {
-    val any: Boolean get() = onRename != null || onClose != null || onColor != null
+    val any: Boolean get() = onRename != null || onClose != null || onColor != null || onKeep != null
 }
 
 /** Which of the tab's dialogs is open. */
@@ -109,8 +114,22 @@ internal fun TabActionsUi(
     onOpen: (TabDialog) -> Unit,
     /** The tab's colour now, marked in the colour dialog. */
     color: Int? = null,
+    /** Whether Fire is on for the tab. */
+    keep: Boolean = false,
 ) {
     DropdownMenu(expanded = open == TabDialog.Menu, onDismissRequest = { onOpen(TabDialog.None) }) {
+        if (actions.onKeep != null) DropdownMenuItem(
+            text = {
+                Column {
+                    Text(stringResource(if (keep) R.string.tab_keep_off else R.string.tab_keep_on))
+                    Text(stringResource(R.string.tab_keep_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            leadingIcon = { Icon(Icons.Filled.LocalFireDepartment, contentDescription = null) },
+            onClick = { onOpen(TabDialog.None); actions.onKeep.invoke(!keep) },
+            modifier = Modifier.testTag(TAB_MENU_KEEP_TAG),
+        )
         if (actions.onRename != null) DropdownMenuItem(
             text = { Text(stringResource(R.string.tab_rename)) },
             leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },

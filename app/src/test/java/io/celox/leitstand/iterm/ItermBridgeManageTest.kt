@@ -224,4 +224,28 @@ class ItermBridgeManageTest {
         assertEquals(TabManageResult.Ok, withTimeout(5_000) { r.await() })
         b.close()
     }
+
+    // --- Fire --------------------------------------------------------------------
+
+    @Test fun fireTravelsBothWaysAndNeedsANewHelper() = runBlocking {
+        val t = BridgeProtocol.parse("""{"op":"tabs","tabs":[{"id":"S1","window":0,"tab":0,"title":"a","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24,"keep":true},{"id":"S2","window":0,"tab":1,"title":"b","cwd":null,"tool":"claude","status":"done","cols":80,"rows":24}]}""")
+        assertEquals(listOf(true, false), (t as BridgeEvent.Tabs).tabs.map { it.keep })
+        val old = bridge()
+        ready(old)
+        assertEquals(TabManageResult.HelperTooOld, old.setKeep("S1", true))
+        old.close()
+    }
+
+    @Test fun fireSendsAndCompletes() = runBlocking {
+        val b = bridge()
+        ready(b, ""","caps":["keep"]""")
+        val r = async { b.setKeep("S1", true) }
+        val req = awaitRequests("keep").single()
+        assertEquals("S1", req.getString("id"))
+        assertEquals(true, req.getBoolean("on"))
+        assertEquals(java.util.Locale.getDefault().language, req.getString("lang"))
+        remote("""{"op":"kept","req":"${req.getString("req")}","id":"S1","on":true}""")
+        assertEquals(TabManageResult.Ok, withTimeout(5_000) { r.await() })
+        b.close()
+    }
 }

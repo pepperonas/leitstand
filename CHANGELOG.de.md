@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.25.0] - 2026-12-25
+
+- **Fire** im Menü beim langen Drücken auf eine Sitzung: Der Helfer fragt den Agenten stündlich, ob alles fertig ist, und lässt ihn sonst weitermachen, auch bei geschlossener App. Eine Flamme markiert die Sitzung. Getippt wird nur, wenn der Agent fertig und sein Eingabefeld leer ist, nie in eine Rückfrage, einen Entwurf oder eine Shell. Meldet der Agent, dass alles fertig ist, schaltet sich Fire ab. Braucht den Helfer 0.12.0; nur Mac mit iTerm2.
+
 ## [0.24.4] - 2026-12-25
 
 - Das Tasten-Blatt fährt nur noch halb hoch, der Bildschirm des Agenten bleibt darüber lesbar: Esc bis Enter, Ziffern, Pfeile und Shift/Ctrl/Alt sind sofort da, Buchstaben und F-Tasten nach dem Hochziehen. Im Querformat öffnet es weiter ganz.

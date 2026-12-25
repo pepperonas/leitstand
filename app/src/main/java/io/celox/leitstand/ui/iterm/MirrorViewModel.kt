@@ -377,6 +377,14 @@ class MirrorViewModel(
         }
     }
 
+    /** Fire (the hourly question) on or off for session [id]; the list brings the mark back. */
+    fun keepTab(id: String, on: Boolean) {
+        viewModelScope.launch {
+            val r = registry.bridge(hostId)?.setKeep(id, on) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, R.string.tab_keep_failed)?.let { _messages.trySend(it) }
+        }
+    }
+
     /** Renames iTerm2 session [id] (this tab or another of the host); the title returns via the tab list. */
     fun renameTab(id: String, name: String) {
         viewModelScope.launch {

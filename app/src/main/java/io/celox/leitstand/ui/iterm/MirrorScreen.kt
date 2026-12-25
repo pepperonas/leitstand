@@ -483,6 +483,7 @@ fun MirrorScreen(
                 onRenameTab = if (ItermBridge.CAP_RENAME in ui.caps) ({ t, name -> vm.renameTab(t.id, name) }) else null,
                 onCloseTab = if (ItermBridge.CAP_CLOSE in ui.caps) ({ t -> tabSheetOpen = false; vm.closeTab(t.id) }) else null,
                 onColorTab = if (ItermBridge.CAP_COLOR in ui.caps) ({ t, c -> vm.colorTab(t.id, c) }) else null,
+                onKeepTab = if (ItermBridge.CAP_KEEP in ui.caps) ({ t, on -> vm.keepTab(t.id, on) }) else null,
             )
         }
     }
@@ -777,6 +778,8 @@ fun MirrorTabPicker(
     onCloseTab: ((ItermTab) -> Unit)? = null,
     /** Long press „Farbe“; null (no cap `color`) hides it. */
     onColorTab: ((ItermTab, Int?) -> Unit)? = null,
+    /** Long press „Fire“; null (no cap `keep`) hides it. */
+    onKeepTab: ((ItermTab, Boolean) -> Unit)? = null,
     usage: List<io.celox.leitstand.iterm.ProviderUsage>? = null,
 ) {
     val quotas = sessionQuotas(usage)
@@ -800,7 +803,7 @@ fun MirrorTabPicker(
                     selected = tab.id == currentTabId,
                     quota = quotas[tab.tool],
                     tagPrefix = "mirror-picker-tab-",
-                    actions = tabActions(tab, onRenameTab, onCloseTab, onColorTab),
+                    actions = tabActions(tab, onRenameTab, onCloseTab, onColorTab, onKeepTab),
                 )
             }
         }

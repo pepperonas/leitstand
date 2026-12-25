@@ -20,6 +20,7 @@ import sys
 from . import __version__, protocol
 from .daemon import Daemon, DaemonRunning, socket_path
 from .iterm_api import ItermBackend, ItermUnavailable
+from .keep import Keeper
 from .output import stdout_output
 from .proxy import proxy
 from .server import EXIT_ITERM_UNAVAILABLE, EXIT_OK, Server
@@ -98,7 +99,7 @@ async def _serve_direct(connect=None) -> int:
 
 async def _daemon() -> int:
     loop = asyncio.get_running_loop()
-    d = Daemon(ItermBackend.connect)
+    d = Daemon(ItermBackend.connect, keeper=Keeper(socket_path().parent / "keep.json"))
     for sig in SIGNALS:
         loop.add_signal_handler(sig, d.shutdown)
     try:

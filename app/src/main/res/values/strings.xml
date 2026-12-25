@@ -520,6 +520,11 @@
     <string name="tab_list_expand">Show tabs</string>
     <string name="mirror_more">More</string>
     <string name="mirror_rename">Rename tab</string>
+    <string name="tab_keep_on">Fire: keep going</string>
+    <string name="tab_keep_off">Turn Fire off</string>
+    <string name="tab_keep_hint">Asks every hour whether everything is done</string>
+    <string name="tab_keep_active">Fire is on</string>
+    <string name="tab_keep_failed">Fire could not be changed.</string>
     <string name="tab_color">Colour</string>
     <string name="tab_color_title">Tab colour</string>
     <string name="tab_color_none">No colour</string>

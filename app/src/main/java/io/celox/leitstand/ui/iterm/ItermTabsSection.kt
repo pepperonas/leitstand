@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.FilledTonalButton
@@ -146,6 +147,7 @@ fun ItermTabsSection(
     onCloseTab: ((ItermTab) -> Unit)? = null,
     /** Long press „Farbe“; null (no cap `color`) hides it. */
     onColorTab: ((ItermTab, Int?) -> Unit)? = null,
+    onKeepTab: ((ItermTab, Boolean) -> Unit)? = null,
     /** Names the section: „iTerm2“ or „tmux“. */
     backend: Backend = Backend.Iterm2,
     /** Folded to its header line (the waiting count stays visible). */
@@ -228,7 +230,7 @@ fun ItermTabsSection(
                                     }
                                 })
                             } else {
-                                TabRow(t, quota = quotas[t.tool], onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab, onColorTab))
+                                TabRow(t, quota = quotas[t.tool], onClick = { onOpenTab(t) }, actions = tabActions(t, onRenameTab, onCloseTab, onColorTab, onKeepTab))
                             }
                         }
                     }
@@ -273,15 +275,20 @@ private fun Message(text: String) {
     )
 }
 
+fun tabKeepTag(id: String) = "tab-keep-$id"
+
 internal fun tabActions(
     tab: ItermTab,
     onRename: ((ItermTab, String) -> Unit)?,
     onClose: ((ItermTab) -> Unit)?,
     onColor: ((ItermTab, Int?) -> Unit)? = null,
+    onKeep: ((ItermTab, Boolean) -> Unit)? = null,
 ): TabActions? = TabActions(
     onRename = onRename?.let { f -> { name: String -> f(tab, name) } },
     onClose = onClose?.let { f -> { f(tab) } },
     onColor = onColor?.let { f -> { c: Int? -> f(tab, c) } },
+    // Only an agent can be asked; a tab whose agent has ended can still be switched off.
+    onKeep = onKeep?.takeIf { tab.tool != Tool.Shell || tab.keep }?.let { f -> { on: Boolean -> f(tab, on) } },
 ).takeIf { it.any }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -305,6 +312,7 @@ internal fun TabRow(
     val renameLabel = stringResource(R.string.tab_rename)
     val closeLabel = stringResource(R.string.tab_close)
     val colorLabel = stringResource(R.string.tab_color)
+    val keepLabel = stringResource(if (tab.keep) R.string.tab_keep_off else R.string.tab_keep_on)
     val menuLabel = stringResource(R.string.tab_actions)
     val baseRowColor = when {
         waiting -> MaterialTheme.colorScheme.tertiaryContainer
@@ -343,6 +351,7 @@ internal fun TabRow(
                 )
                 .semantics {
                     if (actions != null) customActions = buildList {
+                        if (actions.onKeep != null) add(CustomAccessibilityAction(keepLabel) { actions.onKeep.invoke(!tab.keep); true })
                         if (actions.onRename != null) add(CustomAccessibilityAction(renameLabel) { dialog = TabDialog.Rename; true })
                         if (actions.onColor != null) add(CustomAccessibilityAction(colorLabel) { dialog = TabDialog.Color; true })
                         if (actions.onClose != null) add(CustomAccessibilityAction(closeLabel) { dialog = TabDialog.Close; true })
@@ -381,6 +390,11 @@ internal fun TabRow(
                     QuotaHint(quota, tab.id)
                 }
             }
+            if (tab.keep) Icon(
+                Icons.Filled.LocalFireDepartment, contentDescription = stringResource(R.string.tab_keep_active),
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.padding(start = 8.dp).size(20.dp).testTag(tabKeepTag(tab.id)),
+            )
             // The texts ellipsize before the badge, never under it.
             if (trailing != null) trailing() else {
             if (tab.status != Status.Unknown) Spacer(Modifier.width(8.dp))
@@ -410,7 +424,7 @@ internal fun TabRow(
             }
         }
     }
-    if (actions != null) TabActionsUi(title, actions, dialog, { dialog = it }, color = tab.color)
+    if (actions != null) TabActionsUi(title, actions, dialog, { dialog = it }, color = tab.color, keep = tab.keep)
     }
 }
 

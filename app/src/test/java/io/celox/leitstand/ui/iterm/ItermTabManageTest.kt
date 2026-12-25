@@ -34,11 +34,15 @@ class ItermTabManageTest {
     private val closed = mutableListOf<String>()
     private val opened = mutableListOf<String>()
 
+    private val kept = mutableListOf<Pair<String, Boolean>>()
+    private var fire = false
+
     private fun section(manage: Boolean = true) = compose.setContent { io.celox.leitstand.ui.theme.LeitstandTheme(darkTheme = true) {
         ItermTabsSection(
             BridgeState.Ready(listOf(tab)), host = "mac", onOpenTab = { opened += it.id }, onRetry = {},
             onRenameTab = if (manage) ({ t, n -> renamed += t.id to n }) else null,
             onCloseTab = if (manage) ({ t -> closed += t.id }) else null,
+            onKeepTab = if (fire) ({ t, on -> kept += t.id to on }) else null,
         )
     } }
 
@@ -83,6 +87,38 @@ class ItermTabManageTest {
         assertTrue(closed.isEmpty())
         compose.onNodeWithTag(TAB_CLOSE_CONFIRM_TAG).performClick()
         assertEquals(listOf("S1"), closed)
+    }
+
+    @Test fun longPressSwitchesFireOnAndOff() {
+        fire = true
+        section()
+        compose.onNodeWithTag(tabKeepTag("S1"), useUnmergedTree = true).assertDoesNotExist()
+        longPress()
+        compose.onNodeWithText("Fire: keep going").assertIsDisplayed()
+        compose.onNodeWithTag(TAB_MENU_KEEP_TAG).performClick()
+        compose.onNodeWithTag(TAB_MENU_KEEP_TAG).assertDoesNotExist()
+        assertEquals(listOf("S1" to true), kept)
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test fun aSessionOnFireShowsTheFlameAndCanBeSwitchedOff() {
+        fire = true
+        tab = tab.copy(keep = true, tool = Tool.Shell) // its agent has ended meanwhile
+        section()
+        compose.onNodeWithTag(tabKeepTag("S1"), useUnmergedTree = true).assertIsDisplayed()
+        longPress()
+        compose.onNodeWithText("Turn Fire off").assertIsDisplayed()
+        compose.onNodeWithTag(TAB_MENU_KEEP_TAG).performClick()
+        assertEquals(listOf("S1" to false), kept)
+    }
+
+    @Test fun aPlainShellIsNotOfferedFire() {
+        fire = true
+        tab = tab.copy(tool = Tool.Shell)
+        section()
+        longPress()
+        compose.onNodeWithTag(TAB_MENU_RENAME_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(TAB_MENU_KEEP_TAG).assertDoesNotExist()
     }
 
     @Test fun cancellingClosesNothing() {

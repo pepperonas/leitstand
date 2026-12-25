@@ -22,6 +22,7 @@ from typing import Any, Awaitable, Callable
 from . import protocol
 from .peer import default_policy, peer_pid
 from .iterm_api import ItermUnavailable
+from .keep import CHECK_EVERY, Keeper
 from .output import TransportOutput
 from .server import EXIT_ITERM_UNAVAILABLE, Server, WindowRegistry
 
@@ -70,10 +71,13 @@ class Daemon:
     def __init__(self, connect: Callable[[], Awaitable[Any]], *,
                  connect_wait: float = CONNECT_WAIT, retry_min: float = 2.0,
                  retry_max: float = 30.0, check_interval: float = 2.0,
-                 allow_peer: Callable[[int | None], bool] | None = None) -> None:
+                 allow_peer: Callable[[int | None], bool] | None = None,
+                 keeper: Keeper | None = None, keep_interval: float = CHECK_EVERY) -> None:
         self._connect = connect
         # Who may use the socket (see peer.py): by default only clients started by sshd.
         self._allow_peer = allow_peer if allow_peer is not None else default_policy()
+        self._keeper = keeper if keeper is not None else Keeper(None)
+        self.keep_interval = keep_interval
         self.connect_wait = connect_wait
         self.retry_min = retry_min
         self.retry_max = retry_max
@@ -136,6 +140,18 @@ class Daemon:
             except asyncio.TimeoutError:
                 pass
 
+    async def _keep_loop(self) -> None:
+        """Fire: asks the chosen sessions once an hour, whether or not an app is connected."""
+        while True:
+            await asyncio.sleep(self.keep_interval)
+            backend = self._backend
+            if backend is None or not _alive(backend):
+                continue
+            try:
+                await self._keeper.tick(backend)
+            except Exception as e:  # noqa: BLE001 — try again at the next look
+                _log(f"hourly question failed: {type(e).__name__}")
+
     async def _wait_backend(self) -> Any:
         if self._backend is not None and not _alive(self._backend):
             self._drop(self._backend)
@@ -165,7 +181,7 @@ class Daemon:
                 out.send(protocol.error("iterm_unavailable", self._last_error))
                 return
             server = Server(backend, out.send, backlog=out.backlog, registry=self._windows,
-                            on_updated=self.shutdown)
+                            on_updated=self.shutdown, keeper=self._keeper)
             rc = await server.run(reader)  # restores this client's windows when it ends
             if rc == EXIT_ITERM_UNAVAILABLE:
                 self._drop(backend)
@@ -193,17 +209,19 @@ class Daemon:
         self._ready_to_serve = True
         _log(f"listening on {path}")
         keeper = asyncio.ensure_future(self._keep_connected())
+        asking = asyncio.ensure_future(self._keep_loop())
         try:
             await self._stop.wait()
         finally:
             keeper.cancel()
+            asking.cancel()
             server.close()
             await asyncio.sleep(0)  # let any just-accepted client callback register in self._clients
             # Every client restores its windows on cancellation (Server.run's finally).
             clients = list(self._clients)
             for c in clients:
                 c.cancel()
-            await asyncio.gather(keeper, *clients, return_exceptions=True)
+            await asyncio.gather(keeper, asking, *clients, return_exceptions=True)
             await server.wait_closed()
             if self._backend is not None:
                 close = getattr(self._backend, "close", None)

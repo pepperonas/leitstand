@@ -75,6 +75,24 @@ def _box_sections(tail: list[str], prompt: str) -> tuple[list[str], list[str]] |
     return None
 
 
+def prompt_empty(tool_name: str, lines: list[str]) -> bool:
+    """True only when the agent's prompt field is on the screen with nothing typed into it. ``lines``
+    must leave out faint text (placeholders, suggestions), see ``Backend.typed_text``."""
+    tail = _tail(lines)
+    if tool_name == "codex":
+        last = next((l for l in reversed(tail) if l.lstrip().startswith("›")), None)
+        return last is not None and last.strip() == "›"
+    prompt = {"claude": "❯", "agy": ">"}.get(tool_name)
+    if prompt is None:
+        return False
+    box = _box_sections(tail, prompt)
+    if box is None:
+        return False
+    above, footer = box
+    typed = tail[len(above) + 1:len(tail) - len(footer) - 1]  # between the two rules
+    return "".join(typed).strip() == prompt
+
+
 def _has_active_spinner_above(above: list[str]) -> bool:
     """True when the status block immediately above the input box shows a live spinner.
 

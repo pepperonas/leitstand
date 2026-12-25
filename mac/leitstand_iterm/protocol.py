@@ -62,7 +62,7 @@ def error(code: str, message: str, id: str | None = None, req: str | None = None
 BACKENDS = ("iterm2", "tmux")
 
 
-def hello(backend_version: str, backend: str = "iterm2") -> dict:
+def hello(backend_version: str, backend: str = "iterm2", extra_caps: tuple[str, ...] = ()) -> dict:
     """``backend`` names what the helper talks to. ``iterm`` stays for older apps: the iTerm2
     version, or "" for tmux (whose version is in ``tmux``)."""
     if backend not in BACKENDS:
@@ -72,7 +72,7 @@ def hello(backend_version: str, backend: str = "iterm2") -> dict:
     if backend == "tmux":
         msg["tmux"] = backend_version
     msg["helper"] = __version__  # the app compares it with the version it was built with
-    msg["caps"] = list(CAPS)
+    msg["caps"] = [*CAPS, *extra_caps]
     return msg
 
 
@@ -208,6 +208,14 @@ def parse_request(raw: str) -> dict:
         if not isinstance(rid, str) or not rid:
             raise ProtocolError("bad_request", "'usage' needs a non-empty string 'req'")
         return {"op": op, "req": rid}
+    if op == "keep":
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", "'keep' needs a non-empty string 'req'")
+        sid, on = req.get("id"), req.get("on")
+        if not isinstance(sid, str) or not sid or not isinstance(on, bool):
+            raise ProtocolError("bad_request", "'keep' needs a non-empty string 'id' and a boolean 'on'", req=rid)
+        return {"op": op, "id": sid, "on": on, "lang": "de" if req.get("lang") == "de" else "en", "req": rid}
     if op == "color":
         rid = req.get("req")
         if not isinstance(rid, str) or not rid:

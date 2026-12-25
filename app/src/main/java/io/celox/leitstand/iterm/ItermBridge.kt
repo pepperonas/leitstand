@@ -417,12 +417,17 @@ class ItermBridge(
     suspend fun setTabColor(id: String, color: Int?, timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
         manageResult(request(CAP_COLOR, timeoutMs) { BridgeRequest.SetColor(id, color, it) })
 
+    /** Fire: the helper asks session [id] once an hour whether everything is done, until [on] is false. */
+    suspend fun setKeep(id: String, on: Boolean, timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
+        manageResult(request(CAP_KEEP, timeoutMs) { BridgeRequest.Keep(id, on, java.util.Locale.getDefault().language, it) })
+
     private fun manageResult(r: Reply): TabManageResult = when (r) {
         Reply.TooOld -> TabManageResult.HelperTooOld
         Reply.NotRunning -> TabManageResult.Failed(CODE_UNAVAILABLE)
         is Reply.TimedOut -> TabManageResult.Timeout
         is Reply.Answer -> when (val e = r.event) {
-            is BridgeEvent.Renamed, is BridgeEvent.Closed, is BridgeEvent.Moved, is BridgeEvent.Colored -> TabManageResult.Ok
+            is BridgeEvent.Renamed, is BridgeEvent.Closed, is BridgeEvent.Moved, is BridgeEvent.Colored,
+            is BridgeEvent.Kept -> TabManageResult.Ok
             is BridgeEvent.Error -> TabManageResult.Failed(e.code)
             else -> TabManageResult.Failed(CODE_UNAVAILABLE)
         }
@@ -709,6 +714,7 @@ class ItermBridge(
             is BridgeEvent.Closed -> resolveReply(e.req, e)
             is BridgeEvent.Moved -> resolveReply(e.req, e)
             is BridgeEvent.Colored -> resolveReply(e.req, e)
+            is BridgeEvent.Kept -> resolveReply(e.req, e)
             is BridgeEvent.Usage -> resolveReply(e.req, e)
             is BridgeEvent.Updated -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
@@ -808,6 +814,7 @@ class ItermBridge(
         const val CAP_CLOSE = "close"
         const val CAP_MOVE = "move"
         const val CAP_COLOR = "color"
+        const val CAP_KEEP = "keep"
         const val CAP_USAGE = "usage"
         const val CAP_UPDATE = "update"
         /** Download and pip install can take a while on a slow line. */
