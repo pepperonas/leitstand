@@ -22,6 +22,8 @@ class FakeSession:
     history: list[str] = field(default_factory=list)
     sent: list[str] = field(default_factory=list)
     color: str | None = None
+    faint: tuple[str, ...] = ()      # lines shown in faint text
+    on_send: object = None           # called with the session and the text after each send
 
 
 class FakeBackend:
@@ -91,8 +93,9 @@ class FakeBackend:
         return Screen(cols=cols, rows=rows, cursor=(0, len(s.text) - 1), lines=lines,
                       text=list(s.text))
 
-    async def typed_text(self, sid) -> list[str]:
-        return list(self._get(sid).text)
+    async def prompt_text(self, sid) -> tuple[list[str], list[str]]:
+        s = self._get(sid)
+        return list(s.text), [l for l in s.text if l not in s.faint]
 
     async def watch_screen(self, sid, on_change) -> None:
         self._get(sid)
@@ -104,7 +107,10 @@ class FakeBackend:
             self.listeners[sid].remove(on_change)
 
     async def send_text(self, sid, text) -> None:
-        self._get(sid).sent.append(text)
+        s = self._get(sid)
+        s.sent.append(text)
+        if s.on_send is not None:
+            s.on_send(s, text)
         self.calls.append(("send", sid, text))
 
     async def history(self, sid, n):

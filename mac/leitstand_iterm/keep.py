@@ -92,7 +92,8 @@ class Keeper:
         due = self._clock() >= entry["due"]
         if tool == "shell" or not (due or entry["asked"]):
             return
-        text = await backend.typed_text(sid)
+        # Faint text counts for the status ("esc to interrupt" may be faint), but is no draft.
+        text, typed = await backend.prompt_text(sid)
         state = classify.status(tool, text)
         if state != "done" or self._sessions.get(sid) is not entry:
             return
@@ -100,15 +101,36 @@ class Keeper:
             _log("a session reported that everything is done")
             self.set(sid, False)
             return
-        if not due or not classify.prompt_empty(tool, text):
+        if not due or not classify.prompt_empty(tool, typed):
+            return
+        # The box of an agent that has just ended can still stand above the shell's prompt.
+        if await self._tool_now(backend, sid) != tool or self._sessions.get(sid) is not entry:
             return
         # Booked before typing: an error half-way must not repeat the question every few seconds.
         entry["due"] = self._clock() + INTERVAL
         entry["asked"] = True
         self._save()
-        await backend.send_text(sid, "\x1b[200~" + QUESTIONS[entry["lang"]][0] + "\x1b[201~")
+        question, start = QUESTIONS[entry["lang"]]
+        await backend.send_text(sid, "\x1b[200~" + question + "\x1b[201~")
         await asyncio.sleep(self._submit_delay)
-        await backend.send_text(sid, "\r")
+        if await self._may_submit(backend, sid, tool, entry, start):
+            await backend.send_text(sid, "\r")
+        else:
+            _log("the session changed while asking: the question was not submitted")
+
+    @staticmethod
+    async def _tool_now(backend: Any, sid: str) -> str | None:
+        return next((classify.tool(t.job_name, t.command_line)
+                     for t in await backend.list_tabs() if t.id == sid), None)
+
+    async def _may_submit(self, backend: Any, sid: str, tool: str, entry: dict[str, Any], start: str) -> bool:
+        """Enter would confirm whatever has the focus: only if that is still our question."""
+        if await self._tool_now(backend, sid) != tool:
+            return False
+        text, typed = await backend.prompt_text(sid)
+        return (self._sessions.get(sid) is entry and classify.status(tool, text) != "waiting"
+                and (classify.prompt_starts_with(tool, typed, start)
+                     or classify.prompt_starts_with(tool, typed, "[Pasted text")))
 
     # --- state file -------------------------------------------------------
     def _load(self) -> dict[str, dict[str, Any]]:

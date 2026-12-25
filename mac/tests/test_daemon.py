@@ -454,7 +454,12 @@ def test_the_daemon_keeps_asking_without_any_client(sock_dir):
     async def t():
         b = FakeBackend()
         rule = "─" * 40
-        b.add("S1", job="claude", cmd="claude", text=["⏺ ok", rule, "❯", rule, "  ? for shortcuts"])
+
+        def shows_the_paste(s, text):
+            if text.startswith("\x1b[200~"):
+                s.text[2] = "❯ " + text[6:-6]
+        b.add("S1", job="claude", cmd="claude", text=["⏺ ok", rule, "❯", rule, "  ? for shortcuts"],
+              on_send=shows_the_paste)
 
         async def connect():
             return b

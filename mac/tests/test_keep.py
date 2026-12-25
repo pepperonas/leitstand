@@ -31,9 +31,17 @@ class Clock:
         return self.now
 
 
+def terminal(s, text):
+    """What Claude Code does with a paste (it appears in the prompt) and with Enter."""
+    if text.startswith("\x1b[200~"):
+        s.text = box("⏺ Gebaut.", prompt="❯\xa0" + text[6:-6][:60])
+    elif text == "\r":
+        s.text = list(DONE)
+
+
 def setup(text=DONE, tool="claude", path=None):
     b, c = FakeBackend(), Clock()
-    b.add("S1", job=tool, cmd=tool, text=list(text))
+    b.add("S1", job=tool, cmd=tool, text=list(text), on_send=terminal)
     k = Keeper(path, clock=c, submit_delay=0)
     k.set("S1", True, "de")
     return b, c, k
@@ -196,3 +204,64 @@ def test_without_a_daemon_the_request_is_not_offered():
         await Server(FakeBackend(), out.append).run(r)
         assert "keep" not in out[0]["caps"]
     asyncio.run(t())
+
+
+@pytest.mark.parametrize("line,text", [
+    ("  ⏵⏵ on · esc to interrupt", box("⏺ Baue.", mode="  ⏵⏵ on · esc to interrupt")),
+    ("Esc to cancel", DIALOG),
+])
+def test_faint_markers_still_count(line, text):
+    """The faint text is left out for the draft check only, never for the status."""
+    b, c, k = setup(text)
+    b.sessions["S1"].faint = (line,)
+    c.now += INTERVAL
+    tick(k, b)
+    assert sent(b) == []
+
+
+@pytest.mark.parametrize("after", ["dialog", "dialog without footer", "shell", "switched off", "user typed"])
+def test_no_enter_when_the_session_changed_after_the_paste(after):
+    b, c, k = setup()
+
+    def change(s, text):
+        terminal(s, text)
+        if after.startswith("dialog"):
+            s.text = ["❯ Ist hier alles fertig?", *DIALOG[: 4 if after == "dialog" else 3]]
+        elif after == "shell":
+            s.job = s.cmd = "zsh"
+        elif after == "switched off":
+            k.set("S1", False)
+        else:
+            s.text = box("⏺ Gebaut.", prompt="❯ lösche alles Ist hier alles fertig?")
+    b.sessions["S1"].on_send = change
+    c.now += INTERVAL
+    tick(k, b)
+    assert sent(b) == ASKED[:1], "pasted, but Enter could answer something else"
+
+
+def test_a_question_wrapped_over_many_lines_is_still_submitted():
+    b, c, k = setup()
+
+    def narrow(s, text):
+        if text.startswith("\x1b["):
+            q = text[6:-6]
+            s.text = box("⏺ Gebaut.", prompt="❯ " + q[:36])
+            s.text[3:3] = ["  " + q[i:i + 36] for i in range(36, len(q), 36)]
+    b.sessions["S1"].on_send = narrow
+    c.now += INTERVAL
+    tick(k, b)
+    assert sent(b) == ASKED
+
+
+def test_an_agent_that_ended_since_the_listing_is_not_typed_into():
+    b, c, k = setup()
+    look = b.prompt_text
+
+    async def ends(sid):
+        got = await look(sid)
+        b.sessions["S1"].job = b.sessions["S1"].cmd = "zsh"
+        return got
+    b.prompt_text = ends
+    c.now += INTERVAL
+    tick(k, b)
+    assert sent(b) == []

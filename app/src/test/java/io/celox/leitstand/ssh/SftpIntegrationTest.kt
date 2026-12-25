@@ -196,4 +196,70 @@ class SftpIntegrationTest {
             }
         }
     }
+
+    /** The server hands a freed handle to the next open file: a handle closed twice hit that one. */
+    @Test
+    fun theNextActionAfterACancelledDownloadIsNeverHit() = runBlocking {
+        connect().use { c ->
+            val root = tree(c)
+            try {
+                c.exec("head -c 8000000 /dev/urandom > '$root/huge.bin'")
+                c.openFiles().use { f ->
+                    val failures = (1..40).mapNotNull { round ->
+                        val started = CompletableDeferred<Unit>()
+                        val job = launch(Dispatchers.IO) {
+                            f.download("$root/huge.bin", object : OutputStream() {
+                                override fun write(b: Int) {}
+                                override fun write(b: ByteArray, off: Int, len: Int) { started.complete(Unit) }
+                            })
+                        }
+                        withTimeout(10_000) { started.await() }
+                        job.cancel(); job.join()
+                        runCatching { repeat(5) { assertTrue(f.list(root).any { it.name == "a.txt" }) } }
+                            .exceptionOrNull()?.let { "round $round: $it" }
+                    }
+                    assertEquals(emptyList<String>(), failures)
+                }
+            } finally {
+                cleanUp(c, root)
+            }
+        }
+    }
+
+    /** Same for uploads: a cancelled one must neither close nor write into the file of the next one. */
+    @Test
+    fun theNextUploadAfterACancelledOneArrivesIntact() = runBlocking {
+        connect().use { c ->
+            val root = tree(c)
+            try {
+                val next = ByteArray(300_000) { (it * 7).toByte() }
+                c.openFiles().use { f ->
+                    val failures = (1..40).mapNotNull { round ->
+                        val started = CompletableDeferred<Unit>()
+                        val endless = object : java.io.InputStream() {
+                            override fun read() = 0
+                            override fun read(b: ByteArray, off: Int, len: Int): Int { b.fill(0, off, off + len); return len }
+                        }
+                        val job = launch(Dispatchers.IO) {
+                            f.upload("$root/cancelled.bin", endless, replace = false) { if (it > 200_000) started.complete(Unit) }
+                        }
+                        withTimeout(10_000) { started.await() }
+                        job.cancel(); job.join()
+                        runCatching {
+                            f.upload("$root/next.bin", next.inputStream(), replace = true) {}
+                            val back = ByteArrayOutputStream()
+                            f.download("$root/next.bin", back)
+                            assertEquals(sha256(next), sha256(back.toByteArray()))
+                        }.exceptionOrNull()?.let { "round $round: $it" }
+                    }
+                    assertEquals(emptyList<String>(), failures)
+                    withTimeout(10_000) {
+                        while (f.list(root).any { it.name.endsWith("leitstand-part") || it.name == "cancelled.bin" }) kotlinx.coroutines.delay(50)
+                    }
+                }
+            } finally {
+                cleanUp(c, root)
+            }
+        }
+    }
 }

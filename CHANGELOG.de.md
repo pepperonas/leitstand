@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.25.1] - 2026-12-25
+
+- Nach einem abgebrochenen Download oder Upload scheitert die nächste Aktion im Dateibrowser nicht mehr mit „Failure“. Die abgebrochene Übertragung schloss ihre Datei zweimal, und das zweite Mal konnte die danach geöffnete Datei oder den Ordner treffen.
+- Fire sieht vor dem Enter noch einmal nach: Ist inzwischen eine Rückfrage des Agenten, ein anderes Programm oder eigener Text dazwischengekommen, wird nichts abgeschickt. Ein Agent, der „esc to interrupt“ blass anzeigt, gilt nicht mehr als fertig. Braucht den Helfer 0.12.1.
+
 ## [0.25.0] - 2026-12-25
 
 - **Fire** im Menü beim langen Drücken auf eine Sitzung: Der Helfer fragt den Agenten stündlich, ob alles fertig ist, und lässt ihn sonst weitermachen, auch bei geschlossener App. Eine Flamme markiert die Sitzung. Getippt wird nur, wenn der Agent fertig und sein Eingabefeld leer ist, nie in eine Rückfrage, einen Entwurf oder eine Shell. Meldet der Agent, dass alles fertig ist, schaltet sich Fire ab. Braucht den Helfer 0.12.0; nur Mac mit iTerm2.

@@ -42,7 +42,10 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
         // never ends, a growing log would otherwise keep the download going.
         val limit = try { io { file.length() } } catch (e: Throwable) { closeInBackground { file.close() }; throw e }
         // The read loop runs on its own thread: a read on a stalled socket wakes on nothing, so a
-        // cancelled download returns at once and the thread ends when the file is closed.
+        // cancelled download returns at once and the thread ends with the answer (or its timeout).
+        // Only this thread closes the file, once, after its last read: sshj sends every close(),
+        // and the server gives a freed handle to the next file or folder that is opened. A second
+        // close, or a late read, would hit that one.
         val cancelled = AtomicBoolean(false)
         val done = CompletableDeferred<Unit>()
         val worker = Thread({
@@ -59,11 +62,11 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
                         onProgress(total)
                     }
                 }
+                runCatching { file.close() }
                 done.complete(Unit)
             } catch (e: Throwable) {
-                done.completeExceptionally(e)
-            } finally {
                 runCatching { file.close() }
+                done.completeExceptionally(e)
             }
         }, "leitstand-sftp-read").apply { isDaemon = true }
         worker.start()
@@ -74,10 +77,7 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
                 throw map(e)
             }
         } finally {
-            if (!done.isCompleted) {
-                cancelled.set(true)
-                closeInBackground { file.close() }
-            }
+            cancelled.set(true)
         }
     }
 
@@ -87,8 +87,10 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
         val (part, file) = io { openPart(path) }
         val cancelled = AtomicBoolean(false)
         val done = CompletableDeferred<Unit>()
-        // Same reasoning as download: a write on a stalled socket wakes on nothing.
+        // Same reasoning as download, for the thread and for the single close: a late write through
+        // a reused handle would even land in the next upload's file.
         val worker = Thread({
+            var open = true
             try {
                 file.RemoteFileOutputStream(0, OUTSTANDING).use { out ->
                     val buf = ByteArray(BLOCK)
@@ -101,13 +103,14 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
                         onProgress(total)
                     }
                 }
+                open = false
                 file.close()
                 if (cancelled.get()) throw IOException("cancelled")
                 if (replace && exists(path)) sftp.rm(path)
                 sftp.rename(part, path)
                 done.complete(Unit)
             } catch (e: Throwable) {
-                runCatching { file.close() }
+                if (open) runCatching { file.close() }
                 runCatching { sftp.rm(part) }
                 done.completeExceptionally(e)
             }
@@ -120,13 +123,7 @@ internal class SshjFiles(private val sftp: SFTPClient, private val host: String?
                 throw map(e)
             }
         } finally {
-            if (!done.isCompleted) {
-                cancelled.set(true)
-                closeInBackground {
-                    file.close()
-                    sftp.rm(part)
-                }
-            }
+            cancelled.set(true) // the thread then removes the temporary file
         }
     }
 

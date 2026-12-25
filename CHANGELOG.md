@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.25.1] - 2026-12-25
+
+- After a cancelled download or upload, the next action in the file browser no longer fails with “Failure”. The cancelled transfer closed its file twice, and the second time could hit the file or folder opened next.
+- Fire looks at the session again before it presses Enter: if a question of the agent, another program or your own text got in between, nothing is submitted. An agent that shows “esc to interrupt” in faint text is no longer taken for finished. Needs the helper 0.12.1.
+
 ## [0.25.0] - 2026-12-25
 
 - **Fire** in the long-press menu of a session: once an hour the helper asks the agent whether everything is done and, if not, to go on, even while the app is closed. A flame marks the session. It types only when the agent's turn is over and its prompt field is empty, never into a question, a draft or a shell, and it switches itself off once the agent reports that everything is done. Needs the helper 0.12.0; Mac with iTerm2 only.

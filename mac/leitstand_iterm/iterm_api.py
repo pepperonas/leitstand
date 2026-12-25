@@ -56,8 +56,9 @@ class Backend(Protocol):
     async def version(self) -> str: ...
     async def list_tabs(self) -> list[TabInfo]: ...
     async def screen(self, sid: str) -> Screen: ...
-    async def typed_text(self, sid: str) -> list[str]:
-        """The screen's plain text without faint cells (placeholders and suggestions in a prompt)."""
+    async def prompt_text(self, sid: str) -> tuple[list[str], list[str]]:
+        """One look at the screen as plain text: everything, and the same without faint cells
+        (placeholders and suggestions in a prompt)."""
     async def watch_screen(self, sid: str, on_change: Callable[[], None]) -> None:
         """Call ``on_change`` once as soon as the subscription is in place
         (covers changes between the first frame and subscribing), then on
@@ -429,7 +430,7 @@ class ItermBackend:
         return Screen(cols=size.width if size else 0, rows=size.height if size else 0,
                       cursor=(cur.x, cur.y), lines=lines, text=text)
 
-    async def typed_text(self, sid: str) -> list[str]:
+    async def prompt_text(self, sid: str) -> tuple[list[str], list[str]]:
         s = self._session(sid)
         try:
             contents = await self._call(s.async_get_screen_contents())
@@ -439,7 +440,8 @@ class ItermBackend:
             if self._app.get_session_by_id(sid) is None:
                 raise TabGone(sid) from e
             raise
-        return [without_faint(contents.line(i)) for i in range(contents.number_of_lines)]
+        lines = [contents.line(i) for i in range(contents.number_of_lines)]
+        return [lc.string.replace("\x00", " ") for lc in lines], [without_faint(lc) for lc in lines]
 
     async def watch_screen(self, sid: str, on_change: Callable[[], None]) -> None:
         s = self._session(sid)

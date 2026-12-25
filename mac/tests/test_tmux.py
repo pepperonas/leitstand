@@ -249,7 +249,14 @@ def test_screen_shows_colours_umlauts_and_the_cursor(tmux_server):
     async def t():
         b = TmuxBackend(TMUX, tmux_server)
         await b.send_text(pid, "printf '\\033[1;31mRED\\033[0m U\\314\\210ber 日本\\n'\r")
-        s = await screen_has(b, pid, "RED")
+        # "RED" alone is on the screen as soon as the command is typed: wait for its output and
+        # for the prompt after it.
+        async def printed():
+            text = (await b.screen(pid)).text
+            row = next((k for k, line in enumerate(text) if line.startswith("RED")), None)
+            return row is not None and row + 1 < len(text) and text[row + 1].startswith("$")
+        await wait_for(printed)
+        s = await b.screen(pid)
         i = next(k for k, line in enumerate(s.text) if line.startswith("RED"))
         assert s.lines[i][0] == {"t": "RED", "fg": 1, "b": True}
         assert "".join(r["t"] for r in s.lines[i]) == "RED Über 日本"

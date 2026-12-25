@@ -77,7 +77,7 @@ def _box_sections(tail: list[str], prompt: str) -> tuple[list[str], list[str]] |
 
 def prompt_empty(tool_name: str, lines: list[str]) -> bool:
     """True only when the agent's prompt field is on the screen with nothing typed into it. ``lines``
-    must leave out faint text (placeholders, suggestions), see ``Backend.typed_text``."""
+    must leave out faint text (placeholders, suggestions), see ``Backend.prompt_text``."""
     tail = _tail(lines)
     if tool_name == "codex":
         last = next((l for l in reversed(tail) if l.lstrip().startswith("›")), None)
@@ -91,6 +91,20 @@ def prompt_empty(tool_name: str, lines: list[str]) -> bool:
     above, footer = box
     typed = tail[len(above) + 1:len(tail) - len(footer) - 1]  # between the two rules
     return "".join(typed).strip() == prompt
+
+
+_MARKERS = {"claude": "❯", "codex": "›", "agy": ">"}
+
+
+def prompt_starts_with(tool_name: str, lines: list[str], text: str) -> bool:
+    """Whether the lowest prompt or cursor line on the screen begins with ``text`` (the start of a
+    long input is enough: on a narrow window it wraps). An option of a dialog has the same marker
+    and stands lower, so it wins."""
+    marker = _MARKERS.get(tool_name)
+    if marker is None:
+        return False
+    last = next((l.strip() for l in reversed(_tail(lines)) if l.lstrip().startswith(marker)), "")
+    return last[len(marker):].lstrip().startswith(text)
 
 
 def _has_active_spinner_above(above: list[str]) -> bool:
