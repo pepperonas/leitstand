@@ -61,6 +61,38 @@ class QuickKeysTest {
         }
     }
 
+    private fun openSheet(half: Boolean) = compose.setContent {
+        LeitstandTheme(darkTheme = true) {
+            ControlSheet(half, onDismiss = {}) { KeyPanel(true) {} }
+        }
+    }
+    private fun key(label: String) = compose.onNode(hasText(label) and hasClickAction())
+
+    /** The agent's screen stays visible above the keys; everything up to the modifiers fits. */
+    @Test @Config(qualifiers = "w384dp-h832dp")
+    fun keysOpenHalfwayAndPullUpToTheRest() {
+        openSheet(half = true)
+        val esc = key("Esc").getUnclippedBoundsInRoot()
+        assertTrue("upper half stays free, Esc at ${esc.top}", esc.top >= 416.dp)
+        val ctrl = key("Ctrl").getUnclippedBoundsInRoot()
+        assertTrue("modifiers fit, Ctrl ends at ${ctrl.bottom}", ctrl.bottom <= (832 - 24).dp) // above the gesture bar
+        key("Esc").performTouchInput { swipeUp(startY = centerY, endY = centerY - 600f) }
+        compose.waitForIdle()
+        assertTrue("pulled up, F1 is reachable", key("F1").getUnclippedBoundsInRoot().top < 832.dp)
+    }
+
+    @Test @Config(qualifiers = "w832dp-h384dp-land")
+    fun aLowWindowOpensTheKeysInFull() {
+        openSheet(half = true)
+        assertTrue(key("Esc").getUnclippedBoundsInRoot().top < 192.dp)
+    }
+
+    @Test @Config(qualifiers = "w384dp-h832dp")
+    fun panelsWithTextFieldsStillOpenInFull() {
+        openSheet(half = false)
+        assertTrue(key("Esc").getUnclippedBoundsInRoot().top < 416.dp)
+    }
+
     @Test fun modifierAppliesToOneKeyOnly() {
         val sent = mutableListOf<String>()
         compose.setContent { LeitstandTheme(darkTheme = true) { Column(Modifier.verticalScroll(rememberScrollState())) { KeyPanel(true) { sent += it } } } }

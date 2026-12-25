@@ -112,7 +112,10 @@ class HostCardCollapseTest {
         val prefs = HostPrefs(context).also { it.setDetailsHidden(h.id, true) }
         val vm = vm(prefs, h.id)
         compose.setContent { LeitstandTheme(darkTheme = true) { HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {}) } }
-        compose.onNodeWithText("studio-mac").assertExists()
+        // The list comes from the database: the first frames may still be without it.
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("studio-mac")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.waitForIdle()
         assertTrue(!details(h.id))
     }

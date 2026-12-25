@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.24.4] - 2026-12-25
+
+- Das Tasten-Blatt fährt nur noch halb hoch, der Bildschirm des Agenten bleibt darüber lesbar: Esc bis Enter, Ziffern, Pfeile und Shift/Ctrl/Alt sind sofort da, Buchstaben und F-Tasten nach dem Hochziehen. Im Querformat öffnet es weiter ganz.
+
 ## [0.24.3] - 2026-12-25
 
 - Ist eine Sitzung mit ihrer Antwort fertig, arbeitet aber noch etwas im Hintergrund (Claude Code: „1 shell“, Monitore, Agenten; Codex: „5 background terminals running“), steht dort jetzt „läuft noch…“ statt „fertig“. Widget und Kachel zählen sie als laufend. Braucht den Helfer 0.11.4, die App bietet das Update an.

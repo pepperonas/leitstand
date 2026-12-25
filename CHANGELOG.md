@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.24.4] - 2026-12-25
+
+- The Keys sheet opens over the lower half only, so the agent's screen stays readable: Esc to Enter, the digits, the arrows and Shift/Ctrl/Alt are there at once, letters and F-keys after pulling it up. In landscape it still opens in full.
+
 ## [0.24.3] - 2026-12-25
 
 - A session whose turn is over but whose background work still runs (Claude Code: "1 shell", monitors, agents; Codex: "5 background terminals running") now shows "still running…" instead of "done", and counts as running in the widget and the tile. Needs the helper 0.11.4; the app offers the update.

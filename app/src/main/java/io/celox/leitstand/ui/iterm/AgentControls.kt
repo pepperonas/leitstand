@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -168,73 +169,93 @@ internal fun AgentControls(
         }
     }
     if (panel.isEmpty()) return
-    ModalBottomSheet(onDismissRequest = { panel = "" },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            when (panel) {
-                "keys" -> {
-                    KeyPanel(canSend) { transmit(it, target) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.control_smart), Modifier.weight(1f))
-                        Switch(smart, { smart = it; prefs.edit().putBoolean("smart.$id", it).apply() })
+    ControlSheet(half = panel == "keys", onDismiss = { panel = "" }) {
+        when (panel) {
+            "keys" -> {
+                KeyPanel(canSend) { transmit(it, target) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.control_smart), Modifier.weight(1f))
+                    Switch(smart, { smart = it; prefs.edit().putBoolean("smart.$id", it).apply() })
+                }
+                TextButton(onClick = { open("answer") }) { Text(stringResource(R.string.control_answer)) }
+            }
+            "answer" -> {
+                Text(stringResource(R.string.control_answer), style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(answer, { answer = it }, Modifier.fillMaxWidth(), enabled = !pending)
+                Button(onClick = {
+                    transmit("\u001b[200~" + pasteSafe(answer) + "\u001b[201~", target) {
+                        answer = ""; panel = ""
                     }
-                    TextButton(onClick = { open("answer") }) { Text(stringResource(R.string.control_answer)) }
-                }
-                "answer" -> {
-                    Text(stringResource(R.string.control_answer), style = MaterialTheme.typography.titleLarge)
-                    OutlinedTextField(answer, { answer = it }, Modifier.fillMaxWidth(), enabled = !pending)
-                    Button(onClick = {
-                        transmit("\u001b[200~" + pasteSafe(answer) + "\u001b[201~", target) {
-                            answer = ""; panel = ""
-                        }
-                    }, enabled = canSend && answer.isNotBlank()) { Text(stringResource(R.string.control_insert)) }
-                }
-                else -> {
-                    val spec = selected
-                    val key = "favorites.$id"
-                    var pins by remember(id) { mutableStateOf(prefs.getStringSet(key, emptySet()).orEmpty().toSet()) }
-                    val recent = prefs.getString("recent.$id", null)
-                    var search by rememberSaveable { mutableStateOf("") }
-                    if (spec == null) {
-                        Text(stringResource(R.string.control_commands), style = MaterialTheme.typography.titleLarge)
-                        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                            placeholder = { Text(stringResource(R.string.control_search)) })
-                        specs.sortedBy { when (it.command) { in pins -> 0; recent -> 1; else -> 2 } }.forEach { item ->
-                            val label = stringResource(item.label)
-                            if ((item.command + " " + label).contains(search.trim(), true)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(onClick = { selected = item; argument = "" }, modifier = Modifier.weight(1f)) {
-                                        Text(item.command + "   " + label, Modifier.fillMaxWidth())
-                                    }
-                                    val pinned = item.command in pins
-                                    IconButton(onClick = {
-                                        pins = if (pinned) pins - item.command else pins + item.command
-                                        prefs.edit().putStringSet(key, pins).apply()
-                                    }, enabled = pinned || pins.size < 4) { Text(if (pinned) "★" else "☆") }
+                }, enabled = canSend && answer.isNotBlank()) { Text(stringResource(R.string.control_insert)) }
+            }
+            else -> {
+                val spec = selected
+                val key = "favorites.$id"
+                var pins by remember(id) { mutableStateOf(prefs.getStringSet(key, emptySet()).orEmpty().toSet()) }
+                val recent = prefs.getString("recent.$id", null)
+                var search by rememberSaveable { mutableStateOf("") }
+                if (spec == null) {
+                    Text(stringResource(R.string.control_commands), style = MaterialTheme.typography.titleLarge)
+                    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
+                        placeholder = { Text(stringResource(R.string.control_search)) })
+                    specs.sortedBy { when (it.command) { in pins -> 0; recent -> 1; else -> 2 } }.forEach { item ->
+                        val label = stringResource(item.label)
+                        if ((item.command + " " + label).contains(search.trim(), true)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { selected = item; argument = "" }, modifier = Modifier.weight(1f)) {
+                                    Text(item.command + "   " + label, Modifier.fillMaxWidth())
                                 }
+                                val pinned = item.command in pins
+                                IconButton(onClick = {
+                                    pins = if (pinned) pins - item.command else pins + item.command
+                                    prefs.edit().putStringSet(key, pins).apply()
+                                }, enabled = pinned || pins.size < 4) { Text(if (pinned) "★" else "☆") }
                             }
                         }
-                    } else {
-                        Text(stringResource(spec.label), style = MaterialTheme.typography.titleLarge)
-                        if (spec.arguments) OutlinedTextField(argument, { argument = it }, Modifier.fillMaxWidth(),
-                            singleLine = true, enabled = !pending, label = { Text(stringResource(R.string.control_argument)) })
-                        val payload = commandInput(spec, argument)
-                        Text(payload, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(R.string.control_preview), style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = {
-                            transmit(payload, target) {
-                                prefs.edit().putString("recent.$id", spec.command).apply()
-                                if (draft == "/") replaceDraft("")
-                                panel = ""
-                            }
-                        }, enabled = canSend && (spec.command != "/btw" || argument.isNotBlank())) {
-                            Text(stringResource(R.string.control_insert))
-                        }
-                        TextButton(onClick = { selected = null }) { Text(stringResource(R.string.control_commands)) }
                     }
+                } else {
+                    Text(stringResource(spec.label), style = MaterialTheme.typography.titleLarge)
+                    if (spec.arguments) OutlinedTextField(argument, { argument = it }, Modifier.fillMaxWidth(),
+                        singleLine = true, enabled = !pending, label = { Text(stringResource(R.string.control_argument)) })
+                    val payload = commandInput(spec, argument)
+                    Text(payload, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.control_preview), style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = {
+                        transmit(payload, target) {
+                            prefs.edit().putString("recent.$id", spec.command).apply()
+                            if (draft == "/") replaceDraft("")
+                            panel = ""
+                        }
+                    }, enabled = canSend && (spec.command != "/btw" || argument.isNotBlank())) {
+                        Text(stringResource(R.string.control_insert))
+                    }
+                    TextButton(onClick = { selected = null }) { Text(stringResource(R.string.control_commands)) }
                 }
             }
+        }
+    }
+}
+
+/** Below this window height, half of it would not hold the digits and the arrows. */
+private const val HALF_SHEET_MIN_HEIGHT_DP = 640
+
+/**
+ * [half]: opens over the lower half only, so the agent's screen stays readable while keys are
+ * tapped; pulling it up shows the rest. A window too low for that (landscape) opens it in full,
+ * as do the panels with a text field.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ControlSheet(half: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val full = !half || LocalConfiguration.current.screenHeightDp < HALF_SHEET_MIN_HEIGHT_DP
+    // A new sheet per height: a state cannot change its resting positions while it is open.
+    key(full) {
+        ModalBottomSheet(onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = full)) {
+            // No padding above: the drag handle brings its own, and half a screen is tight.
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
         }
     }
 }
@@ -267,7 +288,6 @@ internal fun KeyPanel(enabled: Boolean, send: (String) -> Unit) {
         }
     }
     Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.control_keys), style = MaterialTheme.typography.titleLarge)
         panelTop.forEach { Block(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(shift, { shift = !shift }, { Text("⇧ Shift") })
