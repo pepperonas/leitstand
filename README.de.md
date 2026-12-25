@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.24.2-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1050-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-25.1k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.24.3-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1052-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-25.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-16.5k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>

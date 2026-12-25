@@ -38,6 +38,12 @@ class AgentStatusTest {
         assertEquals(AgentSummary.Kind.Offline, AgentSummary.of(emptyMap(), 5).kind)
     }
 
+    @Test fun backgroundWorkCountsAsRunning() {
+        val busy = tab("a", Status.Done).copy(hint = "background")
+        val s = AgentSummary.of(mapOf(1L to listOf(busy, tab("b", Status.Done))), 5)
+        assertEquals(1, s.running); assertEquals(AgentSummary.Kind.Running, s.kind)
+    }
+
     @Test fun onlyRealChangesArePushed() {
         val pushed = mutableListOf<AgentSummary>()
         val st = AgentStatus { pushed += it }

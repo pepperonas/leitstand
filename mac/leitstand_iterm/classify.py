@@ -203,6 +203,28 @@ def queued(lines: list[str]) -> bool:
     return bool(re.search(r"queued follow-up inputs\s+[?？]?\s*\d+ questions?\s+(?:⇧|shift\s*\+?)\s*(?:←|left)\s+to answer$", zone, re.I))
 
 
+# "1 shell", "2 shells, 1 monitor", "1 background agent" as Claude Code writes them in its mode line.
+_BACKGROUND_PILL = re.compile(
+    r"(?:^|[·,])\s*\d+ (?:[a-z]+ ){0,3}(?:shells?|agents?|monitors?|tasks?|workflows?)\b", re.I)
+_CODEX_BACKGROUND = re.compile(r"^\s*\d+ background terminals? running\b", re.I)
+
+
+def background(tool_name: str, lines: list[str]) -> bool:
+    """The turn is over, but work the agent started still runs.
+
+    Claude Code: the mode line, first below the input box (lines after it belong to the user's own
+    status line). Codex: the line right above the composer.
+    """
+    tail = _tail(lines)
+    if tool_name == "claude":
+        box = _box_sections(tail, "❯")
+        return box is not None and any(_BACKGROUND_PILL.search(l.strip()) for l in box[1][:1])
+    if tool_name == "codex":
+        pos = next((i for i in range(len(tail) - 1, -1, -1) if tail[i].lstrip().startswith("›")), -1)
+        return pos > 0 and _CODEX_BACKGROUND.match(tail[pos - 1]) is not None
+    return False
+
+
 def hint(tool_name: str, lines: list[str], state: str) -> str | None:
     if tool_name == "claude" and state != "running":
         compact = "".join("".join(lines[-28:]).lower().replace("’", "'").split())
@@ -221,6 +243,8 @@ def hint(tool_name: str, lines: list[str], state: str) -> str | None:
         return "tests"
     if state == "done" and re.search(r"\b(?:build failed|tests? failed|traceback \(most recent call last\))", zone, re.I):
         return "error"
+    if state == "done" and background(tool_name, lines):
+        return "background"
     return None
 
 

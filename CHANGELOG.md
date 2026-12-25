@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.24.3] - 2026-12-25
+
+- A session whose turn is over but whose background work still runs (Claude Code: "1 shell", monitors, agents; Codex: "5 background terminals running") now shows "still running…" instead of "done", and counts as running in the widget and the tile. Needs the helper 0.11.4; the app offers the update.
+
 ## [0.24.2] - 2026-12-22
 
 - The Keys sheet is sorted by use, in fixed blocks: Esc, Tab, ⌫, Del and Enter first, then the digits in two rows, then the arrows as a cross with Home, End and the page keys around them. Shift, Ctrl and Alt sit right above the letters; the F-keys come last.

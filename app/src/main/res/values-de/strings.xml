@@ -101,6 +101,7 @@
     <string name="iterm_status_waiting">wartet</string>
     <string name="iterm_status_running">läuft…</string>
     <string name="iterm_status_done">fertig</string>
+    <string name="iterm_status_background">läuft noch…</string>
     <string name="iterm_no_tabs">Keine Tabs offen.</string>
     <string name="iterm_not_installed">Das Leitstand-Hilfsprogramm ist auf diesem Rechner nicht installiert. Dort ausführen: %1$s</string>
     <string name="iterm_not_running">iTerm2 läuft nicht oder ist nicht erreichbar. iTerm2 muss mit eingeschalteter Python-API laufen, und auf dem Mac muss der Leitstand-Hilfsdienst laufen. Dort einrichten bzw. neu starten: %1$s</string>

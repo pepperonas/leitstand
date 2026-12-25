@@ -35,7 +35,10 @@ data class ItermTab(
     /** iTerm2's tab colour as 0xRRGGBB; null: no colour. */
     val color: Int? = null,
     val hint: String? = null,
-)
+) {
+    /** The agent's turn is over, but a shell or agent it started still works. */
+    val inBackground: Boolean get() = status == Status.Done && hint == "background"
+}
 
 sealed interface Color {
     /** 0xRRGGBB */

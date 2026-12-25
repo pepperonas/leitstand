@@ -396,7 +396,12 @@ internal fun TabRow(
                     MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer,
                     shimmer = true,
                 )
-                Status.Done -> StatusBadge(
+                // The turn is over, but a shell or agent it started still works.
+                Status.Done -> if (tab.inBackground) StatusBadge(
+                    stringResource(R.string.iterm_status_background),
+                    MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer,
+                    shimmer = true,
+                ) else StatusBadge(
                     stringResource(R.string.iterm_status_done),
                     MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant,
                 )

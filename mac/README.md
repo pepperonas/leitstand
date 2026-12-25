@@ -111,7 +111,8 @@ window its size back anyway. The app pings every 15 s while it keeps a tab in ph
 - `Tab`: `{"id","window","tab","title","cwd","tool","status","cols","rows"}`. `id` is the
   iTerm2 session id, `window` the window's index in iTerm2's list, `tab` the tab's index in its
   window. `tool` is `claude`, `codex`, `agy` or `shell`; `status` is `waiting`, `running`,
-  `done` or `unknown` (shells are always `unknown`).
+  `done` or `unknown` (shells are always `unknown`). Optional `hint`: `subscription`, `queued`,
+  `approval`, `tests`, `error` or `background` (`done`, but a shell or agent it started still runs).
 - `frame`: `{"op":"frame","id","cols","rows","cursor":[x,y],"lines":[Line…]}`.
 - `Line`: list of runs `{"t":text,"fg","bg","b","i","u","r"}`; colours are `"#rrggbb"` or a
   palette index 0–255; default values are left out. Trailing blanks in the default style are

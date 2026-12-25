@@ -214,6 +214,17 @@ class ItermTabsSectionTest {
         compose.onNodeWithText("fertig").assertIsDisplayed()
     }
 
+    @Test @Config(qualifiers = "de")
+    fun aFinishedTurnWithBackgroundWorkIsNotCalledDone() {
+        var row by mutableStateOf(tab("A", 0, 0, Status.Done).copy(hint = "background"))
+        compose.setContent { LeitstandTheme(darkTheme = true) { TabRow(row, onClick = {}) } }
+        compose.onNodeWithText("läuft noch…").assertIsDisplayed()
+        compose.onNodeWithText("fertig").assertDoesNotExist()
+        row = row.copy(hint = null)
+        compose.onNodeWithText("fertig").assertIsDisplayed()
+        compose.onNodeWithText("läuft noch…").assertDoesNotExist()
+    }
+
     @Test fun unreachableAndEmptyAndConnecting() {
         var state by mutableStateOf<BridgeState?>(BridgeState.Unavailable(UnavailableReason.Unreachable))
         compose.setContent { ItermTabsSection(state, host = "mac", onOpenTab = {}, onRetry = {}) }

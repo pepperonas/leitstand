@@ -350,3 +350,42 @@ def test_scrollback_options_above_active_input_box_do_not_trigger_waiting():
         "  Esc to cancel",
     ]
     assert classify.status("claude", rows) == "done"
+
+
+def _claude_idle(mode_line, *above, status_line="  5h 27% · 3 agents configured · 2 shells open"):
+    return ["⏺ Der Upload startet von selbst.", *above, "─" * 40, "❯ ", "─" * 40, mode_line, status_line]
+
+
+def test_claude_background_work_keeps_done_but_is_marked():
+    for mode in ("  ⏵⏵ bypass permissions on · 1 shell · ↓ to manage",
+                 "  ⏵⏵ accept edits on · 2 shells, 1 monitor · ↓ to manage",
+                 "  ⏵⏵ bypass permissions on · 1 background agent",
+                 "  1 shell"):
+        lines = _claude_idle(mode)
+        assert classify.status("claude", lines) == "done", mode
+        assert classify.hint("claude", lines, "done") == "background", mode
+
+
+def test_claude_without_background_work_is_plain_done():
+    # Neither the answer, an old "still running" line nor a custom status line counts.
+    lines = _claude_idle("  ⏵⏵ bypass permissions on (shift+tab to cycle)",
+                         "✻ Worked for 12s · done 5:13 · 1 shell still running")
+    assert classify.status("claude", lines) == "done"
+    assert classify.hint("claude", lines, "done") is None
+    assert classify.hint("claude", _claude_idle("  ⏵⏵ on · 1 shell · ↓ to manage"), "running") is None
+
+
+def test_codex_background_terminals_are_marked():
+    footer = ["› Ask Codex to do anything", "  GPT medium · ~/claude/x", "  ← for agents · ? for shortcuts"]
+    for line in ("  5 background terminals running · /ps to view · /stop to close",
+                 "  1 background terminal running · /ps to view · /stop to close"):
+        lines = ["■ You’ve hit your usage limit.", line, *footer]
+        assert classify.status("codex", lines) == "done"
+        assert classify.hint("codex", lines, "done") == "background"
+    old = ["  1 background terminal running · /ps to view", "• Fertig.", "", "• Noch ein Absatz.", *footer]
+    assert classify.hint("codex", old, "done") is None
+
+
+def test_a_failure_outranks_background_work():
+    lines = _claude_idle("  ⏵⏵ bypass permissions on · 1 shell · ↓ to manage", "  BUILD FAILED")
+    assert classify.hint("claude", lines, "done") == "error"

@@ -114,6 +114,7 @@
     <string name="iterm_status_waiting">waiting</string>
     <string name="iterm_status_running">running…</string>
     <string name="iterm_status_done">done</string>
+    <string name="iterm_status_background">still running…</string>
     <string name="iterm_no_tabs">No tabs open.</string>
     <string name="iterm_not_installed">The Leitstand helper is not installed on this computer. Run it there: %1$s</string>
     <string name="iterm_not_running">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s</string>

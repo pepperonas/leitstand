@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.24.3] - 2026-12-25
+
+- Ist eine Sitzung mit ihrer Antwort fertig, arbeitet aber noch etwas im Hintergrund (Claude Code: „1 shell“, Monitore, Agenten; Codex: „5 background terminals running“), steht dort jetzt „läuft noch…“ statt „fertig“. Widget und Kachel zählen sie als laufend. Braucht den Helfer 0.11.4, die App bietet das Update an.
+
 ## [0.24.2] - 2026-12-22
 
 - Das Tasten-Blatt ist nach Häufigkeit sortiert, in festen Blöcken: zuerst Esc, Tab, ⌫, Del und Enter, dann die Ziffern in zwei Reihen, dann die Pfeile als Kreuz mit Home, End, PgUp und PgDn daneben. Shift, Ctrl und Alt stehen direkt über den Buchstaben, die F-Tasten ganz unten.

@@ -38,7 +38,7 @@ data class AgentSummary(
         fun of(tabsByHost: Map<Long, List<ItermTab>>, now: Long): AgentSummary {
             if (tabsByHost.isEmpty()) return OFFLINE.copy(at = now)
             val waiting = tabsByHost.flatMap { (h, tabs) -> tabs.filter { it.status == Status.Waiting }.map { h to it.id } }
-            val running = tabsByHost.values.sumOf { tabs -> tabs.count { it.status == Status.Running } }
+            val running = tabsByHost.values.sumOf { tabs -> tabs.count { it.status == Status.Running || it.inBackground } }
             return AgentSummary(true, waiting.size, running, waiting.singleOrNull(), now)
         }
     }
