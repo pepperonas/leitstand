@@ -83,6 +83,7 @@ object GitChanges {
     private val FILTERS = listOf(
         "set --",
         "while IFS= read -r k; do",
+        "  case \"\$k\" in filter.*) ;; *) continue ;; esac",
         "  n=\${k#filter.}; n=\${n%.*}",
         // `-c key=value` splits at the first `=`: such a name could not be overridden. Refuse.
         "  case \"\$n\" in *=*) exit $UNSAFE_EXIT ;; esac",
@@ -90,7 +91,8 @@ object GitChanges {
         "  case \"\$k\" in filter..*) exit $UNSAFE_EXIT ;; esac",
         "  [ -n \"\$n\" ] && set -- \"\$@\" -c \"filter.\$n.clean=\" -c \"filter.\$n.smudge=\" -c \"filter.\$n.process=\" -c \"filter.\$n.required=false\"",
         "done <<LEITSTAND_FILTERS",
-        "\$(git config --name-only --get-regexp '^filter[.]' 2>/dev/null)",
+        // Not `--get-regexp`: that skips names that are no valid text in the locale.
+        "\$(git config --name-only --list 2>/dev/null)",
         "LEITSTAND_FILTERS",
     ).joinToString("\n")
 

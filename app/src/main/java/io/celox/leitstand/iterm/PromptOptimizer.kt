@@ -205,8 +205,9 @@ object PromptOptimizer {
             "if [ -n \"\$cwd\" ] && [ -d \"\$cwd\" ] && cd \"\$cwd\" 2>/dev/null; then " +
                 "{ printf '\\n<WORKSPACE_CONTEXT>\\nDirectory: %s\\n' \"\$(pwd)\"; " +
                 // `status` runs clean filters: skipped where the repository itself brings some.
-                "if [ -z \"\$(git config --local --includes --name-only --get-regexp '^filter[.]' 2>/dev/null; " +
-                "git config --worktree --includes --name-only --get-regexp '^filter[.]' 2>/dev/null)\" ]; then " +
+                // Not `--get-regexp`: that skips names that are no valid text in the locale.
+                "if ! { git config --local --includes --name-only --list; git config --worktree --includes --name-only --list; } " +
+                "2>/dev/null | LC_ALL=C grep -q '^filter[.]'; then " +
                 "$GIT status --short --branch --ignore-submodules=all 2>/dev/null | head -n 40; fi; " +
                 "$GIT log --no-show-signature -n 5 --oneline 2>/dev/null; " +
                 "printf 'Files:\\n'; ls -1 2>/dev/null | head -n 40; " +

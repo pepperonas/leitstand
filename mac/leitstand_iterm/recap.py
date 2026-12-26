@@ -288,10 +288,11 @@ def _git(cwd: str | None) -> str:
         return r.stdout if r.returncode in (0, 1) else None
 
     # Clean filters run on `status` and are looked up by name: each one is overridden with nothing.
-    listed = run(["config", "--null", "--name-only", "--get-regexp", "^filter[.]"])
+    # Picked out here: git's own `--get-regexp` skips names that are no valid text in the locale.
+    listed = run(["config", "--null", "--name-only", "--list"])
     if listed is None:
         return ""
-    names = {k[len("filter."):].rpartition(".")[0] for k in listed.split("\0") if k.count(".") > 1}
+    names = {k[len("filter."):].rpartition(".")[0] for k in listed.split("\0") if k.startswith("filter.") and k.count(".") > 1}
     # `-c` splits at the first "=", and a filter without a name cannot be overridden either: do not read.
     if any("=" in n or not n for n in names):
         return ""

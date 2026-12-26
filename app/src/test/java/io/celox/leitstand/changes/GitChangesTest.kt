@@ -249,15 +249,20 @@ class GitChangesTest {
         assertFalse("the alias ran", marker.exists())
     }
 
-    @Test fun aFilterNameThatIsNoTextRunsNothing() {
+    @Test fun aFilterNameThatIsNoTextRunsNothing() = noText("x\\377")
+
+    /** git's own search by pattern does not even list this one. */
+    @Test fun aFilterNameWithoutAnyTextRunsNothing() = noText("\\377")
+
+    private fun noText(name: String) {
         assumeTrue(gitAvailable())
         val dir = repo()
         val (evil, marker) = evilScript("bytes")
-        sh("""printf '[filter "x\377"]\n\tclean = %s\n' '${evil.absolutePath}' >> .git/config
-              printf '*.txt filter=x\377\n' > .git/info/attributes; printf 'x\n' >> a.txt; git diff HEAD >/dev/null""", dir)
+        sh("""printf '[filter "$name"]\n\tclean = %s\n' '${evil.absolutePath}' >> .git/config
+              printf '*.txt filter=$name\n' > .git/info/attributes; printf 'x\n' >> a.txt; git diff HEAD >/dev/null""", dir)
         assertTrue("setup: a plain diff runs it", marker.exists())
         marker.delete()
-        sh(GitChanges.reportCommand(dir.absolutePath))
+        sh("export LC_ALL=en_US.UTF-8; " + GitChanges.reportCommand(dir.absolutePath))
         assertFalse("the filter ran", marker.exists())
     }
 }

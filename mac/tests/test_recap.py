@@ -169,7 +169,9 @@ def test_a_repository_cannot_run_anything_through_git(tmp_path, name):
     assert ("First" in out and "a.txt" in out) == (name not in ("a=b", ""))
 
 
-def test_a_filter_name_that_is_no_text_runs_nothing(tmp_path):
+@pytest.mark.parametrize("name", [b"x\xff", b"\xff"])
+def test_a_filter_name_that_is_no_text_runs_nothing(tmp_path, monkeypatch, name):
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8")
     marker, evil, repo = tmp_path / "ran", tmp_path / "evil.sh", tmp_path / "repo"
     evil.write_text(f"#!/bin/sh\ntouch '{marker}'\ncat\n")
     evil.chmod(0o755)
@@ -180,8 +182,8 @@ def test_a_filter_name_that_is_no_text_runs_nothing(tmp_path):
     git("add", ".")
     git("commit", "-qm", "First")
     with open(repo / ".git/config", "ab") as f:
-        f.write(b'[filter "x\xff"]\n\tclean = ' + os.fsencode(evil) + b"\n")
-    (repo / ".git/info/attributes").write_bytes(b"*.txt filter=x\xff\n")
+        f.write(b'[filter "' + name + b'"]\n\tclean = ' + os.fsencode(evil) + b"\n")
+    (repo / ".git/info/attributes").write_bytes(b"*.txt filter=" + name + b"\n")
     (repo / "a.txt").write_text("two\n")
     git("status")
     assert marker.exists(), "setup: a plain status runs it"
