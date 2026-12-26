@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.28.0] - 2026-12-26
+
+- **Open pasted pictures:** `[Image #20]` in a Claude Code session is underlined, a tap shows the picture behind it, and it appears in the list “Pictures, files and links”. Claude Code keeps these pictures only in its own log; the helper copies the one you tapped into a private folder on the computer and removes the copy after two days. Needs the helper 0.14.0.
+- Routes to a particular screen that another app sends along are taken out of incoming intents.
+
 ## [0.27.0] - 2026-12-26
 
 - **Open a session's pictures, files and links:** when an answer names a folder, a file or a website, it is underlined in the session and in the history, and a tap on the line opens it. A folder of pictures appears as a grid, a swipe goes to the next picture, and closing returns to the session. Paths that run over two lines are recognised too. The new entry “Pictures, files and links” in the ⋮ menu lists everything the session mentions, newest first. The files come over your SSH connection; the helper needs no update.

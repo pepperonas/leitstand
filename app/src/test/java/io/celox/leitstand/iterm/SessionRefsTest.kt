@@ -110,4 +110,13 @@ class SessionRefsTest {
         val ms = (cpu.currentThreadCpuTime - t) / 1_000_000
         assertTrue("$ms ms", ms < 1_000)
     }
+
+    /** `[Image #20]` only where the picture can be had. */
+    @Test fun pastedPicturesAreMarkedWhenAskedFor() {
+        val rows = listOf(line("❯ [Image #20] siehe [Image #3]"), line("Issue #4 und [Image #N]"))
+        assertTrue(SessionRefs.list(rows, 80, cwd).isEmpty())
+        val found = SessionRefs.mark(rows, 80, cwd, pasted = true).flatten().mapNotNull { it.ref }
+        assertEquals(listOf(20, 3), found.map { it.number })
+        assertEquals(null, refs("in /tmp/x/20.png").single().number)
+    }
 }

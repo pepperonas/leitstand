@@ -68,8 +68,9 @@ fun RefsContent(refs: List<SessionRef>, loading: Boolean, onOpen: (SessionRef) -
 private fun RefRow(ref: SessionRef, modifier: Modifier, onClick: () -> Unit) {
     val target = ref.targets.first()
     val web = ref.kind == SessionRef.Kind.Web
-    val name = if (web) target.substringAfter("://") else RemotePaths.name(target)
-    val place = if (web) null else target.substringBeforeLast('/').ifEmpty { "/" }
+    val name = ref.number?.let { stringResource(R.string.refs_pasted, it) }
+        ?: if (web) target.substringAfter("://") else RemotePaths.name(target)
+    val place = if (web || ref.number != null) null else target.substringBeforeLast('/').ifEmpty { "/" }
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp)
             .clickable(onClickLabel = stringResource(R.string.refs_open), role = Role.Button, onClick = onClick)
@@ -79,7 +80,7 @@ private fun RefRow(ref: SessionRef, modifier: Modifier, onClick: () -> Unit) {
         Icon(
             when (ref.kind) {
                 SessionRef.Kind.Web -> Icons.Filled.Language
-                SessionRef.Kind.Image -> Icons.Filled.Image
+                SessionRef.Kind.Image, SessionRef.Kind.Pasted -> Icons.Filled.Image
                 SessionRef.Kind.File -> Icons.Filled.Description
                 SessionRef.Kind.Folder -> Icons.Filled.Folder
             },

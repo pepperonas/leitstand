@@ -302,6 +302,17 @@ per limit in `~/.local/share/leitstand/usage-history.json` (0600; numbers and ti
   own web search stays): the text of a session is untrusted. The run ends with the connection. Nothing is stored by the
   helper; Antigravity itself keeps the run in its history.
 
+## Pasted pictures
+
+`image` finds the picture behind an `[Image #20]`. Claude Code keeps pasted pictures only in its own
+log, so the tab's log is found as for the summary; without a clear match the answer is `no_log`, and
+`no_image` when the log has no such number. The one picture is copied to
+`~/.cache/leitstand/images/<session>/image-20.png` (folder 0700, file 0600), where the app fetches it
+over SFTP. Copies older than two days are removed with the next request. The log is only read.
+
+    {"op":"image","req":"r1","id":"…","number":20}
+    {"op":"image","req":"r1","id":"…","path":"~/.cache/leitstand/images/…/image-20.png"}
+
 ## Tests
 
 ```sh

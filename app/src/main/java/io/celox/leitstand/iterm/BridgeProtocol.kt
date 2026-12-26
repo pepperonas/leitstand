@@ -126,6 +126,8 @@ sealed interface BridgeEvent {
     data class Colored(val req: String, val id: String) : BridgeEvent
     /** Reply to [BridgeRequest.Keep]: Fire is [on] or off for session [id]. */
     data class Kept(val req: String, val id: String, val on: Boolean) : BridgeEvent
+    /** Reply to [BridgeRequest.Image]: [path] is a copy of the picture on the computer. */
+    data class Image(val req: String, val id: String, val path: String) : BridgeEvent
     /** Reply to [BridgeRequest.Recap]. */
     data class Recapped(val req: String, val id: String, val recap: Recap) : BridgeEvent
     /** Reply to [BridgeRequest.Update]: [version] is installed. */
@@ -172,6 +174,8 @@ sealed interface BridgeRequest {
     /** The usage limits of Claude Code, Codex and Antigravity on the machine. */
     data class Usage(val req: String) : BridgeRequest
     /** Summarise session [id]; [tools] is the order in which the host's AI CLIs are tried. */
+    /** The picture behind `[Image #number]` in session [id]. */
+    data class Image(val id: String, val number: Int, val req: String) : BridgeRequest
     data class Recap(val id: String, val lang: String, val tools: kotlin.collections.List<Tool>, val req: String) : BridgeRequest
     /** Install the helper of Leitstand release [tag] (`vX.Y.Z`). */
     data class Update(val tag: String, val req: String) : BridgeRequest
@@ -262,6 +266,7 @@ object BridgeProtocol {
                 "moved" -> BridgeEvent.Moved(o.str("req"), o.str("id"))
                 "colored" -> BridgeEvent.Colored(o.str("req"), o.str("id"))
                 "kept" -> BridgeEvent.Kept(o.str("req"), o.str("id"), o.getBoolean("on"))
+                "image" -> BridgeEvent.Image(o.str("req"), o.str("id"), o.str("path"))
                 "recap" -> BridgeEvent.Recapped(o.str("req"), o.str("id"), recap(o))
                 "updated" -> BridgeEvent.Updated(o.str("req"), o.str("version"))
                 "usage" -> BridgeEvent.Usage(o.str("req"), UsageWire.providers(o.optJSONArray("providers")))
@@ -297,6 +302,7 @@ object BridgeProtocol {
             is BridgeRequest.Pace -> o.put("op", "pace").put("live", req.live)
             is BridgeRequest.Keep -> o.put("op", "keep").put("id", req.id).put("on", req.on)
                 .put("lang", req.lang).put("req", req.req)
+            is BridgeRequest.Image -> o.put("op", "image").put("id", req.id).put("number", req.number).put("req", req.req)
             is BridgeRequest.Recap -> o.put("op", "recap").put("id", req.id).put("lang", req.lang)
                 .put("tools", JSONArray(req.tools.map { it.wire })).put("req", req.req)
             is BridgeRequest.SetColor -> o.put("op", "color").put("id", req.id)

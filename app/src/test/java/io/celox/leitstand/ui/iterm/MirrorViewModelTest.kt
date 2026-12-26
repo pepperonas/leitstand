@@ -1068,4 +1068,31 @@ class MirrorViewModelTest {
         vm.closeRefs()
         assertNull(vm.refs.value)
     }
+
+    /** Asked for once at a time; the path goes to the screen, a failure becomes a message with the number. */
+    @Test fun aPastedPictureIsFetchedThroughTheHelper() {
+        registry.ensure(host)
+        val vm = vm()
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["image"]}""")
+        remote(TABS)
+        remote(frameJson(80, 24, "[Image #20]"))
+        idleUntil("live") { vm.frame.value != null && "image" in vm.ui.value.caps }
+        val paths = mutableListOf<String>()
+        val messages = mutableListOf<io.celox.leitstand.ui.UiText>()
+        val scope = CoroutineScope(Dispatchers.Main)
+        scope.launch { vm.pastedPath.collect { paths += it } }
+        scope.launch { vm.messages.collect { messages += it } }
+        fun answer(n: Int, reply: (String) -> String) {
+            idleUntil("request $n") { count("image") == n }
+            remote(reply(requests().last { it.getString("op") == "image" }.getString("req")))
+        }
+        vm.openPasted(20); vm.openPasted(20)
+        answer(1) { """{"op":"image","req":"$it","id":"$tabId","path":"/h/image-20.png"}""" }
+        idleUntil("path") { paths == listOf("/h/image-20.png") }
+        vm.openPasted(21)
+        answer(2) { """{"op":"error","code":"no_image","message":"","id":"$tabId","req":"$it"}""" }
+        idleUntil("message") { messages.size == 1 }
+        assertEquals(R.string.refs_pasted_failed, messages.single().id)
+        scope.cancel()
+    }
 }

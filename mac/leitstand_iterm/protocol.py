@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Union
 
 PROTOCOL_VERSION = 1
-CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace", "recap"]  # requests beyond the original v1 set; older apps ignore the field
+CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace", "recap", "image"]  # requests beyond the original v1 set; older apps ignore the field
 MAX_HISTORY_LINES = 2000
 MAX_COLS = 1000
 MAX_ROWS = 1000
@@ -227,6 +227,16 @@ def parse_request(raw: str) -> dict:
             raise ProtocolError("bad_request", "'recap' knows the tools claude, codex and agy", sid, rid)
         return {"op": op, "id": sid, "lang": "de" if req.get("lang") == "de" else "en",
                 "tools": list(dict.fromkeys(tools)), "req": rid}
+    if op == "image":
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", "'image' needs a non-empty string 'req'")
+        sid, number = req.get("id"), req.get("number")
+        if not isinstance(sid, str) or not sid:
+            raise ProtocolError("bad_request", "'image' needs a non-empty string 'id'", req=rid)
+        if type(number) is not int or not 1 <= number <= 99_999:
+            raise ProtocolError("bad_request", "'image' needs a 'number' in 1..99999", sid, rid)
+        return {"op": op, "id": sid, "number": number, "req": rid}
     if op == "color":
         rid = req.get("req")
         if not isinstance(rid, str) or not rid:

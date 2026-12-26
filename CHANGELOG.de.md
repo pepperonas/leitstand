@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.28.0] - 2026-12-26
+
+- **Eingefügte Bilder öffnen:** `[Image #20]` in einer Sitzung von Claude Code ist unterstrichen, ein Tipp zeigt das Bild dahinter, und es steht auch in der Liste „Bilder, Dateien und Links“. Claude Code hebt diese Bilder nur in seinem eigenen Protokoll auf; der Helfer kopiert das angetippte in einen privaten Ordner auf dem Rechner und löscht die Kopie nach zwei Tagen. Braucht den Helfer 0.14.0.
+- Wege zu einem bestimmten Bildschirm, die eine andere App mitschickt, werden aus eingehenden Aufrufen entfernt.
+
 ## [0.27.0] - 2026-12-26
 
 - **Bilder, Dateien und Links einer Sitzung öffnen:** Nennt eine Antwort einen Ordner, eine Datei oder eine Webseite, ist das in der Sitzung und im Verlauf unterstrichen, und ein Tipp auf die Zeile öffnet es. Ein Ordner mit Bildern erscheint als Kacheln, im Bild wischst du zum nächsten, und Schließen führt zurück in die Sitzung. Auch Pfade, die über zwei Zeilen gehen, werden erkannt. Der neue Eintrag „Bilder, Dateien und Links“ im ⋮-Menü listet alles, was in der Sitzung vorkommt, das Neueste zuerst. Die Dateien kommen über deine SSH-Verbindung; der Helfer muss dafür nicht aktualisiert werden.

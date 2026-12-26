@@ -278,4 +278,19 @@ class ItermBridgeManageTest {
         assertEquals(RecapResult.HelperTooOld, old.recap("S1", emptyList()))
         old.close()
     }
+
+    @Test fun aPastedPictureIsAskedForByNumber() = runBlocking {
+        val b = bridge()
+        ready(b, ""","caps":["image"]""")
+        val r = async { b.image("S1", 20) }
+        val req = awaitRequests("image").single()
+        assertEquals(20, req.getInt("number"))
+        assertEquals("S1", req.getString("id"))
+        remote("""{"op":"image","req":"${req.getString("req")}","id":"S1","path":"/Users/a/.cache/leitstand/images/x/image-20.png"}""")
+        assertEquals(ImageResult.Ok("/Users/a/.cache/leitstand/images/x/image-20.png"), withTimeout(5_000) { r.await() })
+        val failed = async { b.image("S1", 21) }
+        val second = awaitRequests("image", 2).last()
+        remote("""{"op":"error","code":"no_image","message":"","id":"S1","req":"${second.getString("req")}"}""")
+        assertEquals(ImageResult.Failed("no_image"), withTimeout(5_000) { failed.await() })
+    }
 }

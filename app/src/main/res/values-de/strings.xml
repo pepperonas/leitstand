@@ -506,6 +506,8 @@
     <string name="tab_list_expand">Tabs aufklappen</string>
     <string name="refs_menu">Bilder, Dateien und Links</string>
     <string name="refs_open">Öffnen</string>
+    <string name="refs_pasted">Bild %1$d</string>
+    <string name="refs_pasted_failed">Bild %1$d war im Protokoll dieser Sitzung nicht zu finden.</string>
     <string name="refs_empty">Hier wird gerade keine Datei, kein Ordner und keine Webseite genannt.</string>
     <string name="files_as_grid">Als Kacheln zeigen</string>
     <string name="files_as_list">Als Liste zeigen</string>

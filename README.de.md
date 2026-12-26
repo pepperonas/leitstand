@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.27.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1105-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.28.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1108-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-26.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-17.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![test code](https://img.shields.io/badge/test%20code-17.3k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -136,7 +136,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   dem Protokoll der Sitzung.
 - **Bilder, Dateien und Links.** Nennt eine Antwort einen Ordner, eine Datei oder eine Webseite, öffnet
   ein Tipp auf die unterstrichene Zeile sie: einen Ordner mit Bildern als Kacheln zum Durchwischen, ein
-  Log im Betrachter, einen Link im Browser. Das ⋮-Menü listet alles, was die Sitzung nennt. Die Dateien
+  Log im Betrachter, einen Link im Browser. Auch `[Image #20]` aus Claude Code lässt sich antippen. Das ⋮-Menü listet alles, was die Sitzung nennt. Die Dateien
   kommen über deine SSH-Verbindung.
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
   Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange

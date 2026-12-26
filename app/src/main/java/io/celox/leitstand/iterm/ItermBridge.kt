@@ -123,6 +123,15 @@ sealed interface TabManageResult {
     data object Timeout : TabManageResult
 }
 
+/** Answer of [ItermBridge.image]. */
+sealed interface ImageResult {
+    /** [path]: a copy of the picture on the computer. */
+    data class Ok(val path: String) : ImageResult
+    data object HelperTooOld : ImageResult
+    /** [code]: `no_log`, `no_image`, `no_such_tab`, `internal`, `timeout` or [ItermBridge.CODE_UNAVAILABLE]. */
+    data class Failed(val code: String) : ImageResult
+}
+
 /** Answer of [ItermBridge.recap]. */
 sealed interface RecapResult {
     data class Ok(val recap: Recap) : RecapResult
@@ -443,6 +452,19 @@ class ItermBridge(
             }
         }
 
+    /** Has the helper copy the picture behind `[Image #number]` of session [id] out of its log. */
+    suspend fun image(id: String, number: Int, timeoutMs: Long = IMAGE_TIMEOUT_MS): ImageResult =
+        when (val r = request(CAP_IMAGE, timeoutMs) { BridgeRequest.Image(id, number, it) }) {
+            Reply.TooOld -> ImageResult.HelperTooOld
+            Reply.NotRunning -> ImageResult.Failed(CODE_UNAVAILABLE)
+            is Reply.TimedOut -> ImageResult.Failed("timeout")
+            is Reply.Answer -> when (val e = r.event) {
+                is BridgeEvent.Image -> ImageResult.Ok(e.path)
+                is BridgeEvent.Error -> ImageResult.Failed(e.code)
+                else -> ImageResult.Failed(CODE_UNAVAILABLE)
+            }
+        }
+
     private fun manageResult(r: Reply): TabManageResult = when (r) {
         Reply.TooOld -> TabManageResult.HelperTooOld
         Reply.NotRunning -> TabManageResult.Failed(CODE_UNAVAILABLE)
@@ -738,6 +760,7 @@ class ItermBridge(
             is BridgeEvent.Colored -> resolveReply(e.req, e)
             is BridgeEvent.Kept -> resolveReply(e.req, e)
             is BridgeEvent.Usage -> resolveReply(e.req, e)
+            is BridgeEvent.Image -> resolveReply(e.req, e)
             is BridgeEvent.Recapped -> resolveReply(e.req, e)
             is BridgeEvent.Updated -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
@@ -840,6 +863,8 @@ class ItermBridge(
         const val CAP_KEEP = "keep"
         const val CAP_USAGE = "usage"
         const val CAP_RECAP = "recap"
+        const val CAP_IMAGE = "image"
+        const val IMAGE_TIMEOUT_MS = 30_000L
         /** Longer than the helper needs when all three CLIs run into its 90 s limit. */
         const val RECAP_TIMEOUT_MS = 290_000L
         const val CAP_UPDATE = "update"

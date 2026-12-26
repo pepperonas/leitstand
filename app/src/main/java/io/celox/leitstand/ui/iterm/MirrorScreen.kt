@@ -256,13 +256,18 @@ fun MirrorScreen(
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val openRef = { ref: SessionRef ->
         val target = ref.targets.first()
-        if (ref.kind != SessionRef.Kind.Web) onOpenPath?.invoke(ref.targets)
+        val number = ref.number
+        if (number != null) vm.openPasted(number)
+        else if (ref.kind != SessionRef.Kind.Web) onOpenPath?.invoke(ref.targets)
         // Terminal text is untrusted: only web links leave the app.
         else if (RemotePaths.isSafeExternalLink(target)) runCatching { uriHandler.openUri(target) }.onFailure {
             android.widget.Toast.makeText(context, R.string.open_link_failed, android.widget.Toast.LENGTH_SHORT).show()
         }
         Unit
     }
+    val showPath by rememberUpdatedState(onOpenPath)
+    LaunchedEffect(vm) { vm.pastedPath.collect { showPath?.invoke(listOf(it)) } }
+    val pasted = vm.opensPasted(ui)
     val openRefs = { found: List<SessionRef> -> if (found.size == 1) openRef(found.single()) else refChoice = found }
     val tabCwd = ui.tabs.firstOrNull { it.id == vm.tabId }?.cwd
 
@@ -335,8 +340,8 @@ fun MirrorScreen(
                     // Auto format: the history is wrapped to the phone like the live view.
                     val cols = if (ui.phoneFormat && area.width > 0) reflowColumns(area.width, font, density) else 0
                     val width = frame?.cols ?: 0
-                    val lines = remember(shown.lines, cols, width, tabCwd) {
-                        val linked = SessionRefs.mark(shown.lines, width, tabCwd)
+                    val lines = remember(shown.lines, cols, width, tabCwd, pasted) {
+                        val linked = SessionRefs.mark(shown.lines, width, tabCwd, pasted)
                         if (cols > 0) reflow(linked, cols).lines else linked
                     }
                     Column(Modifier.fillMaxSize()) {
@@ -361,6 +366,7 @@ fun MirrorScreen(
                     },
                     modifier = Modifier.fillMaxSize(),
                     cwd = tabCwd,
+                    pasted = pasted,
                     onOpen = if (onOpenPath != null) openRefs else null,
                 ) else MirrorTerminalView(
                     terminal = terminal,

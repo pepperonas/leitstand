@@ -10,7 +10,10 @@ import io.celox.leitstand.files.RemotePaths
  */
 data class SessionRef(val kind: Kind, val targets: List<String>) {
     /** By name alone: a [Folder] without extension may turn out to be a file, and the other way round. */
-    enum class Kind { Web, Image, File, Folder }
+    enum class Kind { Web, Image, File, Folder, /** `[Image #20]`: [targets] holds that text; the helper knows the picture. */ Pasted }
+
+    /** The number of a [Kind.Pasted] picture, else null. */
+    val number: Int? get() = if (kind == Kind.Pasted) targets.first().filter(Char::isDigit).toIntOrNull() else null
 }
 
 /**
@@ -29,31 +32,33 @@ object SessionRefs {
     private val REST = Regex("""^\s*(?<rest>(?:\\ |[^\s"'`<>│|,;:*“”„])+)""")
     private val URL_REST = Regex("""^\s*(?<rest>[^\s<>"'`│|“”„]+)""")
     private val DOMAIN = Regex("""^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:com|de|io|org|net|dev|app|ai|eu)$""")
+    private val PASTED = Regex("""\[Image #[1-9]\d{0,4}]""")
     private val LOCAL = Regex("""^https?://(?:localhost|127\.|0\.0\.0\.0|\[::1])""", RegexOption.IGNORE_CASE)
     private const val MAX_ROWS = 4
 
     private class Span(val start: Int, val end: Int, val ref: SessionRef)
 
-    /** [lines] with every run that belongs to a reference carrying it in [Run.ref]; [cols]: the terminal's width. */
-    fun mark(lines: List<List<Run>>, cols: Int, cwd: String?): List<List<Run>> {
-        val spans = scan(lines, cols, cwd)
+    /** [lines] with every run that belongs to a reference carrying it in [Run.ref]; [cols]: the terminal's width; [pasted]: `[Image #20]` too. */
+    fun mark(lines: List<List<Run>>, cols: Int, cwd: String?, pasted: Boolean = false): List<List<Run>> {
+        val spans = scan(lines, cols, cwd, pasted)
         if (spans.all { it.isEmpty() }) return lines
         return lines.mapIndexed { i, line -> if (spans[i].isEmpty()) line else split(line, spans[i]) }
     }
 
     /** Every reference in [lines] once, the one mentioned last first. */
-    fun list(lines: List<List<Run>>, cols: Int, cwd: String?): List<SessionRef> =
-        scan(lines, cols, cwd).flatten().map { it.ref }.asReversed().distinctBy { it.targets.first() }
+    fun list(lines: List<List<Run>>, cols: Int, cwd: String?, pasted: Boolean = false): List<SessionRef> =
+        scan(lines, cols, cwd, pasted).flatten().map { it.ref }.asReversed().distinctBy { it.targets.first() }
 
-    private fun scan(lines: List<List<Run>>, cols: Int, cwd: String?): List<List<Span>> {
+    private fun scan(lines: List<List<Run>>, cols: Int, cwd: String?, pasted: Boolean): List<List<Span>> {
         val rows = lines.map { l -> l.joinToString("") { it.text }.trimEnd() }
         val out = List(rows.size) { mutableListOf<Span>() }
         for ((i, row) in rows.withIndex()) {
-            if ('/' !in row && '(' !in row) continue
+            if ('/' !in row && '(' !in row && '#' !in row) continue
             fun free(r: IntRange) = out[i].none { r.first < it.end && it.start <= r.last }
             fun add(r: IntRange, kind: SessionRef.Kind?, target: String) {
                 if (free(r)) out[i] += Span(r.first, r.last + 1, SessionRef(kind ?: kindOf(target), listOf(target)))
             }
+            if (pasted) for (m in PASTED.findAll(row)) add(m.range, SessionRef.Kind.Pasted, m.value)
             for (m in URL.findAll(row)) if (free(m.range)) {
                 val one = trim(m.value)
                 val joined = if (m.range.last == row.lastIndex && one == m.value) goOn(rows, i, cols, URL_REST) { it.any { c -> !c.isLetter() } } else null

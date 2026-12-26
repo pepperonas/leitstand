@@ -27,6 +27,7 @@ import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.TabManageResult
 import io.celox.leitstand.iterm.ItermTab
 import io.celox.leitstand.iterm.Run
+import io.celox.leitstand.iterm.ImageResult
 import io.celox.leitstand.iterm.SessionRef
 import io.celox.leitstand.iterm.SessionRefs
 import io.celox.leitstand.iterm.Status
@@ -790,16 +791,38 @@ class MirrorViewModel(
         val cols = lastFrame?.cols ?: 0
         val cwd = _ui.value.tabs.firstOrNull { it.id == tabId }?.cwd
         val shown = (_history.value as? MirrorHistory.Shown)?.lines
-        _refs.value = SessionRefs.list(shown ?: lastFrame?.lines.orEmpty(), cols, cwd)
+        val pasted = opensPasted(_ui.value)
+        _refs.value = SessionRefs.list(shown ?: lastFrame?.lines.orEmpty(), cols, cwd, pasted)
         if (shown != null) return
         _refsLoading.value = true
         refsJob = viewModelScope.launch {
             try {
                 val lines = registry.bridge(hostId)?.history(tabId) ?: return@launch
-                val all = withContext(Dispatchers.Default) { SessionRefs.list(lines, cols, cwd) }
+                val all = withContext(Dispatchers.Default) { SessionRefs.list(lines, cols, cwd, pasted) }
                 _refs.value = all
             } finally {
                 _refsLoading.value = false
+            }
+        }
+    }
+
+    /** Whether `[Image #20]` can be opened: Claude Code keeps those pictures, and the helper must know how. */
+    fun opensPasted(ui: MirrorUi): Boolean = ui.tool == Tool.Claude && ItermBridge.CAP_IMAGE in ui.caps
+
+    private val _pastedPath = Channel<String>(Channel.BUFFERED)
+    /** Where the picture asked for with [openPasted] lies on the computer. */
+    val pastedPath: Flow<String> = _pastedPath.receiveAsFlow()
+    private var pastedJob: Job? = null
+
+    fun openPasted(number: Int) {
+        if (pastedJob?.isActive == true) return
+        pastedJob = viewModelScope.launch {
+            when (val r = registry.bridge(hostId)?.image(tabId, number) ?: ImageResult.Failed(ItermBridge.CODE_UNAVAILABLE)) {
+                is ImageResult.Ok -> _pastedPath.trySend(r.path)
+                ImageResult.HelperTooOld -> _messages.trySend(UiText(R.string.recap_too_old))
+                is ImageResult.Failed -> _messages.trySend(
+                    if (r.code == ItermBridge.CODE_UNAVAILABLE) UiText(R.string.tab_manage_unavailable) else UiText(R.string.refs_pasted_failed, number),
+                )
             }
         }
     }

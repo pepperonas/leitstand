@@ -520,6 +520,8 @@
     <string name="tab_list_expand">Show tabs</string>
     <string name="refs_menu">Pictures, files and links</string>
     <string name="refs_open">Open</string>
+    <string name="refs_pasted">Image %1$d</string>
+    <string name="refs_pasted_failed">Picture %1$d was not found in this session’s log.</string>
     <string name="refs_empty">Nothing here points at a file, a folder or a website.</string>
     <string name="files_as_grid">Show as grid</string>
     <string name="files_as_list">Show as list</string>

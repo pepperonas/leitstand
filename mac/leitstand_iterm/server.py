@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from . import __version__, classify, paths, protocol
+from . import pasted
 from . import recap as recap_mod
 from . import updater as updater_mod
 from . import usage as usage_mod
@@ -149,6 +150,7 @@ class Server:
         self._keeper = keeper
         self._recap = recap
         self._recap_task: asyncio.Task | None = None
+        self._image_task: asyncio.Task | None = None
         # `dirs` and `launch` never leave this folder (tests pass a temporary one).
         self.home = home if home is not None else paths.user_home()
         # Usage limits of the AI tools (`usage`); by default the process-wide collector.
@@ -217,6 +219,8 @@ class Server:
             watchdog.cancel()
             if self._recap_task is not None:
                 self._recap_task.cancel()  # ends the AI process with it
+            if self._image_task is not None:
+                self._image_task.cancel()
             for sid in list(self._watches):
                 self._stop_watch(sid)
             for sid in list(self._status_watchers):
@@ -667,6 +671,34 @@ class Server:
             self._die(e)
         except Exception as e:  # noqa: BLE001 — type name only: the text may quote the session
             _log(f"internal error in recap: {type(e).__name__}")
+            self._send(protocol.error("internal", type(e).__name__, sid, rid))
+
+    async def _op_image(self, req: dict) -> None:
+        sid, rid = req["id"], req["req"]
+        tab = next((t for t in await self.backend.list_tabs() if t.id == sid), None)
+        if tab is None:
+            raise ProtocolError("no_such_tab", "no such tab", sid, rid)
+        if self._image_task is not None and not self._image_task.done():
+            raise ProtocolError("image_busy", "a picture is already being looked for", sid, rid)
+        # Aside: finding the log can take a moment, and keys must go on meanwhile.
+        self._image_task = asyncio.ensure_future(self._run_image(tab, req))
+
+    async def _run_image(self, tab: Any, req: dict) -> None:
+        sid, rid = req["id"], req["req"]
+        try:
+            lines = await self.backend.history(sid, recap_mod.SCREEN_LINES)
+            path = await asyncio.to_thread(
+                pasted.save, tool=classify.tool(tab.job_name, tab.command_line), cwd=tab.cwd,
+                screen=["".join(r["t"] for r in line) for line in lines], number=req["number"], home=self.home)
+            self._send({"op": "image", "req": rid, "id": sid, "path": path})
+        except pasted.PastedError as e:
+            self._send(protocol.error(e.code, str(e), sid, rid))
+        except TabGone:
+            self._send(protocol.error("no_such_tab", "no such tab", sid, rid))
+        except ItermUnavailable as e:
+            self._die(e)
+        except Exception as e:  # noqa: BLE001 — type name only: the text may quote the session
+            _log(f"internal error in image: {type(e).__name__}")
             self._send(protocol.error("internal", type(e).__name__, sid, rid))
 
     async def _op_close(self, req: dict) -> None:

@@ -76,6 +76,8 @@ internal fun ReflowView(
     modifier: Modifier = Modifier,
     /** The tab's folder, for relative paths. */
     cwd: String? = null,
+    /** Whether `[Image #20]` can be opened too. */
+    pasted: Boolean = false,
     /** A tap on a line with paths or links; null leaves them plain. */
     onOpen: ((List<SessionRef>) -> Unit)? = null,
 ) {
@@ -98,8 +100,8 @@ internal fun ReflowView(
         BoxWithConstraints(modifier.background(TermlibBackendFactory.Background).testTag(MIRROR_REFLOW_TAG)) {
             val cols = reflowColumns(constraints.maxWidth, fontSp, density)
             val linked = onOpen != null
-            val source = remember(frame, cwd, linked) {
-                frame?.let { if (linked) SessionRefs.mark(it.lines, it.cols, cwd) else it.lines }
+            val source = remember(frame, cwd, linked, pasted) {
+                frame?.let { if (linked) SessionRefs.mark(it.lines, it.cols, cwd, pasted) else it.lines }
             }
             val wrapped = remember(source, cols) {
                 frame?.let { reflow(source.orEmpty(), cols, it.cursorY, it.cursorX) } ?: Reflowed(listOf(emptyList()), -1)
