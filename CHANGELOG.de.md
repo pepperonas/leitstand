@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.26.2] - 2026-12-26
+
+- „Änderungen“, Zusammenfassung und KI-Knopf lassen Git beim Lesen eines Ordners nichts mehr nachladen; ein präpariertes Repository konnte dafür ein Programm angeben. Auch ein Git-Filter ohne Namen wird abgelehnt. Für die Zusammenfassung braucht es den Helfer 0.13.2.
+
 ## [0.26.1] - 2026-12-26
 
 - Zusammenfassung und KI-Knopf sind abgeriegelt: Text in einer Sitzung kann Codex oder Antigravity beim Schreiben nicht mehr dazu bringen, Dateien zu lesen, Befehle auszuführen oder Webseiten zu öffnen (Antigravity behält seine eigene Websuche), und die Git-Einstellungen eines Ordners können keine Programme starten. Geheimnisse werden unkenntlich gemacht, bevor lange Befehle gekürzt werden, und auch in Titel und Ordner. Braucht den Helfer 0.13.1.

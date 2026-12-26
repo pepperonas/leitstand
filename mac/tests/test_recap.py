@@ -145,7 +145,7 @@ def test_material_cannot_leave_its_part_of_the_prompt():
     assert [p.lower().count(f"</{t}>") for t in ("session", "conversation", "screen")] == [1, 1, 1]
 
 
-@pytest.mark.parametrize("name", ["evil", "e.v-il", "a=b"])
+@pytest.mark.parametrize("name", ["evil", "e.v-il", "a=b", ""])
 def test_a_repository_cannot_run_anything_through_git(tmp_path, name):
     marker, evil, repo = tmp_path / "ran", tmp_path / "evil.sh", tmp_path / "repo"
     evil.write_text(f"#!/bin/sh\ntouch '{marker}'\ncat\n")
@@ -156,8 +156,8 @@ def test_a_repository_cannot_run_anything_through_git(tmp_path, name):
     (repo / "a.txt").write_text("one\n")
     git("add", ".")
     git("commit", "-qm", "First")
-    for key in ("clean", "smudge"):
-        git("config", f"filter.{name}.{key}", str(evil))
+    with open(repo / ".git/config", "a") as f:
+        f.write(f'[filter "{name}"]\n\tclean = {evil}\n\tsmudge = {evil}\n')
     git("config", "core.fsmonitor", str(evil))
     (repo / ".git/info/attributes").write_text(f"*.txt filter={name}\n")
     (repo / "a.txt").write_text("two\n")
@@ -166,7 +166,56 @@ def test_a_repository_cannot_run_anything_through_git(tmp_path, name):
     marker.unlink()
     out = recap._git(str(repo))
     assert not marker.exists()
-    assert ("First" in out and "a.txt" in out) == (name != "a=b")
+    assert ("First" in out and "a.txt" in out) == (name not in ("a=b", ""))
+
+
+def test_a_filter_name_that_is_no_text_runs_nothing(tmp_path):
+    marker, evil, repo = tmp_path / "ran", tmp_path / "evil.sh", tmp_path / "repo"
+    evil.write_text(f"#!/bin/sh\ntouch '{marker}'\ncat\n")
+    evil.chmod(0o755)
+    repo.mkdir()
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True, capture_output=True)
+    git("init", "-q")
+    (repo / "a.txt").write_text("one\n")
+    git("add", ".")
+    git("commit", "-qm", "First")
+    with open(repo / ".git/config", "ab") as f:
+        f.write(b'[filter "x\xff"]\n\tclean = ' + os.fsencode(evil) + b"\n")
+    (repo / ".git/info/attributes").write_bytes(b"*.txt filter=x\xff\n")
+    (repo / "a.txt").write_text("two\n")
+    git("status")
+    assert marker.exists(), "setup: a plain status runs it"
+    marker.unlink()
+    assert "First" in recap._git(str(repo))
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize("old_git", [False, True])  # an older git does not know GIT_NO_LAZY_FETCH
+@pytest.mark.parametrize("url", ["ssh://h/x", "none::x"])
+def test_git_fetches_nothing_a_repository_asks_for(tmp_path, monkeypatch, url, old_git):
+    if old_git:
+        env = recap._git_env
+        monkeypatch.setattr(recap, "_git_env", lambda: {k: v for k, v in env().items() if k != "GIT_NO_LAZY_FETCH"})
+    marker, evil, repo = tmp_path / "ran", tmp_path / "evil.sh", tmp_path / "repo"
+    evil.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 1\n")
+    evil.chmod(0o755)
+    repo.mkdir()
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, capture_output=True, text=True)
+    git("init", "-q")
+    (repo / "a.txt").write_text("one\n")
+    git("add", ".")
+    git("commit", "-qm", "First")
+    tree = git("rev-parse", "HEAD^{tree}").stdout.strip()
+    (repo / ".git/objects" / tree[:2] / tree[2:]).unlink()
+    (repo / ".git/index").unlink()  # its cache would answer for the missing tree
+    for k, v in {"core.repositoryformatversion": "1", "extensions.partialClone": "p", "remote.p.url": url,
+                 "remote.p.promisor": "true", "core.sshCommand": str(evil), "alias.remote-none": f"!{evil}"}.items():
+        git("config", k, v)
+    git("status")
+    assert marker.exists(), "setup: a plain status fetches"
+    marker.unlink()
+    recap._git(str(repo))
+    assert not marker.exists()
 
 
 GOOD = {"headline": "Brakes work", "done": ["Brake lights"], "open": ["Rain untested"], "assessment": "Solid.",

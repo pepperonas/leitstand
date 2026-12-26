@@ -208,4 +208,56 @@ class GitChangesTest {
         val f = GitChanges.parseDiff("diff --git a/a b/a\n@@ -1 +1 @@\n+x\u001b]0;pwned\u0007y\n").single()
         assertEquals("x]0;pwnedy", f.lines.last().text)
     }
+
+    /** `[filter ""]` matches `filter=`; `-c` cannot reach it, so nothing is read. */
+    @Test fun aFilterWithoutANameStopsTheRead() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val (evil, marker) = evilScript("noname")
+        File(dir, ".git/config").appendText("[filter \"\"]\n\tclean = ${evil.absolutePath}\n")
+        sh("printf '*.txt filter=\\n' > .git/info/attributes && printf 'x\\n' >> a.txt && git diff HEAD >/dev/null", dir)
+        assertTrue("setup: a plain diff runs it", marker.exists())
+        marker.delete()
+        val (code, out) = sh(GitChanges.reportCommand(dir.absolutePath))
+        assertEquals(GitResult.UnsafeConfig, GitChanges.parseReport(code, out))
+        assertFalse("the filter ran", marker.exists())
+    }
+
+    /** A partial clone fetches what is missing with a command the repository can name. */
+    @Test fun missingObjectsAreNotFetched() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val (evil, marker) = evilScript("fetch")
+        // Unlike a filter it must not read its input: git waits for an answer first, both would wait forever.
+        evil.writeText("#!/bin/sh\ntouch '${marker.absolutePath}'\nexit 1\n")
+        val tree = sh("git rev-parse 'HEAD^{tree}'", dir).second.trim()
+        assertTrue(File(dir, ".git/objects/${tree.take(2)}/${tree.drop(2)}").delete())
+        sh("""rm .git/index; git config core.repositoryformatversion 1 && git config extensions.partialClone p &&
+              git config remote.p.url ssh://h/x && git config remote.p.promisor true && git config core.sshCommand '${evil.absolutePath}'""", dir)
+        sh("git diff HEAD >/dev/null 2>&1", dir)
+        assertTrue("setup: a plain diff fetches", marker.exists())
+        marker.delete()
+        sh(GitChanges.reportCommand(dir.absolutePath))
+        assertFalse("git fetched", marker.exists())
+        // A git too old for GIT_NO_LAZY_FETCH, and an alias posing as the transport.
+        sh("git config remote.p.url none::x && git config alias.remote-none '!${evil.absolutePath}'", dir)
+        val old = GitChanges.reportCommand(dir.absolutePath).replace("GIT_NO_LAZY_FETCH=1 ", "")
+        sh(old.replace(Regex("GIT_ALLOW_PROTOCOL=\"[^\"]*\""), "GIT_ALLOW_PROTOCOL=none"))
+        assertTrue("setup: a known name lets the alias run", marker.exists())
+        marker.delete()
+        sh(old)
+        assertFalse("the alias ran", marker.exists())
+    }
+
+    @Test fun aFilterNameThatIsNoTextRunsNothing() {
+        assumeTrue(gitAvailable())
+        val dir = repo()
+        val (evil, marker) = evilScript("bytes")
+        sh("""printf '[filter "x\377"]\n\tclean = %s\n' '${evil.absolutePath}' >> .git/config
+              printf '*.txt filter=x\377\n' > .git/info/attributes; printf 'x\n' >> a.txt; git diff HEAD >/dev/null""", dir)
+        assertTrue("setup: a plain diff runs it", marker.exists())
+        marker.delete()
+        sh(GitChanges.reportCommand(dir.absolutePath))
+        assertFalse("the filter ran", marker.exists())
+    }
 }

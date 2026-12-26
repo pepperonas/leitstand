@@ -15,6 +15,7 @@ import asyncio
 import json
 import os
 import re
+import secrets
 import shutil
 import signal
 import subprocess
@@ -267,6 +268,10 @@ def digest(items: list[Turn]) -> str:
 # A repository's own configuration can make git run programs; everything of that kind is off.
 _GIT = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false",
         "-c", "gpg.program=false", "-c", "gpg.ssh.program=false", "-c", "gpg.x509.program=false"]
+# Missing objects are fetched on demand, over a transport the repository names: none is allowed.
+def _git_env() -> dict[str, str]:
+    # The allowed protocol is a name nobody can know: a fixed one could be an alias (`remote-<name>`).
+    return {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": f"_{secrets.token_hex(16)}_"}
 
 
 def _git(cwd: str | None) -> str:
@@ -275,8 +280,9 @@ def _git(cwd: str | None) -> str:
 
     def run(args: list[str]) -> str | None:
         try:
-            r = subprocess.run([*_GIT, *args], cwd=cwd, capture_output=True, text=True, errors="replace",
-                               timeout=5, stdin=subprocess.DEVNULL)
+            r = subprocess.run([*_GIT, *args], cwd=cwd, capture_output=True, encoding="utf-8",
+                               # Byte for byte: a filter name must go back to git exactly as it came.
+                               errors="surrogateescape", timeout=5, stdin=subprocess.DEVNULL, env=_git_env())
         except (OSError, subprocess.SubprocessError):
             return None
         return r.stdout if r.returncode in (0, 1) else None
@@ -285,13 +291,15 @@ def _git(cwd: str | None) -> str:
     listed = run(["config", "--null", "--name-only", "--get-regexp", "^filter[.]"])
     if listed is None:
         return ""
-    names = {k[len("filter."):].rpartition(".")[0] for k in listed.split("\0") if k.startswith("filter.")} - {""}
-    if any("=" in n for n in names):  # `-c` splits at the first "=": this one could not be overridden
+    names = {k[len("filter."):].rpartition(".")[0] for k in listed.split("\0") if k.count(".") > 1}
+    # `-c` splits at the first "=", and a filter without a name cannot be overridden either: do not read.
+    if any("=" in n or not n for n in names):
         return ""
     off = [x for n in sorted(names) for key in ("clean=", "smudge=", "process=", "required=false") for x in ("-c", f"filter.{n}.{key}")]
     out = [run([*off, "status", "--short", "--branch", "--ignore-submodules=all"]),
            run([*off, "log", "--no-show-signature", "-n", "8", "--format=%h %cr %s"])]
-    return redact("\n".join("\n".join(o.splitlines()[:30]) for o in out if o))
+    text = "\n".join("\n".join(o.splitlines()[:30]) for o in out if o)
+    return redact(text.encode("utf-8", "surrogateescape").decode("utf-8", "replace"))
 
 
 _TAGS = re.compile(r"<(?=/?(?:session|repository|conversation|screen)\b)", re.I)

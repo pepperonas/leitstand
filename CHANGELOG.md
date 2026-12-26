@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.26.2] - 2026-12-26
+
+- Changes, the summary and the AI button no longer let git fetch missing objects while reading a folder; a prepared repository could name a program for that. A nameless git filter is refused as well. Needs the helper 0.13.2 for the summary.
+
 ## [0.26.1] - 2026-12-26
 
 - Summaries and the AI button are locked down: text in a session can no longer get Codex or Antigravity to read files, run commands or open web pages while they write (Antigravity keeps its own web search), and a folder's git configuration cannot run programs. Secrets are masked before long commands are shortened, and in the title and folder too. Needs the helper 0.13.1.

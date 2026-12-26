@@ -191,6 +191,7 @@ object PromptOptimizer {
 
         val script = listOf(
             "umask 077",
+            io.celox.leitstand.changes.GitChanges.NO_FETCH,
             "export PATH=\"\$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:\$HOME/.npm-global/bin:\$HOME/bin:\$HOME/.cargo/bin:\$PATH\"",
             "for nb in \"\$HOME\"/.nvm/versions/node/*/bin; do [ -d \"\$nb\" ] && PATH=\"\$nb:\$PATH\"; done",
             decodeHelper,

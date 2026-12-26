@@ -86,14 +86,23 @@ object GitChanges {
         "  n=\${k#filter.}; n=\${n%.*}",
         // `-c key=value` splits at the first `=`: such a name could not be overridden. Refuse.
         "  case \"\$n\" in *=*) exit $UNSAFE_EXIT ;; esac",
+        // A filter without a name (`[filter \"\"]`) cannot be overridden either.
+        "  case \"\$k\" in filter..*) exit $UNSAFE_EXIT ;; esac",
         "  [ -n \"\$n\" ] && set -- \"\$@\" -c \"filter.\$n.clean=\" -c \"filter.\$n.smudge=\" -c \"filter.\$n.process=\" -c \"filter.\$n.required=false\"",
         "done <<LEITSTAND_FILTERS",
         "\$(git config --name-only --get-regexp '^filter[.]' 2>/dev/null)",
         "LEITSTAND_FILTERS",
     ).joinToString("\n")
 
-    /** Before any git call: no pager, no external diff from the environment. */
-    private const val ENV = "export GIT_PAGER=cat PAGER=cat; unset GIT_EXTERNAL_DIFF GIT_DIFF_OPTS"
+    /**
+     * git fetches missing objects on demand, over a transport the repository names
+     * (`core.sshCommand` …): with these exported there is no fetching and no transport. The
+     * allowed protocol is a name nobody can know: a fixed one could be an alias (`remote-<name>`).
+     */
+    const val NO_FETCH = "export GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=\"_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')_\""
+
+    /** Before any git call: no pager, no external diff from the environment, no fetching. */
+    private const val ENV = "$NO_FETCH; export GIT_PAGER=cat PAGER=cat; unset GIT_EXTERNAL_DIFF GIT_DIFF_OPTS"
     private const val DIFF_FLAGS = "--no-color --no-ext-diff --no-textconv --ignore-submodules=all"
 
     private val SHA = Regex("[0-9a-f]{7,40}")
