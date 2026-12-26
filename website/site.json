@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 18,
+ "asset_version": 19,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -328,6 +328,38 @@
      "es": "La pantalla de una pestaña en tu móvil, con teclas para Enter, Esc, Tab, ⇧Tab, Ctrl+C y las flechas, y un campo para prompts largos que puedes dictar. Si el shell o el agente sugiere un prompt, Tab lo copia al campo para editarlo o enviarlo. Tus propios atajos están al principio de la barra de teclas: un toque envía «Ejecuta los tests» o /compact.",
      "it": "Lo schermo di una scheda sul telefono, con tasti per Invio, Esc, Tab, ⇧Tab, Ctrl+C e le frecce, e un campo per prompt lunghi che puoi dettare. Quando shell o agente suggeriscono un prompt, Tab lo copia nel campo per modificarlo o inviarlo. Le tue scorciatoie stanno all'inizio della barra dei tasti: un tocco invia «Esegui i test» o /compact.",
      "fr": "L'écran d'un onglet sur votre téléphone, avec des touches pour Entrée, Échap, Tab, ⇧Tab, Ctrl+C et les flèches, et un champ pour les longs prompts que vous pouvez dicter. Si le shell ou l'agent suggère un prompt, Tab le copie dans le champ pour le compléter ou l'envoyer. Vos propres raccourcis sont en tête de la barre de touches : un appui envoie « Lance les tests » ou /compact."
+    }
+   },
+   {
+    "t": {
+     "en": "Where does it stand, and what next?",
+     "de": "Wo steht es, und was kommt als Nächstes?",
+     "es": "¿En qué punto está y qué sigue?",
+     "it": "A che punto è, e poi?",
+     "fr": "Où en est-on, et ensuite ?"
+    },
+    "p": {
+     "en": "One tap sums up a session in plain words: what is done, what is open and how solid it is, with up to three suggestions for the next prompt to copy. An AI CLI you are signed in to on your computer writes it.",
+     "de": "Ein Tipp fasst eine Sitzung in einfachen Worten zusammen: was erledigt ist, was offen ist und wie belastbar das ist, dazu bis zu drei Vorschläge für den nächsten Prompt zum Kopieren. Das schreibt ein KI-Programm, bei dem du auf deinem Rechner angemeldet bist.",
+     "es": "Un toque resume una sesión en palabras sencillas: qué está hecho, qué queda pendiente y qué solidez tiene, con hasta tres propuestas para el siguiente prompt, listas para copiar. Lo escribe una CLI de IA en la que has iniciado sesión en tu ordenador.",
+     "it": "Un tocco riassume una sessione in parole semplici: cosa è fatto, cosa resta aperto e quanto è solido, con fino a tre proposte per il prossimo prompt da copiare. Lo scrive una CLI di IA a cui hai effettuato l'accesso sul tuo computer.",
+     "fr": "Un appui résume une session en mots simples : ce qui est fait, ce qui reste ouvert et la solidité du résultat, avec jusqu'à trois propositions de prompt suivant à copier. C'est une CLI d'IA à laquelle vous êtes connecté sur votre ordinateur qui l'écrit."
+    }
+   },
+   {
+    "t": {
+     "en": "Open what the agent mentions",
+     "de": "Öffnen, was der Agent nennt",
+     "es": "Abre lo que menciona el agente",
+     "it": "Apri ciò che l'agente cita",
+     "fr": "Ouvrir ce que l'agent mentionne"
+    },
+    "p": {
+     "en": "“The pictures are in …/shots”: tap the line and see them as a grid, then swipe through. Files open in the viewer, links in the browser, and pasted images like [Image #20] in Claude Code open too. A list shows everything the session mentions.",
+     "de": "„Die Bilder liegen in …/shots“: Tippe auf die Zeile, sieh sie als Kacheln und wische durch. Dateien öffnen sich im Betrachter, Links im Browser, und auch eingefügte Bilder wie [Image #20] in Claude Code gehen auf. Eine Liste zeigt alles, was die Sitzung nennt.",
+     "es": "«Las imágenes están en …/shots»: toca la línea, míralas en cuadrícula y pasa de una a otra. Los archivos se abren en el visor, los enlaces en el navegador, y también las imágenes pegadas como [Image #20] en Claude Code. Una lista muestra todo lo que menciona la sesión.",
+     "it": "«Le immagini sono in …/shots»: tocca la riga, guardale in griglia e scorrile. I file si aprono nel visualizzatore, i link nel browser, e anche le immagini incollate come [Image #20] in Claude Code. Un elenco mostra tutto ciò che la sessione cita.",
+     "fr": "« Les images sont dans …/shots » : touchez la ligne, voyez-les en grille et faites-les défiler. Les fichiers s'ouvrent dans la visionneuse, les liens dans le navigateur, et les images collées comme [Image #20] dans Claude Code aussi. Une liste montre tout ce que la session mentionne."
     }
    },
    {
@@ -785,11 +817,11 @@
      "fr": "Qu'est-ce qui quitte mon téléphone ?"
     },
     "a": {
-     "en": "SSH to the hosts you add, and, if you leave it on, one update check a day at <code>leitstand.celox.io/latest.json</code> (fallback: GitHub's API). That request carries no device identifier; the server sees your IP address, as with any request. No analytics, no crash reports, no Google Play Services, no Firebase.",
-     "de": "SSH zu den Hosts, die du anlegst, und, wenn du es eingeschaltet lässt, eine Update-Prüfung am Tag bei <code>leitstand.celox.io/latest.json</code> (sonst die GitHub-API). Diese Anfrage trägt keine Gerätekennung; der Server sieht wie bei jedem Abruf deine IP-Adresse. Keine Analyse, keine Absturzberichte, keine Google Play Services, kein Firebase.",
-     "es": "SSH hacia los hosts que añades y, si lo dejas activado, una comprobación de actualizaciones al día en <code>leitstand.celox.io/latest.json</code> (alternativa: la API de GitHub). Esa petición no lleva identificador del dispositivo; el servidor ve tu dirección IP, como en cualquier petición. Sin analítica, sin informes de fallos, sin Google Play Services, sin Firebase.",
-     "it": "SSH verso gli host che aggiungi e, se lo lasci attivo, un controllo degli aggiornamenti al giorno su <code>leitstand.celox.io/latest.json</code> (in alternativa l'API di GitHub). Quella richiesta non porta identificativi del dispositivo; il server vede il tuo indirizzo IP, come per ogni richiesta. Niente analisi, niente report di crash, niente Google Play Services, niente Firebase.",
-     "fr": "Du SSH vers les hôtes que vous ajoutez et, si vous le laissez activé, une vérification de mise à jour par jour sur <code>leitstand.celox.io/latest.json</code> (sinon l'API de GitHub). Cette requête ne porte aucun identifiant d'appareil ; le serveur voit votre adresse IP, comme pour toute requête. Pas de mesure d'audience, pas de rapports de plantage, pas de Google Play Services, pas de Firebase."
+     "en": "SSH to the hosts you add, and, if you leave it on, one update check a day at <code>leitstand.celox.io/latest.json</code> (fallback: GitHub's API). That request carries no device identifier; the server sees your IP address, as with any request. No analytics, no crash reports, no Google Play Services, no Firebase. Only if you tap the summary or the AI button does text of the session go to the AI provider you are signed in to on your computer.",
+     "de": "SSH zu den Hosts, die du anlegst, und, wenn du es eingeschaltet lässt, eine Update-Prüfung am Tag bei <code>leitstand.celox.io/latest.json</code> (sonst die GitHub-API). Diese Anfrage trägt keine Gerätekennung; der Server sieht wie bei jedem Abruf deine IP-Adresse. Keine Analyse, keine Absturzberichte, keine Google Play Services, kein Firebase. Nur wenn du auf die Zusammenfassung oder den KI-Knopf tippst, geht Text der Sitzung an den KI-Anbieter, bei dem du auf deinem Rechner angemeldet bist.",
+     "es": "SSH hacia los hosts que añades y, si lo dejas activado, una comprobación de actualizaciones al día en <code>leitstand.celox.io/latest.json</code> (alternativa: la API de GitHub). Esa petición no lleva identificador del dispositivo; el servidor ve tu dirección IP, como en cualquier petición. Sin analítica, sin informes de fallos, sin Google Play Services, sin Firebase. Solo si tocas el resumen o el botón de IA, el texto de la sesión va al proveedor de IA en el que has iniciado sesión en tu ordenador.",
+     "it": "SSH verso gli host che aggiungi e, se lo lasci attivo, un controllo degli aggiornamenti al giorno su <code>leitstand.celox.io/latest.json</code> (in alternativa l'API di GitHub). Quella richiesta non porta identificativi del dispositivo; il server vede il tuo indirizzo IP, come per ogni richiesta. Niente analisi, niente report di crash, niente Google Play Services, niente Firebase. Solo se tocchi il riepilogo o il pulsante IA, il testo della sessione va al fornitore di IA a cui hai effettuato l'accesso sul tuo computer.",
+     "fr": "Du SSH vers les hôtes que vous ajoutez et, si vous le laissez activé, une vérification de mise à jour par jour sur <code>leitstand.celox.io/latest.json</code> (sinon l'API de GitHub). Cette requête ne porte aucun identifiant d'appareil ; le serveur voit votre adresse IP, comme pour toute requête. Pas de mesure d'audience, pas de rapports de plantage, pas de Google Play Services, pas de Firebase. Ce n'est que si vous touchez le résumé ou le bouton IA que le texte de la session part vers le fournisseur d'IA auquel vous êtes connecté sur votre ordinateur."
     }
    },
    {

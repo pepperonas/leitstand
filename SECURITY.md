@@ -78,8 +78,9 @@ it hands a file to the installer.
 - **Changes view.** git runs read-only in the tab's folder with everything a repository could
   configure to start a program switched off: `core.fsmonitor`, `core.hooksPath`, `diff.external`,
   textconv, signature checks (`gpg.*.program`), submodules, and every configured clean/smudge
-  filter by name. A repository with a filter name `-c` cannot override (it contains `=`) is not
-  read. Tests with real repositories that try each of these check that nothing runs.
+  filter by name. A repository with a filter name `-c` cannot override (it contains `=` or is
+  empty) is not read. Missing objects are not fetched, so no transport a repository names is
+  started. Tests with real repositories that try each of these check that nothing runs.
 - **App lock.** Optional. Biometrics or the device credential after a minute in the background;
   while locked, no screen of the app is composed (dialogs included), and the Recents overview
   shows no content.
@@ -92,6 +93,15 @@ it hands a file to the installer.
   Releases, checked against size and SHA-256, then handed to Android's installer, which checks the
   signature against the installed app. The request carries no device identifier.
 - **No telemetry.** No analytics, no crash reporting, no account.
+- **Summary and prompt optimiser.** Both hand text of a session to an AI CLI on the computer. That text
+  is untrusted (it may quote a web page or a repository), so the CLI runs without tools, from an empty
+  folder and without the folder's settings; Antigravity keeps its own web search, which cannot be
+  switched off. Known shapes of secrets are masked before the summary is written.
+- **Paths and links in a session.** Terminal text is untrusted: only `http` and `https` links leave the
+  app, nothing opens without a tap, and files are only read. The helper returns a pasted picture only
+  when one log clearly belongs to the tab, and accepts PNG, JPEG, GIF and WebP.
+- **Intents from other apps.** They can hand over images and nothing else: navigation routes in an
+  intent's address or extras are removed, so no other app chooses a screen, host or file.
 
 ## Out of scope
 

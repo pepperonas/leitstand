@@ -502,7 +502,7 @@ def check():
 
 SCREEN_SRC = ROOT / "app/build/screenshots"
 SCREEN_DIR = ROOT / "docs/screenshots"
-SCREENS = ["hosts", "usage", "mirror", "history", "launch", "changes", "files", "markdown"]
+SCREENS = ["hosts", "usage", "mirror", "history", "launch", "changes", "files", "markdown", "recap", "refs", "pictures"]
 OVERVIEW = ["hosts", "mirror", "launch"]
 
 

@@ -62,6 +62,11 @@ or Antigravity.
     <td><img src="docs/screenshots/en-files.webp" alt="Files: a project folder on the Mac with folders, Markdown, PDF and an image" width="160"></td>
     <td><img src="docs/screenshots/en-markdown.webp" alt="A README in the built-in Markdown viewer with a list, code and a table" width="160"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/en-recap.webp" alt="Summary of a session with what is done, what is open and a suggested next prompt" width="160"></td>
+    <td><img src="docs/screenshots/en-refs.webp" alt="A session with underlined folder, file and link, and the list of everything it mentions" width="160"></td>
+    <td><img src="docs/screenshots/en-pictures.webp" alt="A folder of pictures from a session as a grid" width="160"></td>
+  </tr>
 </table>
 
 The pictures are rendered by the app's own screens in a unit test (`ScreenshotTest`), with
@@ -131,15 +136,17 @@ SHA-256 is
   first, copied with one tap. An AI CLI on your computer writes it from the session's log.
 - **Pictures, files and links.** When an answer names a folder, a file or a website, tap its underlined
   line to open it: a folder of pictures as a grid you swipe through, a log in the viewer, a link in the
-  browser. `[Image #20]` in Claude Code opens too. The ⋮ menu lists everything the session mentions. The files come over your SSH connection.
+  browser. `[Image #20]` in Claude Code opens too. This works in the live view with Auto format and in
+  the history; paths that run over two lines are recognised. The ⋮ menu lists everything the session
+  mentions, newest first, in every view. The files come over your SSH connection.
 - **Mirror.** The tab's screen on the phone, with a key bar (Enter, Esc, Tab, ⇧Tab, Ctrl+C, arrows),
   a quick tab switcher in the title bar and a prompt field for long prompts, which you can dictate
   with the keyboard's microphone. Right below the paperclip sits an AI optimize button (`✨`) that
   rewrites rough or dictated drafts using the full session transcript, queued attachments and
   workspace git context via the host's signed-in CLI (`claude`, `codex` or `agy`), with one-tap
   Undo. When the shell or agent suggests a prompt on screen, `Tab` lights
-  up and copies it straight into the prompt field so you can edit or send it. The ⋮ menu holds the changes view,
-  renaming the tab, its colour, the usage limits and, at the bottom, Auto format (on by default). With Auto format the phone wraps the lines to its own width, readable and without sideways panning; pinch to change the font size. Turned off, it shows the real terminal, which you zoom and pan. The desktop window keeps its size.
+  up and copies it straight into the prompt field so you can edit or send it. The ⋮ menu holds the summary, the
+  list of pictures, files and links, the changes view, renaming the tab, its colour, the usage limits and, at the bottom, Auto format (on by default). With Auto format the phone wraps the lines to its own width, readable and without sideways panning; pinch to change the font size. Turned off, it shows the real terminal, which you zoom and pan. The desktop window keeps its size.
 - **Shortcuts.** Prompts you send often ("Run the tests", `/compact`) as buttons at the front of the
   key bar. A tap sends at once or puts the text into the prompt field, per shortcut; long-press to
   edit, "+" to add (also under Settings → Shortcuts, with order and examples).
@@ -157,7 +164,7 @@ SHA-256 is
   agents are waiting or working, as numbers only, without host, folder or text. A tap opens the
   one waiting tab or the app.
 - **History.** Swipe down at the top of the mirror for the last 1000 lines of the tab; long-press
-  lines to copy them.
+  lines to copy them, tap an underlined path or link to open it.
 - **Start agents.** Tap the "Start agent" floating action button, browse freely into any project
   folder or subfolder on the Mac (or create a new folder right from the sheet), and start Claude
   Code, Codex or Antigravity in a new iTerm2 tab (with their confirmations, or without if you
@@ -169,7 +176,8 @@ SHA-256 is
 - **Files.** The folder icon on the host card opens the machine's files over SFTP (the same SSH
   connection). Sort folders and files by name or modification date (ascending or descending), filter
   live by name, or search across subfolders. The app shows Markdown, PDF, images and text itself;
-  any file can be shared, saved or opened in another app. Every entry has an icon for its type
+  any file can be shared, saved or opened in another app. A folder with pictures can be shown as a grid, and
+  the viewer swipes from one picture to the next. Every entry has an icon for its type
   (code, data, documents, tables, media, archives, keys and secrets …). "Upload" puts files from
   the phone into the open folder; when a name already exists the app asks: keep both, replace or skip.
 - **App lock.** If you want, Leitstand asks for fingerprint, face or screen lock when it was in the
@@ -265,6 +273,9 @@ Covered by unit tests, but not yet tried on a phone or against a real iTerm2:
 - answering from a notification, the widget and the tile, the app lock,
 - the changes view (reading itself is tested against real git repositories, including ones that
   try to start programs through their settings),
+- the summary sheet, and opening pictures, files, links and `[Image #20]` from a session (finding them
+  and the helper's side were tried on real sessions on a Mac),
+- **Fire** over a full hour,
 - Linux servers with tmux (the helper is tested against a real tmux, its install on Linux not yet).
 
 The steps to check them are in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
@@ -277,7 +288,7 @@ Limits:
 - Widget and tile show what Leitstand is watching right now. In the background the connections
   stay open for up to 30 minutes while an agent runs; after that they read "Not watching".
 - The changes view shows up to 1.5 MB of changes and 2,000 lines per file; repositories with a
-  filter name containing `=` are not read at all, for safety.
+  filter name that is empty or contains `=` are not read at all, for safety.
 - Auto format wraps the lines on the phone only. Full-screen layouts such as tables or progress bars read better in the real terminal view (Auto format off).
 - The history shows the last 1000 lines, no search; long-press lines to copy them.
 - An image path is valid on the machine where the SSH connection ends. If the tab itself runs
@@ -385,6 +396,10 @@ over single files.
   signed in to on the computer, and so to its provider: the session's own first, otherwise another one. This only happens
   when you tap it. The summary sends your requests, the answers, the names of commands, the visible screen and
   the git state; known shapes of passwords and keys are masked first.
+- Paths and links in a session are recognised on the phone. A file is fetched over SSH only when you
+  open it or its folder's previews; a web link opens in your browser. For `[Image #20]` the helper
+  copies that one picture from Claude Code's log to `~/.cache/leitstand/images` on the computer
+  (readable only by you) and removes it after two days.
 - For the usage limits the helper (not the phone) asks Anthropic's usage endpoint with Claude
   Code's own sign-in from the keychain, at most every 5 minutes and only while the app is open.
   The sign-in stays on the computer; the phone receives percentages and times only, and keeps the

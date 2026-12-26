@@ -81,6 +81,47 @@ first (no head/tail); if a non-emulator device is listed, do not run device comm
   then `LEITSTAND_SSHD=localhost:2222 ./gradlew :app:testDebugUnitTest --tests '*SshjClientIntegrationTest'`.
   Without `LEITSTAND_SSHD` they are skipped.
 
+## What a session points at (paths, links, pasted pictures)
+
+- `iterm/SessionRefs.kt` finds them in terminal text (pure, no I/O) and marks the runs (`Run.ref`, never
+  sent); `reflow` keeps the mark, so wrapped pieces open the whole path. It may only guess: a path
+  that fills its row to the last column goes on in the next one, and `targets` holds both readings
+  for `FilesViewModel` to try. Absolute paths need a known root folder, relative ones a known
+  extension; keep it that strict, or prose gets underlined.
+- A tap acts on the whole line (`ReflowView`, `HistoryView`); in the history only while nothing is
+  selected. The Mac-size view belongs to termlib: there the ⋮ menu (`RefsSheet`) is the way.
+- `Routes.files(hostId, paths)` opens the file browser at the first path that exists. `FilesUi.start`
+  and `direct` decide where Back leads; without them the browser behaves as when opened from a host.
+- `[Image #20]` comes from the helper (`mac/leitstand_iterm/pasted.py`, op and cap `image`).
+
+## Text of a session goes to an AI CLI (summary, optimiser)
+
+- `mac/leitstand_iterm/recap.py` and `iterm/PromptOptimizer.kt`. The text is untrusted, so the CLIs run
+  without tools from an empty folder. Before changing their flags, try it with a canary file: tell the
+  CLI in the text to read it, and check that it cannot.
+- `agy` takes the argument after `-p` as the prompt: never pass `-p`.
+- The tab's log is recognised by its text (`find_log`), never by age: no log is better than a wrong one.
+
+## git in folders an agent works in
+
+A repository's configuration can start programs. Every git call goes through `GitChanges`
+(`ENV`, `FILTERS`, `GIT`) or `recap._git`: no fsmonitor, hooks, external diff, signature programs, no
+fetching of missing objects, every configured filter overridden by name. List filters with
+`--list`, not `--get-regexp` (that skips names that are no valid text), and never put a fixed name into
+`GIT_ALLOW_PROTOCOL` (it can be an alias). New git calls need the same and a test with a real repository.
+
+## Helper version and releases
+
+- A change under `mac/leitstand_iterm/` needs a new version in `pyproject.toml`, `__init__.py` and
+  `uv.lock`; the app offers the update when the helper is older than the one it was built with. A new
+  request needs a cap in `protocol.CAPS` and the lists in `test_protocol`, `test_server`, `test_launch`.
+- Release: `versionCode`/`versionName`, a dated section in both changelogs,
+  `python3 scripts/update-badges.py`, commit, `scripts/check-version-tag.sh vX.Y.Z`, push `main`, then the tag.
+  `ReadmeSyncTest` refuses private data in the docs (also a placeholder like a macOS home folder).
+- New app screenshots: `LEITSTAND_SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*Screenshot*'`,
+  then `python3 scripts/art.py --screens`.
+- The product page is built from `website/site.json` and goes online only with `website/deploy.sh`.
+
 ## Offen
 
 - **„Nur nach Entsperren“ für Schlüssel ist in der Oberfläche ausgeblendet** (Erzeugen und

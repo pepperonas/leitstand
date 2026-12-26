@@ -62,6 +62,11 @@ mit Claude Code, Codex oder Antigravity öffnen.
     <td><img src="docs/screenshots/de-files.webp" alt="Dateien: ein Projektordner am Mac mit Ordnern, Markdown, PDF und Bild" width="160"></td>
     <td><img src="docs/screenshots/de-markdown.webp" alt="Eine README im eingebauten Markdown-Viewer mit Liste, Code und Tabelle" width="160"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/de-recap.webp" alt="Stand einer Sitzung: was erledigt und offen ist, dazu ein Vorschlag für den nächsten Prompt" width="160"></td>
+    <td><img src="docs/screenshots/de-refs.webp" alt="Eine Sitzung mit unterstrichenem Ordner, Datei und Link und der Liste von allem, was sie nennt" width="160"></td>
+    <td><img src="docs/screenshots/de-pictures.webp" alt="Ein Ordner mit Bildern aus einer Sitzung als Kacheln" width="160"></td>
+  </tr>
 </table>
 
 Die Bilder zeichnen die echten Bildschirme der App in einem Unit-Test (`ScreenshotTest`), mit
@@ -136,8 +141,10 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   dem Protokoll der Sitzung.
 - **Bilder, Dateien und Links.** Nennt eine Antwort einen Ordner, eine Datei oder eine Webseite, öffnet
   ein Tipp auf die unterstrichene Zeile sie: einen Ordner mit Bildern als Kacheln zum Durchwischen, ein
-  Log im Betrachter, einen Link im Browser. Auch `[Image #20]` aus Claude Code lässt sich antippen. Das ⋮-Menü listet alles, was die Sitzung nennt. Die Dateien
-  kommen über deine SSH-Verbindung.
+  Log im Betrachter, einen Link im Browser. Auch `[Image #20]` aus Claude Code lässt sich antippen. Das
+  geht in der Live-Ansicht mit Auto-Format und im Verlauf; Pfade über zwei Zeilen werden erkannt. Das
+  ⋮-Menü listet in jeder Ansicht alles, was die Sitzung nennt, das Neueste zuerst. Die Dateien kommen
+  über deine SSH-Verbindung.
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
   Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Direkt unter der Büroklammer
@@ -145,8 +152,8 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   angehängter Dateien und des Git-/Projekt-Kontexts über ein auf dem Host angemeldetes CLI
   (`claude`, `codex` oder `agy`) – mit „Rückgängig“ per Fingertipp. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
-  oder Abschicken. Im ⋮-Menü liegen die Änderungen,
-  Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an). Mit Auto-Format bricht das Handy die Zeilen auf seine Breite um, lesbar und ohne seitliches Verschieben; mit zwei Fingern änderst du die Schriftgröße. Ausgeschaltet siehst du das echte Terminal, das du zoomst und verschiebst. Das Desktopfenster behält seine Größe.
+  oder Abschicken. Im ⋮-Menü liegen die Zusammenfassung, die Liste der Bilder,
+  Dateien und Links, die Änderungen, Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an). Mit Auto-Format bricht das Handy die Zeilen auf seine Breite um, lesbar und ohne seitliches Verschieben; mit zwei Fingern änderst du die Schriftgröße. Ausgeschaltet siehst du das echte Terminal, das du zoomst und verschiebst. Das Desktopfenster behält seine Größe.
 - **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
   Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
   je Kurzbefehl einstellbar; langes Drücken bearbeitet, „+“ legt neue an (auch unter
@@ -166,7 +173,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Schnelleinstellungen zeigen, wie viele Agenten warten oder arbeiten, nur als Zahl, ohne Host,
   Ordner oder Text. Antippen öffnet den einen wartenden Tab oder die App.
 - **Verlauf.** Oben in der Spiegelansicht nach unten wischen zeigt die letzten 1000 Zeilen des Tabs;
-  Zeilen lassen sich per langem Druck kopieren.
+  Zeilen lassen sich per langem Druck kopieren, unterstrichene Pfade und Links mit einem Tipp öffnen.
 - **Agenten starten.** Über den schwebenden Aktionsknopf „Agent starten“ frei durch beliebige
   Ordner und Unterordner am Mac navigieren (oder direkt einen neuen Projektordner anlegen) und
   Claude Code, Codex oder Antigravity in einem neuen iTerm2-Tab starten (mit ihren Rückfragen,
@@ -179,7 +186,8 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   (dieselbe SSH-Verbindung). Ordner und Dateien lassen sich nach Name oder Änderungsdatum auf- und
   absteigend sortieren, sofort nach Namen filtern oder auch in Unterordnern durchsuchen. Markdown,
   PDF, Bilder und Text zeigt die App selbst an; jede Datei lässt sich teilen, speichern oder mit
-  einer anderen App öffnen. Jeder Eintrag trägt ein Symbol für seinen Typ (Code, Daten, Dokumente,
+  einer anderen App öffnen. Ordner mit Bildern gibt es auch als Kacheln, und im Betrachter wischst du
+  von Bild zu Bild. Jeder Eintrag trägt ein Symbol für seinen Typ (Code, Daten, Dokumente,
   Tabellen, Medien, Archive, Schlüssel und Geheimnisse …). „Hochladen“ legt Dateien vom Handy in den
   offenen Ordner; gibt es den Namen schon, fragt die App: beide behalten, ersetzen oder überspringen.
 - **App-Sperre.** Auf Wunsch fragt Leitstand nach Fingerabdruck, Gesicht oder Displaysperre, wenn
@@ -282,6 +290,9 @@ ausprobiert:
 - Antworten aus der Benachrichtigung, Widget und Schnelleinstellung, die App-Sperre,
 - die Änderungen-Ansicht (das Auslesen selbst ist gegen echte git-Repositorys getestet, auch
   gegen solche, die über ihre Einstellungen Programme starten wollen),
+- das Blatt mit der Zusammenfassung und das Öffnen von Bildern, Dateien, Links und `[Image #20]` aus
+  einer Sitzung (das Erkennen und die Seite des Hilfsdienstes liefen an echten Sitzungen am Mac),
+- „Fire“ über eine volle Stunde,
 - Linux-Server mit tmux (der Hilfsdienst ist gegen ein echtes tmux getestet, die Installation auf
   Linux noch nicht).
 
@@ -296,7 +307,7 @@ Grenzen:
   Verbindungen bis zu 30 Minuten offen, solange ein Agent läuft; danach steht dort
   „Nicht verbunden“.
 - Die Änderungen-Ansicht zeigt bis 1,5 MB Änderungen und 2000 Zeilen je Datei; Repositorys mit
-  einem Filternamen, der `=` enthält, liest sie zur Sicherheit gar nicht.
+  einem Filternamen, der leer ist oder `=` enthält, liest sie zur Sicherheit gar nicht.
 - Auto-Format bricht die Zeilen nur auf dem Handy um. Vollbild-Layouts wie Tabellen oder Fortschrittsbalken liest du besser in der echten Terminalansicht (Auto-Format aus).
 - Der Verlauf zeigt die letzten 1000 Zeilen, ohne Suche; Zeilen lassen sich per langem Druck kopieren.
 - Ein Bildpfad gilt auf dem Rechner, auf dem die SSH-Verbindung endet. Läuft im Tab selbst ein
@@ -408,6 +419,10 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
   Rechner angemeldet bist, und damit an dessen Anbieter; zuerst an das der Sitzung, sonst an ein anderes. Das geschieht nur,
   wenn du darauf tippst. Für die Zusammenfassung gehen deine Aufträge, die Antworten, die Namen der Befehle, der
   sichtbare Bildschirm und der Git-Stand mit; bekannte Formen von Passwörtern und Schlüsseln werden vorher unkenntlich gemacht.
+- Pfade und Links in einer Sitzung erkennt das Handy selbst. Eine Datei wird erst über SSH geholt, wenn
+  du sie oder die Vorschau ihres Ordners öffnest; ein Weblink geht im Browser auf. Für `[Image #20]`
+  kopiert der Hilfsdienst genau dieses Bild aus dem Protokoll von Claude Code nach
+  `~/.cache/leitstand/images` auf dem Rechner (nur für dich lesbar) und löscht es nach zwei Tagen.
 - Für die Kontingente fragt der Hilfsdienst (nicht das Handy) Anthropics Nutzungs-Endpunkt mit
   Claude Codes eigener Anmeldung aus dem Schlüsselbund, höchstens alle 5 Minuten und nur solange
   die App offen ist. Die Anmeldung bleibt auf dem Rechner; aufs Handy kommen nur Prozentwerte und

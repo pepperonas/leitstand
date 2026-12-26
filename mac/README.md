@@ -73,7 +73,8 @@ so `async_create` never runs the blocking AppleScript on the event loop.
 ## Protocol v1
 
 One JSON object per line, UTF-8, every message has `op`. On start the helper sends
-`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move","color","usage","update","pace"]}`.
+`{"op":"hello","version":1,"backend":"iterm2","iterm":"3.7.4","caps":["dirs","launch","mkdir","rename","close","move","color","usage","update","pace","recap","image"]}`
+(and `keep` when the daemon runs).
 `backend` is `iterm2` or `tmux`; with tmux, `iterm` is `""` and `tmux` holds tmux's version
 (`"tmux":"tmux 3.8"`). An app that does not know `backend` reads it as iTerm2. `caps` names the requests
 added after the first v1 helper (an app that sees no `caps` talks to an older helper and must not
@@ -97,6 +98,7 @@ send them); if iTerm2 cannot be reached it sends
 | `{"op":"color","id":S,"color":"#rrggbb"\|null,"req":R}` | `{"op":"colored","req":R,"id":S,"color":<as set>}`: sets the tab colour of the session (profile keys `Use Tab Color`/`Tab Color` and their Light/Dark variants, session-local) or removes it (`null`); tmux keeps it in the window option `@leitstand-color` and colours the window's status entry. Each entry of `tabs` carries `"color"`: the colour iTerm2 shows (for separate light/dark colours the one of the current appearance) or `null` |
 | `{"op":"keep","id":S,"on":B,"lang":"de"\|"en","req":R}` | `{"op":"kept","req":R,"id":S,"on":B}`: once an hour the daemon asks the agent in `S` whether everything is done and, if not, to go on. Offered (cap `keep`) only by the daemon, so not with tmux. It types only into an agent whose turn is over and whose prompt field is empty, never into a shell, a question or a draft; otherwise the question waits until the session is free. Before Enter it looks again: if the tab now runs something else, shows a dialog or holds other text, nothing is submitted. It ends with `on:false`, when the tab closes, or when the agent answers with the agreed phrase. Entries of `tabs` carry `"keep":true` while it is on. State: `~/.local/share/leitstand/keep.json` (session ids and times, 0600) |
 | `{"op":"recap","id":S,"lang":"de"\|"en","tools"?:["claude","codex","agy"],"req":R}` | `{"op":"recap","req":R,"id":S,"headline","done":[…],"open":[…],"assessment","suggestions":[{"title","why","prompt"}…],"by":"claude"\|"codex"\|"agy","source":"log"\|"screen"}`: see [Summary](#summary). Errors: `no_cli`, `recap_failed`, `recap_busy` (one at a time per connection), `no_such_tab` |
+| `{"op":"image","id":S,"number":N,"req":R}` (1–99999) | `{"op":"image","req":R,"id":S,"path":P}`: a copy of the picture behind `[Image #N]`, see [Pasted pictures](#pasted-pictures). Errors: `no_log`, `no_image`, `image_busy` (one at a time per connection), `no_such_tab` |
 | `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
 | `{"op":"update","tag":"vX.Y.Z","req":R}` | `{"op":"updated","req":R,"version":V}`: installs the helper of that Leitstand release, see [Update](#update); errors are `bad_request` (not a release tag) or `update_failed` |
 | `{"op":"pace","live":B}` | none: `true` while the app is in front (tabs are checked every 0.5 s), `false` behind it (every 3 s); a change takes effect at once, so returning to the app shows fresh tabs. Before the first `pace` the classic 1 s applies |
@@ -311,7 +313,7 @@ log, so the tab's log is found as for the summary; without a clear match the ans
 over SFTP. Copies older than two days are removed with the next request. The log is only read.
 
     {"op":"image","req":"r1","id":"…","number":20}
-    {"op":"image","req":"r1","id":"…","path":"~/.cache/leitstand/images/…/image-20.png"}
+    {"op":"image","req":"r1","id":"…","path":"/home/alex/.cache/leitstand/images/…/image-20.png"}
 
 ## Tests
 

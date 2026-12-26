@@ -275,6 +275,25 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
    Hintergrund → beim Zurückkehren Sperrbildschirm, Fingerabdruck entsperrt, dieselbe Ansicht wie
    vorher. „Zuletzt verwendet“ zeigt keinen Inhalt. Unter 1 min zurück → keine Sperre.
 
+## 7f-2. Zusammenfassung, Bilder, Dateien und Links (Mac + Handy)
+
+1. ⋮ → „Stand und nächster Schritt“ in einer Claude-Sitzung → nach 10 bis 30 s Überschrift, Listen
+   und ein bis drei Vorschläge; „Prompt kopieren“ legt den Text in die Zwischenablage. Erneut öffnen,
+   ohne dass sich der Tab geändert hat → dieselbe Fassung sofort.
+2. In einer Sitzung einen Ordner mit Bildern nennen lassen (`Liste mir den Pfad …`) → die Zeile ist
+   unterstrichen, ein Tipp zeigt Kacheln, ein Bild öffnet sich, Wischen zeigt das nächste, Schließen
+   führt zu den Kacheln und Zurück in die Sitzung.
+3. Dasselbe mit einer Logdatei (Betrachter; Schließen führt direkt in die Sitzung), einem Weblink
+   (Browser) und einem Pfad, der im Mac-Fenster umbricht.
+4. Einen Ordner löschen und die Zeile antippen → „… nicht gefunden“, Zurück führt in die Sitzung.
+5. Ein Bild in Claude Code einfügen → `[Image #1]` antippen zeigt es. Danach liegt auf dem Rechner
+   eine Kopie unter `~/.cache/leitstand/images` (Ordner 700, Datei 600).
+6. Scrollen, mit zwei Fingern zoomen und im Verlauf Zeilen markieren gehen wie vorher; während einer
+   Markierung öffnet ein Tipp nichts.
+7. Auto-Format aus → Tippen öffnet die Tastatur, ⋮ → „Bilder, Dateien und Links“ zeigt dieselben Ziele.
+8. „Fire“ einschalten → Flamme am Tab; nach einer Stunde fragt der Helfer nach, bei „alles fertig“
+   geht die Flamme aus.
+
 ## 7g. Linux-Server mit tmux
 
 1. Auf einem Linux-Server `apt install python3-venv tmux`, Repo klonen, `mac/install.sh` → kein

@@ -540,11 +540,19 @@ abstract class ScreenshotTest {
     fun refs() {
         val de = lang == "de"
         val rows = (if (de) listOf(
-            "⏺ Der neue Turbo S ist live auf https://grandprix.example.org.", "",
+            "❯ Bau bitte den neuen Turbo S ein, so wie auf dem Foto.", "  [Image #3]", "",
+            "● Read(docs/fahrwerk.md)", "  ⎿  Read 84 lines", "",
+            "● Update(src/cars/turbo.ts)", "  ⎿  Added 41 lines, removed 12 lines", "",
+            "● Bash(npm test)", "  ⎿  212 passed", "",
+            "● Der neue Turbo S ist live auf https://grandprix.example.org.", "",
             "  Bilder von allen Seiten liegen in /private/tmp/scratchpad/turbo.",
             "  Die Messwerte stehen in docs/fahrwerk.md:12.", "", "✻ Cooked for 2m 3s · done 14:31",
         ) else listOf(
-            "⏺ The new Turbo S is live at https://grandprix.example.org.", "",
+            "❯ Please add the new Turbo S, like in the photo.", "  [Image #3]", "",
+            "● Read(docs/fahrwerk.md)", "  ⎿  Read 84 lines", "",
+            "● Update(src/cars/turbo.ts)", "  ⎿  Added 41 lines, removed 12 lines", "",
+            "● Bash(npm test)", "  ⎿  212 passed", "",
+            "● The new Turbo S is live at https://grandprix.example.org.", "",
             "  Pictures from every side are in /private/tmp/scratchpad/turbo.",
             "  The measurements are in docs/fahrwerk.md:12.", "", "✻ Cooked for 2m 3s · done 14:31",
         )).map { listOf(Run(it)) }
@@ -552,10 +560,10 @@ abstract class ScreenshotTest {
             LeitstandTheme(darkTheme = true) {
                 Column {
                     ReflowView(Frame("a", 100, rows.size, 0, 0, rows), 12f, {}, {},
-                        Modifier.weight(1f), cwd = "/Users/alex/webshop", onOpen = {})
+                        Modifier.weight(1f), cwd = "/Users/alex/grandprix", pasted = true, onOpen = {})
                     Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
                         RefsContent(
-                            SessionRefs.list(rows, 100, "/Users/alex/webshop"), false, {}, Modifier.padding(top = 16.dp))
+                            SessionRefs.list(rows, 100, "/Users/alex/grandprix", pasted = true), false, {}, Modifier.padding(top = 16.dp))
                     }
                 }
             }
