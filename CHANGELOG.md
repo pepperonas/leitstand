@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.26.1] - 2026-12-26
+
+- Summaries and the AI button are locked down: text in a session can no longer get Codex or Antigravity to read files, run commands or open web pages while they write (Antigravity keeps its own web search), and a folder's git configuration cannot run programs. Secrets are masked before long commands are shortened, and in the title and folder too. Needs the helper 0.13.1.
+
 ## [0.26.0] - 2026-12-26
 
 - **Summary and next step** in the ⋮ menu of a session: a sheet says in plain words where the session stands, what was done lately, what is still open and how solid that is, and suggests one to three next prompts, the most sensible first. One tap copies a prompt. An AI CLI you are signed in to on the computer (Claude Code, Codex or Antigravity, the session's own first) writes it from the session's log, which reaches much further back than the screen. Works with iTerm2 and tmux; needs the helper 0.13.0.

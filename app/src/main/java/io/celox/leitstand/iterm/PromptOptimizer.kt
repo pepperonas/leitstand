@@ -38,6 +38,16 @@ object PromptOptimizer {
     internal const val END_MARKER = "---LEITSTAND_PROMPT_END---"
     internal const val EXIT_NO_CLI = 127
 
+    /** Nothing the repository configures may run; see `GitChanges`. */
+    private const val GIT = "git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c log.showSignature=false " +
+        "-c gpg.program=false -c gpg.ssh.program=false -c gpg.x509.program=false"
+
+    /** The session's text is untrusted: no tools for the CLIs (the same options as the helper's `recap.py`). */
+    private const val CODEX_LOCKED = "--ignore-user-config --disable shell_tool --disable unified_exec --disable apps " +
+        "--disable browser_use --disable computer_use -c 'web_search=\"disabled\"'"
+    private const val AGY_LOCKED = """{"allowNonWorkspaceAccess":false,"permissions":{"allow":[],"deny":["command(*)",""" +
+        """"read_file(*)","write_file(*)","read_url(*)","execute_url(*)","mcp(*)"]}}"""
+
     private const val MAX_TRANSCRIPT_LINES = 160
     private const val MAX_TRANSCRIPT_CHARS = 12_000
     private val RULE_ONLY = Regex("""^\s*[─━═\-_=]{8,}\s*$""")
@@ -186,19 +196,25 @@ object PromptOptimizer {
             decodeHelper,
             "in_f=\"\${TMPDIR:-/tmp}/leitstand-opt-in-\$\$\"",
             "out_f=\"\${TMPDIR:-/tmp}/leitstand-opt-out-\$\$\"",
-            "trap 'rm -f \"\$in_f\" \"\$out_f\"' EXIT INT TERM",
+            "run_d=\"\${TMPDIR:-/tmp}/leitstand-opt-run-\$\$\"",
+            "trap 'cd /; rm -f \"\$in_f\" \"\$out_f\"; rmdir \"\$run_d\" 2>/dev/null' EXIT INT TERM",
             "dec '$metaB64' > \"\$in_f\" || exit 1",
             "cwd=\$(dec '$cwdB64' 2>/dev/null || true)",
             "case \"\$cwd\" in '~/'*) cwd=\"\$HOME/\${cwd#~/}\" ;; '~') cwd=\"\$HOME\" ;; esac",
             "if [ -n \"\$cwd\" ] && [ -d \"\$cwd\" ] && cd \"\$cwd\" 2>/dev/null; then " +
                 "{ printf '\\n<WORKSPACE_CONTEXT>\\nDirectory: %s\\n' \"\$(pwd)\"; " +
-                "git -c core.fsmonitor=false -c core.hooksPath=/dev/null status --short --branch 2>/dev/null | head -n 40; " +
-                "git -c core.fsmonitor=false -c core.hooksPath=/dev/null log -n 5 --oneline 2>/dev/null; " +
+                // `status` runs clean filters: skipped where the repository itself brings some.
+                "if [ -z \"\$(git config --local --includes --name-only --get-regexp '^filter[.]' 2>/dev/null; " +
+                "git config --worktree --includes --name-only --get-regexp '^filter[.]' 2>/dev/null)\" ]; then " +
+                "$GIT status --short --branch --ignore-submodules=all 2>/dev/null | head -n 40; fi; " +
+                "$GIT log --no-show-signature -n 5 --oneline 2>/dev/null; " +
                 "printf 'Files:\\n'; ls -1 2>/dev/null | head -n 40; " +
                 "if [ -f CLAUDE.md ]; then printf 'CLAUDE.md:\\n'; head -n 50 CLAUDE.md 2>/dev/null; " +
                 "elif [ -f AGENTS.md ]; then printf 'AGENTS.md:\\n'; head -n 50 AGENTS.md 2>/dev/null; fi; " +
                 "printf '</WORKSPACE_CONTEXT>\\n'; } >> \"\$in_f\"; fi",
             "printf '\\nOutput ONLY the final optimized prompt text for <USER_DRAFT_TO_OPTIMIZE>:\\n' >> \"\$in_f\"",
+            // Away from the folder: its agent settings (hooks, MCP servers) must not load.
+            "mkdir \"\$run_d\" && cd \"\$run_d\" || exit 1",
             "found=0; ok=0",
             "for cli in ${clis.joinToString(" ")}; do " +
                 "[ \"\$ok\" = 1 ] && break; " +
@@ -206,9 +222,9 @@ object PromptOptimizer {
                 "claude) if command -v claude >/dev/null 2>&1; then found=1; : > \"\$out_f\"; " +
                 "claude -p --no-session-persistence --tools \"\" --disable-slash-commands --strict-mcp-config --effort low < \"\$in_f\" > \"\$out_f\" 2>/dev/null && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
                 "codex) if command -v codex >/dev/null 2>&1; then found=1; rm -f \"\$out_f\"; " +
-                "codex exec --ephemeral --skip-git-repo-check -s read-only --color never -o \"\$out_f\" - < \"\$in_f\" >/dev/null 2>&1 && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
+                "codex exec --ephemeral --skip-git-repo-check $CODEX_LOCKED -s read-only --color never -o \"\$out_f\" - < \"\$in_f\" >/dev/null 2>&1 && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
                 "agy) if command -v agy >/dev/null 2>&1; then found=1; : > \"\$out_f\"; " +
-                "agy --disable-slash-commands --effort low --output-format text < \"\$in_f\" > \"\$out_f\" 2>/dev/null && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
+                "agy --sandbox --settings '$AGY_LOCKED' --disable-slash-commands --effort low --output-format text < \"\$in_f\" > \"\$out_f\" 2>/dev/null && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
                 "esac; done",
             "if [ \"\$ok\" = 1 ]; then printf '\\n$START_MARKER\\n'; cat \"\$out_f\"; printf '\\n$END_MARKER\\n'; exit 0; fi",
             "[ \"\$found\" = 0 ] && exit $EXIT_NO_CLI",

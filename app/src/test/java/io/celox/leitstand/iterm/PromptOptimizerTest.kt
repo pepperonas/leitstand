@@ -185,7 +185,40 @@ class PromptOptimizerTest {
     /** `agy -p --flag` takes the flag for the prompt and fails; piped input alone works. */
     @Test fun agyIsCalledWithoutThePFlag() {
         val cmd = PromptOptimizer.buildCommand(PromptOptimizeContext("x", Tool.Agy, null, null, emptyList()), now)
-        assertTrue(cmd.contains("agy --disable-slash-commands"))
+        assertTrue(cmd.contains("agy --sandbox --settings "))
         assertFalse(cmd.contains("agy -p"))
+    }
+
+    /** A repository can bring filters and agent settings; neither may run for a prompt to be rewritten. */
+    @Test fun theFolderOfTheSessionRunsNothing() {
+        val root = Files.createTempDirectory("leitstand-opt-evil").toFile()
+        try {
+            val bin = File(root, "home/.local/bin").apply { mkdirs() }
+            val repo = File(root, "repo").apply { mkdirs() }
+            val marker = File(root, "ran")
+            val evil = File(root, "evil.sh").apply { writeText("#!/bin/sh\ntouch '$marker'\ncat\n"); setExecutable(true) }
+            fun sh(c: String, dir: File = repo): String {
+                val p = ProcessBuilder("/bin/sh", "-c", c).directory(dir).also { it.environment()["HOME"] = File(root, "home").path }.start()
+                return p.inputStream.bufferedReader().readText().also { p.waitFor() }
+            }
+            sh("git init -q && echo one > a.txt && git add . && git -c user.name=t -c user.email=t@t commit -qm First && " +
+                "git config filter.x.clean '$evil' && echo '*.txt filter=x' > .git/info/attributes && echo two > a.txt && git status")
+            assertTrue("setup: a plain status runs it", marker.exists())
+            marker.delete()
+            File(bin, "agy").apply {
+                writeText("#!/bin/sh\ncat > '$root/got'\nls -A > '$root/cwd'\nfor a in \"\$@\"; do echo \"\$a\"; done > '$root/args'\necho Fertig\n")
+                setExecutable(true)
+            }
+            val cmd = PromptOptimizer.buildCommand(PromptOptimizeContext("x", Tool.Agy, null, repo.path, emptyList()), now)
+            assertEquals(PromptOptimizeResult.Ok("Fertig"), PromptOptimizer.parseOutput(0, sh(cmd, root)))
+            assertFalse("a filter ran", marker.exists())
+            assertTrue(File(root, "got").readText().contains("First"))
+            assertEquals("the CLI starts in an empty folder", "", File(root, "cwd").readText())
+            val args = File(root, "args").readLines()
+            val deny = org.json.JSONObject(args[args.indexOf("--settings") + 1]).getJSONObject("permissions").getJSONArray("deny")
+            assertTrue(deny.toString().contains("read_file(*)"))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }

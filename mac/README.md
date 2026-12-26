@@ -297,8 +297,9 @@ per limit in `~/.local/share/leitstand/usage-history.json` (0600; numbers and ti
   of the tab and `git status`/`git log` of its folder. Known shapes of secrets are masked. It goes to
   the provider of the CLI that is used.
 - **How.** The CLIs in `tools` are tried in order, 90 s each, from an empty temporary folder: Claude
-  Code without tools and in safe mode (no hooks, plugins or CLAUDE.md), Codex in its read-only
-  sandbox, Antigravity in its sandbox. The run ends with the connection. Nothing is stored by the
+  Code without tools and in safe mode (no hooks, plugins or CLAUDE.md), Codex with its shell, apps,
+  browser and web search off, Antigravity with every file, command, URL and MCP permission denied (its
+  own web search stays): the text of a session is untrusted. The run ends with the connection. Nothing is stored by the
   helper; Antigravity itself keeps the run in its history.
 
 ## Tests
