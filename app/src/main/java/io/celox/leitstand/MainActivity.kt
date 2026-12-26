@@ -34,6 +34,8 @@ class MainActivity : FragmentActivity() {
             navSignal = savedInstanceState.getInt(STATE_NAV_SIGNAL, 0)
             shareSignal = savedInstanceState.getInt(STATE_SHARE_SIGNAL, 0)
         }
+        // Before the screens exist: Navigation reads the activity's intent when it builds them.
+        intent?.let(::dropNavigation)
         sessionTarget = sessionIdFrom(intent)
         mirrorTarget = mirrorTargetFrom(intent)
         // A recreated activity gets the original intent again: its share was handled the first time.
@@ -78,6 +80,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        dropNavigation(intent)
         // Replaces the launch intent, so a later recreation does not see a stale one.
         setIntent(intent)
         handleShare(intent)
@@ -108,6 +111,19 @@ class MainActivity : FragmentActivity() {
         const val EXTRA_MIRROR_TAB_ID = "io.celox.leitstand.MIRROR_TAB_ID"
         private const val STATE_NAV_SIGNAL = "state_nav_signal"
         private const val STATE_SHARE_SIGNAL = "state_share_signal"
+    }
+}
+
+/**
+ * Navigation follows a route in an intent's address or extras by itself, so any app could open any
+ * screen here (a file of a host, for one). Nothing of this app uses that: it is taken out.
+ */
+internal fun dropNavigation(intent: Intent) {
+    if (intent.data != null) intent.setDataAndType(null, intent.type)
+    try {
+        intent.extras?.keySet().orEmpty().filter { it.startsWith("android-support-nav:") }.forEach(intent::removeExtra)
+    } catch (_: RuntimeException) {
+        intent.replaceExtras(null as Bundle?) // cannot be read, by Navigation neither
     }
 }
 

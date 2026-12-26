@@ -42,6 +42,26 @@ class MainActivityTest {
         }
     }
 
+    /** Another app must not choose the screen: Navigation would follow a route in the intent by itself. */
+    @Test
+    fun anIntentCannotPickAScreen() {
+        val app = ApplicationProvider.getApplicationContext<LeitstandApp>()
+        val route = "android-app://androidx.navigation/" + io.celox.leitstand.ui.Routes.SETTINGS
+        val byAddress = Intent(app, MainActivity::class.java).setData(Uri.parse(route))
+        val byId = Intent(app, MainActivity::class.java)
+            .putExtra("android-support-nav:controller:deepLinkIds", intArrayOf(route.hashCode()))
+        for (intent in listOf(byAddress, byId)) {
+            val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+            compose.onNodeWithText(app.getString(R.string.app_name)).assertIsDisplayed()
+            compose.onNodeWithText(app.getString(R.string.settings_security)).assertDoesNotExist()
+            // Nor when it arrives later and the activity is then recreated.
+            controller.newIntent(Intent(intent).apply { if (this.data == null) putExtra("android-support-nav:controller:deepLinkIds", intArrayOf(route.hashCode())) else data = Uri.parse(route) })
+            controller.recreate()
+            compose.onNodeWithText(app.getString(R.string.app_name)).assertIsDisplayed()
+            controller.pause().stop().destroy()
+        }
+    }
+
     @Test
     fun withTheLockOnTheAppOpensCoveredAndNothingOfTheAppIsComposed() {
         val app = ApplicationProvider.getApplicationContext<LeitstandApp>()
