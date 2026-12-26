@@ -1016,4 +1016,38 @@ class MirrorViewModelTest {
         idleUntil("tab gone") { reopened.ui.value.status == MirrorStatus.TabGone }
         assertEquals("", sharedDrafts.get(host.id, tabId))
     }
+
+    // --- the session's summary ---------------------------------------------------
+
+    @Test fun theSummaryIsKeptUntilTheTabGoesOnOrItIsAskedForAgain() {
+        registry.ensure(host)
+        val vm = vm()
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["recap"]}""")
+        remote(TABS)
+        remote(frameJson(80, 24, "one"))
+        idleUntil("live") { vm.frame.value != null && "recap" in vm.ui.value.caps }
+        fun answer(n: Int) {
+            idleUntil("request $n") { count("recap") == n }
+            assertEquals(RecapState.Loading, vm.recap.value)
+            vm.openRecap(again = true) // while one is being written: not a second one
+            val req = requests().last { it.getString("op") == "recap" }.getString("req")
+            remote("""{"op":"recap","req":"$req","id":"$tabId","headline":"h$n","suggestions":[{"prompt":"p"}],"by":"claude","source":"log"}""")
+            idleUntil("ready $n") { (vm.recap.value as? RecapState.Ready)?.recap?.headline == "h$n" }
+        }
+        vm.openRecap(); answer(1)
+        vm.openRecap(); advance(100)
+        assertEquals(1, count("recap"))
+        vm.openRecap(again = true); answer(2)
+        remote(frameJson(80, 24, "two"))
+        idleUntil("next frame") { vm.frame.value?.lines?.first()?.first()?.text == "two" }
+        vm.openRecap(); answer(3)
+        assertEquals(3, count("recap"))
+    }
+
+    @Test fun anOldHelperIsExplainedInTheSheet() {
+        val vm = connected()
+        vm.openRecap()
+        idleUntil("failed") { vm.recap.value is RecapState.Failed }
+        assertEquals(R.string.recap_too_old, (vm.recap.value as RecapState.Failed).text.id)
+    }
 }

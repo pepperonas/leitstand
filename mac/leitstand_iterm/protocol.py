@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Union
 
 PROTOCOL_VERSION = 1
-CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace"]  # requests beyond the original v1 set; older apps ignore the field
+CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace", "recap"]  # requests beyond the original v1 set; older apps ignore the field
 MAX_HISTORY_LINES = 2000
 MAX_COLS = 1000
 MAX_ROWS = 1000
@@ -216,6 +216,17 @@ def parse_request(raw: str) -> dict:
         if not isinstance(sid, str) or not sid or not isinstance(on, bool):
             raise ProtocolError("bad_request", "'keep' needs a non-empty string 'id' and a boolean 'on'", req=rid)
         return {"op": op, "id": sid, "on": on, "lang": "de" if req.get("lang") == "de" else "en", "req": rid}
+    if op == "recap":
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", "'recap' needs a non-empty string 'req'")
+        sid, tools = req.get("id"), req.get("tools", [])
+        if not isinstance(sid, str) or not sid:
+            raise ProtocolError("bad_request", "'recap' needs a non-empty string 'id'", req=rid)
+        if not isinstance(tools, list) or any(t not in ("claude", "codex", "agy") for t in tools):
+            raise ProtocolError("bad_request", "'recap' knows the tools claude, codex and agy", sid, rid)
+        return {"op": op, "id": sid, "lang": "de" if req.get("lang") == "de" else "en",
+                "tools": list(dict.fromkeys(tools)), "req": rid}
     if op == "color":
         rid = req.get("req")
         if not isinstance(rid, str) or not rid:

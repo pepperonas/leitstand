@@ -181,4 +181,11 @@ class PromptOptimizerTest {
             root.deleteRecursively()
         }
     }
+
+    /** `agy -p --flag` takes the flag for the prompt and fails; piped input alone works. */
+    @Test fun agyIsCalledWithoutThePFlag() {
+        val cmd = PromptOptimizer.buildCommand(PromptOptimizeContext("x", Tool.Agy, null, null, emptyList()), now)
+        assertTrue(cmd.contains("agy --disable-slash-commands"))
+        assertFalse(cmd.contains("agy -p"))
+    }
 }

@@ -96,6 +96,7 @@ send them); if iTerm2 cannot be reached it sends
 | `{"op":"move","id":S,"to":T,"place":"before"\|"after","req":R}` | `{"op":"moved","req":R,"id":S}`: moves the tab holding session `S` right before or after the tab holding `T`, into that tab's window if it is another one (`Window.async_set_tabs`; tmux: `move-window -b/-a`). Both ids must be in the current list. The new order arrives with the next `tabs` |
 | `{"op":"color","id":S,"color":"#rrggbb"\|null,"req":R}` | `{"op":"colored","req":R,"id":S,"color":<as set>}`: sets the tab colour of the session (profile keys `Use Tab Color`/`Tab Color` and their Light/Dark variants, session-local) or removes it (`null`); tmux keeps it in the window option `@leitstand-color` and colours the window's status entry. Each entry of `tabs` carries `"color"`: the colour iTerm2 shows (for separate light/dark colours the one of the current appearance) or `null` |
 | `{"op":"keep","id":S,"on":B,"lang":"de"\|"en","req":R}` | `{"op":"kept","req":R,"id":S,"on":B}`: once an hour the daemon asks the agent in `S` whether everything is done and, if not, to go on. Offered (cap `keep`) only by the daemon, so not with tmux. It types only into an agent whose turn is over and whose prompt field is empty, never into a shell, a question or a draft; otherwise the question waits until the session is free. Before Enter it looks again: if the tab now runs something else, shows a dialog or holds other text, nothing is submitted. It ends with `on:false`, when the tab closes, or when the agent answers with the agreed phrase. Entries of `tabs` carry `"keep":true` while it is on. State: `~/.local/share/leitstand/keep.json` (session ids and times, 0600) |
+| `{"op":"recap","id":S,"lang":"de"\|"en","tools"?:["claude","codex","agy"],"req":R}` | `{"op":"recap","req":R,"id":S,"headline","done":[…],"open":[…],"assessment","suggestions":[{"title","why","prompt"}…],"by":"claude"\|"codex"\|"agy","source":"log"\|"screen"}`: see [Summary](#summary). Errors: `no_cli`, `recap_failed`, `recap_busy` (one at a time per connection), `no_such_tab` |
 | `{"op":"close","id":S,"req":R}` | `{"op":"closed","req":R,"id":S}`: closes the session without iTerm2's confirmation (`Session.async_close(force=True)`); a running program ends. It then leaves `tabs`, a watcher gets `tab_gone` |
 | `{"op":"update","tag":"vX.Y.Z","req":R}` | `{"op":"updated","req":R,"version":V}`: installs the helper of that Leitstand release, see [Update](#update); errors are `bad_request` (not a release tag) or `update_failed` |
 | `{"op":"pace","live":B}` | none: `true` while the app is in front (tabs are checked every 0.5 s), `false` behind it (every 3 s); a change takes effect at once, so returning to the app shows fresh tabs. Before the first `pace` the classic 1 s applies |
@@ -282,6 +283,23 @@ per limit in `~/.local/share/leitstand/usage-history.json` (0600; numbers and ti
   `5h`, `week`, `month` or `other`; `used` 0–1; `scope` the model or model group the limit is for
   (`null` for all, `"extra"` for Claude's paid extra usage); `resets_at` unix seconds or `null`;
   `disabled` a limit that does not apply now; `history` `[[unix seconds, used]…]` of the last 24 h.
+
+## Summary
+
+`recap` has an AI CLI on this machine say where a session stands and which prompt makes sense next.
+
+- **Source.** Claude Code keeps no scrollback, so the screen holds little more than the last answer.
+  The helper therefore reads the end of the log the agent writes itself (`~/.claude/projects`,
+  `~/.codex/sessions`, `~/.gemini/antigravity-cli/brain`). Which log belongs to the tab is decided by
+  its text: runs of four words on the screen are looked up in the newest logs, and one log has to
+  stand out clearly. Otherwise, and for a shell, only the screen is used and `source` is `screen`.
+- **What is sent.** Requests, answers and the names of commands (not their output), the last 150 lines
+  of the tab and `git status`/`git log` of its folder. Known shapes of secrets are masked. It goes to
+  the provider of the CLI that is used.
+- **How.** The CLIs in `tools` are tried in order, 90 s each, from an empty temporary folder: Claude
+  Code without tools and in safe mode (no hooks, plugins or CLAUDE.md), Codex in its read-only
+  sandbox, Antigravity in its sandbox. The run ends with the connection. Nothing is stored by the
+  helper; Antigravity itself keeps the run in its history.
 
 ## Tests
 

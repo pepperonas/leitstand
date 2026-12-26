@@ -208,7 +208,7 @@ object PromptOptimizer {
                 "codex) if command -v codex >/dev/null 2>&1; then found=1; rm -f \"\$out_f\"; " +
                 "codex exec --ephemeral --skip-git-repo-check -s read-only --color never -o \"\$out_f\" - < \"\$in_f\" >/dev/null 2>&1 && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
                 "agy) if command -v agy >/dev/null 2>&1; then found=1; : > \"\$out_f\"; " +
-                "agy -p --disable-slash-commands --effort low --output-format text < \"\$in_f\" > \"\$out_f\" 2>/dev/null && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
+                "agy --disable-slash-commands --effort low --output-format text < \"\$in_f\" > \"\$out_f\" 2>/dev/null && [ -s \"\$out_f\" ] && ok=1; fi ;; " +
                 "esac; done",
             "if [ \"\$ok\" = 1 ]; then printf '\\n$START_MARKER\\n'; cat \"\$out_f\"; printf '\\n$END_MARKER\\n'; exit 0; fi",
             "[ \"\$found\" = 0 ] && exit $EXIT_NO_CLI",

@@ -769,6 +769,29 @@ class MirrorViewModel(
         old?.cancel()
     }
 
+    private val _recap = MutableStateFlow<RecapState?>(null)
+    /** The session's summary; null until it was asked for. Survives closing its sheet. */
+    val recap: StateFlow<RecapState?> = _recap.asStateFlow()
+    /** What the tab showed when the summary was asked for: unchanged means it still holds. */
+    private var recapScreen: List<List<Run>>? = null
+
+    /** Opens the summary: a new one if there is none yet, the tab went on since, or [again]. */
+    fun openRecap(again: Boolean = false) {
+        when (_recap.value) {
+            RecapState.Loading -> return
+            is RecapState.Ready -> if (!again && lastFrame?.lines == recapScreen) return
+            is RecapState.Failed, null -> Unit
+        }
+        _recap.value = RecapState.Loading
+        recapScreen = lastFrame?.lines
+        viewModelScope.launch {
+            val tool = _ui.value.tabs.firstOrNull { it.id == tabId }?.tool ?: _ui.value.tool
+            val r = registry.bridge(hostId)?.recap(tabId, PromptOptimizer.toolOrder(tool, _ui.value.usage))
+                ?: io.celox.leitstand.iterm.RecapResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            _recap.value = recapState(r)
+        }
+    }
+
     fun setPhoneFormat(on: Boolean) {
         _ui.update { it.copy(phoneFormat = on) }
     }

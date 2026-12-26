@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from . import __version__, classify, paths, protocol
+from . import recap as recap_mod
 from . import updater as updater_mod
 from . import usage as usage_mod
 from .output import FRAME_BACKLOG_LIMIT
@@ -141,10 +142,13 @@ class Server:
                  usage: Any = None,
                  updater: Callable[[str], str] | None = None,
                  on_updated: Callable[[], None] | None = None,
-                 keeper: Any = None) -> None:
+                 keeper: Any = None,
+                 recap: Callable[..., Any] = recap_mod.create) -> None:
         self.backend = backend
         # `keep` needs a process that outlives the app's connection: only the daemon has a keeper.
         self._keeper = keeper
+        self._recap = recap
+        self._recap_task: asyncio.Task | None = None
         # `dirs` and `launch` never leave this folder (tests pass a temporary one).
         self.home = home if home is not None else paths.user_home()
         # Usage limits of the AI tools (`usage`); by default the process-wide collector.
@@ -211,6 +215,8 @@ class Server:
                 reading.cancel()
             poll.cancel()
             watchdog.cancel()
+            if self._recap_task is not None:
+                self._recap_task.cancel()  # ends the AI process with it
             for sid in list(self._watches):
                 self._stop_watch(sid)
             for sid in list(self._status_watchers):
@@ -632,6 +638,36 @@ class Server:
         self._keeper.set(req["id"], req["on"], req["lang"])
         # The mark reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "kept", "req": req["req"], "id": req["id"], "on": req["on"]})
+
+    async def _op_recap(self, req: dict) -> None:
+        tab = next((t for t in await self.backend.list_tabs() if t.id == req["id"]), None)
+        if tab is None:
+            raise ProtocolError("no_such_tab", "no such tab", req["id"], req["req"])
+        if self._recap_task is not None and not self._recap_task.done():
+            raise ProtocolError("recap_busy", "a summary is already being written", req["id"], req["req"])
+        # Aside, like an update: it takes a while, and pings and keys must go on meanwhile.
+        self._recap_task = asyncio.ensure_future(self._run_recap(tab, req))
+
+    async def _run_recap(self, tab: Any, req: dict) -> None:
+        sid, rid = req["id"], req["req"]
+        try:
+            lines = await self.backend.history(sid, recap_mod.SCREEN_LINES)
+            tool = classify.tool(tab.job_name, tab.command_line)
+            text = ["".join(r["t"] for r in line) for line in lines]
+            status = classify.status(tool, (await self.backend.screen(sid)).text) if tool != "shell" else "unknown"
+            result = await self._recap(
+                tool=tool, title=tab.title, cwd=tab.cwd, screen=text, status=status, lang=req["lang"],
+                tools=req["tools"] or list(recap_mod.TOOLS), home=self.home, now=time.time())
+            self._send({"op": "recap", "req": rid, "id": sid, **result})
+        except recap_mod.RecapError as e:
+            self._send(protocol.error(e.code, str(e), sid, rid))
+        except TabGone:
+            self._send(protocol.error("no_such_tab", "no such tab", sid, rid))
+        except ItermUnavailable as e:
+            self._die(e)
+        except Exception as e:  # noqa: BLE001 — type name only: the text may quote the session
+            _log(f"internal error in recap: {type(e).__name__}")
+            self._send(protocol.error("internal", type(e).__name__, sid, rid))
 
     async def _op_close(self, req: dict) -> None:
         await self._known_session(req["id"])

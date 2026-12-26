@@ -64,7 +64,7 @@ def test_hello_first():
     async def t():
         h = Harness(two_tabs())
         await h.until(lambda: h.out)
-        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": __version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace"]}
+        assert h.out[0] == {"op": "hello", "version": 1, "backend": "iterm2", "iterm": "3.7.4", "helper": __version__, "caps": ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace", "recap"]}
         assert await h.eof() == 0
     run(t())
 

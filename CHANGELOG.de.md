@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.26.0] - 2026-12-26
+
+- **Stand und nächster Schritt** im ⋮-Menü einer Sitzung: Ein Blatt sagt in einfachen Worten, wo die Sitzung steht, was zuletzt erledigt wurde, was noch offen ist und wie belastbar das ist. Darunter stehen ein bis drei Vorschläge für den nächsten Prompt, der sinnvollste zuerst. Ein Tipp kopiert ihn. Geschrieben wird das von einem KI-Programm, bei dem du auf dem Rechner angemeldet bist (Claude Code, Codex oder Antigravity, das der Sitzung zuerst), und zwar aus dem Protokoll der Sitzung, das viel weiter zurückreicht als der Bildschirm. Geht mit iTerm2 und tmux; braucht den Helfer 0.13.0.
+- Das Optimieren eines Prompts klappt wieder mit Antigravity; das Programm wurde mit einem Schalter aufgerufen, den es für den Prompt hielt.
+
 ## [0.25.1] - 2026-12-25
 
 - Nach einem abgebrochenen Download oder Upload scheitert die nächste Aktion im Dateibrowser nicht mehr mit „Failure“. Die abgebrochene Übertragung schloss ihre Datei zweimal, und das zweite Mal konnte die danach geöffnete Datei oder den Ordner treffen.

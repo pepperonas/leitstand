@@ -74,6 +74,22 @@ data class Frame(
 data class DirEntry(val name: String, val path: String)
 
 /** Messages from the helper (protocol v1). */
+/** A next prompt for a session: [prompt] is what gets copied, [why] says what it is good for. */
+data class RecapSuggestion(val title: String, val why: String, val prompt: String)
+
+/** What a session did lately and what makes sense next, written by the AI CLI [by] on the host. */
+data class Recap(
+    val headline: String,
+    val done: List<String>,
+    val open: List<String>,
+    val assessment: String,
+    /** Most sensible first; one to three. */
+    val suggestions: List<RecapSuggestion>,
+    val by: Tool?,
+    /** Only the visible screen was known, not the session's log. */
+    val screenOnly: Boolean,
+)
+
 sealed interface BridgeEvent {
     /** [caps]: requests added after the first v1 helper (`dirs`, `launch`); empty for older helpers. */
     data class Hello(
@@ -108,6 +124,8 @@ sealed interface BridgeEvent {
     data class Colored(val req: String, val id: String) : BridgeEvent
     /** Reply to [BridgeRequest.Keep]: Fire is [on] or off for session [id]. */
     data class Kept(val req: String, val id: String, val on: Boolean) : BridgeEvent
+    /** Reply to [BridgeRequest.Recap]. */
+    data class Recapped(val req: String, val id: String, val recap: Recap) : BridgeEvent
     /** Reply to [BridgeRequest.Update]: [version] is installed. */
     data class Updated(val req: String, val version: String) : BridgeEvent
     /** Reply to [BridgeRequest.Usage]: the AI tools' limits on that machine. */
@@ -151,6 +169,8 @@ sealed interface BridgeRequest {
     data class Keep(val id: String, val on: Boolean, val lang: String, val req: String) : BridgeRequest
     /** The usage limits of Claude Code, Codex and Antigravity on the machine. */
     data class Usage(val req: String) : BridgeRequest
+    /** Summarise session [id]; [tools] is the order in which the host's AI CLIs are tried. */
+    data class Recap(val id: String, val lang: String, val tools: kotlin.collections.List<Tool>, val req: String) : BridgeRequest
     /** Install the helper of Leitstand release [tag] (`vX.Y.Z`). */
     data class Update(val tag: String, val req: String) : BridgeRequest
 
@@ -240,6 +260,7 @@ object BridgeProtocol {
                 "moved" -> BridgeEvent.Moved(o.str("req"), o.str("id"))
                 "colored" -> BridgeEvent.Colored(o.str("req"), o.str("id"))
                 "kept" -> BridgeEvent.Kept(o.str("req"), o.str("id"), o.getBoolean("on"))
+                "recap" -> BridgeEvent.Recapped(o.str("req"), o.str("id"), recap(o))
                 "updated" -> BridgeEvent.Updated(o.str("req"), o.str("version"))
                 "usage" -> BridgeEvent.Usage(o.str("req"), UsageWire.providers(o.optJSONArray("providers")))
                 "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
@@ -274,12 +295,28 @@ object BridgeProtocol {
             is BridgeRequest.Pace -> o.put("op", "pace").put("live", req.live)
             is BridgeRequest.Keep -> o.put("op", "keep").put("id", req.id).put("on", req.on)
                 .put("lang", req.lang).put("req", req.req)
+            is BridgeRequest.Recap -> o.put("op", "recap").put("id", req.id).put("lang", req.lang)
+                .put("tools", JSONArray(req.tools.map { it.wire })).put("req", req.req)
             is BridgeRequest.SetColor -> o.put("op", "color").put("id", req.id)
                 .put("color", req.color?.let(TabColor::format) ?: JSONObject.NULL).put("req", req.req)
         }
         // org.json escapes control characters and line separators, so the line holds no raw '\n'.
         return o.toString() + "\n"
     }
+
+    private fun recap(o: JSONObject): Recap {
+        val list = o.getJSONArray("suggestions")
+        val suggestions = (0 until list.length()).map { i ->
+            val s = list.getJSONObject(i)
+            RecapSuggestion(s.optString("title"), s.optString("why"), s.str("prompt"))
+        }
+        require(suggestions.isNotEmpty())
+        return Recap(o.str("headline"), texts(o.opt("done")), texts(o.opt("open")), o.optString("assessment"), suggestions,
+            by = Tool.entries.firstOrNull { it.wire == o.opt("by") }, screenOnly = o.opt("source") == "screen")
+    }
+
+    private fun texts(v: Any?): List<String> =
+        (v as? JSONArray)?.let { a -> (0 until a.length()).mapNotNull { a.opt(it) as? String } } ?: emptyList()
 
     private fun caps(v: Any?): Set<String> =
         (v as? JSONArray)?.let { a -> (0 until a.length()).mapNotNull { a.opt(it) as? String }.toSet() } ?: emptySet()

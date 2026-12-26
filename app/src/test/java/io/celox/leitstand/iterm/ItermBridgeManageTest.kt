@@ -248,4 +248,34 @@ class ItermBridgeManageTest {
         assertEquals(TabManageResult.Ok, withTimeout(5_000) { r.await() })
         b.close()
     }
+
+    // --- the session's summary ---------------------------------------------------
+
+    @Test fun aRecapTravelsBothWays() = runBlocking {
+        val b = bridge()
+        ready(b, ""","caps":["recap"]""")
+        val r = async { b.recap("S1", listOf(Tool.Codex, Tool.Claude)) }
+        val req = awaitRequests("recap").single()
+        assertEquals("S1", req.getString("id"))
+        assertEquals("[\"codex\",\"claude\"]", req.getJSONArray("tools").toString())
+        assertEquals(java.util.Locale.getDefault().language, req.getString("lang"))
+        remote("""{"op":"recap","req":"${req.getString("req")}","id":"S1","headline":"Ready","done":["a","b"],"open":[],"assessment":"Fine.","suggestions":[{"title":"T","why":"W","prompt":"line 1\nline 2"}],"by":"codex","source":"screen"}""")
+        assertEquals(
+            RecapResult.Ok(Recap("Ready", listOf("a", "b"), emptyList(), "Fine.",
+                listOf(RecapSuggestion("T", "W", "line 1\nline 2")), Tool.Codex, screenOnly = true)),
+            withTimeout(5_000) { r.await() },
+        )
+        val failed = async { b.recap("S1", emptyList()) }
+        val second = awaitRequests("recap", 2).last()
+        remote("""{"op":"error","code":"no_cli","message":"none","id":"S1","req":"${second.getString("req")}"}""")
+        assertEquals(RecapResult.Failed("no_cli"), withTimeout(5_000) { failed.await() })
+        b.close()
+    }
+
+    @Test fun aRecapNeedsANewHelper() = runBlocking {
+        val old = bridge()
+        ready(old)
+        assertEquals(RecapResult.HelperTooOld, old.recap("S1", emptyList()))
+        old.close()
+    }
 }

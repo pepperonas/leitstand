@@ -20,6 +20,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Edit
@@ -241,6 +242,7 @@ fun MirrorScreen(
     /** „Tab umbenennen“ from the ⋮ menu: the rename dialog for this tab. */
     var renaming by rememberSaveable { mutableStateOf(TabDialog.None) }
     var usageOpen by rememberSaveable { mutableStateOf(false) }
+    var recapOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -272,6 +274,7 @@ fun MirrorScreen(
                             vm.setPhoneFormat(next)
                             prefs.phoneFormat = next
                         },
+                        onRecap = if (live) ({ vm.openRecap(); recapOpen = true }) else null,
                         onOpenChanges = if (onOpenChanges != null && cwd != null) ({ onOpenChanges(cwd) }) else null,
                         onRename = if (ItermBridge.CAP_RENAME in ui.caps) ({ renaming = TabDialog.Rename }) else null,
                         onColor = if (ItermBridge.CAP_COLOR in ui.caps) ({ renaming = TabDialog.Color }) else null,
@@ -453,6 +456,11 @@ fun MirrorScreen(
         )
     }
 
+    if (recapOpen) {
+        val recap by vm.recap.collectAsStateWithLifecycle()
+        // Restored after the process was gone: the summary is gone too, so there is nothing to show.
+        recap?.let { RecapSheet(it, onAgain = { vm.openRecap(again = true) }) { recapOpen = false } }
+    }
     if (usageOpen) ui.usage?.let { u ->
         io.celox.leitstand.ui.usage.UsageSheet(u, ui.hostname ?: "") { usageOpen = false }
     }
@@ -815,9 +823,10 @@ const val MIRROR_PHONE_FORMAT_TAG = "mirror-phone-format"
 const val MIRROR_RENAME_TAG = "mirror-rename"
 const val MIRROR_COLOR_TAG = "mirror-color"
 const val MIRROR_USAGE_TAG = "mirror-usage"
+const val MIRROR_RECAP_TAG = "mirror-recap"
 
 /**
- * The ⋮ menu of the mirror: changes of the tab's folder, renaming and colouring the tab, and
+ * The ⋮ menu of the mirror: the session's summary, changes of the tab's folder, renaming and colouring the tab, and
  * at the bottom Auto-Format (checked while on). Entries whose action is null are left out.
  */
 @Composable
@@ -828,6 +837,7 @@ fun MirrorMenu(
     onRename: (() -> Unit)?,
     onColor: (() -> Unit)? = null,
     onUsage: (() -> Unit)? = null,
+    onRecap: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -835,6 +845,12 @@ fun MirrorMenu(
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.mirror_more))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onRecap != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.recap_menu)) },
+                leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                onClick = { open = false; onRecap() },
+                modifier = Modifier.testTag(MIRROR_RECAP_TAG),
+            )
             if (onOpenChanges != null) DropdownMenuItem(
                 text = { Text(stringResource(R.string.changes_open)) },
                 leadingIcon = { Icon(Icons.Filled.Difference, contentDescription = null) },

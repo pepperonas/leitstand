@@ -73,4 +73,19 @@ class MirrorMenuTest {
         compose.onNodeWithTag(MIRROR_USAGE_TAG).performClick()
         assertEquals(1, opened)
     }
+
+    /** The summary comes first; without a connection it is left out. */
+    @Test fun theSummaryIsTheFirstEntry() {
+        var opened = 0
+        var live by mutableStateOf(false)
+        compose.setContent { MirrorMenu(false, onPhoneFormat = {}, onOpenChanges = {}, onRename = {}, onRecap = if (live) ({ opened++ }) else null) }
+        compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
+        compose.onNodeWithTag(MIRROR_RECAP_TAG).assertDoesNotExist()
+        live = true
+        compose.waitForIdle()
+        val top = { tag: String -> compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top }
+        assertTrue(top(MIRROR_RECAP_TAG) < top(MIRROR_CHANGES_TAG))
+        compose.onNodeWithTag(MIRROR_RECAP_TAG).performClick()
+        assertEquals(1, opened)
+    }
 }

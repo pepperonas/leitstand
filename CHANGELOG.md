@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.26.0] - 2026-12-26
+
+- **Summary and next step** in the ⋮ menu of a session: a sheet says in plain words where the session stands, what was done lately, what is still open and how solid that is, and suggests one to three next prompts, the most sensible first. One tap copies a prompt. An AI CLI you are signed in to on the computer (Claude Code, Codex or Antigravity, the session's own first) writes it from the session's log, which reaches much further back than the screen. Works with iTerm2 and tmux; needs the helper 0.13.0.
+- Optimising a prompt works with Antigravity again; its command line was called with a flag it took for the prompt.
+
 ## [0.25.1] - 2026-12-25
 
 - After a cancelled download or upload, the next action in the file browser no longer fails with “Failure”. The cancelled transfer closed its file twice, and the second time could hit the file or folder opened next.

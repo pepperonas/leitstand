@@ -1,5 +1,9 @@
 package io.celox.leitstand.docs
 
+import io.celox.leitstand.ui.iterm.RecapState
+import io.celox.leitstand.ui.iterm.RecapContent
+import io.celox.leitstand.iterm.RecapSuggestion
+import io.celox.leitstand.iterm.Recap
 import io.celox.leitstand.iterm.Frame
 import io.celox.leitstand.ui.iterm.ReflowView
 import io.celox.leitstand.ui.iterm.reflow
@@ -526,6 +530,40 @@ abstract class ScreenshotTest {
             }
         }
         shot("session-quota")
+    }
+
+    @Test
+    fun recap() {
+        val de = lang == "de"
+        val recap = if (de) Recap(
+            "Der wackelige Test im Warenkorb ist behoben, aber noch nicht veröffentlicht.",
+            listOf("Der Test scheitert nicht mehr zufällig: 50 Durchläufe hintereinander waren grün.",
+                "Die Ursache war eine Preisabfrage, die manchmal zu spät ankam."),
+            listOf("Im echten Shop hat noch niemand den Warenkorb ausprobiert.", "Die Änderung ist noch nicht hochgeladen."),
+            "Der Fehler ist wirklich verstanden, nicht nur überdeckt. Dieselbe Preisabfrage steckt aber auch in der Kasse, und dort hat der Agent nicht nachgesehen.",
+            listOf(RecapSuggestion("Kasse auf denselben Fehler prüfen", "Dort könnte der Fehler Kunden treffen.",
+                "Prüfe, ob die Kasse die Preise genauso abfragt wie vorher der Warenkorb. Wenn ja, behebe es dort auf dieselbe Weise und lass den Test 50-mal laufen."),
+                RecapSuggestion("Änderung hochladen", "Wenn die Kasse warten kann.",
+                    "Lade die Korrektur am Warenkorb hoch und sag mir, ob die Prüfung danach grün ist.")),
+            Tool.Claude, false)
+        else Recap(
+            "The flaky cart test is fixed but not released yet.",
+            listOf("The test no longer fails at random: 50 runs in a row were green.", "The cause was a price request that sometimes came back too late."),
+            listOf("Nobody has tried the cart in the real shop yet.", "The change is not pushed yet."),
+            "The bug is understood, not just covered up. The checkout uses the same price request, though, and the agent did not look there.",
+            listOf(RecapSuggestion("Check the checkout too", "There the bug could hit customers.",
+                "Check whether the checkout requests prices the way the cart did before. If so, fix it there the same way and run the test 50 times."),
+                RecapSuggestion("Push the change", "If the checkout can wait.",
+                    "Push the cart fix and tell me whether the checks are green afterwards.")),
+            Tool.Claude, false)
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
+                    RecapContent(RecapState.Ready(recap), {}, Modifier.padding(top = 16.dp))
+                }
+            }
+        }
+        shot("recap")
     }
 
     @Test

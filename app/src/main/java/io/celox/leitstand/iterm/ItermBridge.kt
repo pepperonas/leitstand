@@ -123,6 +123,15 @@ sealed interface TabManageResult {
     data object Timeout : TabManageResult
 }
 
+/** Answer of [ItermBridge.recap]. */
+sealed interface RecapResult {
+    data class Ok(val recap: Recap) : RecapResult
+    data object HelperTooOld : RecapResult
+    /** [code]: `no_cli`, `recap_failed`, `recap_busy`, `no_such_tab`, `internal` or [ItermBridge.CODE_UNAVAILABLE]. */
+    data class Failed(val code: String) : RecapResult
+    data object Timeout : RecapResult
+}
+
 enum class UnavailableReason {
     /** `leitstand-iterm` is not installed or not executable on the host (shell exit 127 / 126). */
     NotInstalled,
@@ -421,6 +430,19 @@ class ItermBridge(
     suspend fun setKeep(id: String, on: Boolean, timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
         manageResult(request(CAP_KEEP, timeoutMs) { BridgeRequest.Keep(id, on, java.util.Locale.getDefault().language, it) })
 
+    /** Has an AI CLI on the host summarise session [id] and suggest the next prompt; takes 10 to 30 s. */
+    suspend fun recap(id: String, tools: List<Tool>, timeoutMs: Long = RECAP_TIMEOUT_MS): RecapResult =
+        when (val r = request(CAP_RECAP, timeoutMs) { BridgeRequest.Recap(id, java.util.Locale.getDefault().language, tools, it) }) {
+            Reply.TooOld -> RecapResult.HelperTooOld
+            Reply.NotRunning -> RecapResult.Failed(CODE_UNAVAILABLE)
+            is Reply.TimedOut -> RecapResult.Timeout
+            is Reply.Answer -> when (val e = r.event) {
+                is BridgeEvent.Recapped -> RecapResult.Ok(e.recap)
+                is BridgeEvent.Error -> RecapResult.Failed(e.code)
+                else -> RecapResult.Failed(CODE_UNAVAILABLE)
+            }
+        }
+
     private fun manageResult(r: Reply): TabManageResult = when (r) {
         Reply.TooOld -> TabManageResult.HelperTooOld
         Reply.NotRunning -> TabManageResult.Failed(CODE_UNAVAILABLE)
@@ -716,6 +738,7 @@ class ItermBridge(
             is BridgeEvent.Colored -> resolveReply(e.req, e)
             is BridgeEvent.Kept -> resolveReply(e.req, e)
             is BridgeEvent.Usage -> resolveReply(e.req, e)
+            is BridgeEvent.Recapped -> resolveReply(e.req, e)
             is BridgeEvent.Updated -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
             is BridgeEvent.Error -> if (e.req != null) {
@@ -816,6 +839,9 @@ class ItermBridge(
         const val CAP_COLOR = "color"
         const val CAP_KEEP = "keep"
         const val CAP_USAGE = "usage"
+        const val CAP_RECAP = "recap"
+        /** Longer than the helper needs when all three CLIs run into its 90 s limit. */
+        const val RECAP_TIMEOUT_MS = 290_000L
         const val CAP_UPDATE = "update"
         /** Download and pip install can take a while on a slow line. */
         const val UPDATE_TIMEOUT_MS = 180_000L
