@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import io.celox.leitstand.R
 import io.celox.leitstand.iterm.Color as TermColor
 import io.celox.leitstand.iterm.Run
+import io.celox.leitstand.iterm.SessionRef
 import io.celox.leitstand.session.TerminalPalette
 import io.celox.leitstand.session.TermlibBackendFactory
 import kotlin.math.abs
@@ -141,7 +142,7 @@ private val SIDE_PADDING = 4.dp
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse: ((String) -> Unit)? = null, onLeave: () -> Unit = {}) {
+fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse: ((String) -> Unit)? = null, onOpen: ((List<SessionRef>) -> Unit)? = null, onLeave: () -> Unit = {}) {
     val outer = LocalDensity.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -242,7 +243,10 @@ fun HistoryView(lines: List<List<Run>>, fontSp: Float, modifier: Modifier, onUse
                                             onClick = {
                                                 val a = anchor
                                                 val cur = selection
-                                                if (a != null && cur != null) {
+                                                if (a == null || cur == null) {
+                                                    val refs = refsOf(line)
+                                                    if (refs.isNotEmpty()) onOpen?.invoke(refs)
+                                                } else {
                                                     if (cur.first == lineIdx && cur.last == lineIdx) {
                                                         anchor = null; selection = null
                                                     } else {
@@ -390,10 +394,24 @@ fun HistoryOverlay(history: MirrorHistory, onClose: () -> Unit, modifier: Modifi
 /** One history line as styled text; colours as the live terminal draws them. */
 internal fun historyLineText(runs: List<Run>): AnnotatedString = buildAnnotatedString {
     for (run in runs) {
-        val style = spanStyle(run)
+        val style = if (run.ref == null) spanStyle(run) else linkStyle(run)
         if (style == null) append(run.text) else withStyle(style) { append(run.text) }
     }
 }
+
+/** The paths and links of a line, each once, left to right. */
+internal fun refsOf(line: List<Run>): List<SessionRef> = line.mapNotNull { it.ref }.distinct()
+
+/** Underlined, and in the link colour unless the terminal gave the text a colour of its own. */
+private fun linkStyle(run: Run): SpanStyle {
+    val base = spanStyle(run) ?: SpanStyle()
+    return base.copy(
+        color = if (base.color == UiColor.Unspecified) LINK_COLOR else base.color,
+        textDecoration = TextDecoration.Underline,
+    )
+}
+
+private val LINK_COLOR = UiColor(0xFF8AB4F8)
 
 private fun spanStyle(run: Run): SpanStyle? {
     var fg = run.fg?.let(::uiColor)

@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.27.0] - 2026-12-26
+
+- **Bilder, Dateien und Links einer Sitzung öffnen:** Nennt eine Antwort einen Ordner, eine Datei oder eine Webseite, ist das in der Sitzung und im Verlauf unterstrichen, und ein Tipp auf die Zeile öffnet es. Ein Ordner mit Bildern erscheint als Kacheln, im Bild wischst du zum nächsten, und Schließen führt zurück in die Sitzung. Auch Pfade, die über zwei Zeilen gehen, werden erkannt. Der neue Eintrag „Bilder, Dateien und Links“ im ⋮-Menü listet alles, was in der Sitzung vorkommt, das Neueste zuerst. Die Dateien kommen über deine SSH-Verbindung; der Helfer muss dafür nicht aktualisiert werden.
+- Im Dateibrowser lassen sich Ordner mit Bildern als Kacheln zeigen, und im Bildbetrachter wischst du durch den Ordner.
+- „Änderungen“, Zusammenfassung und KI-Knopf schalten auch Git-Filter ab, deren Name kein gültiger Text ist. Für die Zusammenfassung braucht es den Helfer 0.13.3.
+
 ## [0.26.2] - 2026-12-26
 
 - „Änderungen“, Zusammenfassung und KI-Knopf lassen Git beim Lesen eines Ordners nichts mehr nachladen; ein präpariertes Repository konnte dafür ein Programm angeben. Auch ein Git-Filter ohne Namen wird abgelehnt. Für die Zusammenfassung braucht es den Helfer 0.13.2.

@@ -504,6 +504,12 @@
     <string name="tab_move_down">Nach unten</string>
     <string name="tab_list_collapse">Tabs einklappen</string>
     <string name="tab_list_expand">Tabs aufklappen</string>
+    <string name="refs_menu">Bilder, Dateien und Links</string>
+    <string name="refs_open">Öffnen</string>
+    <string name="refs_empty">Hier wird gerade keine Datei, kein Ordner und keine Webseite genannt.</string>
+    <string name="files_as_grid">Als Kacheln zeigen</string>
+    <string name="files_as_list">Als Liste zeigen</string>
+    <string name="files_position">%1$d von %2$d</string>
     <string name="recap_menu">Stand und nächster Schritt</string>
     <string name="recap_title">Stand dieser Sitzung</string>
     <string name="recap_loading">Ich lese die Sitzung. Das dauert meist 10 bis 30 Sekunden.</string>

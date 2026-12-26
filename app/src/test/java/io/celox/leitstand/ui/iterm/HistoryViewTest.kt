@@ -300,4 +300,18 @@ class HistoryViewTest {
         compose.waitForIdle()
         assertEquals(1, closedHistory)
     }
+
+    /** A tap opens a path only while nothing is selected: then it extends the selection as before. */
+    @Test fun aTapOpensAPathButNotWhileSelecting() {
+        val opened = mutableListOf<String>()
+        val lines = io.celox.leitstand.iterm.SessionRefs.mark(
+            listOf(listOf(Run("eins")), listOf(Run("in /tmp/x/a.png")), listOf(Run("drei"))), 80, null)
+        compose.setContent { HistoryView(lines, 11f, Modifier.fillMaxSize(), onOpen = { r -> opened += r.single().targets.single() }) }
+        compose.onNodeWithTag(historyLineTag(1), useUnmergedTree = true).performClick()
+        assertEquals(listOf("/tmp/x/a.png"), opened)
+        compose.onNodeWithTag(historyLineTag(0), useUnmergedTree = true).performTouchInput { longClick() }
+        compose.onNodeWithTag(historyLineTag(1), useUnmergedTree = true).performClick()
+        assertEquals(1, opened.size)
+        compose.onNodeWithTag(HISTORY_COPY_TAG).assertExists()
+    }
 }

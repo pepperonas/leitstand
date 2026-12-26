@@ -27,6 +27,8 @@ import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.TabManageResult
 import io.celox.leitstand.iterm.ItermTab
 import io.celox.leitstand.iterm.Run
+import io.celox.leitstand.iterm.SessionRef
+import io.celox.leitstand.iterm.SessionRefs
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.images.ImagePolicy
@@ -774,6 +776,38 @@ class MirrorViewModel(
     val recap: StateFlow<RecapState?> = _recap.asStateFlow()
     /** What the tab showed when the summary was asked for: unchanged means it still holds. */
     private var recapScreen: List<List<Run>>? = null
+
+    private val _refs = MutableStateFlow<List<SessionRef>?>(null)
+    /** What the session's text points at, newest first; null while it is not asked for. */
+    val refs: StateFlow<List<SessionRef>?> = _refs.asStateFlow()
+    private val _refsLoading = MutableStateFlow(false)
+    val refsLoading: StateFlow<Boolean> = _refsLoading.asStateFlow()
+    private var refsJob: Job? = null
+
+    /** Lists the screen's paths and links at once, then those of the scrollback. */
+    fun loadRefs() {
+        refsJob?.cancel()
+        val cols = lastFrame?.cols ?: 0
+        val cwd = _ui.value.tabs.firstOrNull { it.id == tabId }?.cwd
+        val shown = (_history.value as? MirrorHistory.Shown)?.lines
+        _refs.value = SessionRefs.list(shown ?: lastFrame?.lines.orEmpty(), cols, cwd)
+        if (shown != null) return
+        _refsLoading.value = true
+        refsJob = viewModelScope.launch {
+            try {
+                val lines = registry.bridge(hostId)?.history(tabId) ?: return@launch
+                val all = withContext(Dispatchers.Default) { SessionRefs.list(lines, cols, cwd) }
+                _refs.value = all
+            } finally {
+                _refsLoading.value = false
+            }
+        }
+    }
+
+    fun closeRefs() {
+        refsJob?.cancel()
+        _refs.value = null
+    }
 
     /** Opens the summary: a new one if there is none yet, the tab went on since, or [again]. */
     fun openRecap(again: Boolean = false) {

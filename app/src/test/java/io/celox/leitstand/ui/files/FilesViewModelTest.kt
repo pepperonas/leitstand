@@ -393,4 +393,87 @@ class FilesViewModelTest {
         assertEquals("", vm.ui.value.searchQuery)
         assertNull(vm.ui.value.subfolderMatches)
     }
+
+    private val shots = "/tmp/s/falke"
+    private val withShots = FakeRemoteFiles(
+        contents = listOf("a.jpg", "b.jpg", "c.jpg", "log.txt").associate { "$shots/$it" to "x".toByteArray() },
+        dirs = mapOf(
+            shots to listOf("a.jpg", "b.jpg", "c.jpg", "log.txt").map { file(it, 1, shots) },
+            home to listOf(file("one.png", 1), file("two.txt", 1)),
+        ),
+    )
+    private fun opened(vararg paths: String, opener: FilesOpener = FilesOpener { _, _ -> OpenedFiles(host, withShots, null) }) =
+        FilesViewModel(1, opener, FileCache(tmp.newFolder()), paths.toList())
+
+    @Test fun aFolderFromASessionShowsItsPicturesAsAGrid() {
+        val vm = opened(shots)
+        idleUntil("listing") { vm.ui.value.dir is DirState.Ready }
+        val ui = vm.ui.value
+        assertEquals(shots, ui.path)
+        assertEquals(shots, ui.start)
+        assertNull(ui.viewer)
+        assertTrue(FilesViewModel.asGrid(ui, (ui.dir as DirState.Ready).entries))
+        vm.setGrid(false)
+        assertFalse(FilesViewModel.asGrid(vm.ui.value, (ui.dir as DirState.Ready).entries))
+    }
+
+    /** The file browser itself keeps its list. */
+    @Test fun browsingStaysAList() {
+        val vm = vm(FilesOpener { _, _ -> OpenedFiles(host, withShots, null) })
+        idleUntil("home") { vm.ui.value.dir is DirState.Ready }
+        assertNull(vm.ui.value.start)
+        assertFalse(FilesViewModel.asGrid(vm.ui.value, (vm.ui.value.dir as DirState.Ready).entries))
+    }
+
+    @Test fun aPictureFromASessionOpensAndStepsThroughItsFolder() {
+        val vm = opened("$shots/b.jpg")
+        idleUntil("picture") { vm.ui.value.viewer is ViewerState.Ready && vm.ui.value.dir is DirState.Ready }
+        assertTrue(vm.ui.value.direct)
+        vm.step(1)
+        idleUntil("next") { (vm.ui.value.viewer as? ViewerState.Ready)?.entry?.name == "c.jpg" }
+        vm.step(1) // the last one; log.txt is no picture
+        assertEquals("c.jpg", vm.ui.value.viewer?.entry?.name)
+        vm.step(-1)
+        idleUntil("back") { (vm.ui.value.viewer as? ViewerState.Ready)?.entry?.name == "b.jpg" }
+        assertTrue(vm.ui.value.direct)
+    }
+
+    @Test fun theFirstPathThatExistsIsOpenedAndHomeIsFilledIn() {
+        val vm = opened("$shots/bXy.jpg", "$shots/b.jpg")
+        idleUntil("fallback") { vm.ui.value.viewer is ViewerState.Ready }
+        assertEquals("$shots/b.jpg", vm.ui.value.viewer?.entry?.path)
+        val tilde = opened("~/")
+        idleUntil("home") { tilde.ui.value.dir is DirState.Ready }
+        assertEquals(home, tilde.ui.value.path)
+    }
+
+    @Test fun aPathThatIsGoneSaysSo() {
+        val vm = opened("$shots/weg.jpg")
+        idleUntil("error") { vm.ui.value.viewer is ViewerState.Failed }
+        assertTrue((vm.ui.value.viewer as ViewerState.Failed).error is RemoteFileError.NotFound)
+        assertTrue(vm.ui.value.direct)
+    }
+
+    @Test fun aRetryAfterAFailedConnectionStillOpensThePath() {
+        var attempts = 0
+        val vm = opened(shots, opener = FilesOpener { _, _ ->
+            if (attempts++ == 0) throw SshError.Unreachable("mac.local")
+            OpenedFiles(host, withShots, null)
+        })
+        idleUntil("connect error") { vm.ui.value.connectError != null }
+        vm.retry()
+        idleUntil("listing") { vm.ui.value.dir is DirState.Ready }
+        assertEquals(shots, vm.ui.value.path)
+    }
+
+    @Test fun onlyPicturesOfASensibleSizeGetAPreview() {
+        val vm = opened(shots)
+        idleUntil("listing") { vm.ui.value.dir is DirState.Ready }
+        val before = withShots.downloads.get()
+        runBlocking {
+            assertNull(vm.thumbnail(file("huge.jpg", 50L * 1024 * 1024, shots)))
+            assertNull(vm.thumbnail(file("log.txt", 1, shots)))
+        }
+        assertEquals(before, withShots.downloads.get())
+    }
 }

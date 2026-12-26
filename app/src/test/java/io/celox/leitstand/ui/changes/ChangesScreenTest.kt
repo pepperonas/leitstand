@@ -40,6 +40,11 @@ class ChangesScreenTest {
         override fun close() {}
     }
 
+    /** An opened file's lines are prepared in the background: they appear a moment after the tap. */
+    private fun scrollToRendered(text: String) = compose.waitUntil(10_000) {
+        runCatching { compose.onNodeWithTag(CHANGES_LIST_TAG).performScrollToNode(hasText(text)) }.isSuccess
+    }
+
     @Test fun showsTheSummaryFilesAndCommitsAndOpensThem() {
         val conn = Fake { cmd ->
             // The report prints its section names; a commit's diff does not.
@@ -52,14 +57,14 @@ class ChangesScreenTest {
         compose.onNodeWithText("shop · main").assertIsDisplayed()
         compose.onNodeWithText("new").assertIsDisplayed()
         compose.onNodeWithTag(changesFileTag("src/cart.ts")).performClick()
-        compose.onNodeWithTag(CHANGES_LIST_TAG).performScrollToNode(hasText("new line"))
+        scrollToRendered("new line")
         compose.onNodeWithText("new line").assertIsDisplayed()
         compose.onNodeWithText("old line").assertExists()
         compose.onNodeWithTag(CHANGES_LIST_TAG).performScrollToNode(hasTestTag(changesCommitTag("a41c2e9")))
         compose.onNodeWithTag(changesCommitTag("a41c2e9")).performClick()
         compose.onNodeWithText("Cart: apply coupons").assertIsDisplayed()
         compose.onNodeWithTag(changesFileTag("src/cart.ts")).performClick()
-        compose.onNodeWithTag(CHANGES_LIST_TAG).performScrollToNode(hasText("coupon"))
+        scrollToRendered("coupon")
         compose.onNodeWithText("coupon").assertIsDisplayed()
         assertTrue(conn.commands.last().contains("a41c2e9"))
     }

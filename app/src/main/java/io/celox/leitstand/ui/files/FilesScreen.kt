@@ -7,6 +7,8 @@ import android.provider.OpenableColumns
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -74,6 +76,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -111,6 +114,7 @@ import java.util.Date
 
 fun fileEntryTag(path: String) = "file-entry:$path"
 const val FILES_LIST_TAG = "files-list"
+const val FILES_GRID_TAG = "files-grid"
 const val FILES_UPLOAD_TAG = "files-upload"
 const val FILES_UPLOAD_PROGRESS_TAG = "files-upload-progress"
 const val FILES_CONFLICT_GO_TAG = "files-conflict-go"
@@ -138,9 +142,11 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
     val prompt by vm.prompt.collectAsStateWithLifecycle()
     val viewer = ui.viewer
 
-    BackHandler(enabled = viewer != null) { vm.closeViewer() }
+    // A file opened from a session closes back into the session, not into its folder.
+    val closeViewer = { if (ui.direct) onBack() else vm.closeViewer() }
+    BackHandler(enabled = viewer != null) { closeViewer() }
     BackHandler(enabled = viewer == null && ui.searching) { vm.closeSearch() }
-    BackHandler(enabled = viewer == null && !ui.searching && ui.path != null && ui.path != ui.home && ui.connectError == null) {
+    BackHandler(enabled = viewer == null && !ui.searching && ui.path != null && ui.path != (ui.start ?: ui.home) && ui.connectError == null) {
         if (!vm.up()) onBack()
     }
 
@@ -179,7 +185,9 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
     }
 
     if (viewer != null) {
-        FileViewerScreen(vm, viewer, ui.exporting, ui.hostLabel)
+        val pictures = remember(ui.dir, ui.showHidden, ui.searchQuery, ui.sort, ui.subfolderMatches) { FilesViewModel.pictures(ui) }
+        val at = pictures.indexOfFirst { it.path == viewer.entry.path }
+        FileViewerScreen(vm, viewer, ui.exporting, ui.hostLabel, closeViewer, if (at >= 0 && pictures.size > 1) at + 1 to pictures.size else null)
     } else {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
@@ -283,6 +291,16 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
                                 }
                             }
                         }
+                        val ready = (ui.dir as? DirState.Ready)?.entries.orEmpty()
+                        if (!ui.searching && ready.any(FilesViewModel::isPicture)) {
+                            val grid = FilesViewModel.asGrid(ui, FilesViewModel.visible(ready, ui.showHidden))
+                            IconButton(onClick = { vm.setGrid(!grid) }, modifier = Modifier.testTag(FILES_GRID_TAG)) {
+                                Icon(
+                                    if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
+                                    contentDescription = stringResource(if (grid) R.string.files_as_list else R.string.files_as_grid),
+                                )
+                            }
+                        }
                         IconButton(onClick = vm::toggleHidden) {
                             Icon(
                                 if (ui.showHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
@@ -329,6 +347,8 @@ fun FilesScreen(vm: FilesViewModel, onBack: () -> Unit) {
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
+                                } else if (FilesViewModel.asGrid(ui, entries)) {
+                                    PictureGrid(entries, vm::thumbnail, vm::open)
                                 } else {
                                     LazyColumn(
                                         state = listState,
@@ -565,7 +585,15 @@ private fun ErrorBlock(text: String, onRetry: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting: RemoteEntry?, hostLabel: String) {
+private fun FileViewerScreen(
+    vm: FilesViewModel,
+    viewer: ViewerState,
+    exporting: RemoteEntry?,
+    hostLabel: String,
+    onClose: () -> Unit,
+    /** Which picture of how many in its folder; null hides it. */
+    position: Pair<Int, Int>?,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
@@ -593,9 +621,17 @@ private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting:
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(entry.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
+                title = {
+                    Column {
+                        Text(entry.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                        if (position != null) Text(
+                            stringResource(R.string.files_position, position.first, position.second),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        )
+                    }
+                },
                 navigationIcon = {
-                    IconButton(onClick = vm::closeViewer) {
+                    IconButton(onClick = onClose) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.files_close_cd))
                     }
                 },
@@ -630,7 +666,7 @@ private fun FileViewerScreen(vm: FilesViewModel, viewer: ViewerState, exporting:
                 }
                 is ViewerState.NoPreview -> NoPreview(viewer) { withCopy { FileIntents.start(context, FileIntents.share(context, it)) } }
                 is ViewerState.Ready -> when (viewer.kind) {
-                    FileKind.IMAGE -> ImageFileView(viewer.file)
+                    FileKind.IMAGE -> key(viewer.file) { ImageFileView(viewer.file, if (position != null) vm::step else null) }
                     FileKind.PDF -> PdfFileView(viewer.file)
                     FileKind.MARKDOWN -> MarkdownFileView(
                         viewer.file, entry.path,

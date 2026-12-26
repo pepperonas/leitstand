@@ -88,4 +88,26 @@ class MirrorMenuTest {
         compose.onNodeWithTag(MIRROR_RECAP_TAG).performClick()
         assertEquals(1, opened)
     }
+
+    @Test fun theMenuOffersWhatTheSessionMentions() {
+        var opened = 0
+        compose.setContent { MirrorMenu(true, onPhoneFormat = {}, onOpenChanges = {}, onRename = null, onRefs = { opened++ }) }
+        compose.onNodeWithTag(MIRROR_MENU_TAG).performClick()
+        compose.onNodeWithTag(MIRROR_REFS_TAG).performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun theListOpensWhatIsTappedAndSaysWhenThereIsNothing() {
+        val a = io.celox.leitstand.iterm.SessionRef(io.celox.leitstand.iterm.SessionRef.Kind.Folder, listOf("/tmp/s/falke"))
+        val b = io.celox.leitstand.iterm.SessionRef(io.celox.leitstand.iterm.SessionRef.Kind.Web, listOf("https://a.io/x"))
+        val opened = mutableListOf<Any>()
+        var refs by mutableStateOf(listOf(a, b))
+        compose.setContent { RefsContent(refs, loading = false, onOpen = { opened += it }) }
+        compose.onNodeWithText("falke").performClick()
+        compose.onNodeWithText("a.io/x").performClick()
+        assertEquals(listOf<Any>(a, b), opened)
+        refs = emptyList()
+        compose.onNodeWithTag(refRowTag(0)).assertDoesNotExist()
+        compose.onNodeWithText("Nothing here points at", substring = true).assertExists()
+    }
 }

@@ -95,4 +95,26 @@ class ReflowViewTest {
         compose.waitForIdle()
         assertEquals(1, pulled.size)
     }
+
+    /** A path is opened by a tap on its line; a line further away does nothing (Android gives small targets some room). */
+    @Test fun aTapOnALineWithAPathOpensIt() {
+        val opened = mutableListOf<List<io.celox.leitstand.iterm.SessionRef>>()
+        val rows = listOf("Bilder von allen Seiten liegen in /private/tmp/claude-501/s/2600/scratchpad/falke.", "a", "b", "c", "d", "Fertig.").map { listOf(Run(pad(it))) }
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                ReflowView(Frame("S1", cols, rows.size, 0, 0, rows), 11f, {}, {}, Modifier.fillMaxSize(), cwd = "/w", onOpen = { opened += it })
+            }
+        }
+        val texts = (0 until 10).mapNotNull { i ->
+            compose.onAllNodes(androidx.compose.ui.test.hasTestTag(reflowLineTag(i))).fetchSemanticsNodes().singleOrNull()
+                ?.config?.get(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("")
+        }
+        compose.onNodeWithTag(reflowLineTag(texts.indexOfFirst { it.startsWith("Fertig") })).performTouchInput { down(center); up() }
+        assertTrue(opened.isEmpty())
+        val linked = texts.indices.filter { "/private" in texts[it] || "falke" in texts[it] }
+        // Wrapped to the phone, every piece opens the whole path.
+        linked.forEach { compose.onNodeWithTag(reflowLineTag(it)).performTouchInput { down(center); up() } }
+        assertTrue(linked.isNotEmpty())
+        assertEquals(List(linked.size) { listOf("/private/tmp/claude-501/s/2600/scratchpad/falke") }, opened.map { it.single().targets })
+    }
 }

@@ -1,5 +1,7 @@
 package io.celox.leitstand.ui.files
 
+import android.graphics.Bitmap
+import android.util.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -25,6 +27,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -109,6 +113,12 @@ data class FilesUi(
     val exporting: RemoteEntry? = null,
     val conflict: UploadConflict? = null,
     val upload: BrowserUpload? = null,
+    /** Opened from a session at this folder: back from here returns to the session. */
+    val start: String? = null,
+    /** The viewer was opened from a session: closing it returns to the session. */
+    val direct: Boolean = false,
+    /** Pictures as a grid; null: decided per folder ([FilesViewModel.asGrid]). */
+    val grid: Boolean? = null,
 )
 
 /**
@@ -120,6 +130,8 @@ class FilesViewModel(
     val hostId: Long,
     private val opener: FilesOpener,
     private val cache: FileCache,
+    /** What a session pointed at: paths to try in this order (absolute or `~/…`). Empty: the home folder. */
+    private val open: List<String> = emptyList(),
 ) : ViewModel() {
     private val _ui = MutableStateFlow(FilesUi())
     val ui: StateFlow<FilesUi> = _ui.asStateFlow()
@@ -138,6 +150,11 @@ class FilesViewModel(
     private var listJob: Job? = null
     private var viewJob: Job? = null
     private var searchJob: Job? = null
+
+    /** True until [open] was looked up: a retry after a failed connection starts there again. */
+    private var pendingOpen = open.isNotEmpty()
+    private val thumbs = LruCache<String, Bitmap>(THUMBS_KEPT)
+    private val thumbSlots = Semaphore(THUMBS_AT_ONCE)
 
     init {
         start(null)
@@ -158,7 +175,40 @@ class FilesViewModel(
             }
             val home = runCatching { o.files.home() }.getOrNull()
             _ui.update { it.copy(hostLabel = o.host.label.ifBlank { o.host.hostname }, home = home) }
-            list(path ?: home ?: "/")
+            if (pendingOpen) openTargets(o, home) else list(path ?: home ?: "/")
+        }
+    }
+
+    /** Opens the first of [open] that exists; a file with its folder behind it, for the pictures next to it. */
+    private suspend fun openTargets(o: OpenedFiles, home: String?) {
+        val paths = open.map { if (it.startsWith("~/")) RemotePaths.child(home ?: "/", it.drop(2)) else RemotePaths.normalize(it) }
+        var error: Throwable? = null
+        for (path in paths) {
+            val entry = try {
+                o.files.stat(path)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RemoteFileError) {
+                error = error ?: e
+                continue
+            } catch (e: Throwable) {
+                _ui.update { it.copy(connectError = e) }
+                return
+            }
+            pendingOpen = false
+            val folder = if (entry.isDir) path else RemotePaths.parent(path) ?: "/"
+            _ui.update { it.copy(start = folder, direct = !entry.isDir) }
+            if (!entry.isDir) view(entry)
+            list(folder)
+            return
+        }
+        pendingOpen = false
+        val path = paths.first()
+        _ui.update {
+            it.copy(
+                direct = true, start = RemotePaths.parent(path) ?: "/", path = RemotePaths.parent(path) ?: "/",
+                viewer = ViewerState.Failed(RemoteEntry(RemotePaths.name(path), path, false, 0, 0), error ?: RemoteFileError.NotFound(path)),
+            )
         }
     }
 
@@ -220,6 +270,38 @@ class FilesViewModel(
                 searchingSubfolders = false,
             )
         }
+    }
+
+    fun setGrid(on: Boolean) {
+        _ui.update { it.copy(grid = on) }
+    }
+
+    /**
+     * A small picture of the image [entry], or null when it cannot be shown. It fetches the whole
+     * file (SFTP has no previews), so large ones are left out; the viewer then has it at once.
+     */
+    suspend fun thumbnail(entry: RemoteEntry): Bitmap? {
+        if (entry.isDir || entry.isSpecial || entry.size > MAX_THUMB_BYTES || FileKinds.byName(entry.name) != FileKind.IMAGE) return null
+        val key = "${entry.path}\u0000${entry.size}\u0000${entry.mtime}"
+        thumbs.get(key)?.let { return it }
+        return try {
+            thumbSlots.withPermit {
+                val file = cache.fetch(hostId, entry, files().files)
+                withContext(Dispatchers.IO) { decodeSampled(file, THUMB_SIDE) }
+            }?.also { thumbs.put(key, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Shows the picture [step] places after the open one, in the folder's order. */
+    fun step(step: Int) {
+        val current = _ui.value.viewer?.entry ?: return
+        val all = pictures(_ui.value)
+        val at = all.indexOfFirst { it.path == current.path }
+        if (at >= 0) all.getOrNull(at + step)?.let(::view)
     }
 
     fun setSort(sort: FileSort) {
@@ -385,7 +467,7 @@ class FilesViewModel(
 
     fun closeViewer() {
         viewJob?.cancel()
-        _ui.update { it.copy(viewer = null) }
+        _ui.update { it.copy(viewer = null, direct = false) }
     }
 
     /**
@@ -525,6 +607,26 @@ class FilesViewModel(
 
     companion object {
         const val ARG_HOST = "hostId"
+        /** Paths to open, one per line ([open]). */
+        const val ARG_OPEN = "open"
+        private const val THUMBS_KEPT = 48
+        private const val THUMBS_AT_ONCE = 3
+        private const val THUMB_SIDE = 240
+        private const val MAX_THUMB_BYTES = 12L * 1024 * 1024
+
+        /** The pictures of the open folder, as listed. */
+        fun pictures(ui: FilesUi): List<RemoteEntry> =
+            visible((ui.dir as? DirState.Ready)?.entries.orEmpty(), ui.showHidden, ui.searchQuery, ui.sort, ui.subfolderMatches).filter(::isPicture)
+
+        fun isPicture(e: RemoteEntry): Boolean = !e.isDir && FileKinds.byName(e.name) == FileKind.IMAGE
+
+        /** Grid or list: as chosen, else a grid only for a folder of pictures a session pointed at. */
+        fun asGrid(ui: FilesUi, entries: List<RemoteEntry>): Boolean {
+            val pictures = entries.count(::isPicture)
+            if (pictures == 0) return false
+            return ui.grid ?: (ui.start != null && pictures * 2 >= entries.count { !it.isDir })
+        }
+
         private const val MAX_SEARCH_DEPTH = 5
         private const val MAX_SEARCH_DIRS = 200
         private const val MAX_SEARCH_RESULTS = 400
@@ -627,7 +729,10 @@ class FilesViewModel(
         fun factory(c: AppContainer) = viewModelFactory {
             initializer {
                 val args = createSavedStateHandle()
-                FilesViewModel(requireNotNull(args.get<Long>(ARG_HOST)), c.filesOpener, c.fileCache)
+                FilesViewModel(
+                    requireNotNull(args.get<Long>(ARG_HOST)), c.filesOpener, c.fileCache,
+                    args.get<String>(ARG_OPEN)?.split('\n')?.filter { it.isNotEmpty() }.orEmpty(),
+                )
             }
         }
     }

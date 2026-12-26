@@ -101,6 +101,10 @@ import io.celox.leitstand.container
 import io.celox.leitstand.images.ImagePolicy
 import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.ItermTab
+import io.celox.leitstand.iterm.SessionRef
+import io.celox.leitstand.iterm.SessionRefs
+import io.celox.leitstand.files.RemotePaths
+import androidx.compose.material.icons.filled.PhotoLibrary
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.ui.images.AttachmentRow
@@ -148,6 +152,8 @@ fun MirrorScreen(
     onSwitchTab: (tabId: String) -> Unit = {},
     /** „Änderungen“ for the tab's folder; null hides the button. */
     onOpenChanges: ((cwd: String) -> Unit)? = null,
+    /** Shows the first of these paths of the computer that exists. */
+    onOpenPath: ((paths: List<String>) -> Unit)? = null,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val terminal by vm.terminal.collectAsStateWithLifecycle()
@@ -243,6 +249,22 @@ fun MirrorScreen(
     var renaming by rememberSaveable { mutableStateOf(TabDialog.None) }
     var usageOpen by rememberSaveable { mutableStateOf(false) }
     var recapOpen by rememberSaveable { mutableStateOf(false) }
+    val refs by vm.refs.collectAsStateWithLifecycle()
+    val refsLoading by vm.refsLoading.collectAsStateWithLifecycle()
+    /** A tapped line with more than one path or link: which one? */
+    var refChoice by remember { mutableStateOf<List<SessionRef>?>(null) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    val openRef = { ref: SessionRef ->
+        val target = ref.targets.first()
+        if (ref.kind != SessionRef.Kind.Web) onOpenPath?.invoke(ref.targets)
+        // Terminal text is untrusted: only web links leave the app.
+        else if (RemotePaths.isSafeExternalLink(target)) runCatching { uriHandler.openUri(target) }.onFailure {
+            android.widget.Toast.makeText(context, R.string.open_link_failed, android.widget.Toast.LENGTH_SHORT).show()
+        }
+        Unit
+    }
+    val openRefs = { found: List<SessionRef> -> if (found.size == 1) openRef(found.single()) else refChoice = found }
+    val tabCwd = ui.tabs.firstOrNull { it.id == vm.tabId }?.cwd
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -274,6 +296,7 @@ fun MirrorScreen(
                             vm.setPhoneFormat(next)
                             prefs.phoneFormat = next
                         },
+                        onRefs = if (onOpenPath != null && frame != null) ({ vm.loadRefs() }) else null,
                         onRecap = if (live) ({ vm.openRecap(); recapOpen = true }) else null,
                         onOpenChanges = if (onOpenChanges != null && cwd != null) ({ onOpenChanges(cwd) }) else null,
                         onRename = if (ItermBridge.CAP_RENAME in ui.caps) ({ renaming = TabDialog.Rename }) else null,
@@ -311,9 +334,14 @@ fun MirrorScreen(
                     }
                     // Auto format: the history is wrapped to the phone like the live view.
                     val cols = if (ui.phoneFormat && area.width > 0) reflowColumns(area.width, font, density) else 0
-                    val lines = remember(shown.lines, cols) { if (cols > 0) reflow(shown.lines, cols).lines else shown.lines }
+                    val width = frame?.cols ?: 0
+                    val lines = remember(shown.lines, cols, width, tabCwd) {
+                        val linked = SessionRefs.mark(shown.lines, width, tabCwd)
+                        if (cols > 0) reflow(linked, cols).lines else linked
+                    }
                     Column(Modifier.fillMaxSize()) {
                         HistoryView(lines, fontSp = font, modifier = Modifier.weight(1f).fillMaxWidth(),
+                            onOpen = if (onOpenPath != null) openRefs else null,
                             onUse = { text ->
                                 if (!sending && !optimizing && upload == null) {
                                     injectedText = if (currentDraft.isBlank()) text else "$currentDraft\n$text"
@@ -332,6 +360,8 @@ fun MirrorScreen(
                         prefs.phoneFont = phoneFont
                     },
                     modifier = Modifier.fillMaxSize(),
+                    cwd = tabCwd,
+                    onOpen = if (onOpenPath != null) openRefs else null,
                 ) else MirrorTerminalView(
                     terminal = terminal,
                     cursor = cursor,
@@ -460,6 +490,12 @@ fun MirrorScreen(
         val recap by vm.recap.collectAsStateWithLifecycle()
         // Restored after the process was gone: the summary is gone too, so there is nothing to show.
         recap?.let { RecapSheet(it, onAgain = { vm.openRecap(again = true) }) { recapOpen = false } }
+    }
+    refs?.let { found ->
+        RefsSheet(found, refsLoading, onOpen = { vm.closeRefs(); openRef(it) }, onDismiss = vm::closeRefs)
+    }
+    refChoice?.let { found ->
+        RefsSheet(found, false, onOpen = { refChoice = null; openRef(it) }, onDismiss = { refChoice = null })
     }
     if (usageOpen) ui.usage?.let { u ->
         io.celox.leitstand.ui.usage.UsageSheet(u, ui.hostname ?: "") { usageOpen = false }
@@ -824,9 +860,10 @@ const val MIRROR_RENAME_TAG = "mirror-rename"
 const val MIRROR_COLOR_TAG = "mirror-color"
 const val MIRROR_USAGE_TAG = "mirror-usage"
 const val MIRROR_RECAP_TAG = "mirror-recap"
+const val MIRROR_REFS_TAG = "mirror-refs"
 
 /**
- * The ⋮ menu of the mirror: the session's summary, changes of the tab's folder, renaming and colouring the tab, and
+ * The ⋮ menu of the mirror: the session's summary, its pictures, files and links, changes of the tab's folder, renaming and colouring the tab, and
  * at the bottom Auto-Format (checked while on). Entries whose action is null are left out.
  */
 @Composable
@@ -838,6 +875,7 @@ fun MirrorMenu(
     onColor: (() -> Unit)? = null,
     onUsage: (() -> Unit)? = null,
     onRecap: (() -> Unit)? = null,
+    onRefs: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -850,6 +888,12 @@ fun MirrorMenu(
                 leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
                 onClick = { open = false; onRecap() },
                 modifier = Modifier.testTag(MIRROR_RECAP_TAG),
+            )
+            if (onRefs != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.refs_menu)) },
+                leadingIcon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) },
+                onClick = { open = false; onRefs() },
+                modifier = Modifier.testTag(MIRROR_REFS_TAG),
             )
             if (onOpenChanges != null) DropdownMenuItem(
                 text = { Text(stringResource(R.string.changes_open)) },

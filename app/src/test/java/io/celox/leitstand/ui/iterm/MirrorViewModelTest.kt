@@ -36,6 +36,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -1049,5 +1050,22 @@ class MirrorViewModelTest {
         vm.openRecap()
         idleUntil("failed") { vm.recap.value is RecapState.Failed }
         assertEquals(R.string.recap_too_old, (vm.recap.value as RecapState.Failed).text.id)
+    }
+
+    /** The list has the screen's paths at once and the scrollback's when it arrives; closing drops it. */
+    @Test fun whatTheSessionMentionsComesFromTheScreenThenTheScrollback() {
+        val vm = connected()
+        remote(frameJson(80, 24, "in /tmp/x/b.png"))
+        idleUntil("frame") { vm.frame.value?.lines?.first()?.first()?.text == "in /tmp/x/b.png" }
+        vm.loadRefs()
+        assertEquals(listOf("/tmp/x/b.png"), vm.refs.value?.map { it.targets.first() })
+        idleUntil("request") { count("history") == 1 }
+        remote("""{"op":"history","id":"$tabId","lines":[[{"t":"/tmp/x/a.png"}],[{"t":"in /tmp/x/b.png"}]]}""")
+        idleUntil("scrollback") { vm.refs.value?.size == 2 }
+        assertEquals(listOf("/tmp/x/b.png", "/tmp/x/a.png"), vm.refs.value?.map { it.targets.first() })
+        assertFalse(vm.refsLoading.value)
+        assertEquals(MirrorHistory.Off, vm.history.value)
+        vm.closeRefs()
+        assertNull(vm.refs.value)
     }
 }

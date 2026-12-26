@@ -11,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.hasText
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
@@ -192,5 +195,53 @@ class FilesScreenTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("deep_zeta.md")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("deep_zeta.md").assertIsDisplayed()
         compose.onNodeWithText("sub · ", substring = true).assertIsDisplayed()
+    }
+
+    private val shots = "/tmp/s/falke"
+    private val png = java.io.ByteArrayOutputStream().also {
+        android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    }.toByteArray()
+
+    private fun showOpened(vararg paths: String, onBack: () -> Unit): FilesViewModel {
+        val names = listOf("a.png", "b.png")
+        val files = FakeRemoteFiles(
+            contents = names.associate { "$shots/$it" to png },
+            dirs = mapOf(shots to names.map { RemoteEntry(it, "$shots/$it", false, png.size.toLong(), 0) }),
+        )
+        val vm = FilesViewModel(1, FilesOpener { _, _ -> OpenedFiles(host, files, null) }, FileCache(tmp.newFolder()), paths.toList())
+        compose.setContent { LeitstandTheme(darkTheme = true) { FilesScreen(vm, onBack) } }
+        return vm
+    }
+    private fun waitFor(tag: String) = compose.waitUntil(5_000) {
+        compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** Folder from a session: previews, a picture, a swipe to the next, and back to the previews. */
+    @Test fun aFolderOfPicturesIsAGridAndSwipesFromOneToTheNext() {
+        var left = 0
+        val vm = showOpened(shots) { left++ }
+        waitFor(fileEntryTag("$shots/a.png"))
+        compose.onNodeWithTag(PICTURE_GRID_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(fileEntryTag("$shots/a.png")).performClick()
+        waitFor(IMAGE_VIEW_TAG)
+        compose.onNodeWithText("1 of 2").assertIsDisplayed()
+        compose.onNodeWithTag(IMAGE_VIEW_TAG).performTouchInput { swipeLeft() }
+        compose.waitUntil(5_000) { (vm.ui.value.viewer as? ViewerState.Ready)?.entry?.name == "b.png" }
+        compose.waitForIdle()
+        compose.onNodeWithTag(IMAGE_VIEW_TAG).performTouchInput { swipeRight() }
+        compose.waitUntil(5_000) { (vm.ui.value.viewer as? ViewerState.Ready)?.entry?.name == "a.png" }
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithTag(PICTURE_GRID_TAG).assertIsDisplayed()
+        assertEquals(0, left)
+        compose.onNodeWithTag(FILES_GRID_TAG).performClick()
+        compose.onNodeWithTag(FILES_LIST_TAG).assertIsDisplayed()
+    }
+
+    @Test fun closingAPictureOpenedFromASessionReturnsToTheSession() {
+        var left = 0
+        showOpened("$shots/a.png") { left++ }
+        waitFor(IMAGE_VIEW_TAG)
+        compose.onNodeWithContentDescription("Close").performClick()
+        assertEquals(1, left)
     }
 }

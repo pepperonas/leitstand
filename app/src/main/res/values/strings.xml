@@ -518,6 +518,12 @@
     <string name="tab_move_down">Move down</string>
     <string name="tab_list_collapse">Hide tabs</string>
     <string name="tab_list_expand">Show tabs</string>
+    <string name="refs_menu">Pictures, files and links</string>
+    <string name="refs_open">Open</string>
+    <string name="refs_empty">Nothing here points at a file, a folder or a website.</string>
+    <string name="files_as_grid">Show as grid</string>
+    <string name="files_as_list">Show as list</string>
+    <string name="files_position">%1$d of %2$d</string>
     <string name="recap_menu">Summary and next step</string>
     <string name="recap_title">Where this session stands</string>
     <string name="recap_loading">Reading the session. This usually takes 10 to 30 seconds.</string>

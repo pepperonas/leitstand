@@ -100,6 +100,9 @@ import io.celox.leitstand.iterm.DirEntry
 import io.celox.leitstand.iterm.DirsResult
 import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.LaunchResult
+import io.celox.leitstand.ui.iterm.RefsContent
+import io.celox.leitstand.iterm.SessionRefs
+import io.celox.leitstand.ui.files.PictureGrid
 import io.celox.leitstand.iterm.Run
 import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.keys.FakeKeyVault
@@ -530,6 +533,51 @@ abstract class ScreenshotTest {
             }
         }
         shot("session-quota")
+    }
+
+    /** What a session points at: underlined in the wrapped view, and as a list. */
+    @Test
+    fun refs() {
+        val de = lang == "de"
+        val rows = (if (de) listOf(
+            "⏺ Der neue Turbo S ist live auf https://grandprix.example.org.", "",
+            "  Bilder von allen Seiten liegen in /private/tmp/scratchpad/turbo.",
+            "  Die Messwerte stehen in docs/fahrwerk.md:12.", "", "✻ Cooked for 2m 3s · done 14:31",
+        ) else listOf(
+            "⏺ The new Turbo S is live at https://grandprix.example.org.", "",
+            "  Pictures from every side are in /private/tmp/scratchpad/turbo.",
+            "  The measurements are in docs/fahrwerk.md:12.", "", "✻ Cooked for 2m 3s · done 14:31",
+        )).map { listOf(Run(it)) }
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Column {
+                    ReflowView(Frame("a", 100, rows.size, 0, 0, rows), 12f, {}, {},
+                        Modifier.weight(1f), cwd = "/Users/alex/webshop", onOpen = {})
+                    Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
+                        RefsContent(
+                            SessionRefs.list(rows, 100, "/Users/alex/webshop"), false, {}, Modifier.padding(top = 16.dp))
+                    }
+                }
+            }
+        }
+        shot("refs")
+    }
+
+    @Test
+    fun pictures() {
+        val names = listOf("chase", "front", "menu", "quarter", "race", "rear", "side", "top").map { "$it.jpg" }
+        val entries = names.map { RemoteEntry(it, "/t/$it", false, 1000, 0) } +
+            RemoteEntry("notes.md", "/t/notes.md", false, 1000, 0)
+        fun picture(i: Int) = Bitmap.createBitmap(240, 160, Bitmap.Config.ARGB_8888).also { b ->
+            val hsv = { h: Float, v: Float -> android.graphics.Color.HSVToColor(floatArrayOf(h, 0.5f, v)) }
+            for (y in 0 until 160) for (x in 0 until 240) b.setPixel(x, y, hsv((i * 40 + x / 6f) % 360, if (y > 100) 0.35f else 0.8f))
+        }
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Surface { PictureGrid(entries, { e -> names.indexOf(e.name).takeIf { it >= 0 }?.let(::picture) }, {}) }
+            }
+        }
+        shot("pictures")
     }
 
     @Test

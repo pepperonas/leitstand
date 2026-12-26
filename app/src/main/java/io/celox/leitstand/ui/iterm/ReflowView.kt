@@ -1,6 +1,7 @@
 package io.celox.leitstand.ui.iterm
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -28,6 +29,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -35,7 +38,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.celox.leitstand.R
 import io.celox.leitstand.iterm.Frame
+import io.celox.leitstand.iterm.SessionRef
+import io.celox.leitstand.iterm.SessionRefs
 import io.celox.leitstand.session.TermlibBackendFactory
 import kotlin.math.floor
 
@@ -68,6 +74,10 @@ internal fun ReflowView(
     onPullDown: () -> Unit,
     onZoomed: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    /** The tab's folder, for relative paths. */
+    cwd: String? = null,
+    /** A tap on a line with paths or links; null leaves them plain. */
+    onOpen: ((List<SessionRef>) -> Unit)? = null,
 ) {
     val outer = LocalDensity.current
     val density = outer.density
@@ -87,8 +97,12 @@ internal fun ReflowView(
     CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
         BoxWithConstraints(modifier.background(TermlibBackendFactory.Background).testTag(MIRROR_REFLOW_TAG)) {
             val cols = reflowColumns(constraints.maxWidth, fontSp, density)
-            val wrapped = remember(frame, cols) {
-                frame?.let { reflow(it.lines, cols, it.cursorY, it.cursorX) } ?: Reflowed(listOf(emptyList()), -1)
+            val linked = onOpen != null
+            val source = remember(frame, cwd, linked) {
+                frame?.let { if (linked) SessionRefs.mark(it.lines, it.cols, cwd) else it.lines }
+            }
+            val wrapped = remember(source, cols) {
+                frame?.let { reflow(source.orEmpty(), cols, it.cursorY, it.cursorX) } ?: Reflowed(listOf(emptyList()), -1)
             }
             val lines = wrapped.lines
             val n = lines.size
@@ -97,6 +111,7 @@ internal fun ReflowView(
             // and at the bottom the list stays there while new lines arrive.
             LaunchedEffect(n) { if (list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
             val lineHeight = with(LocalDensity.current) { cell.height.toDp() }
+            val openLabel = stringResource(R.string.refs_open)
             LazyColumn(
                 state = list,
                 reverseLayout = true,
@@ -126,9 +141,13 @@ internal fun ReflowView(
                 items(count = n, key = { it }) { i ->
                     val index = n - 1 - i
                     val text = remember(lines[index]) { historyLineText(lines[index]) }
+                    val refs = remember(lines[index]) { refsOf(lines[index]) }
                     Text(
                         text, style = style, softWrap = false, maxLines = 1,
                         modifier = Modifier.fillMaxWidth().height(lineHeight)
+                            // The whole line takes the tap: a path is too small a target at this size.
+                            .then(if (onOpen == null || refs.isEmpty()) Modifier
+                                else Modifier.clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(refs) })
                             .padding(horizontal = REFLOW_PADDING).testTag(reflowLineTag(index)),
                     )
                 }

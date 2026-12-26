@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.27.0] - 2026-12-26
+
+- **Open a session's pictures, files and links:** when an answer names a folder, a file or a website, it is underlined in the session and in the history, and a tap on the line opens it. A folder of pictures appears as a grid, a swipe goes to the next picture, and closing returns to the session. Paths that run over two lines are recognised too. The new entry “Pictures, files and links” in the ⋮ menu lists everything the session mentions, newest first. The files come over your SSH connection; the helper needs no update.
+- The file browser can show folders with pictures as a grid, and the picture viewer swipes through the folder.
+- Changes, the summary and the AI button also switch off git filters whose name is no valid text. Needs the helper 0.13.3 for the summary.
+
 ## [0.26.2] - 2026-12-26
 
 - Changes, the summary and the AI button no longer let git fetch missing objects while reading a folder; a prepared repository could name a program for that. A nameless git filter is refused as well. Needs the helper 0.13.2 for the summary.

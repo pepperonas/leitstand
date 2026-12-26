@@ -39,7 +39,9 @@ object Routes {
     const val MIRROR = "iterm/{${MirrorViewModel.ARG_HOST}}/{${MirrorViewModel.ARG_TAB}}"
     /** iTerm2 session ids contain ':' — encoded into the path, Navigation decodes the argument. */
     fun mirror(hostId: Long, tabId: String) = "iterm/$hostId/${Uri.encode(tabId)}"
-    const val FILES = "files/{${FilesViewModel.ARG_HOST}}"
+    const val FILES = "files/{${FilesViewModel.ARG_HOST}}?${FilesViewModel.ARG_OPEN}={${FilesViewModel.ARG_OPEN}}"
+    /** The file browser at the first of [paths] that exists. */
+    fun files(hostId: Long, paths: List<String>) = "files/$hostId?${FilesViewModel.ARG_OPEN}=${Uri.encode(paths.joinToString("\n"))}"
     fun files(hostId: Long) = "files/$hostId"
     const val CHANGES = "changes/{${ChangesViewModel.ARG_HOST}}?${ChangesViewModel.ARG_CWD}={${ChangesViewModel.ARG_CWD}}"
     fun changes(hostId: Long, cwd: String) = "changes/$hostId?${ChangesViewModel.ARG_CWD}=${Uri.encode(cwd)}"
@@ -99,7 +101,13 @@ fun AppNav(
                 onBack = { if (!nav.popBackStack(Routes.HOSTS, inclusive = false)) nav.navigate(Routes.HOSTS) },
             )
         }
-        composable(Routes.FILES, arguments = listOf(navArgument(FilesViewModel.ARG_HOST) { type = NavType.LongType })) {
+        composable(
+            Routes.FILES,
+            arguments = listOf(
+                navArgument(FilesViewModel.ARG_HOST) { type = NavType.LongType },
+                navArgument(FilesViewModel.ARG_OPEN) { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) {
             FilesScreen(vm = viewModel(factory = FilesViewModel.factory(container)), onBack = { nav.popBackStack() })
         }
         composable(
@@ -122,6 +130,7 @@ fun AppNav(
             MirrorScreen(
                 vm = mirrorVm,
                 onBack = { nav.popBackStack() },
+                onOpenPath = { paths -> nav.navigate(Routes.files(mirrorVm.hostId, paths)) { launchSingleTop = true } },
                 onOpenChanges = { cwd -> nav.navigate(Routes.changes(mirrorVm.hostId, cwd)) { launchSingleTop = true } },
                 onSwitchTab = { newTabId ->
                     nav.navigate(Routes.mirror(mirrorVm.hostId, newTabId)) {

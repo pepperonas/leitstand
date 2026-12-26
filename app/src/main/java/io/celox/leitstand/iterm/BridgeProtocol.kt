@@ -58,6 +58,8 @@ data class Run(
     val italic: Boolean = false,
     val underline: Boolean = false,
     val inverse: Boolean = false,
+    /** Set by [SessionRefs.mark], never sent: the path or link this text belongs to. */
+    val ref: SessionRef? = null,
 )
 
 /** A screen of a watched tab. Cursor is 0-based. A wide character is one char of [Run.text] but two cells. */

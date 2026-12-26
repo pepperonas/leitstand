@@ -8,6 +8,8 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
@@ -43,6 +45,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +57,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -79,21 +83,42 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.abs
+
+/** How far to swipe for the next picture. */
+private val SWIPE = 56.dp
 
 const val MARKDOWN_VIEW_TAG = "files-markdown"
 const val TEXT_VIEW_TAG = "files-text"
 const val IMAGE_VIEW_TAG = "files-image"
 const val PDF_VIEW_TAG = "files-pdf"
 
-/** Pinch to zoom (1×–5×), drag to pan while zoomed, double tap to reset. */
+/**
+ * Pinch to zoom (1×–5×), drag to pan while zoomed, double tap to reset. Not zoomed, a sideways
+ * swipe calls [onSwipe] once with +1 (to the left: the next one) or -1.
+ */
 @Composable
-private fun Zoomable(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Zoomable(modifier: Modifier = Modifier, onSwipe: ((Int) -> Unit)? = null, content: @Composable () -> Unit) {
+    val swipe by rememberUpdatedState(onSwipe)
+    val swipeBy = with(LocalDensity.current) { SWIPE.toPx() }
+    // Of the gesture in progress; null once it swiped or zoomed.
+    var travelled by remember { mutableStateOf<Offset?>(null) }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Box(
         modifier
             .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    travelled = Offset.Zero
+                }
+            }
+            .pointerInput(swipeBy) {
                 detectTransformGestures { _, pan, zoom, _ ->
+                    if (scale != 1f || zoom != 1f) travelled = null
+                    travelled = travelled?.plus(pan)?.let { t ->
+                        if (abs(t.x) < swipeBy || abs(t.x) < 2 * abs(t.y)) t else { swipe?.invoke(if (t.x < 0) 1 else -1); null }
+                    }
                     scale = (scale * zoom).coerceIn(1f, 5f)
                     offset = if (scale == 1f) Offset.Zero else offset + pan
                 }
@@ -126,7 +151,7 @@ private fun maxBitmapSide(): Int {
 }
 
 @Composable
-fun ImageFileView(file: File) {
+fun ImageFileView(file: File, onSwipe: ((Int) -> Unit)? = null) {
     val maxSide = maxBitmapSide()
     val state by produceState<Result<Bitmap>?>(null, file, maxSide) {
         value = withContext(Dispatchers.IO) {
@@ -137,7 +162,7 @@ fun ImageFileView(file: File) {
     val decoded = result.getOrNull()
     Box(Modifier.fillMaxSize().testTag(IMAGE_VIEW_TAG), contentAlignment = Alignment.Center) {
         if (decoded != null) {
-            Zoomable(Modifier.fillMaxSize()) {
+            Zoomable(Modifier.fillMaxSize(), onSwipe) {
                 Image(decoded.asImageBitmap(), contentDescription = file.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             }
         } else {
