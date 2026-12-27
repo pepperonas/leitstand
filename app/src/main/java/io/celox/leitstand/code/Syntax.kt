@@ -228,7 +228,7 @@ object Syntax {
     /** The state at the very start of a file (a diff starts in the middle, with `State()`). */
     fun start(lang: Lang): State = State(markup = lang.family == Family.Markup)
 
-    fun tokens(text: String, lang: Lang, state: State = State()): Pair<List<Token>, State> = when (lang.family) {
+    fun tokens(text: String, lang: Lang, state: State = State()): Pair<List<Token>, State> = if (text.length > MAX_LINE) emptyList<Token>() to state else when (lang.family) {
         Family.Plain -> emptyList<Token>() to state
         Family.Code -> code(text, lang, state)
         Family.Yaml -> yaml(text, state)
@@ -239,6 +239,9 @@ object Syntax {
     }
 
     // ---- shared helpers ----
+
+    /** Longer lines keep their text but get no colours. */
+    const val MAX_LINE = 200_000
 
     /** Longest stretch looked at to decide what something is. */
     private const val LOOK = 300
@@ -380,7 +383,7 @@ object Syntax {
             }
             if (c == '$' && lang.variables) {
                 var j = i + 1
-                val braced = if (lang == Lang.Shell && j < n && text[j] == '{') shellText(text, j + 1, "{") else null
+                val braced = if (lang == Lang.Shell && j < n && text[j] == '{') shellText(text, j + 1, "{", minOf(n, j + LOOK)) else null
                 if (braced != null && braced.second.isEmpty()) j = braced.first
                 else if (j < n && (text[j] == '{' || text[j] == '(' && lang == Lang.Make)) {
                     val shut = if (text[j] == '{') '}' else ')'
@@ -429,12 +432,13 @@ object Syntax {
 
     /**
      * Follows a shell text from [from] on. Quotes inside `$( … )` and `${ … }` open texts of their
-     * own, so `"$(cat "$f")"` is one text. Returns where it ended and what is still open there.
+     * own, so `"$(cat "$f")"` is one text. Returns where it ended and what is still open there;
+     * [until] bounds the look at a stretch that is looked at again when it does not end.
      */
-    private fun shellText(s: String, from: Int, open: String): Pair<Int, String> {
+    private fun shellText(s: String, from: Int, open: String, until: Int = s.length): Pair<Int, String> {
         val nest = StringBuilder(open)
         var i = from
-        while (i < s.length) {
+        while (i < until) {
             val top = nest.last()
             val c = s[i]
             when {
@@ -447,9 +451,9 @@ object Syntax {
                 c == ')' && top == '(' || c == '}' && top == '{' -> nest.setLength(nest.length - 1)
             }
             i++
-            if (nest.isEmpty()) return i to ""
+            if (nest.isEmpty()) return minOf(i, s.length) to ""
         }
-        return s.length to nest.toString()
+        return until to nest.toString()
     }
 
     /** The end of a regular expression starting at the slash [i], or -1 when that slash divides. */

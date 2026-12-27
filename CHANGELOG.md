@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.29.1] - 2026-12-27
+
+- A shell file made to be awkward can no longer keep the phone busy with its colours: looking ahead is limited, very long lines stay plain in “Changes” too, and closing a file stops the work on it.
+
 ## [0.29.0] - 2026-12-27
 
 - **Code reads like in an editor:** text files open with line numbers and syntax colours for about 40 languages and formats, among them Kotlin, TypeScript, Python, Go, Rust, shell, SQL, HTML, CSS, JSON and YAML. Code keeps its lines and indentation and scrolls sideways while the numbers stay in place; one button wraps long lines instead, and each goes on under its own indentation. The app remembers that choice, separately for code and for plain text. Code blocks in Markdown have the colours too, and “Changes” knows more languages.

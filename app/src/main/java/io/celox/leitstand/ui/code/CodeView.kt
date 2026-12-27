@@ -62,6 +62,7 @@ import io.celox.leitstand.ui.changes.Code
 import io.celox.leitstand.ui.changes.DiffPalette
 import io.celox.leitstand.ui.changes.diffPalette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -97,7 +98,7 @@ fun CodeFileView(file: File, name: String) {
             val text = CodeText.decode(file.readBytes())
             // A large file shows its text at once; the colours follow.
             if (text.length > 100_000) value = CodeText.document(name, text, coloured = false)
-            value = CodeText.document(name, text)
+            value = CodeText.document(name, text) { ensureActive() }
         }
     }
     doc?.let { CodeDocumentView(it) }

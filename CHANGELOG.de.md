@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.29.1] - 2026-12-27
+
+- Eine böswillig gebaute Shell-Datei kann das Handy nicht mehr mit dem Einfärben beschäftigen: Das Vorausschauen ist begrenzt, sehr lange Zeilen bleiben auch in „Änderungen“ ohne Farben, und beim Schließen einer Datei endet die Arbeit daran.
+
 ## [0.29.0] - 2026-12-27
 
 - **Code liest sich wie im Editor:** Textdateien öffnen mit Zeilennummern und Syntaxfarben für rund 40 Sprachen und Formate, darunter Kotlin, TypeScript, Python, Go, Rust, Shell, SQL, HTML, CSS, JSON und YAML. Code behält seine Zeilen und Einrückungen und lässt sich seitlich schieben, die Nummern bleiben dabei stehen. Ein Knopf bricht lange Zeilen stattdessen um, und jede geht unter ihrer eigenen Einrückung weiter. Die App merkt sich das, für Code und für normalen Text getrennt. Auch Codeblöcke in Markdown sind farbig, und „Änderungen“ kennt mehr Sprachen.

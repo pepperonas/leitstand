@@ -175,6 +175,15 @@ class SyntaxTest {
     }
 
     /** One line of a megabyte must not take the square of its length. */
+    @Test(timeout = 20_000) fun manyOpenShellBracketsStayFast() {
+        for (bit in listOf("\${\"}", "\${'}", "\${\"\$(}", "\${a\"} ")) Syntax.tokens(bit.repeat(199_000 / bit.length), Lang.Shell)
+    }
+
+    @Test fun aLineTooLongToColourIsLeftPlain() {
+        val open = Syntax.tokens("/* a", Lang.Kotlin).second
+        assertEquals(emptyList<Token>() to open, Syntax.tokens("a".repeat(Syntax.MAX_LINE + 1), Lang.Kotlin, open))
+    }
+
     @Test(timeout = 60_000) fun hugeLinesStayFast() {
         for (bit in listOf("'", "/", "a:", "a ", "<", "\"", "(", "$" + "{", "<<a ", "&", "[", "#", "\"$(", "$$", "/*", "<<", "<a ", "`")) {
             val line = bit.repeat(200_000 / bit.length)

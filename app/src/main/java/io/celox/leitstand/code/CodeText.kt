@@ -20,9 +20,6 @@ object CodeText {
     /** Longer rows are split: a phone cannot lay out one line of a megabyte. */
     const val MAX_ROW = 1000
 
-    /** Longer lines keep their text but get no colours. */
-    private const val MAX_COLOURED = 200_000
-
     /** UTF-8, UTF-16 with a byte order mark, otherwise Windows-1252 (old German source files). */
     fun decode(b: ByteArray): String {
         fun at(i: Int) = if (i < b.size) b[i].toInt() and 0xFF else -1
@@ -51,8 +48,11 @@ object CodeText {
         return out.toString()
     }
 
-    /** The document for [text]. [coloured] false skips the colours (a first, quick picture). */
-    fun document(name: String, text: String, coloured: Boolean = true): CodeDocument {
+    /**
+     * The document for [text]. [coloured] false skips the colours (a first, quick picture); [check]
+     * runs before every line and may throw to stop the work of a viewer that was closed.
+     */
+    fun document(name: String, text: String, coloured: Boolean = true, check: () -> Unit = {}): CodeDocument {
         val first = text.take(300).substringBefore('\n').trimEnd('\r')
         val lang = Syntax.lang(name, first)
         val ext = name.lowercase().substringAfterLast('.', "")
@@ -62,9 +62,10 @@ object CodeText {
         var state = Syntax.start(lang)
         var columns = 0
         lines.forEachIndexed { i, raw ->
+            check()
             val line = expandTabs(raw)
             var tokens = emptyList<Token>()
-            if (coloured && line.length <= MAX_COLOURED) {
+            if (coloured) {
                 val r = Syntax.tokens(line, lang, state)
                 tokens = r.first
                 state = r.second
