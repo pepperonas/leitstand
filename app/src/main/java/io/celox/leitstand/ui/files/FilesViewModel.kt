@@ -165,6 +165,8 @@ class FilesViewModel(
         _ui.update { it.copy(connectError = null, dir = DirState.Loading) }
         listJob?.cancel()
         listJob = viewModelScope.launch {
+            // Before connecting: a failed connection names the host too.
+            opener.label(hostId).takeIf { it.isNotEmpty() }?.let { label -> _ui.update { it.copy(hostLabel = label) } }
             val o = try {
                 files()
             } catch (e: CancellationException) {

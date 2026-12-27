@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.29.2] - 2026-12-27
+
+- **More patience with a busy computer:** when a computer is on but slow to answer, the app now waits up to 40 seconds instead of 10. On a Mac under heavy load the first answer of the SSH server took up to 19 seconds. A computer that is off is still reported after 10 seconds.
+- If it takes even longer, the message says that the computer is on and probably very busy, instead of asking whether it is awake. In the file browser the message names the computer again.
+
 ## [0.29.1] - 2026-12-27
 
 - A shell file made to be awkward can no longer keep the phone busy with its colours: looking ahead is limited, very long lines stay plain in “Changes” too, and closing a file stops the work on it.

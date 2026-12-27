@@ -31,6 +31,9 @@ fun interface FilesOpener {
      * decision. Throws SshError, RemoteFileError or [NoKeyException].
      */
     suspend fun open(hostId: Long, onHostKey: suspend (where: String, HostKeyDecision) -> Boolean): OpenedFiles
+
+    /** What the host is called, known before (and without) a connection; empty when unknown. */
+    suspend fun label(hostId: Long): String = ""
 }
 
 /** The app's [FilesOpener]: its own SSH connection, like the telemetry probe. */
@@ -39,6 +42,9 @@ class SshFilesOpener(
     private val keys: KeyFactory,
     private val client: SshClient,
 ) : FilesOpener {
+    override suspend fun label(hostId: Long): String =
+        repo.hosts.first().firstOrNull { it.id == hostId }?.let { h -> h.label.ifBlank { h.hostname } }.orEmpty()
+
     override suspend fun open(hostId: Long, onHostKey: suspend (String, HostKeyDecision) -> Boolean): OpenedFiles {
         val host = repo.hosts.first().firstOrNull { it.id == hostId } ?: throw NoSuchElementException("host $hostId")
         val keyEntity = host.keyId?.let { id -> repo.keys.first().firstOrNull { it.id == id } } ?: throw NoKeyException()

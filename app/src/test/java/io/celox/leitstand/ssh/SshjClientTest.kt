@@ -39,23 +39,23 @@ class SshjClientTest {
     }
 
     @Test
-    fun silentServerTimesOutWithinConnectTimeout() = runBlocking {
+    fun silentServerIsReportedAsSlow() = runBlocking {
         // A host that accepts TCP but never speaks SSH (sleeping Mac behind a proxy, wedged sshd).
         val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
         val held = mutableListOf<java.net.Socket>()
         thread(isDaemon = true) { runCatching { while (true) held += server.accept() } }
         val start = System.nanoTime()
         try {
-            SshjClient(noTrust).connect(Target("127.0.0.1", server.localPort, "u", keyPair)) { true }
+            SshjClient(noTrust, 1_000, 2_000).connect(Target("127.0.0.1", server.localPort, "u", keyPair)) { true }
             fail("connected to a silent server")
-        } catch (e: SshError.Timeout) {
+        } catch (e: SshError.Slow) {
             // expected
         } finally {
             server.close()
             held.forEach { runCatching { it.close() } }
         }
         val ms = (System.nanoTime() - start) / 1_000_000
-        assertTrue("took $ms ms", ms in 9_000..12_000)
+        assertTrue("took $ms ms", ms in 1_900..5_000)
     }
 
     @Test(timeout = 20_000)
@@ -75,16 +75,38 @@ class SshjClientTest {
         }
         val start = System.nanoTime()
         try {
-            SshjClient(noTrust).connect(Target("127.0.0.1", server.localPort, "u", keyPair)) { true }
+            SshjClient(noTrust, 1_000, 2_000).connect(Target("127.0.0.1", server.localPort, "u", keyPair)) { true }
             fail("connected to a stalling server")
-        } catch (e: SshError.Timeout) {
+        } catch (e: SshError.Slow) {
             // expected
         } finally {
             server.close()
             held.forEach { runCatching { it.close() } }
         }
         val ms = (System.nanoTime() - start) / 1_000_000
-        assertTrue("took $ms ms", ms in 9_000..12_000)
+        assertTrue("took $ms ms", ms in 1_900..5_000)
+    }
+
+    /** Measured on a loaded Mac: sshd's first line took up to 19 s, and the app gave up after 10. */
+    @Test(timeout = 40_000)
+    fun aServerThatSpeaksLateIsWaitedFor() = runBlocking {
+        val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+        thread(isDaemon = true) {
+            runCatching {
+                server.accept().use { s ->
+                    Thread.sleep(12_000)
+                    s.getOutputStream().apply { write("SSH-1.0-late\r\n".toByteArray()); flush() }
+                    Thread.sleep(2_000)
+                }
+            }
+        }
+        val start = System.nanoTime()
+        val e = runCatching { SshjClient(noTrust).connect(Target("127.0.0.1", server.localPort, "u", keyPair)) { true } }.exceptionOrNull()
+        server.close()
+        val ms = (System.nanoTime() - start) / 1_000_000
+        // It read the late line (and refused SSH 1) instead of giving up before it came.
+        assertTrue("$e", e is SshError.Disconnected)
+        assertTrue("took $ms ms", ms >= 11_500)
     }
 
     @Test

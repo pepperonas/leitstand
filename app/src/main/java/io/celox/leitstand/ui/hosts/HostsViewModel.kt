@@ -671,4 +671,4 @@ class HostsViewModel(
 /** The daemon restarts after an update; the bridge is reopened this often, this far apart. */
 private const val HELPER_RECONNECT_TRIES = 6
 private const val HELPER_RESTART_WAIT_MS = 1_500L
-private const val HELPER_READY_TIMEOUT_MS = 10_000L
+private const val HELPER_READY_TIMEOUT_MS = 45_000L

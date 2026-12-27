@@ -41,15 +41,18 @@ import com.hierynomus.sshj.key.KeyAlgorithm as SshjKeyAlgorithm
  * [SshClient] on sshj 0.41.2. Requires the full BouncyCastle provider at position 1
  * (`installBouncyCastle()`), which `LeitstandApp.onCreate` does.
  *
- * Timeouts: the TCP connect is bounded by [CONNECT_TIMEOUT_MS]. The SSH handshake gets the same
- * budget, but the time the user spends on the host-key prompt does not count against it — a
- * watchdog closes the socket once the handshake, minus prompt time, exceeds [CONNECT_TIMEOUT_MS].
+ * Timeouts: the TCP connect is bounded by [CONNECT_TIMEOUT_MS], so a machine that is off is reported
+ * soon. A machine that answers gets [HANDSHAKE_TIMEOUT_MS] for the rest: on a Mac under heavy load the
+ * firewall alone held the first line of sshd back for up to 19 s. The time the user spends on the
+ * host-key prompt does not count — a watchdog closes the socket once connect and handshake, minus
+ * prompt time, exceed [HANDSHAKE_TIMEOUT_MS].
  * (sshj's own kex wait uses the transport timeout, which is raised to [HOST_KEY_PROMPT_MAX_MS]
- * during connect and lowered to [CONNECT_TIMEOUT_MS] once the handshake is done.)
+ * during connect and lowered to [HANDSHAKE_TIMEOUT_MS] once the handshake is done.)
  */
 class SshjClient internal constructor(
     private val trust: HostKeyTrust,
     private val promptMaxMs: Long,
+    private val handshakeMaxMs: Long = HANDSHAKE_TIMEOUT_MS.toLong(),
 ) : SshClient {
     constructor(trust: HostKeyTrust) : this(trust, HOST_KEY_PROMPT_MAX_MS.toLong())
 
@@ -59,7 +62,7 @@ class SshjClient internal constructor(
             val preferred = trust.preferredHostKeyTypes(target.hostname, target.port)
             val config = DefaultConfig().apply {
                 keepAliveProvider = KeepAliveProvider.KEEP_ALIVE
-                timeoutMs = CONNECT_TIMEOUT_MS
+                timeoutMs = HANDSHAKE_TIMEOUT_MS
                 // Offer the key types we already trust first, so a host with an old trusted RSA key
                 // and a newer ed25519 key negotiates the trusted one instead of an OtherKeyType.
                 keyAlgorithms = orderHostKeyAlgorithms(keyAlgorithms, preferred)
@@ -67,7 +70,7 @@ class SshjClient internal constructor(
             val client = SSHClient(config)
             client.connectTimeout = CONNECT_TIMEOUT_MS
             // sshj's kex wait must outlast the prompt bound, so the verifier always answers first.
-            client.transport.timeoutMs = (promptMaxMs + CONNECT_TIMEOUT_MS).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            client.transport.timeoutMs = (promptMaxMs + HANDSHAKE_TIMEOUT_MS).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             client.connection.keepAlive.keepAliveInterval = KEEPALIVE_INTERVAL_S
 
             val verifier = PolicyVerifier(trust, onHostKey, promptMaxMs)
@@ -96,7 +99,7 @@ class SshjClient internal constructor(
                             while (!verifier.handshakeDone.get()) {
                                 delay(WATCHDOG_TICK_MS)
                                 val ownMs = (System.nanoTime() - start) / 1_000_000 - verifier.promptMs.get()
-                                if (!verifier.prompting.get() && ownMs > CONNECT_TIMEOUT_MS) {
+                                if (!verifier.prompting.get() && ownMs > handshakeMaxMs) {
                                     timedOut.set(true)
                                     kill("SSH handshake timed out")
                                     return@launch
@@ -110,7 +113,7 @@ class SshjClient internal constructor(
                     try {
                         client.connect(target.hostname, target.port)
                         verifier.handshakeDone.set(true)
-                        client.transport.timeoutMs = CONNECT_TIMEOUT_MS
+                        client.transport.timeoutMs = HANDSHAKE_TIMEOUT_MS
                         client.authPublickey(target.username, KeyPairWrapper(target.keyPair))
                         finished.set(true)
                     } finally {
@@ -123,7 +126,7 @@ class SshjClient internal constructor(
                 currentCoroutineContext().ensureActive() // cancelled → CancellationException
                 if (e is CancellationException) throw e
                 verifier.rejected.get()?.let { throw SshError.HostKeyRejected(it) }
-                if (timedOut.get()) throw SshError.Timeout(e)
+                if (timedOut.get()) throw SshError.Slow(e)
                 throw e.toSshError(target.hostname)
             }
         }
@@ -228,6 +231,7 @@ class SshjClient internal constructor(
 
     companion object {
         const val CONNECT_TIMEOUT_MS = 10_000
+        const val HANDSHAKE_TIMEOUT_MS = 40_000
         const val KEEPALIVE_INTERVAL_S = 15
         const val PTY_TERM = "xterm-256color"
         const val LANG = "C.UTF-8"

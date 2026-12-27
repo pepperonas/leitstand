@@ -13,7 +13,10 @@ import java.util.concurrent.TimeoutException
 /** Everything [SshClient] and [Connection] throw. UI code only has to handle these five cases. */
 sealed class SshError(message: String, cause: Throwable? = null) : Exception(message, cause) {
     /** No answer in time: TCP connect, handshake, or a command ran past its limit. */
-    class Timeout(cause: Throwable? = null) : SshError("Timed out", cause)
+    open class Timeout(cause: Throwable? = null) : SshError("Timed out", cause)
+
+    /** The machine took the TCP connection but its SSH server said nothing in time: awake, but too busy. */
+    class Slow(cause: Throwable? = null) : Timeout(cause)
 
     /** Connection refused, no route, unknown host name. [host] is null when the caller did not say. */
     class Unreachable(val host: String?, cause: Throwable? = null) :

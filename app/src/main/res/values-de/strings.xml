@@ -32,6 +32,7 @@
     <string name="host_delete_body">„%1$s“ wird aus der Liste entfernt. Der vertraute Hostschlüssel bleibt gespeichert.</string>
 
     <string name="error_timeout">%1$s antwortet nicht (Zeitüberschreitung). Ist der Rechner wach und das Netz (z. B. Tailscale) an?</string>
+    <string name="error_slow">%1$s ist an, antwortet aber zu langsam, vermutlich ist der Rechner gerade stark ausgelastet. Versuch es gleich noch einmal.</string>
     <string name="error_unreachable">%1$s ist nicht erreichbar. Prüfe Adresse und Netzwerk.</string>
     <string name="error_auth_failed">Der Server hat den Schlüssel abgelehnt. Steht seine öffentliche Zeile in ~/.ssh/authorized_keys?</string>
     <string name="error_host_key_rejected">Der Hostschlüssel wurde abgelehnt.</string>

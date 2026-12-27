@@ -20,6 +20,7 @@ class ConnectErrorsTest {
 
     @Test fun everySshErrorHasItsOwnText() {
         assertEquals(R.string.error_timeout, id(SshError.Timeout()))
+        assertEquals(R.string.error_slow, id(SshError.Slow()))
         assertEquals(R.string.error_unreachable, id(SshError.Unreachable("mac")))
         assertEquals(R.string.error_auth_failed, id(SshError.AuthFailed()))
         assertEquals(R.string.error_host_key_rejected, id(SshError.HostKeyRejected(HostKeyDecision.Trusted)))

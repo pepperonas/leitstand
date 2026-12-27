@@ -37,6 +37,7 @@
 
     <!-- Connect errors -->
     <string name="error_timeout">%1$s does not answer (timeout). Is the machine awake and the network (e.g. Tailscale) on?</string>
+    <string name="error_slow">%1$s is on but answers too slowly, it is probably very busy. Try again in a moment.</string>
     <string name="error_unreachable">Cannot reach %1$s. Check the address and the network.</string>
     <string name="error_auth_failed">The server refused the key. Is its public line in ~/.ssh/authorized_keys?</string>
     <string name="error_host_key_rejected">The host key was rejected.</string>

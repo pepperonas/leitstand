@@ -13,6 +13,7 @@ fun connectErrorText(e: Throwable, host: String): UiText {
     if (chain.any { it is UserNotAuthenticatedException }) return UiText(R.string.error_key_locked)
     if (chain.any { it is KeyPermanentlyInvalidatedException }) return UiText(R.string.error_key_invalidated)
     return when (val err = e.toSshError(host)) {
+        is SshError.Slow -> UiText(R.string.error_slow, host)
         is SshError.Timeout -> UiText(R.string.error_timeout, host)
         is SshError.Unreachable -> UiText(R.string.error_unreachable, host)
         is SshError.AuthFailed -> UiText(R.string.error_auth_failed)

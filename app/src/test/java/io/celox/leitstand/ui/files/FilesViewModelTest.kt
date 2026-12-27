@@ -93,6 +93,16 @@ class FilesViewModelTest {
         assertTrue((vm.ui.value.dir as DirState.Failed).error is RemoteFileError.NoAccess)
     }
 
+    @Test fun aFailedConnectionStillNamesTheHost() {
+        val vm = vm(object : FilesOpener {
+            override suspend fun open(hostId: Long, onHostKey: suspend (String, io.celox.leitstand.ssh.HostKeyDecision) -> Boolean): OpenedFiles =
+                throw SshError.Slow()
+            override suspend fun label(hostId: Long) = "studio"
+        })
+        idleUntil("connect error") { vm.ui.value.connectError != null }
+        assertEquals("studio", vm.ui.value.hostLabel)
+    }
+
     @Test fun aFailedConnectionIsReportedAndRetryConnectsAgain() {
         var attempts = 0
         val vm = vm(FilesOpener { _, _ ->

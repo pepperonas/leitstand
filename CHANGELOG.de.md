@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.29.2] - 2026-12-27
+
+- **Mehr Geduld mit einem ausgelasteten Rechner:** Ist ein Rechner an, antwortet aber langsam, wartet die App jetzt bis zu 40 statt 10 Sekunden. Auf einem Mac unter hoher Last brauchte die erste Antwort des SSH-Servers bis zu 19 Sekunden. Ein ausgeschalteter Rechner wird weiterhin nach 10 Sekunden gemeldet.
+- Dauert es noch länger, sagt die Meldung, dass der Rechner an und vermutlich stark ausgelastet ist, statt zu fragen, ob er wach ist. Im Dateibrowser nennt die Meldung den Rechner wieder beim Namen.
+
 ## [0.29.1] - 2026-12-27
 
 - Eine böswillig gebaute Shell-Datei kann das Handy nicht mehr mit dem Einfärben beschäftigen: Das Vorausschauen ist begrenzt, sehr lange Zeilen bleiben auch in „Änderungen“ ohne Farben, und beim Schließen einer Datei endet die Arbeit daran.
