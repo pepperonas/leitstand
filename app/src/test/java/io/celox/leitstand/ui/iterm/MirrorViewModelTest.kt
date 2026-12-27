@@ -16,6 +16,7 @@ import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.FrameAnsi
 import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.PromptDrafts
+import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.images.AttachmentKind
 import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImagePrepareError
@@ -355,6 +356,40 @@ class MirrorViewModelTest {
             requests().filter { it.getString("op") == "send" }.map { it.getString("text") },
         )
         assertEquals(true, promptOk)
+    }
+
+    /** The input box of Claude Code 2.1.358 as it was on screen: suggestion and typed text differ only in the cursor. */
+    private fun promptFrame(text: String, cursorX: Int): String {
+        val rule = "─".repeat(60)
+        return """{"op":"frame","id":"$tabId","cols":80,"rows":24,"cursor":[$cursorX,2],"lines":[[{"t":"⏺ Done."}],[{"t":"$rule"}],[{"t":"❯ $text"}],[{"t":"$rule"}],[{"t":"  ⏵⏵ auto mode on"}]]}"""
+    }
+
+    @Test fun enterTakesClaudesSuggestionOverAndSendsItInOneWrite() {
+        val vm = connected()
+        remote(tabsJson("done"))
+        remote(promptFrame("fix add() in calc.py", cursorX = 2))
+        idleUntil("suggestion") { vm.suggestedPrompt.value == "fix add() in calc.py" }
+        vm.type(AgentKey.Enter.text)
+        idleUntil("sent") { sentTexts().isNotEmpty() }
+        assertEquals(listOf("\u001b[C\r"), sentTexts())
+    }
+
+    @Test fun enterStaysPlainOnTypedTextAndOutsideClaude() {
+        val vm = connected()
+        remote(tabsJson("done"))
+        remote(promptFrame("fix add() in calc.py", cursorX = 2))
+        idleUntil("suggestion") { vm.suggestedPrompt.value != null }
+        remote(promptFrame("fix add() in calc.py", cursorX = 22))
+        idleUntil("typed text") { vm.suggestedPrompt.value == null }
+        vm.type(AgentKey.Enter.text)
+        idleUntil("first") { sentTexts().size == 1 }
+        remote(tabsJson("done").replace("\"tool\":\"claude\"", "\"tool\":\"shell\""))
+        idleUntil("shell") { vm.ui.value.tool == Tool.Shell && registry.bridge(host.id)?.state?.value.let { it is BridgeState.Ready && it.tabs[0].tool == Tool.Shell } }
+        remote(promptFrame("rm -r build", cursorX = 2))
+        idleUntil("suggestion in a shell") { vm.suggestedPrompt.value == "rm -r build" }
+        vm.type(AgentKey.Enter.text)
+        idleUntil("second") { sentTexts().size == 2 }
+        assertEquals(listOf("\r", "\r"), sentTexts())
     }
 
     @Test fun failedSendsReportFalseAndShowAMessage() {

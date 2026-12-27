@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.29.3] - 2026-12-27
+
+- **Enter schickt den Vorschlag von Claude Code ab:** Schlägt Claude Code in seiner Eingabezeile einen Prompt vor, übernimmt die Enter-Taste in der Tastenleiste ihn und sendet ihn ab. Claude Code selbst ignoriert Enter dort seit 2.1.136. Tab holt den Vorschlag weiterhin zum Bearbeiten ins Prompt-Feld, und in einer normalen Shell führt Enter nie einen Vorschlag aus.
+
 ## [0.29.2] - 2026-12-27
 
 - **Mehr Geduld mit einem ausgelasteten Rechner:** Ist ein Rechner an, antwortet aber langsam, wartet die App jetzt bis zu 40 statt 10 Sekunden. Auf einem Mac unter hoher Last brauchte die erste Antwort des SSH-Servers bis zu 19 Sekunden. Ein ausgeschalteter Rechner wird weiterhin nach 10 Sekunden gemeldet.

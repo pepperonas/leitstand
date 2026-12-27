@@ -471,8 +471,16 @@ class MirrorViewModel(
     /** Types [text] into the tab (agent keys, keyboard); a failure shows a snackbar. */
     fun type(text: String) {
         closeHistory()
-        if (text.isNotEmpty()) input.trySend(Typed(text, null))
+        if (text.isNotEmpty()) input.trySend(Typed(if (text == ENTER) enterKeys() else text, null))
     }
+
+    /**
+     * Enter alone does nothing while Claude Code shows a suggested prompt (since 2.1.136): → takes it
+     * over first, and both work in one write. Only for Claude: in a shell Enter must never run a
+     * suggestion. On typed text → at the end changes nothing.
+     */
+    private fun enterKeys(): String =
+        if (_ui.value.tool == Tool.Claude && _suggestedPrompt.value != null) ACCEPT_SUGGESTION + ENTER else ENTER
 
     /** Like [type], but says whether it reached the helper (the prompt field keeps its text otherwise). */
     suspend fun send(text: String): Boolean {
@@ -904,6 +912,10 @@ class MirrorViewModel(
     }
 
     companion object {
+        private const val ENTER = "\r"
+        /** →, which takes Claude Code's suggested prompt into its input. */
+        private const val ACCEPT_SUGGESTION = "\u001b[C"
+
         fun factory(c: AppContainer) = viewModelFactory {
             initializer {
                 val args = createSavedStateHandle()

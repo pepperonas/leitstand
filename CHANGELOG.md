@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.29.3] - 2026-12-27
+
+- **Enter sends Claude Code's suggestion:** when Claude Code suggests a prompt in its input line, the Enter key in the key bar takes it over and sends it. Claude Code itself ignores Enter there since 2.1.136. Tab still copies the suggestion into the prompt field for editing, and in a normal shell Enter never runs a suggestion.
+
 ## [0.29.2] - 2026-12-27
 
 - **More patience with a busy computer:** when a computer is on but slow to answer, the app now waits up to 40 seconds instead of 10. On a Mac under heavy load the first answer of the SSH server took up to 19 seconds. A computer that is off is still reported after 10 seconds.
