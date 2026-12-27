@@ -20,7 +20,9 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# Playwright's headless shell starts and quits in a fraction of the time; the installed Chrome is the fallback.
+SHELLS = sorted(pathlib.Path.home().glob("Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
+CHROME = str(SHELLS[-1]) if SHELLS else "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 DRAWABLE = ROOT / "app/src/main/res/drawable"
 
 # Control-room palette (from app/src/main/java/io/celox/leitstand/ui/theme/Color.kt)
@@ -456,16 +458,25 @@ def stat_icon():
 
 # --------------------------------------------------------------------------- rendering
 
+PNG_END = b"IEND\xaeB`\x82"
+
+
 def render(svg, w, h, out_png, transparent=False):
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         page = pathlib.Path(d) / "a.html"
         bg = "transparent" if transparent else NIGHT
         page.write_text(f'<html><body style="margin:0;background:{bg};overflow:hidden">{svg}</body></html>')
         cmd = [CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-               f"--window-size={w},{h}", f"--screenshot={out_png}"]
+               f"--window-size={w},{h}", f"--screenshot={out_png}",
+               f"--user-data-dir={d}/profile"]  # never the profile of a running browser
         if transparent:
             cmd.append("--default-background-color=00000000")
-        subprocess.run(cmd + [f"file://{page}"], check=True, capture_output=True)
+        done = subprocess.run(cmd + [f"file://{page}"], capture_output=True)
+        # On a busy Mac Chrome writes the picture and is then killed by its own watchdog while quitting
+        # (exit code 2). What counts is a complete picture of the right size.
+        out = pathlib.Path(out_png)
+        if done.returncode and not (out.exists() and out.read_bytes().endswith(PNG_END) and png_size(out) == (w, h)):
+            sys.exit(f"Chrome failed ({done.returncode}): " + done.stderr.decode(errors="replace")[-800:])
 
 
 def webp(svg, w, h, out, quality=82, scale_to=None):
@@ -502,7 +513,7 @@ def check():
 
 SCREEN_SRC = ROOT / "app/build/screenshots"
 SCREEN_DIR = ROOT / "docs/screenshots"
-SCREENS = ["hosts", "usage", "mirror", "history", "launch", "changes", "files", "markdown", "recap", "refs", "pictures"]
+SCREENS = ["hosts", "usage", "mirror", "history", "launch", "changes", "files", "markdown", "recap", "refs", "pictures", "code"]
 OVERVIEW = ["hosts", "mirror", "launch"]
 
 
@@ -539,7 +550,7 @@ def screens():
 
 
 SITE_DIR = ROOT / "website/assets"
-GALLERY = [("hosts", "top"), ("usage", "top"), ("mirror", "bottom"), ("history", "bottom"), ("launch", "bottom"), ("changes", "top"), ("files", "top"), ("markdown", "top")]
+GALLERY = [("hosts", "top"), ("usage", "top"), ("mirror", "bottom"), ("history", "bottom"), ("launch", "bottom"), ("changes", "top"), ("files", "top"), ("code", "top"), ("markdown", "top"), ("refs", "bottom"), ("recap", "top")]
 
 
 def webp_jpg(svg, w, h, base, quality=82):

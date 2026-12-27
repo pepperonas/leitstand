@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 19,
+ "asset_version": 20,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -223,8 +223,9 @@
    "Live in front, frugal behind: tabs every 0.5 s and resources every 1–2 s while you look, tabs every 3 s and no probes in the background",
    "iTerm2 tabs of a Mac, or tmux windows of a Linux server, with official tool logos, title, folder and state (waiting, running, done); waiting tabs first, with a counter",
    "Background notifications when an agent waits or finishes, showing its question and choices; answer with a number, Enter or text right from the notification",
-   "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), Tab-to-editor adoption for suggested prompts, quick tab switcher and a prompt field for long, dictated prompts",
+   "Mirror of a tab with a key bar (Enter, Esc, Tab, Shift+Tab, Ctrl+C, arrows), suggested prompts taken into the prompt field with Tab or, in Claude Code, sent with Enter, quick tab switcher and a prompt field for long, dictated prompts",
    "Changes view: uncommitted changes, new files and recent commits of the tab's project, read-only over SSH",
+   "File browser over SFTP: Markdown, PDF, images and text in the app, code with line numbers and syntax colours for about 40 languages and formats, sharing, saving and uploads",
    "Own prompt shortcuts at the front of the mirror's key bar",
    "Home-screen widget and Quick Settings tile with the number of waiting and working agents",
    "Auto format wraps the Mac terminal's lines to the phone in a readable font, without sideways panning, and keeps the desktop window unchanged",
@@ -323,11 +324,11 @@
      "fr": "Refléter et répondre"
     },
     "p": {
-     "en": "A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.",
-     "de": "Der Bildschirm eines Tabs auf dem Handy, mit Tasten für Enter, Esc, Tab, ⇧Tab, Strg+C und die Pfeile, und einem Feld für lange Prompts, die du diktieren kannst. Schlägt Shell oder Agent einen Prompt vor, holt Tab ihn zum Ergänzen oder Senden ins Eingabefeld. Eigene Kurzbefehle stehen vorn in der Tastenleiste: ein Tipp schickt „Lass die Tests laufen“ oder /compact.",
-     "es": "La pantalla de una pestaña en tu móvil, con teclas para Enter, Esc, Tab, ⇧Tab, Ctrl+C y las flechas, y un campo para prompts largos que puedes dictar. Si el shell o el agente sugiere un prompt, Tab lo copia al campo para editarlo o enviarlo. Tus propios atajos están al principio de la barra de teclas: un toque envía «Ejecuta los tests» o /compact.",
-     "it": "Lo schermo di una scheda sul telefono, con tasti per Invio, Esc, Tab, ⇧Tab, Ctrl+C e le frecce, e un campo per prompt lunghi che puoi dettare. Quando shell o agente suggeriscono un prompt, Tab lo copia nel campo per modificarlo o inviarlo. Le tue scorciatoie stanno all'inizio della barra dei tasti: un tocco invia «Esegui i test» o /compact.",
-     "fr": "L'écran d'un onglet sur votre téléphone, avec des touches pour Entrée, Échap, Tab, ⇧Tab, Ctrl+C et les flèches, et un champ pour les longs prompts que vous pouvez dicter. Si le shell ou l'agent suggère un prompt, Tab le copie dans le champ pour le compléter ou l'envoyer. Vos propres raccourcis sont en tête de la barre de touches : un appui envoie « Lance les tests » ou /compact."
+     "en": "A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send; in Claude Code, Enter sends it at once. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.",
+     "de": "Der Bildschirm eines Tabs auf dem Handy, mit Tasten für Enter, Esc, Tab, ⇧Tab, Strg+C und die Pfeile, und einem Feld für lange Prompts, die du diktieren kannst. Schlägt Shell oder Agent einen Prompt vor, holt Tab ihn zum Ergänzen oder Senden ins Eingabefeld; bei Claude Code schickt Enter ihn sofort ab. Eigene Kurzbefehle stehen vorn in der Tastenleiste: ein Tipp schickt „Lass die Tests laufen“ oder /compact.",
+     "es": "La pantalla de una pestaña en tu móvil, con teclas para Enter, Esc, Tab, ⇧Tab, Ctrl+C y las flechas, y un campo para prompts largos que puedes dictar. Si el shell o el agente sugiere un prompt, Tab lo copia al campo para editarlo o enviarlo; en Claude Code, Enter lo envía al momento. Tus propios atajos están al principio de la barra de teclas: un toque envía «Ejecuta los tests» o /compact.",
+     "it": "Lo schermo di una scheda sul telefono, con tasti per Invio, Esc, Tab, ⇧Tab, Ctrl+C e le frecce, e un campo per prompt lunghi che puoi dettare. Quando shell o agente suggeriscono un prompt, Tab lo copia nel campo per modificarlo o inviarlo; in Claude Code, Invio lo invia subito. Le tue scorciatoie stanno all'inizio della barra dei tasti: un tocco invia «Esegui i test» o /compact.",
+     "fr": "L'écran d'un onglet sur votre téléphone, avec des touches pour Entrée, Échap, Tab, ⇧Tab, Ctrl+C et les flèches, et un champ pour les longs prompts que vous pouvez dicter. Si le shell ou l'agent suggère un prompt, Tab le copie dans le champ pour le compléter ou l'envoyer ; dans Claude Code, Entrée l'envoie aussitôt. Vos propres raccourcis sont en tête de la barre de touches : un appui envoie « Lance les tests » ou /compact."
     }
    },
    {
@@ -451,11 +452,11 @@
      "fr": "Fichiers dans les deux sens"
     },
     "p": {
-     "en": "Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.",
-     "de": "Blättere über SFTP durch die Ordner des Rechners. Markdown, PDF, Bilder und Text öffnet die App selbst; jede Datei lässt sich teilen, speichern oder anderswo öffnen, und Dateien vom Handy lädst du in den offenen Ordner hoch.",
-     "es": "Recorre las carpetas de la máquina por SFTP. Markdown, PDF, imágenes y texto se abren en la app; cualquier archivo se puede compartir, guardar o abrir en otra app, y los archivos del móvil se suben a la carpeta abierta.",
-     "it": "Sfoglia le cartelle della macchina via SFTP. Markdown, PDF, immagini e testo si aprono nell'app; ogni file si può condividere, salvare o aprire altrove, e i file del telefono si caricano nella cartella aperta.",
-     "fr": "Parcourez les dossiers de la machine par SFTP. Markdown, PDF, images et texte s'ouvrent dans l'app ; tout fichier peut être partagé, enregistré ou ouvert ailleurs, et les fichiers du téléphone s'envoient dans le dossier ouvert."
+     "en": "Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app, code with line numbers and syntax colours for about 40 languages and formats; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.",
+     "de": "Blättere über SFTP durch die Ordner des Rechners. Markdown, PDF, Bilder und Text öffnet die App selbst, Code mit Zeilennummern und Syntaxfarben für rund 40 Sprachen und Formate; jede Datei lässt sich teilen, speichern oder anderswo öffnen, und Dateien vom Handy lädst du in den offenen Ordner hoch.",
+     "es": "Recorre las carpetas de la máquina por SFTP. Markdown, PDF, imágenes y texto se abren en la app, el código con números de línea y colores de sintaxis para unos 40 lenguajes y formatos; cualquier archivo se puede compartir, guardar o abrir en otra app, y los archivos del móvil se suben a la carpeta abierta.",
+     "it": "Sfoglia le cartelle della macchina via SFTP. Markdown, PDF, immagini e testo si aprono nell'app, il codice con numeri di riga e colori della sintassi per circa 40 linguaggi e formati; ogni file si può condividere, salvare o aprire altrove, e i file del telefono si caricano nella cartella aperta.",
+     "fr": "Parcourez les dossiers de la machine par SFTP. Markdown, PDF, images et texte s'ouvrent dans l'app, le code avec numéros de ligne et coloration syntaxique pour une quarantaine de langages et formats ; tout fichier peut être partagé, enregistré ou ouvert ailleurs, et les fichiers du téléphone s'envoient dans le dossier ouvert."
     }
    },
    {
@@ -636,6 +637,23 @@
     }
    },
    {
+    "id": "code",
+    "t": {
+     "en": "Code like in an editor",
+     "de": "Code wie im Editor",
+     "es": "Código como en un editor",
+     "it": "Codice come in un editor",
+     "fr": "Du code comme dans un éditeur"
+    },
+    "p": {
+     "en": "A source file with line numbers, syntax colours and its own indentation. It scrolls sideways, or one button wraps the long lines.",
+     "de": "Eine Quelltext-Datei mit Zeilennummern, Syntaxfarben und ihrer Einrückung. Sie lässt sich seitlich schieben, oder ein Knopf bricht lange Zeilen um.",
+     "es": "Un archivo de código con números de línea, colores de sintaxis y su sangría. Se desplaza de lado, o un botón ajusta las líneas largas.",
+     "it": "Un file sorgente con numeri di riga, colori della sintassi e il suo rientro. Scorre di lato, oppure un pulsante manda a capo le righe lunghe.",
+     "fr": "Un fichier source avec numéros de ligne, coloration syntaxique et son indentation. Il défile latéralement, ou un bouton replie les longues lignes."
+    }
+   },
+   {
     "id": "markdown",
     "t": {
      "en": "Markdown, rendered",
@@ -650,6 +668,40 @@
      "es": "Un README en el visor integrado: títulos, listas, código y tablas, dibujados por la app sin navegador.",
      "it": "Un README nel visualizzatore integrato: titoli, elenchi, codice e tabelle, disegnati dall'app senza browser.",
      "fr": "Un README dans la visionneuse intégrée : titres, listes, code et tableaux, dessinés par l'app sans navigateur."
+    }
+   },
+   {
+    "id": "refs",
+    "t": {
+     "en": "What the session mentions",
+     "de": "Was die Sitzung nennt",
+     "es": "Lo que menciona la sesión",
+     "it": "Ciò che la sessione cita",
+     "fr": "Ce que la session mentionne"
+    },
+    "p": {
+     "en": "Folders, files and links are underlined in the text; the list shows them all, newest first. A tap opens one.",
+     "de": "Ordner, Dateien und Links sind im Text unterstrichen; die Liste zeigt alle, die neuesten zuerst. Ein Tipp öffnet sie.",
+     "es": "Carpetas, archivos y enlaces aparecen subrayados en el texto; la lista los muestra todos, los más recientes primero. Un toque los abre.",
+     "it": "Cartelle, file e link sono sottolineati nel testo; la lista li mostra tutti, dal più recente. Un tocco li apre.",
+     "fr": "Dossiers, fichiers et liens sont soulignés dans le texte ; la liste les montre tous, du plus récent au plus ancien. Un appui les ouvre."
+    }
+   },
+   {
+    "id": "recap",
+    "t": {
+     "en": "Summary and next step",
+     "de": "Zusammenfassung und nächster Schritt",
+     "es": "Resumen y siguiente paso",
+     "it": "Riepilogo e prossimo passo",
+     "fr": "Résumé et prochaine étape"
+    },
+    "p": {
+     "en": "What is done, what is open and a suggested next prompt to copy.",
+     "de": "Was erledigt ist, was offen ist und ein Vorschlag für den nächsten Prompt zum Kopieren.",
+     "es": "Qué está hecho, qué queda pendiente y una propuesta de prompt siguiente para copiar.",
+     "it": "Cosa è fatto, cosa resta aperto e una proposta di prompt successivo da copiare.",
+     "fr": "Ce qui est fait, ce qui reste ouvert et une proposition de prochain prompt à copier."
     }
    }
   ],
@@ -902,6 +954,22 @@
      "fr": "Ouvrez la question en attente de Codex, choisissez avec les flèches et confirmez avec Entrée. Touchez / pour accéder à /plan ou à /btw dans Claude Code. Retrouvez les questions et erreurs dans l’historique. Les alertes pour les questions en attente nécessitent la version 0.10.0 ou ultérieure du service.",
      "it": "Apri la domanda in attesa di Codex, scegli con le frecce e conferma con Invio. Tocca / per accedere a /plan o a /btw in Claude Code. Nella cronologia trovi domande ed errori. Per gli avvisi sulle domande in attesa serve il servizio 0.10.0 o successivo.",
      "es": "Abre la pregunta pendiente de Codex, elige con las flechas y confirma con Intro. Toca / para ver comandos como /plan o /btw en Claude Code. Busca preguntas y errores en el historial. Para recibir avisos de preguntas pendientes necesitas el servicio 0.10.0 o posterior."
+    }
+   },
+   {
+    "q": {
+     "en": "The connection takes long. What is wrong?",
+     "de": "Das Verbinden dauert lange. Woran liegt das?",
+     "es": "La conexión tarda mucho. ¿Qué pasa?",
+     "it": "La connessione è lenta. Perché?",
+     "fr": "La connexion est longue. Pourquoi ?"
+    },
+    "a": {
+     "en": "Usually the computer is busy, for example with a large build. Leitstand reports a computer that is off or out of reach after 10 seconds. If it is on but slow to answer, the app waits up to 40 seconds and then says so.",
+     "de": "Meist ist der Rechner ausgelastet, etwa durch einen großen Build. Ist er aus oder nicht erreichbar, meldet Leitstand das nach 10 Sekunden. Ist er an, antwortet aber langsam, wartet die App bis zu 40 Sekunden und sagt es dir danach.",
+     "es": "Lo habitual es que el ordenador esté ocupado, por ejemplo con una compilación grande. Si está apagado o fuera de alcance, Leitstand avisa a los 10 segundos. Si está encendido pero responde despacio, la app espera hasta 40 segundos y luego te lo dice.",
+     "it": "Di solito il computer è occupato, per esempio con una build pesante. Se è spento o non raggiungibile, Leitstand lo segnala dopo 10 secondi. Se è acceso ma risponde lentamente, l'app aspetta fino a 40 secondi e poi te lo dice.",
+     "fr": "Le plus souvent, l'ordinateur est occupé, par exemple par une grosse compilation. S'il est éteint ou injoignable, Leitstand le signale au bout de 10 secondes. S'il est allumé mais lent à répondre, l'app attend jusqu'à 40 secondes, puis vous le dit."
     }
    }
   ],

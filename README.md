@@ -66,6 +66,7 @@ or Antigravity.
     <td><img src="docs/screenshots/en-recap.webp" alt="Summary of a session with what is done, what is open and a suggested next prompt" width="160"></td>
     <td><img src="docs/screenshots/en-refs.webp" alt="A session with underlined folder, file and link, and the list of everything it mentions" width="160"></td>
     <td><img src="docs/screenshots/en-pictures.webp" alt="A folder of pictures from a session as a grid" width="160"></td>
+    <td><img src="docs/screenshots/en-code.webp" alt="A TypeScript file with line numbers and syntax colours" width="160"></td>
   </tr>
 </table>
 
@@ -145,7 +146,8 @@ SHA-256 is
   rewrites rough or dictated drafts using the full session transcript, queued attachments and
   workspace git context via the host's signed-in CLI (`claude`, `codex` or `agy`), with one-tap
   Undo. When the shell or agent suggests a prompt on screen, `Tab` lights
-  up and copies it straight into the prompt field so you can edit or send it. The ⋮ menu holds the summary, the
+  up and copies it straight into the prompt field so you can edit or send it; with Claude Code, `Enter`
+  takes the suggestion over and sends it at once. The ⋮ menu holds the summary, the
   list of pictures, files and links, the changes view, renaming the tab, its colour, the usage limits and, at the bottom, Auto format (on by default). With Auto format the phone wraps the lines to its own width, readable and without sideways panning; pinch to change the font size. Turned off, it shows the real terminal, which you zoom and pan. The desktop window keeps its size.
 - **Shortcuts.** Prompts you send often ("Run the tests", `/compact`) as buttons at the front of the
   key bar. A tap sends at once or puts the text into the prompt field, per shortcut; long-press to
@@ -176,7 +178,8 @@ SHA-256 is
 - **Files.** The folder icon on the host card opens the machine's files over SFTP (the same SSH
   connection). Sort folders and files by name or modification date (ascending or descending), filter
   live by name, or search across subfolders. The app shows Markdown, PDF, images and text itself,
-  code with line numbers and syntax colours;
+  code with line numbers and syntax colours for about 40 languages and formats. Code keeps its
+  indentation and scrolls sideways, or wraps at the touch of a button; JSON on one line is laid out;
   any file can be shared, saved or opened in another app. A folder with pictures can be shown as a grid, and
   the viewer swipes from one picture to the next. Every entry has an icon for its type
   (code, data, documents, tables, media, archives, keys and secrets …). "Upload" puts files from
@@ -276,6 +279,8 @@ Covered by unit tests, but not yet tried on a phone or against a real iTerm2:
   try to start programs through their settings),
 - the summary sheet, and opening pictures, files, links and `[Image #20]` from a session (finding them
   and the helper's side were tried on real sessions on a Mac),
+- the code view, and `Enter` on a suggestion of Claude Code (the key sequence was tried on a real
+  Claude Code session on a Mac),
 - **Fire** over a full hour,
 - Linux servers with tmux (the helper is tested against a real tmux, its install on Linux not yet).
 
@@ -285,6 +290,8 @@ Limits:
 
 - The Mac has to be awake, and iTerm2 and the helper have to run. On Linux it takes `tmux` and the
   helper, but no background service: it runs only while the app is connected.
+- A computer that is off is reported after 10 seconds. One that is on but busy gets up to 40 seconds
+  to answer; after that the app says that it is probably under heavy load.
 - tmux does not report screen changes by itself; the helper looks every 250 ms.
 - Widget and tile show what Leitstand is watching right now. In the background the connections
   stay open for up to 30 minutes while an agent runs; after that they read "Not watching".

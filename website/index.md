@@ -19,7 +19,7 @@ Files in the current release:
 ## Features
 
 - **Every tab at a glance** — See which iTerm2 tabs on Mac or tmux windows on Linux need a reply. Tap the CPU, RAM and disk bars for live charts. Tap the chart for network speeds, swap and peak usage.
-- **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.
+- **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send; in Claude Code, Enter sends it at once. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.
 - **Where does it stand, and what next?** — One tap sums up a session in plain words: what is done, what is open and how solid it is, with up to three suggestions for the next prompt to copy. An AI CLI you are signed in to on your computer writes it.
 - **Open what the agent mentions** — “The pictures are in …/shots”: tap the line and see them as a grid, then swipe through. Files open in the viewer, links in the browser, and pasted images like [Image #20] in Claude Code open too. A list shows everything the session mentions.
 - **Answer without opening the app** — When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.
@@ -27,7 +27,7 @@ Files in the current release:
 - **What did the agent change?** — From the mirror, one button shows the tab's project: uncommitted changes and new files with line numbers, syntax colours and the changed words marked, and whether the branch is pushed, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.
 - **Start agents** — Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.
 - **Send images, files and voice** — Attach photos, any file or a voice recording made in the app to a prompt, or share images into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.
-- **Files back and forth** — Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.
+- **Files back and forth** — Browse the machine's folders over SFTP. Markdown, PDF, images and text open in the app, code with line numbers and syntax colours for about 40 languages and formats; any file can be shared, saved or opened elsewhere, and files from the phone upload into the open folder.
 - **A real SSH terminal** — A full terminal (termlib on libvterm) over SSH to any machine with an SSH server. Keys made in the app or imported; a changed host key is refused with both fingerprints.
 - **Nothing in between** — No account, no ads, no analytics. Private keys stay on the phone, sealed under a key in the Android Keystore that cannot be exported. The helper on the Mac listens on a Unix socket, never on a network port. If you like, a fingerprint locks the app.
 
@@ -48,7 +48,10 @@ Counted from the source code, updated with every change:
 - **Start an agent** — Claude Code, Codex or Antigravity in a project folder on the Mac, or a plain tab. ([image](https://leitstand.celox.io/assets/gallery/launch.jpg))
 - **What changed** — The agent's work in the project: changed and new files, a coloured diff and the recent commits. ([image](https://leitstand.celox.io/assets/gallery/changes.jpg))
 - **The Mac's files** — A project folder over SFTP: folders first, then files with size and date, and an Upload button for files from the phone. ([image](https://leitstand.celox.io/assets/gallery/files.jpg))
+- **Code like in an editor** — A source file with line numbers, syntax colours and its own indentation. It scrolls sideways, or one button wraps the long lines. ([image](https://leitstand.celox.io/assets/gallery/code.jpg))
 - **Markdown, rendered** — A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser. ([image](https://leitstand.celox.io/assets/gallery/markdown.jpg))
+- **What the session mentions** — Folders, files and links are underlined in the text; the list shows them all, newest first. A tap opens one. ([image](https://leitstand.celox.io/assets/gallery/refs.jpg))
+- **Summary and next step** — What is done, what is open and a suggested next prompt to copy. ([image](https://leitstand.celox.io/assets/gallery/recap.jpg))
 
 ## Install
 
@@ -83,6 +86,8 @@ Counted from the source code, updated with every change:
 **How do I know the file is genuine?** Compare the SHA-256 above with the file you downloaded, and the signing certificate with `apksigner verify --print-certs`. Every release uses the same certificate.
 
 **How do I answer a question in the terminal?** Open a queued Codex question, choose with the arrows and confirm with Enter. Tap / for commands such as /plan or Claude Code’s /btw. Jump to questions and errors in history. Update the helper to 0.10.0 or later for queued question alerts.
+
+**The connection takes long. What is wrong?** Usually the computer is busy, for example with a large build. Leitstand reports a computer that is off or out of reach after 10 seconds. If it is on but slow to answer, the app waits up to 40 seconds and then says so.
 
 ## Limits
 

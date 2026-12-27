@@ -99,6 +99,10 @@ Aktuell `sshd-core 2.20.1` (stabil) bzw. `3.0.0-M7` (Milestone); `sshd-core` + `
 - Provider-Austausch beim App-Start, mit Test (`removeProvider`/`insertProviderAt`, dann Ed25519-Handshake).
 - Host-Key-Prüfung: im Spike `PromiscuousVerifier`; produktiv ein eigener `HostKeyVerifier` (Review-Punkt 1).
 - Connect-Timeout 10 s ist gesetzt (`connectTimeout`), Review-Punkt 2 ist in Phase 1 mit Test zu pinnen.
+  Seit 0.29.2 gilt das nur für den Verbindungsaufbau (TCP). Der SSH-Handshake danach darf 40 s dauern
+  (`HANDSHAKE_TIMEOUT_MS`): Auf einem stark ausgelasteten Mac kam die erste Zeile des SSH-Servers erst
+  nach 3 bis 19 s, über die lokale Adresse dagegen in unter 1 s. Reißt auch diese Frist, meldet die
+  App `SshError.Slow` („an, aber ausgelastet“) statt „nicht erreichbar“.
 - Shell: PTY mit `xterm-256color` und UTF-8-Locale selbst anfordern (Review-Punkt 3).
 
 ## Status-Quellen (Task 0.3, 2026-12-06)

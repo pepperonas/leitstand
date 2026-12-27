@@ -66,6 +66,7 @@ mit Claude Code, Codex oder Antigravity öffnen.
     <td><img src="docs/screenshots/de-recap.webp" alt="Stand einer Sitzung: was erledigt und offen ist, dazu ein Vorschlag für den nächsten Prompt" width="160"></td>
     <td><img src="docs/screenshots/de-refs.webp" alt="Eine Sitzung mit unterstrichenem Ordner, Datei und Link und der Liste von allem, was sie nennt" width="160"></td>
     <td><img src="docs/screenshots/de-pictures.webp" alt="Ein Ordner mit Bildern aus einer Sitzung als Kacheln" width="160"></td>
+    <td><img src="docs/screenshots/de-code.webp" alt="Eine TypeScript-Datei mit Zeilennummern und Syntaxfarben" width="160"></td>
   </tr>
 </table>
 
@@ -152,7 +153,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   angehängter Dateien und des Git-/Projekt-Kontexts über ein auf dem Host angemeldetes CLI
   (`claude`, `codex` oder `agy`) – mit „Rückgängig“ per Fingertipp. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
-  oder Abschicken. Im ⋮-Menü liegen die Zusammenfassung, die Liste der Bilder,
+  oder Abschicken; bei Claude Code übernimmt `Enter` den Vorschlag und schickt ihn sofort ab. Im ⋮-Menü liegen die Zusammenfassung, die Liste der Bilder,
   Dateien und Links, die Änderungen, Umbenennen des Tabs, seine Farbe, die Kontingente und ganz unten das Auto-Format (standardmäßig an). Mit Auto-Format bricht das Handy die Zeilen auf seine Breite um, lesbar und ohne seitliches Verschieben; mit zwei Fingern änderst du die Schriftgröße. Ausgeschaltet siehst du das echte Terminal, das du zoomst und verschiebst. Das Desktopfenster behält seine Größe.
 - **Kurzbefehle.** Eigene Prompts, die du oft schickst („Lass die Tests laufen“, `/compact`), als
   Knöpfe vorn in der Tastenleiste. Antippen schickt sie sofort ab oder legt sie ins Eingabefeld,
@@ -185,7 +186,9 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Dateien.** Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP
   (dieselbe SSH-Verbindung). Ordner und Dateien lassen sich nach Name oder Änderungsdatum auf- und
   absteigend sortieren, sofort nach Namen filtern oder auch in Unterordnern durchsuchen. Markdown,
-  PDF, Bilder und Text zeigt die App selbst an, Code mit Zeilennummern und Syntaxfarben; jede Datei
+  PDF, Bilder und Text zeigt die App selbst an, Code mit Zeilennummern und Syntaxfarben für rund 40
+  Sprachen und Formate. Code behält seine Einrückung und lässt sich seitlich schieben oder per Knopf
+  umbrechen, JSON in einer einzigen Zeile wird aufgeteilt; jede Datei
   lässt sich teilen, speichern oder mit einer anderen App öffnen. Ordner mit Bildern gibt es auch als Kacheln, und im Betrachter wischst du
   von Bild zu Bild. Jeder Eintrag trägt ein Symbol für seinen Typ (Code, Daten, Dokumente,
   Tabellen, Medien, Archive, Schlüssel und Geheimnisse …). „Hochladen“ legt Dateien vom Handy in den
@@ -292,6 +295,8 @@ ausprobiert:
   gegen solche, die über ihre Einstellungen Programme starten wollen),
 - das Blatt mit der Zusammenfassung und das Öffnen von Bildern, Dateien, Links und `[Image #20]` aus
   einer Sitzung (das Erkennen und die Seite des Hilfsdienstes liefen an echten Sitzungen am Mac),
+- die Code-Ansicht und `Enter` auf einem Vorschlag von Claude Code (die Tastenfolge lief an einer
+  echten Claude-Code-Sitzung am Mac),
 - „Fire“ über eine volle Stunde,
 - Linux-Server mit tmux (der Hilfsdienst ist gegen ein echtes tmux getestet, die Installation auf
   Linux noch nicht).
@@ -302,6 +307,8 @@ Grenzen:
 
 - Der Mac muss wach sein, iTerm2 und der Hilfsdienst müssen laufen. Auf Linux braucht es `tmux`
   und den Hilfsdienst, aber keinen Hintergrunddienst: Er läuft nur, solange die App verbunden ist.
+- Einen ausgeschalteten Rechner meldet die App nach 10 Sekunden. Ist er an, aber beschäftigt, wartet
+  sie bis zu 40 Sekunden auf seine Antwort und sagt danach, dass er wohl stark ausgelastet ist.
 - tmux meldet Bildschirmänderungen nicht von selbst; der Hilfsdienst schaut alle 250 ms nach.
 - Widget und Kachel zeigen, was Leitstand gerade beobachtet. Im Hintergrund bleiben die
   Verbindungen bis zu 30 Minuten offen, solange ein Agent läuft; danach steht dort

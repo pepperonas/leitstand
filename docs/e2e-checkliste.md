@@ -294,6 +294,19 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 8. „Fire“ einschalten → Flamme am Tab; nach einer Stunde fragt der Helfer nach, bei „alles fertig“
    geht die Flamme aus.
 
+## 7f-3. Code-Ansicht, Vorschläge und langsamer Rechner (Mac + Handy)
+
+1. Eine Quelltext-Datei öffnen → Zeilennummern und Farben; seitlich schieben lässt die Nummern
+   stehen. Der Umbruch-Knopf bricht lange Zeilen um; die nächste Code-Datei öffnet sich genauso.
+2. Text markieren und kopieren → die Zwischenablage enthält den Code ohne Zeilennummern.
+3. Eine JSON-Datei in einer einzigen Zeile öffnen → aufgeteilt und eingerückt; „Teilen“ liefert das
+   Original.
+4. In einem Claude-Code-Tab mit Vorschlag im leeren Eingabefeld Enter in der Tastenleiste antippen →
+   der Vorschlag geht sofort ab. Mit Tab landet er stattdessen im Eingabefeld der App.
+5. In einem Shell-Tab mit Vorschlag Enter antippen → der Vorschlag läuft nicht.
+6. Rechner aus → Meldung nach 10 s. Rechner unter hoher Last (z. B. mehrere Builds) → die Verbindung
+   kommt später zustande, spätestens nach 40 s steht dort, dass er ausgelastet ist.
+
 ## 7g. Linux-Server mit tmux
 
 1. Auf einem Linux-Server `apt install python3-venv tmux`, Repo klonen, `mac/install.sh` → kein
