@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,6 +79,9 @@ import io.celox.leitstand.R
 import io.celox.leitstand.files.MarkdownModel
 import io.celox.leitstand.files.MdBlock
 import io.celox.leitstand.files.MdSpan
+import io.celox.leitstand.ui.changes.Code
+import io.celox.leitstand.ui.changes.diffPalette
+import io.celox.leitstand.ui.code.codeBlock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -89,7 +93,6 @@ import kotlin.math.abs
 private val SWIPE = 56.dp
 
 const val MARKDOWN_VIEW_TAG = "files-markdown"
-const val TEXT_VIEW_TAG = "files-text"
 const val IMAGE_VIEW_TAG = "files-image"
 const val PDF_VIEW_TAG = "files-pdf"
 
@@ -251,25 +254,6 @@ fun PdfFileView(file: File) {
     }
 }
 
-/** Plain text, monospaced, one lazy row per line (files up to FileKinds.MAX_TEXT_BYTES). */
-@Composable
-fun TextFileView(file: File) {
-    val lines by produceState<List<String>?>(null, file) {
-        value = withContext(Dispatchers.IO) { String(file.readBytes(), Charsets.UTF_8).replace("\r\n", "\n").split('\n') }
-    }
-    val text = lines ?: return
-    SelectionContainer(Modifier.fillMaxSize().testTag(TEXT_VIEW_TAG)) {
-        LazyColumn(contentPadding = PaddingValues(12.dp)) {
-            items(text) { line ->
-                Text(
-                    line.replace("\t", "    "),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                )
-            }
-        }
-    }
-}
-
 /**
  * Markdown drawn natively. [onLink] gets every link destination (the screen decides: web link
  * outside, relative path inside); [loadImage] fetches a relative image, null when it cannot.
@@ -313,13 +297,15 @@ private fun MdBlockView(block: MdBlock, docPath: String, onLink: (String) -> Uni
         }
         is MdBlock.Paragraph -> Text(spansText(block.spans, onLink), style = MaterialTheme.typography.bodyMedium)
         is MdBlock.Code -> Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = diffPalette().block,
+            contentColor = diffPalette().text,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                block.text,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                codeBlock(block.text, block.language),
+                style = Code,
                 softWrap = false,
                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
             )

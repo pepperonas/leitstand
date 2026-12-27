@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.derivedStateOf
 import io.celox.leitstand.files.FileTypes
+import io.celox.leitstand.ui.code.CodeFileView
 import io.celox.leitstand.ui.hosts.FAB_ROOM
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -678,7 +679,7 @@ private fun FileViewerScreen(
                         },
                         loadImage = vm::fetchImage,
                     )
-                    FileKind.TEXT -> TextFileView(viewer.file)
+                    FileKind.TEXT -> key(viewer.file) { CodeFileView(viewer.file, entry.name) }
                     FileKind.OTHER -> NoPreview(ViewerState.NoPreview(entry, FileKind.OTHER)) {}
                 }
             }

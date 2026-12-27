@@ -1,6 +1,8 @@
 package io.celox.leitstand.changes
 
 import io.celox.leitstand.changes.DiffLine.Kind
+import io.celox.leitstand.code.Syntax
+import io.celox.leitstand.code.Token
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -98,7 +100,7 @@ class DiffRenderTest {
     @Test fun languagesByFileName() {
         assertEquals(Syntax.Lang.Script, Syntax.lang("src/checkout/PayButton.tsx"))
         assertEquals(Syntax.Lang.Python, Syntax.lang("app.py"))
-        assertEquals(Syntax.Lang.Shell, Syntax.lang("Dockerfile"))
+        assertEquals(Syntax.Lang.Docker, Syntax.lang("Dockerfile"))
         assertEquals(Syntax.Lang.Plain, Syntax.lang("README.md"))
         assertTrue(Syntax.tokens("anything 1 \"x\"", Syntax.Lang.Plain).first.isEmpty())
     }

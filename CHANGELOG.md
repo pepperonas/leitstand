@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.29.0] - 2026-12-27
+
+- **Code reads like in an editor:** text files open with line numbers and syntax colours for about 40 languages and formats, among them Kotlin, TypeScript, Python, Go, Rust, shell, SQL, HTML, CSS, JSON and YAML. Code keeps its lines and indentation and scrolls sideways while the numbers stay in place; one button wraps long lines instead, and each goes on under its own indentation. The app remembers that choice, separately for code and for plain text. Code blocks in Markdown have the colours too, and “Changes” knows more languages.
+- JSON on a single line is shown with line breaks and indentation; sharing and saving still give the original file.
+- Files that are not UTF-8 show their umlauts, tabs line up in columns, and a file with a single very long line opens without stalling.
+
 ## [0.28.0] - 2026-12-26
 
 - **Open pasted pictures:** `[Image #20]` in a Claude Code session is underlined, a tap shows the picture behind it, and it appears in the list “Pictures, files and links”. Claude Code keeps these pictures only in its own log; the helper copies the one you tapped into a private folder on the computer and removes the copy after two days. Needs the helper 0.14.0.

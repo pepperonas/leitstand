@@ -1,5 +1,7 @@
 package io.celox.leitstand.changes
 
+import io.celox.leitstand.code.CodeText
+
 /**
  * A diff line ready to draw: line numbers from the hunk headers, and for a changed line the part
  * that actually changed. Pure, so the arithmetic is tested without Compose.
@@ -19,9 +21,6 @@ data class DiffRow(
 
 object DiffRender {
     private val HUNK = Regex("""^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@ ?(.*)$""")
-
-    /** Tabs as four spaces: a terminal font has no tab stops, and code keeps its indentation. */
-    fun expandTabs(s: String): String = if ('\t' !in s) s else s.replace("\t", "    ")
 
     /**
      * Work allowed for word marks in one file, in compared word pairs (LCS table cells). A diff is
@@ -53,7 +52,7 @@ object DiffRender {
                         section = m?.groupValues?.get(3)?.trim()?.takeIf { it.isNotEmpty() })
                     i++
                 }
-                DiffLine.Kind.Context -> { out += DiffRow(l.kind, expandTabs(l.text), old++, new++); i++ }
+                DiffLine.Kind.Context -> { out += DiffRow(l.kind, CodeText.expandTabs(l.text), old++, new++); i++ }
                 DiffLine.Kind.Note -> { out += DiffRow(l.kind, l.text.removePrefix("\\ ")); i++ }
                 DiffLine.Kind.Remove, DiffLine.Kind.Add -> {
                     // A block of removals followed by additions: pair them line by line, so a
@@ -62,8 +61,8 @@ object DiffRender {
                     while (r < lines.size && lines[r].kind == DiffLine.Kind.Remove) r++
                     var a = r
                     while (a < lines.size && lines[a].kind == DiffLine.Kind.Add) a++
-                    val removed = lines.subList(i, r).map { expandTabs(it.text) }
-                    val added = lines.subList(r, a).map { expandTabs(it.text) }
+                    val removed = lines.subList(i, r).map { CodeText.expandTabs(it.text) }
+                    val added = lines.subList(r, a).map { CodeText.expandTabs(it.text) }
                     val removedMarks = arrayOfNulls<List<IntRange>>(removed.size)
                     val addedMarks = arrayOfNulls<List<IntRange>>(added.size)
                     for ((ri, ai) in pair(removed, added, budget)) {
@@ -192,126 +191,4 @@ object DiffRender {
     private fun visible(s: String) = s.count { !it.isWhitespace() }
 
     private fun isWord(c: Char) = c.isLetterOrDigit() || c == '_'
-}
-
-/** A coloured stretch of a code line. */
-data class Token(val start: Int, val end: Int, val type: Type) {
-    enum class Type { Keyword, Str, Comment, Number, TypeName, Annotation }
-}
-
-/**
- * A small highlighter for the languages agents usually write: keywords, strings, comments,
- * numbers, type names and annotations. Line by line; [Syntax.State] carries an open block comment
- * from one line to the next. It colours, it does not parse — wrong colours are the worst case.
- */
-object Syntax {
-    enum class Lang(
-        val keywords: Set<String>,
-        val line: List<String>,
-        val block: Pair<String, String>?,
-        val annotation: Char? = null,
-        val backtick: Boolean = false,
-        val singleQuoteStrings: Boolean = true,
-    ) {
-        Kotlin(kw("package import class interface object fun val var if else when for while do return break continue try catch finally throw is as in out by data sealed enum open override private protected internal public abstract final companion inline suspend operator infix lateinit const typealias this super null true false init get set where reified vararg"), listOf("//"), "/*" to "*/", '@', singleQuoteStrings = false),
-        Java(kw("package import class interface enum extends implements new return if else for while do switch case default break continue try catch finally throw throws static final private protected public abstract void int long short byte char boolean float double this super null true false instanceof synchronized volatile transient var record"), listOf("//"), "/*" to "*/", '@', singleQuoteStrings = false),
-        Script(kw("import export from as default function return const let var if else for while do switch case break continue try catch finally throw new class extends super this null undefined true false typeof instanceof in of async await yield static get set interface type enum implements readonly public private protected declare namespace keyof void never any unknown"), listOf("//"), "/*" to "*/", '@', backtick = true),
-        Python(kw("import from as def class return if elif else for while in not and or is None True False try except finally raise with lambda yield pass break continue global nonlocal async await self assert del"), listOf("#"), null, '@'),
-        Go(kw("package import func var const type struct interface map chan go defer return if else for range switch case default break continue select fallthrough goto nil true false"), listOf("//"), "/*" to "*/", backtick = true, singleQuoteStrings = false),
-        Rust(kw("fn let mut const static struct enum impl trait pub use mod crate self super return if else match for while loop in break continue as where move ref async await dyn unsafe type true false Some None Ok Err"), listOf("//"), "/*" to "*/", '#', singleQuoteStrings = false),
-        Swift(kw("import class struct enum protocol extension func var let return if else guard switch case default for while in break continue throw throws try catch do self super nil true false init deinit static private public internal fileprivate override mutating some any async await"), listOf("//"), "/*" to "*/", '@', singleQuoteStrings = false),
-        C(kw("include define ifdef ifndef endif if else for while do switch case default break continue return struct union enum typedef static const extern void int long short char float double unsigned signed sizeof class public private protected virtual namespace using template typename new delete this nullptr true false auto"), listOf("//"), "/*" to "*/", '#', singleQuoteStrings = false),
-        Shell(kw("if then else elif fi for while until do done case esac in function return local export readonly set unset shift exit echo source"), listOf("#"), null),
-        Sql(kw("select from where insert into values update set delete create table alter drop index join left right inner outer on group by order having limit and or not null as distinct primary key references"), listOf("--"), "/*" to "*/"),
-        Css(kw("important"), emptyList(), "/*" to "*/", '@'),
-        Yaml(kw("true false null yes no"), listOf("#"), null),
-        Plain(emptySet(), emptyList(), null, singleQuoteStrings = false),
-    }
-
-    private fun kw(s: String) = s.split(' ').toSet()
-
-    fun lang(path: String): Lang {
-        val name = path.substringAfterLast('/').lowercase()
-        if (name == "dockerfile" || name == "makefile") return Lang.Shell
-        return when (name.substringAfterLast('.', "")) {
-            "kt", "kts", "gradle" -> Lang.Kotlin
-            "java", "scala", "groovy", "dart", "cs" -> Lang.Java
-            "js", "jsx", "ts", "tsx", "mjs", "cjs", "vue", "svelte" -> Lang.Script
-            "py", "pyi" -> Lang.Python
-            "go" -> Lang.Go
-            "rs" -> Lang.Rust
-            "swift" -> Lang.Swift
-            "c", "h", "cc", "cpp", "hpp", "m", "mm" -> Lang.C
-            "sh", "bash", "zsh", "fish", "env" -> Lang.Shell
-            "sql" -> Lang.Sql
-            "css", "scss", "less" -> Lang.Css
-            "yml", "yaml", "toml", "ini", "properties" -> Lang.Yaml
-            else -> Lang.Plain
-        }
-    }
-
-    /** Whether a block comment is still open at the end of a line. */
-    data class State(val inBlock: Boolean = false)
-
-    fun tokens(text: String, lang: Lang, state: State = State()): Pair<List<Token>, State> {
-        if (lang == Lang.Plain) return emptyList<Token>() to state
-        val out = ArrayList<Token>()
-        var i = 0
-        var inBlock = state.inBlock
-        val n = text.length
-        while (i < n) {
-            val block = lang.block
-            if (inBlock && block != null) {
-                val end = text.indexOf(block.second, i)
-                val stop = if (end < 0) n else end + block.second.length
-                out += Token(i, stop, Token.Type.Comment)
-                inBlock = end < 0
-                i = stop
-                continue
-            }
-            val c = text[i]
-            if (block != null && text.startsWith(block.first, i)) { inBlock = true; continue }
-            if (lang.line.any { text.startsWith(it, i) } && !(lang == Lang.Shell && i > 0 && text[i - 1] == '$')) {
-                out += Token(i, n, Token.Type.Comment); break
-            }
-            if (c == '"' || (c == '\'' && lang.singleQuoteStrings) || (c == '`' && lang.backtick)) {
-                var j = i + 1
-                while (j < n && text[j] != c) j += if (text[j] == '\\') 2 else 1
-                val stop = minOf(n, j + 1)
-                out += Token(i, stop, Token.Type.Str); i = stop; continue
-            }
-            if (c == '\'' && !lang.singleQuoteStrings) {
-                // A char literal ('a', '\n'), not an apostrophe in a comment-less line.
-                val close = text.indexOf('\'', i + 1)
-                if (close in i + 2..i + 3 || (close == i + 3 && text[i + 1] == '\\')) {
-                    out += Token(i, close + 1, Token.Type.Str); i = close + 1; continue
-                }
-            }
-            if (lang.annotation != null && c == lang.annotation && (i == 0 || !text[i - 1].isLetterOrDigit())) {
-                var j = i + 1
-                if (j < n && text[j] == '[') { val e = text.indexOf(']', j); j = if (e < 0) n else e + 1 } // Rust #[...]
-                else while (j < n && (text[j].isLetterOrDigit() || text[j] == '_' || text[j] == '.')) j++
-                if (j > i + 1) { out += Token(i, j, Token.Type.Annotation); i = j; continue }
-            }
-            if (c.isDigit() && (i == 0 || !(text[i - 1].isLetterOrDigit() || text[i - 1] == '_'))) {
-                var j = i + 1
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '.' || text[j] == '_')) j++
-                out += Token(i, j, Token.Type.Number); i = j; continue
-            }
-            if (c.isLetter() || c == '_' || c == '$') {
-                var j = i + 1
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
-                val word = text.substring(i, j)
-                val keyword = if (lang == Lang.Sql) word.lowercase() in lang.keywords else word in lang.keywords
-                when {
-                    keyword -> out += Token(i, j, Token.Type.Keyword)
-                    word[0].isUpperCase() && word.length > 1 && lang != Lang.Shell && lang != Lang.Sql && lang != Lang.Yaml ->
-                        out += Token(i, j, Token.Type.TypeName)
-                }
-                i = j; continue
-            }
-            i++
-        }
-        return out to State(inBlock)
-    }
 }

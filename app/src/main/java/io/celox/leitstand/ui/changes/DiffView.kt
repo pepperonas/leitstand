@@ -44,8 +44,8 @@ import io.celox.leitstand.changes.DiffFile
 import io.celox.leitstand.changes.DiffLine
 import io.celox.leitstand.changes.DiffRender
 import io.celox.leitstand.changes.DiffRow
-import io.celox.leitstand.changes.Syntax
-import io.celox.leitstand.changes.Token
+import io.celox.leitstand.code.Syntax
+import io.celox.leitstand.ui.code.syntaxStyle
 
 fun diffRowTag(key: String, index: Int) = "diff-row-$key-$index"
 
@@ -55,7 +55,7 @@ data class DiffPalette(
     val addBg: Color, val addGutter: Color, val addWord: Color, val addSign: Color,
     val removeBg: Color, val removeGutter: Color, val removeWord: Color, val removeSign: Color,
     val hunkBg: Color, val hunkFg: Color, val gutterFg: Color, val text: Color, val block: Color,
-    val keyword: Color, val string: Color, val comment: Color, val number: Color, val type: Color, val annotation: Color,
+    val keyword: Color, val string: Color, val comment: Color, val number: Color, val type: Color, val annotation: Color, val key: Color,
 ) {
     companion object {
         val Dark = DiffPalette(
@@ -63,14 +63,14 @@ data class DiffPalette(
             removeBg = Color(0x26F85149), removeGutter = Color(0x33F85149), removeWord = Color(0x66F85149), removeSign = Color(0xFFF85149),
             hunkBg = Color(0x1F388BFD), hunkFg = Color(0xFF9DB1C9), gutterFg = Color(0xFF7D8590), text = Color(0xFFE6EDF3), block = Color(0xFF0D1117),
             keyword = Color(0xFFFF7B72), string = Color(0xFFA5D6FF), comment = Color(0xFF8B949E), number = Color(0xFF79C0FF),
-            type = Color(0xFFFFA657), annotation = Color(0xFFD2A8FF),
+            type = Color(0xFFFFA657), annotation = Color(0xFFD2A8FF), key = Color(0xFF7EE787),
         )
         val Light = DiffPalette(
             addBg = Color(0xFFE6FFEC), addGutter = Color(0xFFCCFFD8), addWord = Color(0xFFABF2BC), addSign = Color(0xFF1A7F37),
             removeBg = Color(0xFFFFEBE9), removeGutter = Color(0xFFFFD7D5), removeWord = Color(0xFFFFB8B3), removeSign = Color(0xFFCF222E),
             hunkBg = Color(0xFFDDF4FF), hunkFg = Color(0xFF57606A), gutterFg = Color(0xFF6E7781), text = Color(0xFF1F2328), block = Color(0xFFFFFFFF),
             keyword = Color(0xFFCF222E), string = Color(0xFF0A3069), comment = Color(0xFF6E7781), number = Color(0xFF0550AE),
-            type = Color(0xFF953800), annotation = Color(0xFF8250DF),
+            type = Color(0xFF953800), annotation = Color(0xFF8250DF), key = Color(0xFF116329),
         )
     }
 }
@@ -95,10 +95,12 @@ fun renderDiff(file: DiffFile, p: DiffPalette): RenderedDiff {
             return@map AnnotatedString(row.text)
         }
         val (tokens, next) = Syntax.tokens(row.text, lang, state)
-        state = next
+        // A hunk may start or end inside a string, and a changed line is there twice: only a
+        // comment runs on, or one stray quote would colour the rest of the hunk as text.
+        state = next.withoutStrings()
         buildAnnotatedString {
             append(row.text)
-            tokens.forEach { t -> addStyle(styleOf(t.type, p), t.start, t.end) }
+            tokens.forEach { t -> addStyle(syntaxStyle(t.type, p), t.start, t.end) }
             val word = if (row.kind == DiffLine.Kind.Add) p.addWord else p.removeWord
             row.changed.forEach { r -> addStyle(SpanStyle(background = word), r.first, r.last + 1) }
         }
@@ -107,16 +109,7 @@ fun renderDiff(file: DiffFile, p: DiffPalette): RenderedDiff {
     return RenderedDiff(rows, texts, maxOf(2, widest.toString().length))
 }
 
-private fun styleOf(t: Token.Type, p: DiffPalette) = when (t) {
-    Token.Type.Keyword -> SpanStyle(color = p.keyword)
-    Token.Type.Str -> SpanStyle(color = p.string)
-    Token.Type.Comment -> SpanStyle(color = p.comment, fontStyle = FontStyle.Italic)
-    Token.Type.Number -> SpanStyle(color = p.number)
-    Token.Type.TypeName -> SpanStyle(color = p.type)
-    Token.Type.Annotation -> SpanStyle(color = p.annotation)
-}
-
-private val Code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp)
+internal val Code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp)
 private val Gutter = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, lineHeight = 17.sp, textAlign = TextAlign.End)
 
 /**

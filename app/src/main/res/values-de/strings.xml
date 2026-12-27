@@ -359,6 +359,12 @@
     <string name="files_pdf_failed">Diese PDF lässt sich nicht anzeigen (beschädigt oder mit Passwort geschützt).</string>
     <string name="files_image_failed">Dieses Bild lässt sich nicht anzeigen.</string>
     <string name="files_md_image_missing">Bild: %1$s</string>
+    <string name="code_wrap">Zeilen umbrechen</string>
+    <string name="code_indented">Mit Zeilenumbrüchen dargestellt; beim Teilen und Speichern bleibt das Original.</string>
+    <plurals name="code_lines">
+        <item quantity="one">%1$d Zeile</item>
+        <item quantity="other">%1$d Zeilen</item>
+    </plurals>
     <string name="files_close_cd">Schließen</string>
     <string name="attach_image">Bild</string>
     <string name="attach_file">Datei</string>

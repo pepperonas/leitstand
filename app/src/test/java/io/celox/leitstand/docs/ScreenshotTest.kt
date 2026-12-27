@@ -759,17 +759,41 @@ abstract class ScreenshotTest {
             > Coupons are valid until the end of February.
         """.trimIndent()
         val bytes = readme.toByteArray()
+        val cart = ("import { Item, Coupon } from \"./types\";\n\nconst SHIPPING = 4.9;\n\n/**\n * " + (if (de) "Gutscheine gelten nur auf die Winter-Kollektion." else "Coupons count for the winter collection only.") + "\n */\n" + """
+            export function total(items: Item[], coupon?: Coupon) {
+              let sum = 0;
+              for (const item of items) {
+                const price = item.price * item.count;
+                // 1500 = 15.00 EUR
+                if (coupon && item.tags.includes("winter")) {
+                  sum += price * (1 - coupon.rate);
+                } else {
+                  sum += price;
+                }
+              }
+              return sum > 5000 ? sum : sum + SHIPPING * 100;
+            }
+
+            export async function save(id: string, items: Item[]) {
+              const res = await fetch(`/api/cart/${'$'}{id}`, {
+                method: "PUT",
+                body: JSON.stringify({ items }),
+              });
+              if (!res.ok) throw new Error("cart not saved");
+              return res.json();
+            }
+        """.trimIndent() + "\n").toByteArray()
         val t = 1_765_000_000L
         fun f(name: String, size: Long, days: Int) = RemoteEntry(name, "$p/$name", false, size, t - days * 86_400L)
         fun d(name: String, days: Int) = RemoteEntry(name, "$p/$name", true, 0, t - days * 86_400L)
         val entries = listOf(
             d("docs", 2), d("src", 0), d("tests", 0), d(".git", 0),
             f("README.md", bytes.size.toLong(), 1), f("CHANGELOG.md", 8_412, 3), f("checkout-flow.pdf", 1_284_000, 6),
-            f("cart-mobile.png", 412_000, 1), f("deploy.sh", 1_204, 9), f("package.json", 1_942, 4),
+            f("cart-mobile.png", 412_000, 1), f("cart.ts", cart.size.toLong(), 0), f("deploy.sh", 1_204, 9), f("package.json", 1_942, 4),
             f("prices.csv", 18_330, 5), f("release-0.9.zip", 7_420_000, 12),
         )
         val files = FakeRemoteFiles(
-            contents = mapOf("$p/README.md" to bytes),
+            contents = mapOf("$p/README.md" to bytes, "$p/cart.ts" to cart),
             dirs = mapOf(home to listOf(d("projects", 0)), p to entries),
             home = home,
         )
@@ -798,6 +822,16 @@ abstract class ScreenshotTest {
         compose.onNodeWithText("README.md").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("npm install\nnpm test -- checkout")).fetchSemanticsNodes().isNotEmpty() }
         shot("markdown")
+    }
+
+    @Test
+    fun code() {
+        val vm = filesViewModel()
+        compose.setContent { LeitstandTheme(darkTheme = true) { FilesScreen(vm, onBack = {}) } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("cart.ts")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("cart.ts").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("  let sum = 0;")).fetchSemanticsNodes().isNotEmpty() }
+        shot("code")
     }
 
     @Test

@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.29.0] - 2026-12-27
+
+- **Code liest sich wie im Editor:** Textdateien öffnen mit Zeilennummern und Syntaxfarben für rund 40 Sprachen und Formate, darunter Kotlin, TypeScript, Python, Go, Rust, Shell, SQL, HTML, CSS, JSON und YAML. Code behält seine Zeilen und Einrückungen und lässt sich seitlich schieben, die Nummern bleiben dabei stehen. Ein Knopf bricht lange Zeilen stattdessen um, und jede geht unter ihrer eigenen Einrückung weiter. Die App merkt sich das, für Code und für normalen Text getrennt. Auch Codeblöcke in Markdown sind farbig, und „Änderungen“ kennt mehr Sprachen.
+- JSON in einer einzigen Zeile wird mit Umbrüchen und Einrückung gezeigt; beim Teilen und Speichern bleibt es die Originaldatei.
+- Dateien, die nicht in UTF-8 gespeichert sind, zeigen ihre Umlaute, Tabulatoren stehen in Spalten, und eine Datei mit einer einzigen sehr langen Zeile öffnet, ohne zu hängen.
+
 ## [0.28.0] - 2026-12-26
 
 - **Eingefügte Bilder öffnen:** `[Image #20]` in einer Sitzung von Claude Code ist unterstrichen, ein Tipp zeigt das Bild dahinter, und es steht auch in der Liste „Bilder, Dateien und Links“. Claude Code hebt diese Bilder nur in seinem eigenen Protokoll auf; der Helfer kopiert das angetippte in einen privaten Ordner auf dem Rechner und löscht die Kopie nach zwei Tagen. Braucht den Helfer 0.14.0.

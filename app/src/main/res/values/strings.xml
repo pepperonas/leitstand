@@ -372,6 +372,12 @@
     <string name="files_pdf_failed">This PDF cannot be shown (damaged or password-protected).</string>
     <string name="files_image_failed">This image cannot be shown.</string>
     <string name="files_md_image_missing">Image: %1$s</string>
+    <string name="code_wrap">Wrap lines</string>
+    <string name="code_indented">Shown with line breaks; sharing and saving give the original.</string>
+    <plurals name="code_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
     <string name="files_close_cd">Close</string>
     <string name="attach_image">Image</string>
     <string name="attach_file">File</string>
