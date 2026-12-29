@@ -12,7 +12,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
 
-from . import protocol
+from . import paths, protocol
 from .protocol import Line, Style
 
 
@@ -523,6 +523,8 @@ class ItermBackend:
         iterm2 = self._iterm2
         if iterm2 is None:
             import iterm2  # noqa: PLC0415
+        if not paths.plain(cwd):    # every caller checks; this is the last door
+            raise ValueError("the folder's name cannot be used")
         # The folder is the session's initial working directory (a profile customization of this
         # one session only), so it is never typed and never goes through a shell's quoting.
         profile = iterm2.LocalWriteOnlyProfile()

@@ -51,6 +51,7 @@ FLAGS = {
     "agy": ({"--dangerously-skip-permissions"}, {"--mode", "--model", "--effort"}),
 }
 # Their value is passed over, so that what follows still counts as a flag.
+_HARMLESS = {"-m", "--model", "--effort"}      # these grant nothing
 _SKIPPED = {"--resume", "-r", "--session-id", "--conversation"}
 
 
@@ -135,16 +136,23 @@ def real_args(pid: int) -> list[str] | None:
 
 
 def kept_flags(tool: str, argv: list[str]) -> list[str]:
-    """The known flags before the first free argument, each with a harmless value. What follows may be a
-    prompt; an unknown flag's value ends the reading too. Too few flags only mean more questions."""
+    """The flags to start with again. Flags for more freedom only count when the whole command line is
+    understood: next to an option unknown here (a limit on tools, a settings file, a value that looks odd),
+    only model and effort stay and the agent asks as usual. Text after the options is a prompt."""
     alone, valued = FLAGS[tool]
     out: list[str] = []
+    understood = True
     words = list(argv[1:])
     while words:
         word = words.pop(0)
-        if word == "--" or not word.startswith("-"):
-            break
         name, eq, value = word.partition("=")
+        if word == "--":
+            break
+        if not word.startswith("-"):
+            if tool == "codex" and (word == "resume" or _UUID.fullmatch(word)):
+                continue
+            understood = understood and not any(w.startswith("-") for w in words)
+            break
         if word in alone:
             if word not in out:
                 out.append(word)
@@ -153,9 +161,16 @@ def kept_flags(tool: str, argv: list[str]) -> list[str]:
                 value = words.pop(0) if words else ""
             if _VALUE.fullmatch(value) and name not in out:
                 out += [name, value]
-        elif word in _SKIPPED and words and not words[0].startswith("-"):
-            words.pop(0)
-    return out
+            else:
+                understood = False
+        elif word in _SKIPPED:
+            if words and not words[0].startswith("-"):
+                words.pop(0)
+        elif not (word in ("-c", "--continue") and tool != "codex"):
+            understood = False
+    if understood:
+        return out
+    return [w for n, w in enumerate(out) if w in _HARMLESS or (n and out[n - 1] in _HARMLESS)]
 
 
 # --- which conversation is it? ----------------------------------------------
@@ -233,10 +248,13 @@ class Conversations:
     def _agy(self, proc: Proc) -> tuple[str, str | None] | None:
         out = subprocess.run(["/usr/sbin/lsof", "-nP", "-w", "-p", str(proc.pid), "-Fn"],
                              capture_output=True, timeout=15).stdout.decode("utf-8", "replace")
-        folder = str(self.home / ".gemini/antigravity-cli/conversations") + "/"
-        found = {m[0] for line in out.splitlines() if line[1:].startswith(folder)
-                 and (m := _UUID.match(line[1 + len(folder):]))}
-        dated = [(max((p.stat().st_mtime for p in Path(folder).glob(f"{i}.db*")), default=0.0), i) for i in found]
+        root = self.home / ".gemini/antigravity-cli"
+        # The lock stays open as long as the conversation is shown; its database only while it works.
+        name = re.compile(re.escape(str(root)) + rf"/(presence|conversations)/({_UUID.pattern})\.")
+        held = [m.groups() for line in out.splitlines() if (m := name.match(line[1:]))]
+        found = {i for kind, i in held if kind == "presence"} or {i for _, i in held}
+        dated = [(max((p.stat().st_mtime for p in (root / "conversations").glob(f"{i}.db*")), default=0.0), i)
+                 for i in found]
         return (max(dated)[1], None) if dated else None
 
     def exists(self, tool: str, conv: str) -> bool:
@@ -439,10 +457,11 @@ class Recaller:
         return opened, [e.id for e in failed]
 
     async def _open_one(self, backend: Any, e: Entry) -> str:
-        if not await asyncio.to_thread(os.path.isdir, e.cwd):
+        cwd = await asyncio.to_thread(os.path.realpath, e.cwd)
+        if not paths.plain(cwd) or not await asyncio.to_thread(os.path.isdir, cwd):
             raise FileNotFoundError
         known = e.conv is not None and await asyncio.to_thread(self._conv.exists, e.tool, e.conv)
-        sid = await backend.new_tab(e.cwd, paths.typed_text(paths.check_command(command(e, known))))
+        sid = await backend.new_tab(cwd, paths.typed_text(paths.check_command(command(e, known))))
         try:
             if e.color:
                 await backend.set_tab_color(sid, e.color)

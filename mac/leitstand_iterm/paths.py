@@ -173,6 +173,11 @@ def check_command(command: object) -> str:
     return command
 
 
+def plain(path: str) -> bool:
+    """Whether a path may become a tab's folder: iTerm2 reads ``\\(…)`` in it as something to evaluate."""
+    return "\\" not in path and _encodable(path) and not _has_control(path)
+
+
 def typed_text(command: str) -> str:
     """What is typed into the new tab: only the command and Enter, nothing for an empty one. The
     folder is never typed; the tab starts in it (initial working directory)."""

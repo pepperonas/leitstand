@@ -315,11 +315,12 @@ and tabs are missing, it offers them, after `tabs` and only when the list change
     {"op":"lost","seen":1798560000,"items":[{"id":"…","tool":"claude","title":"…","cwd":"…","exact":true}]}
 
 - **Which conversation** is never guessed. Claude Code writes down which process has which session
-  (`~/.claude/sessions`), Codex does in its log database, and Antigravity holds the conversation's file open.
+  (`~/.claude/sessions`), Codex does in its log database, and Antigravity holds the conversation's lock file open.
   If none of that helps, `exact` is false and the agent opens its own list (`claude --resume`, `codex resume`).
 - **Closed by hand** is not offered: a tab that goes away while iTerm2 runs is forgotten after three minutes.
-- **What is typed** is built by the helper: the agent, its known flags for permissions and model as they were,
-  and the checked id. The phone names entries only. Each opens in a new tab, one per second.
+- **What is typed** is built by the helper: the agent, its flags for permissions and model as they were,
+  and the checked id. The flags come from the process's real arguments. Next to an option the helper does not
+  know, the agent comes back with its usual questions. The phone names entries only. Each opens in a new tab, one per second.
 - An entry goes when its conversation is open again, on `forget`, or after 30 days.
 
 ## Pasted pictures

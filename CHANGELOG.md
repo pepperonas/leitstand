@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.30.1] - 2026-12-29
+
+- Safer restoring: a session that was started with an option the helper does not know comes back with the agent's usual questions instead of without confirmations, and a folder whose name iTerm2 would evaluate is not opened. Needs the helper 0.15.1.
+
 ## [0.30.0] - 2026-12-29
 
 - **Sessions back after a restart:** when the Mac restarted (for example for a macOS update) or iTerm2 was quit, the host shows how many sessions were open before. Tap it, choose, and each comes back as a tab in its folder with its name and colour, and Claude Code, Codex or Antigravity goes on with its own conversation and waits for you. A step that was cut off has to be asked for again, a plain shell comes back with its folder only, and Fire stays off. Nothing opens by itself. Needs the helper 0.15.0; it remembers what is open from then on. Mac with iTerm2 only.

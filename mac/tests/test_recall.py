@@ -62,7 +62,7 @@ class World:
     def folder(self, name):
         p = self.home / name
         p.mkdir(exist_ok=True)
-        return str(p)
+        return os.path.realpath(p)
 
     def agent(self, sid, conv, tool="claude", args=None, cwd=None, **kw):
         n = 100 + len(self.procs)
@@ -302,9 +302,11 @@ def test_commands():
 def test_only_known_flags_with_harmless_values_are_kept():
     def kept(line):
         return kept_flags(os.path.basename(line.split()[0]), line.split())
-    assert kept("claude --model=opus --resume abc --dangerously-skip-permissions -p x") == [
+    assert kept("claude --model=opus --resume abc --dangerously-skip-permissions") == [
         "--model", "opus", "--dangerously-skip-permissions"]
-    assert kept("/opt/bin/codex --no-daemon --yolo -m gpt-6 -c a=b") == ["--no-daemon", "--yolo", "-m", "gpt-6"]
+    assert kept("/opt/bin/codex --no-daemon --yolo -m gpt-6") == ["--no-daemon", "--yolo", "-m", "gpt-6"]
+    assert kept(f"codex resume {A} --yolo") == ["--yolo"]
+    assert kept("claude --continue --dangerously-skip-permissions fix it") == ["--dangerously-skip-permissions"]
     assert kept("agy --mode=accept-edits --dangerously-skip-permissions") == [
         "--mode", "accept-edits", "--dangerously-skip-permissions"]
     assert kept("claude --model $(id) --permission-mode --x --effort ;rm") == []
@@ -318,6 +320,34 @@ def test_a_flag_that_is_only_mentioned_gives_no_rights():
     assert kept_flags("claude", ["claude", "--append-system-prompt", "x", bypass]) == []
     assert kept_flags("claude", ["claude", "--append-system-prompt", f"never use {bypass}", "--model", "opus"]) == []
     assert kept_flags("claude", ["claude", "--model", bypass]) == []
+
+
+def test_next_to_an_unknown_option_the_agent_asks_as_usual():
+    bypass = "--dangerously-skip-permissions"
+    for rest in (["--disallowedTools", "Bash"], ["--settings=x.json"], ["go", "--disallowedTools", "Bash"],
+                 ["--permission-mode", "$(x)"], ["--permission-mode", "plan", "--permission-mode", "default"]):
+        assert kept_flags("claude", ["claude", "--model", "opus", bypass, *rest]) == ["--model", "opus"], rest
+        if rest[0] != "go":
+            assert bypass not in kept_flags("claude", ["claude", *rest, bypass]), rest
+    assert kept_flags("codex", ["codex", "--yolo", "-c", "sandbox=x"]) == []
+
+
+def test_a_folder_iterm_would_evaluate_is_never_opened(w):
+    w.agent("S1", A, cwd=w.folder("a\\(user.x)"))
+    w.agent("S2", B)
+    os.symlink(w.folder("b\\(x)"), w.home / "link")
+    w.agent("S3", C, cwd=str(w.home / "link"))
+    w.look()
+    w.restart()
+    opened, failed = w.reopen()
+    assert (opened, len(failed)) == (1, 2) and [t[0] for t in w.b.new_tabs] == [w.folder("S2")]
+
+
+def test_the_backend_refuses_it_too():
+    from leitstand_iterm.iterm_api import ItermBackend
+    backend = ItermBackend(None, None, object())
+    with pytest.raises(ValueError):
+        asyncio.run(backend.new_tab("/tmp/a\\(x)", ""))
 
 
 def test_real_arguments_keep_their_boundaries():
@@ -442,6 +472,10 @@ def test_agy_conversation_is_the_database_it_holds_open(tmp_path, monkeypatch):
     monkeypatch.setattr(recall.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out.encode()))
     c = Conversations(tmp_path)
     assert c.of("agy", proc(args="agy")) == (B, None)
+    out = f"n{tmp_path}/.gemini/antigravity-cli/presence/{A}.lock\nn{d}/{B}.db\n"
+    assert c.of("agy", proc(args="agy")) == (A, None), "the lock names the one on the screen"
+    out = "n/dev/null\n"
+    assert c.of("agy", proc(args="agy")) is None
     assert c.exists("agy", A) and not c.exists("agy", C)
 
 

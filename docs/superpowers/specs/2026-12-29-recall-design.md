@@ -16,7 +16,7 @@ empty shells without agents; (c) reopen everything by itself starts many agents 
 ## Helper
 - `recall.py`, class `Recaller`, in the daemon, looks every 30 s; state `recall.json` (0600).
 - Which conversation: never guessed. Claude Code: `~/.claude/sessions/<pid>.json`; Codex: `logs_2.sqlite`
-  (process → thread) checked against the rollout's first line; Antigravity: the conversation database the
+  (process → thread) checked against the rollout's first line; Antigravity: the conversation's lock file the
   process holds open. Unknown → the agent's own picker (`claude --resume`, `codex resume`).
 - Lost means: the connection to iTerm2 is a new one and the entry is not there any more. A tab closed while
   connected is forgotten after 3 minutes; the delay covers tabs that die one by one while a Mac shuts down.
