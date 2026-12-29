@@ -291,7 +291,7 @@ Covered by unit tests, but not yet tried on a phone or against a real iTerm2:
 - **Fire** over a full hour,
 - bringing sessions back after a real restart (finding the conversations was tried on real sessions on a
   Mac, going on with one in Claude Code),
-- Linux with tmux from a real phone. The helper itself is tested on eight Linux systems in containers, over
+- Linux with tmux from a real phone. The helper itself is tested on nine Linux systems in containers, over
   a real SSH connection: install, start an agent, Fire, restart, bring back, update, remove.
 
 The steps to check them are in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
@@ -377,7 +377,7 @@ the computer: `tmux attach -t leitstand`.
 
 The helper starts by itself when the app connects and then stays in the background (about 25 MB), so that
 Fire and bringing sessions back work; `~/.local/bin/leitstand-iterm stop` ends it. Tested on Debian 12 and 13,
-Ubuntu 22.04 and 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed and Alpine. Needs Python 3.9 and tmux 3.2
+Ubuntu 22.04 and 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed, Arch and Alpine. Needs Python 3.9 and tmux 3.2
 or newer.
 
 **4. Away from home (optional).** Leitstand only needs SSH to the machine. A mesh VPN such as

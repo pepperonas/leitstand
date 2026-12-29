@@ -11,7 +11,7 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 - **Behoben: keine Tabs mit tmux 3.4 und 3.5** (Ubuntu 24.04, Debian 13).
 - Behoben: Umlaute und Symbole erschienen auf Linux-Systemen ohne Spracheinstellung als `_`; mit npm installierte Agenten wurden nicht erkannt; ein Fenster konnte nach einem Verbindungsabbruch schmal bleiben.
 - Die App erklärt, dass unter Linux nur sichtbar ist, was in tmux läuft.
-- Ausprobiert auf Debian 12 und 13, Ubuntu 22.04 und 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed und Alpine (in Containern, über eine echte SSH-Verbindung). Braucht den Hilfsdienst 0.16.0.
+- Ausprobiert auf Debian 12 und 13, Ubuntu 22.04 und 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed, Arch und Alpine (in Containern, über eine echte SSH-Verbindung). Braucht den Hilfsdienst 0.16.0.
 
 ## [0.30.2] - 2026-12-29
 

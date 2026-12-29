@@ -307,7 +307,7 @@ ausprobiert:
 - „Fire“ über eine volle Stunde,
 - Sitzungen nach einem echten Neustart zurückholen (das Erkennen der Gespräche lief an echten Sitzungen am
   Mac, das Fortsetzen mit Claude Code),
-- Linux mit tmux von einem echten Handy aus. Der Hilfsdienst selbst ist auf acht Linux-Systemen in Containern
+- Linux mit tmux von einem echten Handy aus. Der Hilfsdienst selbst ist auf neun Linux-Systemen in Containern
   getestet, über eine echte SSH-Verbindung: installieren, Agent starten, Fire, Neustart, zurückholen,
   aktualisieren, entfernen.
 
@@ -399,7 +399,7 @@ Sitzung siehst du am Rechner mit `tmux attach -t leitstand`.
 
 Der Hilfsdienst startet von selbst, wenn sich die App verbindet, und bleibt dann im Hintergrund (rund 25 MB), damit
 Fire und das Zurückholen von Sitzungen gehen; `~/.local/bin/leitstand-iterm stop` beendet ihn. Getestet auf
-Debian 12 und 13, Ubuntu 22.04 und 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed und Alpine. Nötig sind
+Debian 12 und 13, Ubuntu 22.04 und 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed, Arch und Alpine. Nötig sind
 Python 3.9 und tmux 3.2 oder neuer.
 
 **4. Unterwegs (optional).** Leitstand braucht nur SSH zum Rechner. Ein Mesh-VPN wie Tailscale

@@ -11,7 +11,7 @@ All notable changes to Leitstand. The format follows
 - **Fixed: no tabs with tmux 3.4 and 3.5** (Ubuntu 24.04, Debian 13).
 - Fixed: umlauts and symbols came out as `_` on Linux systems without a language setting; agents installed with npm were not recognised; a window could stay narrow after the connection was cut.
 - The app explains that on Linux only what runs in tmux can be shown.
-- Tried on Debian 12 and 13, Ubuntu 22.04 and 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed and Alpine (in containers, over a real SSH connection). Needs the helper 0.16.0.
+- Tried on Debian 12 and 13, Ubuntu 22.04 and 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed, Arch and Alpine (in containers, over a real SSH connection). Needs the helper 0.16.0.
 
 ## [0.30.2] - 2026-12-29
 
