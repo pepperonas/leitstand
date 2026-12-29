@@ -715,4 +715,21 @@
         <item quantity="one">%1$d match in subfolders</item>
         <item quantity="other">%1$d matches in subfolders</item>
     </plurals>
+    <plurals name="recall_row">
+        <item quantity="one">%1$d session from before the restart</item>
+        <item quantity="other">%1$d sessions from before the restart</item>
+    </plurals>
+    <string name="recall_row_hint">Tap to open them again</string>
+    <string name="recall_title">Open again</string>
+    <string name="recall_text">Last open on %1$s. Each agent goes on with its conversation and waits for you.</string>
+    <string name="recall_restore">Restore %1$d</string>
+    <string name="recall_restore_none">Restore</string>
+    <string name="recall_forget">Dismiss</string>
+    <string name="recall_shell_note">Folder only, without its programs</string>
+    <string name="recall_unknown_note">Conversation unknown: you choose it in the tab</string>
+    <string name="recall_done">Opened: %1$d</string>
+    <string name="recall_some_failed">Opened: %1$d, failed: %2$d. Is the folder still there?</string>
+    <string name="recall_busy">The tabs are already being opened.</string>
+    <string name="recall_failed">The sessions could not be opened.</string>
+    <string name="recall_forget_failed">The list could not be dismissed.</string>
 </resources>

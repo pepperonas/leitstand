@@ -55,6 +55,8 @@ class Screen:
 class Backend(Protocol):
     async def version(self) -> str: ...
     async def list_tabs(self) -> list[TabInfo]: ...
+    async def terminals(self) -> dict[str, tuple[str | None, str | None]]:
+        """Per session: its terminal device, and the tab title if one was set by hand (else None)."""
     async def screen(self, sid: str) -> Screen: ...
     async def prompt_text(self, sid: str) -> tuple[list[str], list[str]]:
         """One look at the screen as plain text: everything, and the same without faint cells
@@ -395,6 +397,16 @@ class ItermBackend:
                                        job_name=job, command_line=cmd,
                                        cols=size.width if size else 0,
                                        rows=size.height if size else 0, color=color))
+        return out
+
+    async def terminals(self) -> dict[str, tuple[str | None, str | None]]:
+        out: dict[str, tuple[str | None, str | None]] = {}
+        for w in self._app.terminal_windows:
+            for t in w.tabs:
+                title = await self._call(t.async_get_variable("titleOverride"))
+                for s in t.sessions:
+                    tty = await self._call(s.async_get_variable("tty"))
+                    out[s.session_id] = (tty or None, title.replace("\\\\", "\\") if title else None)
         return out
 
     async def _tab_color(self, sid: str, dark: bool) -> str | None:

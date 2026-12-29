@@ -701,4 +701,21 @@
         <item quantity="one">%1$d Treffer in Unterordnern</item>
         <item quantity="other">%1$d Treffer in Unterordnern</item>
     </plurals>
+    <plurals name="recall_row">
+        <item quantity="one">%1$d Sitzung von vor dem Neustart</item>
+        <item quantity="other">%1$d Sitzungen von vor dem Neustart</item>
+    </plurals>
+    <string name="recall_row_hint">Antippen, um sie wieder zu öffnen</string>
+    <string name="recall_title">Wieder öffnen</string>
+    <string name="recall_text">Zuletzt offen am %1$s. Jeder Agent macht mit seinem Gespräch weiter und wartet auf dich.</string>
+    <string name="recall_restore">%1$d wiederherstellen</string>
+    <string name="recall_restore_none">Wiederherstellen</string>
+    <string name="recall_forget">Verwerfen</string>
+    <string name="recall_shell_note">Nur der Ordner, ohne laufende Programme</string>
+    <string name="recall_unknown_note">Gespräch unbekannt: du wählst es im Tab aus</string>
+    <string name="recall_done">Geöffnet: %1$d</string>
+    <string name="recall_some_failed">Geöffnet: %1$d, nicht geöffnet: %2$d. Gibt es den Ordner noch?</string>
+    <string name="recall_busy">Die Tabs werden gerade schon geöffnet.</string>
+    <string name="recall_failed">Die Sitzungen ließen sich nicht öffnen.</string>
+    <string name="recall_forget_failed">Die Liste ließ sich nicht verwerfen.</string>
 </resources>

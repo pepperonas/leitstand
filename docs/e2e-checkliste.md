@@ -307,6 +307,17 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 6. Rechner aus → Meldung nach 10 s. Rechner unter hoher Last (z. B. mehrere Builds) → die Verbindung
    kommt später zustande, spätestens nach 40 s steht dort, dass er ausgelastet ist.
 
+## 7f-4. Sitzungen nach einem Neustart zurückholen (Mac + Handy)
+
+1. Hilfsdienst 0.15.0 oder neuer, mehrere Tabs mit Claude Code, Codex und Antigravity und eine Shell in
+   einem Projektordner. Eine Minute warten, dann den Mac neu starten und anmelden.
+2. In der App zeigt der Host „… Sitzungen von vor dem Neustart“. Antippen → Agenten angehakt, Shell nicht.
+3. „… wiederherstellen“ → je Eintrag ein Tab im richtigen Ordner, mit Namen, Farbe und altem Gespräch;
+   kein Agent arbeitet von selbst los. Die Zeile verschwindet, wenn nichts mehr übrig ist.
+4. Einen Tab von Hand schließen, vier Minuten warten, iTerm2 beenden und öffnen → er wird nicht angeboten.
+5. Ein Gespräch am Mac selbst mit `claude --resume` öffnen → es verschwindet aus der Liste.
+6. „Verwerfen“ → die Zeile ist weg und kommt auch nach einem Neustart der App nicht wieder.
+
 ## 7g. Linux-Server mit tmux
 
 1. Auf einem Linux-Server `apt install python3-venv tmux`, Repo klonen, `mac/install.sh` → kein

@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.30.0] - 2026-12-29
+
+- **Sessions back after a restart:** when the Mac restarted (for example for a macOS update) or iTerm2 was quit, the host shows how many sessions were open before. Tap it, choose, and each comes back as a tab in its folder with its name and colour, and Claude Code, Codex or Antigravity goes on with its own conversation and waits for you. A step that was cut off has to be asked for again, a plain shell comes back with its folder only, and Fire stays off. Nothing opens by itself. Needs the helper 0.15.0; it remembers what is open from then on. Mac with iTerm2 only.
+
 ## [0.29.3] - 2026-12-27
 
 - **Enter sends Claude Code's suggestion:** when Claude Code suggests a prompt in its input line, the Enter key in the key bar takes it over and sends it. Claude Code itself ignores Enter there since 2.1.136. Tab still copies the suggestion into the prompt field for editing, and in a normal shell Enter never runs a suggestion.

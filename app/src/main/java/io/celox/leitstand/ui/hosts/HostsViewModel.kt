@@ -33,6 +33,7 @@ import io.celox.leitstand.ssh.Target
 import io.celox.leitstand.ui.UiText
 import io.celox.leitstand.ui.connect.HostKeyPrompt
 import io.celox.leitstand.ui.connect.connectErrorText
+import io.celox.leitstand.iterm.RecallResult
 import io.celox.leitstand.iterm.TabManageResult
 import io.celox.leitstand.ui.iterm.tabManageFailure
 import kotlinx.coroutines.CancellationException
@@ -225,6 +226,14 @@ class HostsViewModel(
         (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
             if (map.isEmpty()) flowOf(emptyMap())
             else combine(map.map { (id, b) -> b.backend.map { id to it } }) { it.toMap() }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Tabs per host that were open before iTerm2 ended (the computer restarted). */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val lostTabs: StateFlow<Map<Long, io.celox.leitstand.iterm.LostTabs>> =
+        (bridgeRegistry?.bridges ?: flowOf(emptyMap())).flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptyMap())
+            else combine(map.map { (id, b) -> b.lost.map { id to it } }) { it.toMap().filterValues { l -> l.tabs.isNotEmpty() } }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _refreshing = MutableStateFlow(false)
@@ -599,6 +608,28 @@ class HostsViewModel(
         viewModelScope.launch {
             val r = bridge(hostId)?.setKeep(tabId, on) ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
             tabManageFailure(r, R.string.tab_keep_failed)?.let { _messages.send(it) }
+        }
+    }
+
+    /** Opens tabs from before the restart again; they arrive with the next tab lists. */
+    fun recall(hostId: Long, ids: List<String>) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val r = bridge(hostId)?.recall(ids) ?: RecallResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            _messages.send(when {
+                r is RecallResult.Ok && r.failed == 0 -> UiText(R.string.recall_done, r.opened)
+                r is RecallResult.Ok -> UiText(R.string.recall_some_failed, r.opened, r.failed)
+                (r as RecallResult.Failed).code == "recall_busy" -> UiText(R.string.recall_busy)
+                else -> UiText(R.string.recall_failed)
+            })
+        }
+    }
+
+    /** Stops offering the tabs from before the restart. */
+    fun forgetLost(hostId: Long) {
+        viewModelScope.launch {
+            val r = bridge(hostId)?.forgetLost() ?: TabManageResult.Failed(ItermBridge.CODE_UNAVAILABLE)
+            tabManageFailure(r, R.string.recall_forget_failed)?.let { _messages.send(it) }
         }
     }
 

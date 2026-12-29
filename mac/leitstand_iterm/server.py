@@ -144,10 +144,15 @@ class Server:
                  updater: Callable[[str], str] | None = None,
                  on_updated: Callable[[], None] | None = None,
                  keeper: Any = None,
+                 recaller: Any = None,
                  recap: Callable[..., Any] = recap_mod.create) -> None:
         self.backend = backend
         # `keep` needs a process that outlives the app's connection: only the daemon has a keeper.
         self._keeper = keeper
+        # `recall` too: what was open before is noted while no app is connected.
+        self._recaller = recaller
+        self._recall_task: asyncio.Task | None = None
+        self._last_lost: dict | None = None
         self._recap = recap
         self._recap_task: asyncio.Task | None = None
         self._image_task: asyncio.Task | None = None
@@ -199,7 +204,8 @@ class Server:
         try:
             self._send(protocol.hello(await self.backend.version(),
                                       getattr(self.backend, "name", "iterm2"),
-                                      ("keep",) if self._keeper is not None else ()))
+                                      (*(("keep",) if self._keeper is not None else ()),
+                                       *(("recall",) if self._recaller is not None else ()))))
             reading = asyncio.ensure_future(self._read_loop(reader))
             done, _ = await asyncio.wait({reading, self._fatal},
                                          return_when=asyncio.FIRST_COMPLETED)
@@ -221,6 +227,7 @@ class Server:
                 self._recap_task.cancel()  # ends the AI process with it
             if self._image_task is not None:
                 self._image_task.cancel()
+            # `recall` goes on: the tabs it opens belong to the computer, not to this connection.
             for sid in list(self._watches):
                 self._stop_watch(sid)
             for sid in list(self._status_watchers):
@@ -437,12 +444,24 @@ class Server:
             if self._listing and tabs != self._last_tabs:
                 self._last_tabs = tabs
                 self._send({"op": "tabs", "tabs": tabs})
+            if self._listing:
+                self._send_lost()
+
+    def _send_lost(self) -> None:
+        """What was open before iTerm2 ended; only when it changed, and never an empty first one."""
+        if self._recaller is None:
+            return
+        msg = self._recaller.message()
+        if msg != self._last_lost and (msg["items"] or self._last_lost is not None):
+            self._last_lost = msg
+            self._send(msg)
 
     async def _op_list(self, req: dict) -> None:
         self._listing = True
         tabs = await self._snapshot()
         self._last_tabs = tabs
         self._send({"op": "tabs", "tabs": tabs})
+        self._send_lost()
 
     # --- watching ------------------------------------------------------
     def _frame(self, sid: str, s: Screen) -> dict:
@@ -642,6 +661,34 @@ class Server:
         self._keeper.set(req["id"], req["on"], req["lang"])
         # The mark reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "kept", "req": req["req"], "id": req["id"], "on": req["on"]})
+
+    def _need_recaller(self, req: dict) -> None:
+        if self._recaller is None:
+            raise ProtocolError("bad_request", f"'{req['op']}' needs the daemon", None, req["req"])
+
+    async def _op_recall(self, req: dict) -> None:
+        self._need_recaller(req)
+        if self._recall_task is not None and not self._recall_task.done():
+            raise ProtocolError("recall_busy", "tabs are already being opened", None, req["req"])
+        # Aside: many tabs take a while, and pings and keys must go on meanwhile.
+        self._recall_task = asyncio.ensure_future(self._run_recall(req["ids"], req["req"]))
+
+    async def _run_recall(self, ids: list[str], rid: str) -> None:
+        try:
+            opened, failed = await self._recaller.reopen(self.backend, ids)
+            self._send({"op": "recalled", "req": rid, "opened": opened, "failed": len(failed)})
+            self._send_lost()
+        except ItermUnavailable as e:
+            self._die(e)
+        except Exception as e:  # noqa: BLE001
+            _log(f"internal error in recall: {type(e).__name__}")
+            self._send(protocol.error("internal", type(e).__name__, None, rid))
+
+    async def _op_forget(self, req: dict) -> None:
+        self._need_recaller(req)
+        self._recaller.forget()
+        self._send({"op": "forgotten", "req": req["req"]})
+        self._send_lost()
 
     async def _op_recap(self, req: dict) -> None:
         tab = next((t for t in await self.backend.list_tabs() if t.id == req["id"]), None)

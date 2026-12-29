@@ -101,6 +101,10 @@ import io.celox.leitstand.iterm.DirsResult
 import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.LaunchResult
 import io.celox.leitstand.ui.iterm.RefsContent
+import io.celox.leitstand.iterm.LostTab
+import io.celox.leitstand.iterm.LostTabs
+import io.celox.leitstand.ui.hosts.RecallContent
+import io.celox.leitstand.ui.hosts.RecallRow
 import io.celox.leitstand.iterm.SessionRefs
 import io.celox.leitstand.ui.files.PictureGrid
 import io.celox.leitstand.iterm.Run
@@ -586,6 +590,30 @@ abstract class ScreenshotTest {
             }
         }
         shot("pictures")
+    }
+
+    @Test
+    fun recall() {
+        val de = lang == "de"
+        val p = "/Users/dev/projects"
+        val lost = LostTabs(listOf(
+            LostTab("a", Tool.Claude, "fix flaky test", "$p/webshop", true),
+            LostTab("b", Tool.Codex, "docs: release notes", "$p/webshop", true),
+            LostTab("c", Tool.Agy, "ui: dark mode toggle", "$p/dashboard", true),
+            LostTab("d", Tool.Claude, if (de) "Kasse: Preisabfrage" else "checkout: price request", "$p/webshop", true),
+            LostTab("e", Tool.Shell, "logs", "$p/infra", true),
+        ), 1_765_000_000)
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column {
+                        RecallRow(lost, Modifier.padding(16.dp)) {}
+                        RecallContent(lost, {}, {})
+                    }
+                }
+            }
+        }
+        shot("recall")
     }
 
     @Test

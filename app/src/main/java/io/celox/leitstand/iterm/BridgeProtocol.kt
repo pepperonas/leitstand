@@ -92,7 +92,26 @@ data class Recap(
     val screenOnly: Boolean,
 )
 
+/** A tab that was open before iTerm2 ended (the computer restarted); [id] is only good for [BridgeRequest.Recall]. */
+data class LostTab(
+    val id: String,
+    val tool: Tool,
+    val title: String,
+    val cwd: String,
+    /** The agent goes on with its conversation; otherwise it shows its own list to choose from. */
+    val exact: Boolean,
+)
+
+/** What can be opened again; [seen]: when the tabs were last there (epoch seconds). */
+data class LostTabs(val tabs: List<LostTab> = emptyList(), val seen: Long = 0)
+
 sealed interface BridgeEvent {
+    /** What was open before iTerm2 ended; sent when it changes. */
+    data class Lost(val lost: LostTabs) : BridgeEvent
+    /** Reply to [BridgeRequest.Recall]. */
+    data class Recalled(val req: String, val opened: Int, val failed: Int) : BridgeEvent
+    /** Reply to [BridgeRequest.Forget]. */
+    data class Forgotten(val req: String) : BridgeEvent
     /** [caps]: requests added after the first v1 helper (`dirs`, `launch`); empty for older helpers. */
     data class Hello(
         val version: Int,
@@ -177,6 +196,10 @@ sealed interface BridgeRequest {
     /** The picture behind `[Image #number]` in session [id]. */
     data class Image(val id: String, val number: Int, val req: String) : BridgeRequest
     data class Recap(val id: String, val lang: String, val tools: kotlin.collections.List<Tool>, val req: String) : BridgeRequest
+    /** Opens the lost tabs [ids] again, each agent in its conversation. Needs cap `recall`. */
+    data class Recall(val ids: kotlin.collections.List<String>, val req: String) : BridgeRequest
+    /** Stops offering the lost tabs; their conversations stay on the computer. */
+    data class Forget(val req: String) : BridgeRequest
     /** Install the helper of Leitstand release [tag] (`vX.Y.Z`). */
     data class Update(val tag: String, val req: String) : BridgeRequest
 
@@ -270,6 +293,9 @@ object BridgeProtocol {
                 "recap" -> BridgeEvent.Recapped(o.str("req"), o.str("id"), recap(o))
                 "updated" -> BridgeEvent.Updated(o.str("req"), o.str("version"))
                 "usage" -> BridgeEvent.Usage(o.str("req"), UsageWire.providers(o.optJSONArray("providers")))
+                "lost" -> BridgeEvent.Lost(LostTabs(o.getJSONArray("items").objects().map(::lostTab), o.optLong("seen", 0)))
+                "recalled" -> BridgeEvent.Recalled(o.str("req"), o.int("opened"), o.int("failed"))
+                "forgotten" -> BridgeEvent.Forgotten(o.str("req"))
                 "error" -> BridgeEvent.Error(o.str("code"), o.optString("message", ""), o.opt("id") as? String, o.opt("req") as? String)
                 else -> BridgeEvent.Unknown(op)
             }
@@ -302,6 +328,8 @@ object BridgeProtocol {
             is BridgeRequest.Pace -> o.put("op", "pace").put("live", req.live)
             is BridgeRequest.Keep -> o.put("op", "keep").put("id", req.id).put("on", req.on)
                 .put("lang", req.lang).put("req", req.req)
+            is BridgeRequest.Recall -> o.put("op", "recall").put("ids", JSONArray(req.ids)).put("req", req.req)
+            is BridgeRequest.Forget -> o.put("op", "forget").put("req", req.req)
             is BridgeRequest.Image -> o.put("op", "image").put("id", req.id).put("number", req.number).put("req", req.req)
             is BridgeRequest.Recap -> o.put("op", "recap").put("id", req.id).put("lang", req.lang)
                 .put("tools", JSONArray(req.tools.map { it.wire })).put("req", req.req)
@@ -342,6 +370,14 @@ object BridgeProtocol {
         hint = o.opt("hint") as? String,
         keep = o.opt("keep") == true,
         color = TabColor.parse(o.opt("color") as? String),
+    )
+
+    private fun lostTab(o: JSONObject) = LostTab(
+        id = o.str("id"),
+        tool = Tool.entries.firstOrNull { it.wire == o.opt("tool") } ?: Tool.Shell,
+        title = TabName.withoutMark(o.optString("title", "")),
+        cwd = o.str("cwd"),
+        exact = o.opt("exact") == true,
     )
 
     private fun frame(o: JSONObject): Frame {

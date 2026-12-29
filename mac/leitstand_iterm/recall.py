@@ -1,0 +1,484 @@
+"""``recall``: what was open before iTerm2 ended (a macOS update restarts the Mac), and opening it again.
+
+The daemon notes every tab: folder, title, colour, and for an agent the conversation it is in. The
+conversation is never guessed from the screen: each agent leaves a trace that ties its process to it.
+Without one, the entry comes back with the agent's own picker.
+
+*Lost* is what was there under the previous connection to iTerm2 and is missing under a new one. A tab
+closed while connected is simply closed; it is only kept for a moment, because on shutdown the tabs die
+one by one while the daemon still looks.
+
+Commands are built here, from the tool, a checked id and a few known flags. The phone only names entries.
+"""
+from __future__ import annotations
+
+import asyncio
+import ctypes
+import ctypes.util
+import json
+import os
+import re
+import shlex
+import sqlite3
+import subprocess
+import sys
+import time
+import unicodedata
+import uuid
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from typing import Any, Callable
+
+from . import classify, paths, protocol
+from .iterm_api import ItermUnavailable, TabGone
+
+LOOK_EVERY = 30.0           # seconds between two looks at the tabs
+GRACE = 180.0               # a closed tab still counts as lost if iTerm2 ends this soon after
+KEEP_FOR = 30 * 86400.0     # Claude Code deletes conversations after 30 days
+MAX_LOST = protocol.MAX_RECALL
+STAGGER = 1.0               # seconds between two starts: agents are heavy to start
+SAVE_EVERY = 300.0
+
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@\[\]\-]{0,79}")
+
+# Flags a session keeps when it comes back: how it may act and which model it uses. (alone, with a value)
+FLAGS = {
+    "claude": ({"--dangerously-skip-permissions", "--allow-dangerously-skip-permissions"},
+               {"--permission-mode", "--model", "--effort"}),
+    "codex": ({"--yolo", "--dangerously-bypass-approvals-and-sandbox", "--search", "--no-daemon"},
+              {"-m", "--model", "-s", "--sandbox", "-a", "--ask-for-approval", "-p", "--profile"}),
+    "agy": ({"--dangerously-skip-permissions"}, {"--mode", "--model", "--effort"}),
+}
+# Their value is passed over, so that what follows still counts as a flag.
+_SKIPPED = {"--resume", "-r", "--session-id", "--conversation"}
+
+
+def _log(msg: str) -> None:
+    print(f"leitstand-iterm recall: {msg}", file=sys.stderr, flush=True)
+
+
+# --- processes ------------------------------------------------------------
+@dataclass(frozen=True)
+class Proc:
+    pid: int
+    pgid: int
+    tpgid: int
+    tty: str
+    started: float
+    args: str
+
+
+def _elapsed(etime: str) -> float:
+    """``[[dd-]hh:]mm:ss`` in seconds."""
+    days, _, rest = etime.rpartition("-")
+    total = 0
+    for part in rest.split(":"):
+        total = total * 60 + int(part)
+    return total + int(days or 0) * 86400.0
+
+
+def parse_ps(out: str, now: float) -> list[Proc]:
+    procs = []
+    for line in out.splitlines():
+        p = line.split(None, 5)
+        try:
+            procs.append(Proc(int(p[0]), int(p[1]), int(p[2]), p[3], now - _elapsed(p[4]), p[5]))
+        except (IndexError, ValueError):
+            continue
+    return procs
+
+
+def processes() -> list[Proc]:
+    out = subprocess.run(["/bin/ps", "-A", "-ww", "-o", "pid=,pgid=,tpgid=,tty=,etime=,args="],
+                         capture_output=True, timeout=15, check=True).stdout
+    return parse_ps(out.decode("utf-8", "replace"), time.time())
+
+
+def agent_process(procs: list[Proc], tty: str | None, tool: str) -> Proc | None:
+    """The agent in the foreground of that terminal (not one it started in the background)."""
+    name = (tty or "").removeprefix("/dev/")
+    if not name:
+        return None
+    mine = [p for p in procs if p.tty == name and p.pgid == p.tpgid and p.args.split()
+            and os.path.basename(p.args.split()[0].lstrip("-")) == tool]
+    return min(mine, key=lambda p: (p.pid != p.pgid, p.pid), default=None)
+
+
+def split_procargs(raw: bytes) -> list[str]:
+    """The arguments in a ``KERN_PROCARGS2`` buffer: argc, the executable's path, padding, then each
+    argument ending in NUL (the environment follows and is not read)."""
+    argc = int.from_bytes(raw[:4], sys.byteorder)
+    rest = raw[4:]
+    rest = rest[rest.index(b"\0"):].lstrip(b"\0")
+    words = rest.split(b"\0")
+    if not 0 < argc < len(words):
+        raise ValueError("incomplete arguments")
+    return [w.decode("utf-8", "replace") for w in words[:argc]]
+
+
+def real_args(pid: int) -> list[str] | None:
+    """The process's arguments with their boundaries. ``ps`` joins them with blanks: there, a flag quoted
+    in a prompt looks like one that was given."""
+    try:
+        if sys.platform != "darwin":
+            return Path(f"/proc/{pid}/cmdline").read_bytes().decode("utf-8", "replace").split("\0")[:-1]
+        libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+        mib = (ctypes.c_int * 3)(1, 49, pid)        # CTL_KERN, KERN_PROCARGS2
+        size = ctypes.c_size_t(1 << 20)             # ARG_MAX
+        buf = ctypes.create_string_buffer(size.value)
+        if libc.sysctl(mib, 3, buf, ctypes.byref(size), None, ctypes.c_size_t(0)) != 0:
+            return None
+        return split_procargs(buf.raw[:size.value])
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def kept_flags(tool: str, argv: list[str]) -> list[str]:
+    """The known flags before the first free argument, each with a harmless value. What follows may be a
+    prompt; an unknown flag's value ends the reading too. Too few flags only mean more questions."""
+    alone, valued = FLAGS[tool]
+    out: list[str] = []
+    words = list(argv[1:])
+    while words:
+        word = words.pop(0)
+        if word == "--" or not word.startswith("-"):
+            break
+        name, eq, value = word.partition("=")
+        if word in alone:
+            if word not in out:
+                out.append(word)
+        elif name in valued:
+            if not eq:
+                value = words.pop(0) if words else ""
+            if _VALUE.fullmatch(value) and name not in out:
+                out += [name, value]
+        elif word in _SKIPPED and words and not words[0].startswith("-"):
+            words.pop(0)
+    return out
+
+
+# --- which conversation is it? ----------------------------------------------
+class Conversations:
+    """Process → (conversation id, the folder it belongs to if known). Blocking; for a worker thread."""
+
+    def __init__(self, home: str | os.PathLike) -> None:
+        self.home = Path(home)
+        self._codex_row = 0
+        self._codex: dict[int, list[tuple[int, str]]] = {}      # pid → (time, thread), oldest first
+        self._codex_main: dict[str, str | None] = {}            # thread → folder; None: a sub-agent's
+
+    def of(self, tool: str, proc: Proc) -> tuple[str, str | None] | None:
+        try:
+            return {"claude": self._claude, "codex": self._codex_thread, "agy": self._agy}[tool](proc)
+        except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError):
+            return None
+
+    def _claude(self, proc: Proc) -> tuple[str, str | None] | None:
+        row = json.loads((self.home / ".claude/sessions" / f"{proc.pid}.json").read_text())
+        sid, cwd = row["sessionId"], row.get("cwd")
+        if row.get("pid") != proc.pid or not _UUID.fullmatch(sid):
+            return None
+        return sid, cwd if isinstance(cwd, str) else None
+
+    def _codex_thread(self, proc: Proc) -> tuple[str, str | None] | None:
+        self._read_codex_log()
+        unsaid = None
+        for ts, thread in reversed(self._codex.get(proc.pid, [])):
+            if ts < proc.started - 5:       # an earlier process with the same number
+                break
+            if thread not in self._codex_main:
+                found = self.codex_rollout(thread)
+                if found is None:           # nothing said in it yet: an older one of this process counts more
+                    unsaid = unsaid or thread
+                    continue
+                self._codex_main[thread] = found[1]
+            cwd = self._codex_main[thread]
+            if cwd is not None:
+                return thread, cwd
+        return (unsaid, None) if unsaid else None
+
+    def _read_codex_log(self) -> None:
+        path = self.home / ".codex/logs_2.sqlite"
+        if not path.exists():
+            return
+        db = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=2)
+        try:
+            top = db.execute("select coalesce(max(id), 0) from logs").fetchone()[0]
+            if top < self._codex_row:       # a new file
+                self._codex_row = 0
+            for ts, process, thread in db.execute(
+                    "select max(ts), process_uuid, thread_id from logs where id > ? and thread_id is not null "
+                    "and process_uuid like 'pid:%' group by process_uuid, thread_id order by max(ts)",
+                    (self._codex_row,)):
+                pid = str(process).split(":")[1]
+                if not pid.isdigit() or not _UUID.fullmatch(str(thread)):
+                    continue
+                seen = self._codex.setdefault(int(pid), [])
+                seen[:] = [x for x in seen if x[1] != thread][-20:] + [(int(ts), thread)]
+            self._codex_row = top
+        finally:
+            db.close()
+
+    def codex_rollout(self, thread: str) -> tuple[Path, str | None] | None:
+        """The file of a thread and its folder; the folder is None for a sub-agent's thread."""
+        for path in (self.home / ".codex/sessions").glob(f"*/*/*/rollout-*-{thread}.jsonl"):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                meta = json.loads(f.readline(4_000_000)).get("payload") or {}
+            cwd = meta.get("cwd")
+            own = not isinstance(meta.get("source"), dict) and isinstance(cwd, str)
+            return path, cwd if own else None
+        return None
+
+    def _agy(self, proc: Proc) -> tuple[str, str | None] | None:
+        out = subprocess.run(["/usr/sbin/lsof", "-nP", "-w", "-p", str(proc.pid), "-Fn"],
+                             capture_output=True, timeout=15).stdout.decode("utf-8", "replace")
+        folder = str(self.home / ".gemini/antigravity-cli/conversations") + "/"
+        found = {m[0] for line in out.splitlines() if line[1:].startswith(folder)
+                 and (m := _UUID.match(line[1 + len(folder):]))}
+        dated = [(max((p.stat().st_mtime for p in Path(folder).glob(f"{i}.db*")), default=0.0), i) for i in found]
+        return (max(dated)[1], None) if dated else None
+
+    def exists(self, tool: str, conv: str) -> bool:
+        """Whether there is anything to go on with: a session nobody has written in leaves no file."""
+        if tool == "claude":
+            return any((self.home / ".claude/projects").glob(f"*/{conv}.jsonl"))
+        if tool == "codex":
+            return any((self.home / ".codex/sessions").glob(f"*/*/*/rollout-*-{conv}.jsonl"))
+        return (self.home / ".gemini/antigravity-cli/conversations" / f"{conv}.db").exists()
+
+
+# --- entries ----------------------------------------------------------------
+@dataclass(frozen=True)
+class Entry:
+    id: str                     # what the phone names it by
+    tool: str
+    title: str
+    cwd: str
+    pos: tuple[int, int]        # window and tab, for the order
+    name: str | None = None     # a title set by hand
+    color: str | None = None
+    conv: str | None = None
+    flags: tuple[str, ...] = ()
+    pid: int | None = None
+    gone: float | None = None   # when it was first missing, while iTerm2 went on
+    seen: float = 0.0           # lost: when it was last there
+
+
+def _entry(raw: Any) -> Entry | None:
+    """An entry from the state file; anything unexpected drops it."""
+    try:
+        e = Entry(id=str(raw["id"]), tool=raw["tool"], title=str(raw["title"]), cwd=raw["cwd"],
+                  pos=(int(raw["pos"][0]), int(raw["pos"][1])), name=raw.get("name"), color=raw.get("color"),
+                  conv=raw.get("conv"), flags=tuple(raw.get("flags") or ()), pid=raw.get("pid"),
+                  gone=raw.get("gone"), seen=float(raw.get("seen") or 0.0))
+    except (KeyError, TypeError, ValueError, IndexError):
+        return None
+    ok = (e.tool in (*FLAGS, "shell") and isinstance(e.cwd, str)
+          and (e.conv is None or (isinstance(e.conv, str) and _UUID.fullmatch(e.conv)))
+          and (e.tool == "shell" or list(e.flags) == kept_flags(e.tool, ["", *map(str, e.flags)]))
+          and (e.color is None or (isinstance(e.color, str) and re.fullmatch(r"#[0-9a-f]{6}", e.color)))
+          and (e.name is None or isinstance(e.name, str)))
+    return e if ok else None
+
+
+def command(e: Entry, known: bool) -> str:
+    """What is typed into the new tab. ``known``: the conversation is there."""
+    if e.tool == "shell":
+        return ""
+    words = [e.tool, *e.flags]
+    if known and e.conv:
+        words += {"claude": ["--resume", e.conv], "codex": ["resume", e.conv],
+                  "agy": ["--conversation", e.conv]}[e.tool]
+    elif e.conv is None:
+        words += {"claude": ["--resume"], "codex": ["resume"], "agy": []}[e.tool]
+    return " ".join(shlex.quote(w) for w in words)
+
+
+class Recaller:
+    def __init__(self, path: Path | None, home: str | None = None, *, clock: Callable[[], float] = time.time,
+                 procs: Callable[[], list[Proc]] = processes,
+                 args: Callable[[int], list[str] | None] = real_args, conversations: Any = None,
+                 stagger: float = STAGGER) -> None:
+        self._path = path
+        self._home = home if home is not None else paths.user_home()
+        self._clock = clock
+        self._procs = procs
+        self._args = args
+        self._conv = conversations if conversations is not None else Conversations(self._home)
+        self._stagger = stagger
+        self._backend: Any = None           # the connection the open entries were seen under
+        self._saved: tuple | None = None
+        self._saved_at = 0.0
+        self._open: dict[str, Entry] = {}   # iTerm2 session id → entry
+        self._lost: list[Entry] = []
+        self._seen = 0.0                    # the last look
+        self._load()
+
+    # --- looking ----------------------------------------------------------
+    async def tick(self, backend: Any) -> None:
+        """One look at the tabs. Raises what listing them raises, and then nothing has changed."""
+        tabs = await backend.list_tabs()
+        extras = await backend.terminals()
+        now = self._clock()
+        procs = await asyncio.to_thread(self._procs) if tabs else []
+        found: dict[str, Entry] = {}
+        for t in tabs:
+            tool = classify.tool(t.job_name, t.command_line)
+            tty, name = extras.get(t.id, (None, None))
+            entry = await asyncio.to_thread(self._describe, t, tool, tty, name, procs)
+            if entry is not None:
+                found[t.id] = entry
+        present = {t.id for t in tabs}
+        if backend is not self._backend:
+            self._compare(found)
+            self._open = found
+        else:
+            self._update(found, present, now)
+        self._backend = backend
+        self._seen = now
+        self._tidy(now)
+        self._save()
+
+    def _describe(self, t: Any, tool: str, tty: str | None, name: str | None, procs: list[Proc]) -> Entry | None:
+        old = self._open.get(t.id)
+        same = old if old is not None and old.tool == tool else None
+        cwd = t.cwd or (same.cwd if same else None)
+        conv, flags, pid = None, (), None
+        if tool != "shell":
+            proc = agent_process(procs, tty, tool)
+            if proc is not None:
+                pid = proc.pid
+                flags = tuple(kept_flags(tool, self._args(proc.pid) or []))
+                known = self._conv.of(tool, proc)
+                if known is not None:
+                    conv, cwd = known[0], known[1] or cwd
+            if conv is None and same is not None and pid in (None, same.pid):
+                conv, cwd, pid = same.conv, same.cwd, same.pid      # a look that failed forgets nothing
+                flags = flags or same.flags
+        if not cwd or (tool == "shell" and os.path.realpath(cwd) == os.path.realpath(self._home)):
+            return None     # a shell in the home folder is nothing to bring back
+        return Entry(id=same.id if same else uuid.uuid4().hex[:12], tool=tool,
+                     title=unicodedata.normalize("NFC", t.title), cwd=cwd, pos=(t.window, t.tab), name=name,
+                     color=t.color, conv=conv, flags=flags, pid=pid)
+
+    def _compare(self, found: dict[str, Entry]) -> None:
+        """First look under a new connection: what is missing went with the old iTerm2."""
+        here = {e.conv for e in found.values() if e.conv}
+
+        def alive(sid: str, e: Entry) -> bool:
+            return (sid in found and found[sid].tool == e.tool) or (e.conv is not None and e.conv in here)
+
+        # The same agents in the same tabs: only the connection was new (or this helper), so a tab
+        # that was already being forgotten had been closed by hand.
+        same_iterm = any(e.tool != "shell" and alive(sid, e) for sid, e in self._open.items())
+        gone = [replace(e, gone=None, seen=self._seen) for sid, e in self._open.items()
+                if not alive(sid, e) and not (same_iterm and e.gone is not None)]
+        if gone:
+            _log(f"{len(gone)} tabs from before are gone")
+        convs = {e.conv for e in gone if e.conv}
+        gone.sort(key=lambda e: e.pos)
+        self._lost = gone + [e for e in self._lost if e.conv is None or e.conv not in convs]
+
+    def _update(self, found: dict[str, Entry], present: set[str], now: float) -> None:
+        for sid, old in list(self._open.items()):
+            new = found.get(sid)
+            if new is not None and (new.tool == old.tool or new.tool != "shell"):
+                continue
+            if new is None and sid in present and old.tool == "shell":
+                continue        # moved to the home folder
+            since = old.gone if old.gone is not None else now
+            if now - since < GRACE:
+                found[sid] = replace(old, gone=since)
+        self._open = found
+
+    def _tidy(self, now: float) -> None:
+        live = [e for e in self._open.values() if e.gone is None]
+        convs = {e.conv for e in live if e.conv}
+        shells = {e.cwd for e in live if e.tool == "shell"}
+        self._lost = [e for e in self._lost if now - e.seen < KEEP_FOR
+                      and not (e.conv is not None and e.conv in convs)
+                      and not (e.tool == "shell" and e.cwd in shells)][:MAX_LOST]
+
+    # --- for the phone ------------------------------------------------------
+    def message(self) -> dict:
+        return {"op": "lost", "seen": int(max((e.seen for e in self._lost), default=0)),
+                "items": [{"id": e.id, "tool": e.tool, "title": e.name or e.title,
+                           "cwd": unicodedata.normalize("NFC", e.cwd),
+                           "exact": e.tool == "shell" or e.conv is not None} for e in self._lost]}
+
+    def forget(self) -> None:
+        self._lost = []
+        self._save()
+
+    async def reopen(self, backend: Any, ids: list[str]) -> tuple[int, list[str]]:
+        """Opens the named entries, in the order of the list. Returns how many, and which failed."""
+        # Taken out before anything opens: a second phone (or tap) cannot open them twice.
+        todo = [e for e in self._lost if e.id in ids]
+        self._lost = [e for e in self._lost if e.id not in ids]
+        opened, failed = 0, []
+        try:
+            while todo:
+                e = todo[0]
+                if opened:
+                    await asyncio.sleep(self._stagger)
+                try:
+                    sid = await self._open_one(backend, e)
+                except (ItermUnavailable, asyncio.CancelledError):
+                    raise
+                except Exception as err:  # noqa: BLE001 — the others still open
+                    _log(f"an entry did not open: {type(err).__name__}")
+                    failed.append(e)
+                else:
+                    opened += 1
+                    self._open[sid] = replace(e, gone=None, pid=None)
+                todo.pop(0)
+        finally:
+            self._lost = [*todo, *failed, *self._lost]
+            self._save()
+        return opened, [e.id for e in failed]
+
+    async def _open_one(self, backend: Any, e: Entry) -> str:
+        if not await asyncio.to_thread(os.path.isdir, e.cwd):
+            raise FileNotFoundError
+        known = e.conv is not None and await asyncio.to_thread(self._conv.exists, e.tool, e.conv)
+        sid = await backend.new_tab(e.cwd, paths.typed_text(paths.check_command(command(e, known))))
+        try:
+            if e.color:
+                await backend.set_tab_color(sid, e.color)
+            if e.name:
+                await backend.rename_session(sid, e.name)
+        except TabGone:
+            pass
+        return sid
+
+    # --- state file -----------------------------------------------------------
+    def _load(self) -> None:
+        if self._path is None:
+            return
+        try:
+            raw = json.loads(self._path.read_text())
+            self._seen = float(raw["seen"])
+            self._open = {str(s): e for s, r in raw["open"].items() if (e := _entry(r)) is not None}
+            self._lost = [e for r in raw["lost"] if (e := _entry(r)) is not None]
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            pass
+
+    def _save(self) -> None:
+        if self._path is None:
+            return
+        state = (dict(self._open), list(self._lost))
+        # Unchanged tabs are written now and then only: the time says when they were last there.
+        if state == self._saved and 0 <= self._seen - self._saved_at < SAVE_EVERY:
+            return
+        tmp = self._path.with_suffix(".tmp")
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                json.dump({"seen": self._seen, "open": {s: asdict(e) for s, e in self._open.items()},
+                           "lost": [asdict(e) for e in self._lost]}, f)
+            os.replace(tmp, self._path)
+        except OSError as e:
+            _log(f"state not saved ({type(e).__name__})")
+            return
+        self._saved, self._saved_at = state, self._seen

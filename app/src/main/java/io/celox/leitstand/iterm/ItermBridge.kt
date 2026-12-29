@@ -141,6 +141,14 @@ sealed interface RecapResult {
     data object Timeout : RecapResult
 }
 
+/** Answer of [ItermBridge.recall]. */
+sealed interface RecallResult {
+    /** [failed]: tabs that could not be opened (their folder is gone); they stay in the list. */
+    data class Ok(val opened: Int, val failed: Int) : RecallResult
+    /** [code]: `recall_busy`, `internal`, `timeout` or [ItermBridge.CODE_UNAVAILABLE]. */
+    data class Failed(val code: String) : RecallResult
+}
+
 enum class UnavailableReason {
     /** `leitstand-iterm` is not installed or not executable on the host (shell exit 127 / 126). */
     NotInstalled,
@@ -205,6 +213,11 @@ class ItermBridge(
         onUsage(e.providers)
         return true
     }
+
+    private val _lost = MutableStateFlow(LostTabs())
+
+    /** Tabs that were open before iTerm2 ended and can be opened again. */
+    val lost: StateFlow<LostTabs> = _lost.asStateFlow()
 
     private val _helper = MutableStateFlow<String?>(null)
 
@@ -465,13 +478,29 @@ class ItermBridge(
             }
         }
 
+    /** Opens the lost tabs [ids] again; one after another, so many take a while. */
+    suspend fun recall(ids: List<String>, timeoutMs: Long = RECALL_BASE_MS + ids.size * RECALL_EACH_MS): RecallResult =
+        when (val r = request(CAP_RECALL, timeoutMs) { BridgeRequest.Recall(ids, it) }) {
+            Reply.TooOld, Reply.NotRunning -> RecallResult.Failed(CODE_UNAVAILABLE)
+            is Reply.TimedOut -> RecallResult.Failed("timeout")
+            is Reply.Answer -> when (val e = r.event) {
+                is BridgeEvent.Recalled -> RecallResult.Ok(e.opened, e.failed)
+                is BridgeEvent.Error -> RecallResult.Failed(e.code)
+                else -> RecallResult.Failed(CODE_UNAVAILABLE)
+            }
+        }
+
+    /** Stops offering the lost tabs. */
+    suspend fun forgetLost(timeoutMs: Long = MANAGE_TIMEOUT_MS): TabManageResult =
+        manageResult(request(CAP_RECALL, timeoutMs) { BridgeRequest.Forget(it) })
+
     private fun manageResult(r: Reply): TabManageResult = when (r) {
         Reply.TooOld -> TabManageResult.HelperTooOld
         Reply.NotRunning -> TabManageResult.Failed(CODE_UNAVAILABLE)
         is Reply.TimedOut -> TabManageResult.Timeout
         is Reply.Answer -> when (val e = r.event) {
             is BridgeEvent.Renamed, is BridgeEvent.Closed, is BridgeEvent.Moved, is BridgeEvent.Colored,
-            is BridgeEvent.Kept -> TabManageResult.Ok
+            is BridgeEvent.Kept, is BridgeEvent.Forgotten -> TabManageResult.Ok
             is BridgeEvent.Error -> TabManageResult.Failed(e.code)
             else -> TabManageResult.Failed(CODE_UNAVAILABLE)
         }
@@ -759,6 +788,9 @@ class ItermBridge(
             is BridgeEvent.Moved -> resolveReply(e.req, e)
             is BridgeEvent.Colored -> resolveReply(e.req, e)
             is BridgeEvent.Kept -> resolveReply(e.req, e)
+            is BridgeEvent.Lost -> _lost.value = e.lost
+            is BridgeEvent.Recalled -> resolveReply(e.req, e)
+            is BridgeEvent.Forgotten -> resolveReply(e.req, e)
             is BridgeEvent.Usage -> resolveReply(e.req, e)
             is BridgeEvent.Image -> resolveReply(e.req, e)
             is BridgeEvent.Recapped -> resolveReply(e.req, e)
@@ -861,6 +893,9 @@ class ItermBridge(
         const val CAP_MOVE = "move"
         const val CAP_COLOR = "color"
         const val CAP_KEEP = "keep"
+        const val CAP_RECALL = "recall"
+        const val RECALL_BASE_MS = 15_000L
+        const val RECALL_EACH_MS = 5_000L
         const val CAP_USAGE = "usage"
         const val CAP_RECAP = "recap"
         const val CAP_IMAGE = "image"

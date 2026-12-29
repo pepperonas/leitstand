@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.30.0] - 2026-12-29
+
+- **Sitzungen nach einem Neustart zurückholen:** Wurde der Mac neu gestartet (etwa für ein macOS-Update) oder iTerm2 beendet, zeigt der Host, wie viele Sitzungen vorher offen waren. Antippen, auswählen, und jede kommt als Tab in ihrem Ordner zurück, mit Namen und Farbe. Claude Code, Codex oder Antigravity macht mit dem eigenen Gespräch weiter und wartet auf dich. Einen abgebrochenen Schritt musst du neu anstoßen, bei einer normalen Shell kommt nur der Ordner zurück, und Fire bleibt aus. Von selbst öffnet sich nichts. Braucht den Hilfsdienst 0.15.0; er merkt sich ab dann, was offen ist. Nur Mac mit iTerm2.
+
 ## [0.29.3] - 2026-12-27
 
 - **Enter schickt den Vorschlag von Claude Code ab:** Schlägt Claude Code in seiner Eingabezeile einen Prompt vor, übernimmt die Enter-Taste in der Tastenleiste ihn und sendet ihn ab. Claude Code selbst ignoriert Enter dort seit 2.1.136. Tab holt den Vorschlag weiterhin zum Bearbeiten ins Prompt-Feld, und in einer normalen Shell führt Enter nie einen Vorschlag aus.

@@ -23,6 +23,7 @@ from .iterm_api import ItermBackend, ItermUnavailable
 from .keep import Keeper
 from .output import stdout_output
 from .proxy import proxy
+from .recall import Recaller
 from .server import EXIT_ITERM_UNAVAILABLE, EXIT_OK, Server
 from .tmux_backend import TmuxBackend, default_socket_args
 
@@ -99,7 +100,8 @@ async def _serve_direct(connect=None) -> int:
 
 async def _daemon() -> int:
     loop = asyncio.get_running_loop()
-    d = Daemon(ItermBackend.connect, keeper=Keeper(socket_path().parent / "keep.json"))
+    state = socket_path().parent
+    d = Daemon(ItermBackend.connect, keeper=Keeper(state / "keep.json"), recaller=Recaller(state / "recall.json"))
     for sig in SIGNALS:
         loop.add_signal_handler(sig, d.shutdown)
     try:

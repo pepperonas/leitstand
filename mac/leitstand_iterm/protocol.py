@@ -18,6 +18,7 @@ MIN_COLS = 10
 MIN_ROWS = 2
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 _SURROGATE_RE = re.compile(r"[\ud800-\udfff]")
+MAX_RECALL = 60  # entries of one `recall`
 MAX_NAME = 80  # characters of a session name set by `rename`
 
 Color = Union[str, int, None]  # "#rrggbb", palette index 0-255, or default
@@ -216,6 +217,16 @@ def parse_request(raw: str) -> dict:
         if not isinstance(sid, str) or not sid or not isinstance(on, bool):
             raise ProtocolError("bad_request", "'keep' needs a non-empty string 'id' and a boolean 'on'", req=rid)
         return {"op": op, "id": sid, "on": on, "lang": "de" if req.get("lang") == "de" else "en", "req": rid}
+    if op in ("recall", "forget"):
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", f"'{op}' needs a non-empty string 'req'")
+        if op == "forget":
+            return {"op": op, "req": rid}
+        ids = req.get("ids")
+        if not isinstance(ids, list) or not 1 <= len(ids) <= MAX_RECALL or any(not isinstance(i, str) for i in ids):
+            raise ProtocolError("bad_request", f"'recall' needs 1 to {MAX_RECALL} strings in 'ids'", req=rid)
+        return {"op": op, "ids": ids, "req": rid}
     if op == "recap":
         rid = req.get("req")
         if not isinstance(rid, str) or not rid:

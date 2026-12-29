@@ -136,6 +136,8 @@ fun HostListScreen(
     val helperInfos by vm.bridgeHelpers.collectAsStateWithLifecycle()
     val hiddenDetails by vm.hiddenDetails.collectAsStateWithLifecycle()
     val helperUpdates by vm.helperUpdates.collectAsStateWithLifecycle()
+    val lostTabs by vm.lostTabs.collectAsStateWithLifecycle()
+    var recallHost by rememberSaveable { mutableStateOf<Long?>(null) }
     var usageSheetHost by rememberSaveable { mutableStateOf<Long?>(null) }
     val backends by vm.bridgeBackends.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -345,6 +347,9 @@ fun HostListScreen(
                                                 helperUpdates[row.host.id] ?: HelperUpdate.Idle) { vm.updateHelper(row.host) }
                                         },
                                     )
+                                    lostTabs[row.host.id]?.let { lost ->
+                                        RecallRow(lost, Modifier.testTag(recallRowTag(row.host.id))) { recallHost = row.host.id }
+                                    }
                                     if (hasGroup) {
                                         ItermTabsSection(
                                             usage = usage[row.host.id],
@@ -374,6 +379,18 @@ fun HostListScreen(
                 }
             }
         }
+    }
+
+    recallHost?.let { id ->
+        val lost = lostTabs[id]
+        // Restored, dismissed or taken back by hand meanwhile: nothing left to choose from.
+        if (lost == null) LaunchedEffect(id) { recallHost = null }
+        else RecallSheet(
+            lost,
+            onRestore = { ids -> recallHost = null; vm.recall(id, ids) },
+            onForget = { recallHost = null; vm.forgetLost(id) },
+            onDismiss = { recallHost = null },
+        )
     }
 
     if (pickingMacForAgent) {

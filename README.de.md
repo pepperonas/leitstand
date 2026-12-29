@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.29.3-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1145-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-27.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-17.7k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.30.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1154-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-27.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-17.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -136,6 +136,10 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   das. Langes Drücken auf einen Tab benennt ihn um, gibt ihm eine Farbe, schließt ihn oder schaltet **Fire** ein: Der Helfer fragt den Agenten stündlich, ob alles fertig ist, und lässt ihn sonst weitermachen, auch bei geschlossener App; der neue Name
   steht allein, ohne iTerm2s „(claude)“. Die Tab-Farben aus iTerm2 erscheinen als Rahmen der
   Zeile, in beide Richtungen: eine Farbe vom Mac zeigt das Handy, eine vom Handy zeigt iTerm2.
+- **Sitzungen nach einem Neustart zurückholen.** Ein macOS-Update beendet jeden Tab, aber nicht die
+  Gespräche. Der Host zeigt dann „7 Sitzungen von vor dem Neustart“: auswählen, und jede kommt als Tab in
+  ihrem Ordner zurück, mit Claude Code, Codex oder Antigravity im alten Gespräch, wartend auf dich. Nur
+  Mac mit iTerm2.
 - **Stand und nächster Schritt.** Im ⋮-Menü einer Sitzung: wo sie steht, was zuletzt erledigt wurde,
   was offen ist und wie belastbar das ist, dazu ein bis drei Vorschläge für den nächsten Prompt, der
   sinnvollste zuerst und mit einem Tipp kopiert. Das schreibt ein KI-Programm auf deinem Rechner aus
@@ -298,6 +302,8 @@ ausprobiert:
 - die Code-Ansicht und `Enter` auf einem Vorschlag von Claude Code (die Tastenfolge lief an einer
   echten Claude-Code-Sitzung am Mac),
 - „Fire“ über eine volle Stunde,
+- Sitzungen nach einem echten Neustart zurückholen (das Erkennen der Gespräche lief an echten Sitzungen am
+  Mac, das Fortsetzen mit Claude Code),
 - Linux-Server mit tmux (der Hilfsdienst ist gegen ein echtes tmux getestet, die Installation auf
   Linux noch nicht).
 
@@ -309,6 +315,9 @@ Grenzen:
   und den Hilfsdienst, aber keinen Hintergrunddienst: Er läuft nur, solange die App verbunden ist.
 - Einen ausgeschalteten Rechner meldet die App nach 10 Sekunden. Ist er an, aber beschäftigt, wartet
   sie bis zu 40 Sekunden auf seine Antwort und sagt danach, dass er wohl stark ausgelastet ist.
+- Nach einem Neustart musst du dich einmal am Mac anmelden, erst dann laufen Hilfsdienst und iTerm2. Was
+  ein Agent gerade tat, ist abgebrochen, Programme in einer Shell kommen nicht zurück, und alle Tabs
+  öffnen sich in einem Fenster.
 - tmux meldet Bildschirmänderungen nicht von selbst; der Hilfsdienst schaut alle 250 ms nach.
 - Widget und Kachel zeigen, was Leitstand gerade beobachtet. Im Hintergrund bleiben die
   Verbindungen bis zu 30 Minuten offen, solange ein Agent läuft; danach steht dort

@@ -22,6 +22,8 @@ class FakeSession:
     history: list[str] = field(default_factory=list)
     sent: list[str] = field(default_factory=list)
     color: str | None = None
+    tty: str | None = None
+    name: str | None = None          # a tab title set by hand
     faint: tuple[str, ...] = ()      # lines shown in faint text
     on_send: object = None           # called with the session and the text after each send
 
@@ -84,6 +86,9 @@ class FakeBackend:
                                cwd=s.cwd, job_name=s.job, command_line=s.cmd,
                                cols=cols, rows=rows, color=s.color))
         return out
+
+    async def terminals(self) -> dict:
+        return {s.id: (s.tty, s.name) for s in self.sessions.values()}
 
     async def screen(self, sid) -> Screen:
         s = self._get(sid)
@@ -152,7 +157,8 @@ class FakeBackend:
         return sid
 
     async def rename_session(self, sid, name) -> None:
-        self._get(sid).title = name
+        s = self._get(sid)
+        s.title = s.name = name
 
     async def move_tab(self, sid, to, before) -> None:
         """Within one window: the tab of ``sid`` goes right before/after the tab of ``to``."""

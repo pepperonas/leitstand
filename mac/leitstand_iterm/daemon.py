@@ -23,6 +23,7 @@ from . import protocol
 from .peer import default_policy, peer_pid
 from .iterm_api import ItermUnavailable
 from .keep import CHECK_EVERY, Keeper
+from .recall import LOOK_EVERY, Recaller
 from .output import TransportOutput
 from .server import EXIT_ITERM_UNAVAILABLE, Server, WindowRegistry
 
@@ -72,12 +73,15 @@ class Daemon:
                  connect_wait: float = CONNECT_WAIT, retry_min: float = 2.0,
                  retry_max: float = 30.0, check_interval: float = 2.0,
                  allow_peer: Callable[[int | None], bool] | None = None,
-                 keeper: Keeper | None = None, keep_interval: float = CHECK_EVERY) -> None:
+                 keeper: Keeper | None = None, keep_interval: float = CHECK_EVERY,
+                 recaller: Recaller | None = None, recall_interval: float = LOOK_EVERY) -> None:
         self._connect = connect
         # Who may use the socket (see peer.py): by default only clients started by sshd.
         self._allow_peer = allow_peer if allow_peer is not None else default_policy()
         self._keeper = keeper if keeper is not None else Keeper(None)
         self.keep_interval = keep_interval
+        self._recaller = recaller
+        self.recall_interval = recall_interval
         self.connect_wait = connect_wait
         self.retry_min = retry_min
         self.retry_max = retry_max
@@ -152,6 +156,26 @@ class Daemon:
             except Exception as e:  # noqa: BLE001 — try again at the next look
                 _log(f"hourly question failed: {type(e).__name__}")
 
+    async def _recall_loop(self) -> None:
+        """Notes what is open. A new connection is looked at right away: something may be missing."""
+        seen: Any = None
+        due = 0.0
+        loop = asyncio.get_running_loop()
+        logged = False
+        while self._recaller is not None:
+            await asyncio.sleep(min(self.recall_interval, self.check_interval))
+            backend = self._backend
+            if backend is None or not _alive(backend) or (backend is seen and loop.time() < due):
+                continue
+            try:
+                await self._recaller.tick(backend)
+                logged = False
+            except Exception as e:  # noqa: BLE001 — try again at the next look
+                if not logged:
+                    _log(f"noting the open tabs failed: {type(e).__name__}")
+                logged = True
+            seen, due = backend, loop.time() + self.recall_interval
+
     async def _wait_backend(self) -> Any:
         if self._backend is not None and not _alive(self._backend):
             self._drop(self._backend)
@@ -181,7 +205,8 @@ class Daemon:
                 out.send(protocol.error("iterm_unavailable", self._last_error))
                 return
             server = Server(backend, out.send, backlog=out.backlog, registry=self._windows,
-                            on_updated=self.shutdown, keeper=self._keeper)
+                            on_updated=self.shutdown, keeper=self._keeper,
+                            recaller=self._recaller)
             rc = await server.run(reader)  # restores this client's windows when it ends
             if rc == EXIT_ITERM_UNAVAILABLE:
                 self._drop(backend)
@@ -210,18 +235,20 @@ class Daemon:
         _log(f"listening on {path}")
         keeper = asyncio.ensure_future(self._keep_connected())
         asking = asyncio.ensure_future(self._keep_loop())
+        noting = asyncio.ensure_future(self._recall_loop())
         try:
             await self._stop.wait()
         finally:
             keeper.cancel()
             asking.cancel()
+            noting.cancel()
             server.close()
             await asyncio.sleep(0)  # let any just-accepted client callback register in self._clients
             # Every client restores its windows on cancellation (Server.run's finally).
             clients = list(self._clients)
             for c in clients:
                 c.cancel()
-            await asyncio.gather(keeper, asking, *clients, return_exceptions=True)
+            await asyncio.gather(keeper, asking, noting, *clients, return_exceptions=True)
             await server.wait_closed()
             if self._backend is not None:
                 close = getattr(self._backend, "close", None)
