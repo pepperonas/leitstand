@@ -8,6 +8,8 @@
 # Run it again to update. It touches only ~/.local/share/leitstand, ~/.local/bin/leitstand-iterm and,
 # on macOS, the LaunchAgent ~/Library/LaunchAgents/io.celox.leitstand-iterm.plist.
 #
+# Python always runs with -I: without it, a json.py in the folder this is started from would be loaded.
+#
 # macOS: a LaunchAgent holds the connection to iTerm2. Linux: the helper drives tmux and needs only python3
 # and tmux; it starts in the background when the app connects.
 set -eu
@@ -72,7 +74,7 @@ uninstall() {
 
 # Fetches the helper of the newest release into $1, checked against the release's SHA256SUMS.txt.
 fetch() {
-    "$PYTHON" - "$RELEASE" "$1" <<'PY'
+    "$PYTHON" -I - "$RELEASE" "$1" <<'PY'
 import hashlib, re, sys, urllib.request
 base, folder = sys.argv[1:]
 def get(name):
@@ -108,7 +110,7 @@ LAUNCH
 install_linux() {
     # Without pip: Debian and Ubuntu ship it (and what `venv` needs for it) in extra packages.
     if [ ! -x "$VENV/bin/python" ]; then
-        "$PYTHON" -m venv --without-pip "$VENV" || die "python3 could not create $VENV: $(hint python3-venv python3)"
+        "$PYTHON" -I -m venv --without-pip "$VENV" || die "python3 could not create $VENV: $(hint python3-venv python3)"
     fi
     if [ -n "$SOURCE" ]; then
         "$VENV/bin/python" -I - "$SOURCE" <<'PY'
@@ -146,11 +148,11 @@ PY
     fi
     SSHD=openssh        # Arch, openSUSE, Alpine
     if command -v dnf >/dev/null 2>&1; then SSHD=openssh-server; fi
-    if ! "$PYTHON" -c 'import socket; socket.create_connection(("127.0.0.1", 22), 2).close()' 2>/dev/null; then
+    if ! "$PYTHON" -I -c 'import socket; socket.create_connection(("127.0.0.1", 22), 2).close()' 2>/dev/null; then
         echo "  Nothing answers on port 22. The app connects over SSH: $(hint openssh-server "$SSHD")"
         echo "  (then start it, e.g. sudo systemctl enable --now ssh   or   sshd)"
     fi
-    ADDR=$("$PYTHON" -c 'import socket
+    ADDR=$("$PYTHON" -I -c 'import socket
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.connect(("192.0.2.1", 9))
 print(s.getsockname()[0])' 2>/dev/null) || ADDR=$(uname -n)
@@ -162,10 +164,10 @@ install_mac() {
     # Stop the KeepAlive LaunchAgent before rebuilding or upgrading the venv.
     stop_agent
     if [ ! -x "$VENV/bin/python" ]; then
-        "$PYTHON" -m venv "$VENV"
+        "$PYTHON" -I -m venv "$VENV"
     fi
     if [ -n "$SOURCE" ]; then PACKAGE=$SOURCE; else PACKAGE=$(echo "$WHEELS"/*.whl); fi
-    "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$PACKAGE"
+    "$VENV/bin/python" -I -m pip install --quiet --disable-pip-version-check --upgrade "$PACKAGE"
     write_launcher
 
     # The daemon runs in the GUI session (Aqua), where iTerm2's AppleScript
@@ -232,13 +234,13 @@ main() {
     esac
     [ "$(id -u)" != 0 ] || echo "note: installing for root. Agents of another user will not be shown; run this as that user." >&2
     command -v "$PYTHON" >/dev/null 2>&1 || die "python3 is missing: $(hint python3 python3)"
-    "$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 9))' \
+    "$PYTHON" -I -c 'import sys; sys.exit(sys.version_info < (3, 9))' \
         || die "Python 3.9 or newer is needed, this is $("$PYTHON" -V 2>&1). Name another one: PYTHON=python3.12 sh install.sh"
 
     # Beside the source: install that. Piped into sh, or alone: the newest release.
     SOURCE=""
     WHEELS=""
-    if [ -f "$0" ]; then
+    if [ "$(basename "$0")" = install.sh ] && [ -f "$0" ]; then      # not a file "sh" lying around
         HERE=$(cd "$(dirname "$0")" && pwd)
         if [ -f "$HERE/pyproject.toml" ] && [ -d "$HERE/leitstand_iterm" ]; then SOURCE=$HERE; fi
     fi
@@ -251,7 +253,7 @@ main() {
     mkdir -p "$DATA"
     chmod 700 "$DATA"
     # A Python upgrade can leave a venv with a dangling interpreter: rebuild it.
-    if [ -e "$VENV" ] && ! "$VENV/bin/python" -c 'import sys' >/dev/null 2>&1; then
+    if [ -e "$VENV" ] && ! "$VENV/bin/python" -I -c 'import sys' >/dev/null 2>&1; then
         echo "venv interpreter is broken, rebuilding $VENV"
         rm -rf "$VENV"
     fi

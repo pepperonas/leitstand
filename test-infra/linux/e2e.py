@@ -86,7 +86,15 @@ def alive(pid):
         return False
 
 
-code, out = sh("cat /rel/install.sh | LEITSTAND_RELEASE_URL=file:///rel sh")
+# In a folder somebody else filled: none of its files may run.
+trap = HOME / "trap"
+(trap / "leitstand_iterm").mkdir(parents=True)
+for name in ("hashlib", "json", "socket", "venv", "shutil", "zipfile", "re", "sysconfig"):
+    (trap / f"{name}.py").write_text(f"open('{HOME}/trapped', 'a').write('{name} ')\n")
+(trap / "pyproject.toml").write_text("")
+(trap / "sh").write_text("")
+code, out = sh("cd ~/trap; cat /rel/install.sh | LEITSTAND_RELEASE_URL=file:///rel sh")
+assert not (HOME / "trapped").exists(), "loaded from the current folder: " + (HOME / "trapped").read_text()
 print("    " + out.strip().replace("\n", "\n    "))
 assert code == 0 and "is installed" in out and "In the app, add" in out and "missing" not in out
 step("installed from a release, as one line over SSH")
