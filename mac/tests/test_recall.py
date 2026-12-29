@@ -12,7 +12,7 @@ import sys
 import pytest
 
 from fake_backend import FakeBackend
-from leitstand_iterm import protocol, recall
+from leitstand_iterm import procs, protocol, recall
 from leitstand_iterm.daemon import Daemon
 from leitstand_iterm.iterm_api import ItermUnavailable
 from leitstand_iterm.protocol import ProtocolError
@@ -467,13 +467,14 @@ def test_codex_conversation_comes_from_its_log(tmp_path):
 
 
 def test_agy_conversation_is_the_database_it_holds_open(tmp_path, monkeypatch):
+    monkeypatch.setattr(procs.sys, "platform", "darwin")    # by lsof; Linux reads /proc
     d = tmp_path / ".gemini/antigravity-cli/conversations"
     d.mkdir(parents=True)
     for i, conv in enumerate((A, B)):
         (d / f"{conv}.db").write_text("")
         os.utime(d / f"{conv}.db", (i + 1, i + 1))
     out = f"p42\nn/dev/null\nn{d}/{A}.db-wal\nn{d}/{B}.db\nn{d}/other.db\n"
-    monkeypatch.setattr(recall.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out.encode()))
+    monkeypatch.setattr(procs.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out.encode()))
     c = Conversations(tmp_path)
     assert c.of("agy", proc(args="agy")) == (B, None)
     out = f"n{tmp_path}/.gemini/antigravity-cli/presence/{A}.lock\nn{d}/{B}.db\n"

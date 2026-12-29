@@ -104,6 +104,7 @@ class Recording(TmuxBackend):
     def __init__(self):
         super().__init__("tmux", ["-L", "x"])
         self.calls: list[tuple] = []
+        self.looks = 0
 
     async def _run(self, *args, sid=None):
         self.calls.append(args)
@@ -111,12 +112,15 @@ class Recording(TmuxBackend):
             return "5 $1\n9 $2\n"
         if args[0] in ("new-window", "new-session"):
             return "%7\n"
+        if args[0] == "capture-pane":
+            self.looks += 1
+            return "$ \n" if self.looks > 2 else "\n"
         return ""
 
 
 def test_argv_puts_socket_args_first_and_is_a_list():
     b = TmuxBackend("/opt/tmux", ["-L", "sock"])
-    assert b.argv("kill-pane", "-t", "%1") == ["/opt/tmux", "-L", "sock", "kill-pane", "-t", "%1"]
+    assert b.argv("kill-pane", "-t", "%1") == ["/opt/tmux", "-u", "-L", "sock", "kill-pane", "-t", "%1"]
 
 
 def test_send_text_is_hex_bytes_in_chunks():
@@ -135,7 +139,9 @@ def test_new_tab_targets_the_most_recent_session_escapes_hash_and_types_enter():
     sid = run(b.new_tab("/home/m/a #{x} 'q\"", "claude\n"))
     assert sid == "%7"
     assert b.calls[1] == ("new-window", "-t", "$2:", "-c", "/home/m/a ##{x} 'q\"", "-P", "-F", "#{pane_id}")
-    assert b.calls[2] == ("send-keys", "-t", "%7", "-H", *("%02x" % c for c in b"claude\r"))
+    # Nothing is typed before the shell shows its prompt: some would throw it away.
+    assert [c[0] for c in b.calls[2:]] == ["capture-pane"] * 3 + ["send-keys"]
+    assert b.calls[-1] == ("send-keys", "-t", "%7", "-H", *("%02x" % c for c in b"claude\r"))
 
 
 def test_rename_escapes_formats():
@@ -155,7 +161,7 @@ def test_subprocess_is_exec_not_shell(monkeypatch):
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
     with pytest.raises(ItermUnavailable, match="tmux is not installed"):
         run(TmuxBackend("tmux", ["-L", "s"]).version())
-    assert seen["argv"] == ("tmux", "-L", "s", "-V")
+    assert seen["argv"] == ("tmux", "-u", "-L", "s", "-V")
     assert "shell" not in seen["kw"]
 
 
@@ -202,7 +208,20 @@ def tm(args, *cmd):
 def start(args, command=SHELL, cols=60, rows=10, name="t"):
     pid = tm(args, "new-session", "-d", "-s", name, "-x", str(cols), "-y", str(rows),
              "-P", "-F", "#{pane_id}", command).strip()
+    for _ in range(60):     # a shell may throw away what is typed before its prompt
+        if command != SHELL:
+            break
+        if tm(args, "capture-pane", "-p", "-t", pid).strip():
+            time.sleep(0.2)
+            break
+        time.sleep(0.05)
     return pid
+
+
+def needs_size(args, cols=60, rows=10):
+    """Rocky Linux' tmux 3.2a ignores -x/-y of a detached session (resizing a window works)."""
+    if tm(args, "list-windows", "-a", "-F", "#{window_width} #{window_height}").split() != [str(cols), str(rows)]:
+        pytest.skip("this tmux does not start a session in a given size")
 
 
 async def wait_for(pred, timeout=5.0):
@@ -225,6 +244,7 @@ async def screen_has(b, sid, needle):
 @needs_tmux
 def test_list_tabs_sees_the_pane(tmux_server):
     pid = start(tmux_server)
+    needs_size(tmux_server)
 
     async def t():
         b = TmuxBackend(TMUX, tmux_server)
@@ -245,6 +265,7 @@ def test_list_tabs_without_a_server_is_empty(tmux_server):
 @needs_tmux
 def test_screen_shows_colours_umlauts_and_the_cursor(tmux_server):
     pid = start(tmux_server)
+    needs_size(tmux_server)
 
     async def t():
         b = TmuxBackend(TMUX, tmux_server)
@@ -398,6 +419,7 @@ def test_watch_is_cancellable(tmux_server):
 @needs_tmux
 def test_resize_and_restore(tmux_server):
     pid = start(tmux_server, cols=60, rows=10)
+    needs_size(tmux_server)
 
     async def t():
         b = TmuxBackend(TMUX, tmux_server)
@@ -421,6 +443,7 @@ def test_resize_and_restore(tmux_server):
 @needs_tmux
 def test_server_on_tmux_says_hello_and_lists_the_pane(tmux_server):
     pid = start(tmux_server)
+    needs_size(tmux_server)
 
     async def t():
         b = await TmuxBackend.connect(TMUX, tmux_server)

@@ -318,15 +318,19 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 5. Ein Gespräch am Mac selbst mit `claude --resume` öffnen → es verschwindet aus der Liste.
 6. „Verwerfen“ → die Zeile ist weg und kommt auch nach einem Neustart der App nicht wieder.
 
-## 7g. Linux-Server mit tmux
+## 7g. Linux mit tmux
 
-1. Auf einem Linux-Server `apt install python3-venv tmux`, Repo klonen, `mac/install.sh` → kein
-   Hintergrunddienst, Befehl `~/.local/bin/leitstand-iterm`.
-2. `tmux new -s test` mit zwei Fenstern, eines mit `claude` → in der App heißt der Bereich „tmux“,
+1. Am Linux-Rechner den Befehl aus der App ausführen (`curl … install.sh | sh`) → am Ende stehen Adresse und Benutzer,
+   und was noch fehlt (tmux, SSH-Server).
+2. In der App verbinden, ohne dass tmux läuft → Hinweis, dass in tmux noch nichts läuft; „Agent starten“ geht.
+3. `tmux new -s test` mit zwei Fenstern, eines mit `claude` → in der App heißt der Bereich „tmux“,
    beide Fenster erscheinen, Claude mit Logo.
-3. Spiegel öffnen, tippen, Handy-Format → das tmux-Fenster wird kleiner, nach dem Verlassen wieder
+4. Spiegel öffnen, tippen (auch Umlaute), Handy-Format → das tmux-Fenster wird kleiner, nach dem Verlassen wieder
    groß. Agent starten → neues Fenster in der Sitzung.
-4. Ohne tmux (`apt remove tmux`) → Meldung, dass tmux fehlt, mit Installationshinweis.
+5. Fire einschalten, App schließen, wieder öffnen → Fire ist noch an.
+6. Nach einer Minute `tmux kill-server` (oder den Rechner neu starten) → Zeile „… Sitzungen von vor dem Neustart“;
+   wiederherstellen → dieselben tmux-Sitzungen, Agent im alten Gespräch, Fire aus.
+7. Ohne tmux (`apt remove tmux`) → Meldung, dass tmux fehlt, mit Installationshinweis.
 
 ## 7h. Live-Details und Teilen
 

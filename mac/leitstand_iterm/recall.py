@@ -31,6 +31,7 @@ from typing import Any, Callable
 
 from . import classify, paths, protocol
 from .iterm_api import ItermUnavailable, TabGone
+from .procs import Proc, linux_args, open_files, parse_ps, processes  # noqa: F401
 
 LOOK_EVERY = 30.0           # seconds between two looks at the tabs
 GRACE = 180.0               # a closed tab still counts as lost if iTerm2 ends this soon after
@@ -40,6 +41,7 @@ STAGGER = 1.0               # seconds between two starts: agents are heavy to st
 SAVE_EVERY = 300.0
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+_GROUP = re.compile(r"[^:.]{1,200}")     # what tmux allows as the name of a session
 _VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@\[\]\-]{0,79}")
 
 # Flags a session keeps when it comes back: how it may act and which model it uses. (alone, with a value)
@@ -61,49 +63,15 @@ def _log(msg: str) -> None:
 
 
 # --- processes ------------------------------------------------------------
-@dataclass(frozen=True)
-class Proc:
-    pid: int
-    pgid: int
-    tpgid: int
-    tty: str
-    started: float
-    args: str
-
-
-def _elapsed(etime: str) -> float:
-    """``[[dd-]hh:]mm:ss`` in seconds."""
-    days, _, rest = etime.rpartition("-")
-    total = 0
-    for part in rest.split(":"):
-        total = total * 60 + int(part)
-    return total + int(days or 0) * 86400.0
-
-
-def parse_ps(out: str, now: float) -> list[Proc]:
-    procs = []
-    for line in out.splitlines():
-        p = line.split(None, 5)
-        try:
-            procs.append(Proc(int(p[0]), int(p[1]), int(p[2]), p[3], now - _elapsed(p[4]), p[5]))
-        except (IndexError, ValueError):
-            continue
-    return procs
-
-
-def processes() -> list[Proc]:
-    out = subprocess.run(["/bin/ps", "-A", "-ww", "-o", "pid=,pgid=,tpgid=,tty=,etime=,args="],
-                         capture_output=True, timeout=15, check=True).stdout
-    return parse_ps(out.decode("utf-8", "replace"), time.time())
-
-
 def agent_process(procs: list[Proc], tty: str | None, tool: str) -> Proc | None:
     """The agent in the foreground of that terminal (not one it started in the background)."""
     name = (tty or "").removeprefix("/dev/")
     if not name:
         return None
-    mine = [p for p in procs if p.tty == name and p.pgid == p.tpgid and p.args.split()
-            and os.path.basename(p.args.split()[0].lstrip("-")) == tool]
+    front = [p for p in procs if p.tty == name and p.pgid == p.tpgid]
+    # A launcher script (node …/codex) counts only if the program it starts is not there itself.
+    mine = ([p for p in front if p.args.split() and classify.executable(p.args) == tool]
+            or [p for p in front if classify.tool(None, p.args) == tool])
     return min(mine, key=lambda p: (p.pid != p.pgid, p.pid), default=None)
 
 
@@ -124,7 +92,7 @@ def real_args(pid: int) -> list[str] | None:
     in a prompt looks like one that was given."""
     try:
         if sys.platform != "darwin":
-            return Path(f"/proc/{pid}/cmdline").read_bytes().decode("utf-8", "replace").split("\0")[:-1]
+            return linux_args(pid)
         libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
         mib = (ctypes.c_int * 3)(1, 49, pid)        # CTL_KERN, KERN_PROCARGS2
         size = ctypes.c_size_t(1 << 20)             # ARG_MAX
@@ -134,6 +102,11 @@ def real_args(pid: int) -> list[str] | None:
         return split_procargs(buf.raw[:size.value])
     except (OSError, ValueError, AttributeError):
         return None
+
+
+def _own_args(tool: str, argv: list[str]) -> list[str]:
+    """Without the interpreter in front of a launcher script."""
+    return argv[1:] if len(argv) > 1 and classify.executable(argv[0]) != tool else argv
 
 
 def kept_flags(tool: str, argv: list[str]) -> list[str]:
@@ -251,12 +224,10 @@ class Conversations:
         return None
 
     def _agy(self, proc: Proc) -> tuple[str, str | None] | None:
-        out = subprocess.run(["/usr/sbin/lsof", "-nP", "-w", "-p", str(proc.pid), "-Fn"],
-                             capture_output=True, timeout=15).stdout.decode("utf-8", "replace")
         root = self.home / ".gemini/antigravity-cli"
         # The lock stays open as long as the conversation is shown; its database only while it works.
         name = re.compile(re.escape(str(root)) + rf"/(presence|conversations)/({_UUID.pattern})\.")
-        held = [m.groups() for line in out.splitlines() if (m := name.match(line[1:]))]
+        held = [m.groups() for path in open_files(proc.pid) if (m := name.match(path))]
         found = {i for kind, i in held if kind == "presence"} or {i for _, i in held}
         dated = [(max((p.stat().st_mtime for p in (root / "conversations").glob(f"{i}.db*")), default=0.0), i)
                  for i in found]
@@ -286,6 +257,7 @@ class Entry:
     pid: int | None = None
     gone: float | None = None   # when it was first missing, while iTerm2 went on
     seen: float = 0.0           # lost: when it was last there
+    group: str | None = None    # the tmux session it was in
 
 
 def _entry(raw: Any) -> Entry | None:
@@ -294,14 +266,15 @@ def _entry(raw: Any) -> Entry | None:
         e = Entry(id=str(raw["id"]), tool=raw["tool"], title=str(raw["title"]), cwd=raw["cwd"],
                   pos=(int(raw["pos"][0]), int(raw["pos"][1])), name=raw.get("name"), color=raw.get("color"),
                   conv=raw.get("conv"), flags=tuple(raw.get("flags") or ()), pid=raw.get("pid"),
-                  gone=raw.get("gone"), seen=float(raw.get("seen") or 0.0))
+                  gone=raw.get("gone"), seen=float(raw.get("seen") or 0.0), group=raw.get("group"))
     except (KeyError, TypeError, ValueError, IndexError):
         return None
     ok = (e.tool in (*FLAGS, "shell") and isinstance(e.cwd, str)
           and (e.conv is None or (isinstance(e.conv, str) and _UUID.fullmatch(e.conv)))
           and (e.tool == "shell" or list(e.flags) == kept_flags(e.tool, ["", *map(str, e.flags)]))
           and (e.color is None or (isinstance(e.color, str) and re.fullmatch(r"#[0-9a-f]{6}", e.color)))
-          and (e.name is None or isinstance(e.name, str)))
+          and (e.name is None or isinstance(e.name, str))
+          and (e.group is None or (isinstance(e.group, str) and _GROUP.fullmatch(e.group) and paths.plain(e.group))))
     return e if ok else None
 
 
@@ -331,6 +304,7 @@ class Recaller:
         self._conv = conversations if conversations is not None else Conversations(self._home)
         self._stagger = stagger
         self._backend: Any = None           # the connection the open entries were seen under
+        self._server: str | None = None     # tmux: the server they were seen under
         self._saved: tuple | None = None
         self._saved_at = 0.0
         self._open: dict[str, Entry] = {}   # iTerm2 session id → entry
@@ -341,8 +315,12 @@ class Recaller:
     # --- looking ----------------------------------------------------------
     async def tick(self, backend: Any) -> None:
         """One look at the tabs. Raises what listing them raises, and then nothing has changed."""
+        ident = getattr(backend, "server_id", None)
+        server = await ident() if ident is not None else None
         tabs = await backend.list_tabs()
         extras = await backend.terminals()
+        if ident is not None and await ident() != server:
+            return      # restarted while we were looking: the ids would not fit together
         now = self._clock()
         procs = await asyncio.to_thread(self._procs) if tabs else []
         found: dict[str, Entry] = {}
@@ -353,12 +331,20 @@ class Recaller:
             if entry is not None:
                 found[t.id] = entry
         present = {t.id for t in tabs}
-        if backend is not self._backend:
+        if ident is not None and server != self._server:
+            # A new tmux server counts its panes from %0 again: an id says nothing across servers.
+            watched = backend is self._backend
+            last = [e for e in self._open.values() if e.gone is None]
+            if not (server is None and watched and len(last) == 1 and last[0].tool == "shell"):
+                self._compare(found, ids=False)     # else: leaving the last shell ends tmux
+            self._open = found
+        elif ident is None and backend is not self._backend:
             self._compare(found)
             self._open = found
         else:
             self._update(found, present, now)
         self._backend = backend
+        self._server = server
         self._seen = now
         self._tidy(now)
         self._save()
@@ -372,7 +358,7 @@ class Recaller:
             proc = agent_process(procs, tty, tool)
             if proc is not None:
                 pid = proc.pid
-                flags = tuple(kept_flags(tool, self._args(proc.pid) or []))
+                flags = tuple(kept_flags(tool, _own_args(tool, self._args(proc.pid) or [])))
                 known = self._conv.of(tool, proc)
                 if known is not None:
                     conv, cwd = known[0], known[1] or cwd
@@ -383,14 +369,15 @@ class Recaller:
             return None     # a shell in the home folder is nothing to bring back
         return Entry(id=same.id if same else uuid.uuid4().hex[:12], tool=tool,
                      title=unicodedata.normalize("NFC", t.title), cwd=cwd, pos=(t.window, t.tab), name=name,
-                     color=t.color, conv=conv, flags=flags, pid=pid)
+                     color=t.color, conv=conv, flags=flags, pid=pid,
+                     group=getattr(t, "group", None))
 
-    def _compare(self, found: dict[str, Entry]) -> None:
-        """First look under a new connection: what is missing went with the old iTerm2."""
+    def _compare(self, found: dict[str, Entry], ids: bool = True) -> None:
+        """First look under a new connection: what is missing went with the old iTerm2 (or tmux)."""
         here = {e.conv for e in found.values() if e.conv}
 
         def alive(sid: str, e: Entry) -> bool:
-            return (sid in found and found[sid].tool == e.tool) or (e.conv is not None and e.conv in here)
+            return (ids and sid in found and found[sid].tool == e.tool) or (e.conv is not None and e.conv in here)
 
         # The same agents in the same tabs: only the connection was new (or this helper), so a tab
         # that was already being forgotten had been closed by hand.
@@ -436,6 +423,9 @@ class Recaller:
 
     async def reopen(self, backend: Any, ids: list[str]) -> tuple[int, list[str]]:
         """Opens the named entries, in the order of the list. Returns how many, and which failed."""
+        ident = getattr(backend, "server_id", None)
+        if ident is not None and await ident() != self._server:
+            await self.tick(backend)    # tmux ended just now: note that before its ids are given out again
         # Taken out before anything opens: a second phone (or tap) cannot open them twice.
         todo = [e for e in self._lost if e.id in ids]
         self._lost = [e for e in self._lost if e.id not in ids]
@@ -454,6 +444,8 @@ class Recaller:
                     failed.append(e)
                 else:
                     opened += 1
+                    if ident is not None:
+                        self._server = await ident()    # opening the first one starts tmux
                     self._open[sid] = replace(e, gone=None, pid=None)
                 todo.pop(0)
         finally:
@@ -466,7 +458,8 @@ class Recaller:
         if not paths.plain(cwd) or not await asyncio.to_thread(os.path.isdir, cwd):
             raise FileNotFoundError
         known = e.conv is not None and await asyncio.to_thread(self._conv.exists, e.tool, e.conv)
-        sid = await backend.new_tab(cwd, paths.typed_text(paths.check_command(command(e, known))))
+        text = paths.typed_text(paths.check_command(command(e, known)))
+        sid = await (backend.new_tab(cwd, text, group=e.group) if e.group else backend.new_tab(cwd, text))
         try:
             if e.color:
                 await backend.set_tab_color(sid, e.color)
@@ -483,6 +476,7 @@ class Recaller:
         try:
             raw = json.loads(self._path.read_text())
             self._seen = float(raw["seen"])
+            self._server = raw.get("server") if isinstance(raw.get("server"), str) else None
             self._open = {str(s): e for s, r in raw["open"].items() if (e := _entry(r)) is not None}
             self._lost = [e for r in raw["lost"] if (e := _entry(r)) is not None]
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
@@ -491,7 +485,7 @@ class Recaller:
     def _save(self) -> None:
         if self._path is None:
             return
-        state = (dict(self._open), list(self._lost))
+        state = (dict(self._open), list(self._lost), self._server)
         # Unchanged tabs are written now and then only: the time says when they were last there.
         if state == self._saved and 0 <= self._seen - self._saved_at < SAVE_EVERY:
             return
@@ -499,7 +493,7 @@ class Recaller:
         try:
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as f:
-                json.dump({"seen": self._seen, "open": {s: asdict(e) for s, e in self._open.items()},
+                json.dump({"seen": self._seen, "server": self._server, "open": {s: asdict(e) for s, e in self._open.items()},
                            "lost": [asdict(e) for e in self._lost]}, f)
             os.replace(tmp, self._path)
         except OSError as e:

@@ -39,7 +39,7 @@ def terminal(s, text):
         s.text = list(DONE)
 
 
-def setup(text=DONE, tool="claude", path=None):
+def fire_on(text=DONE, tool="claude", path=None):
     b, c = FakeBackend(), Clock()
     b.add("S1", job=tool, cmd=tool, text=list(text), on_send=terminal)
     k = Keeper(path, clock=c, submit_delay=0)
@@ -59,7 +59,7 @@ ASKED = ["\x1b[200~" + QUESTIONS["de"][0] + "\x1b[201~", "\r"]
 
 
 def test_asks_after_an_hour_and_then_every_hour():
-    b, c, k = setup()
+    b, c, k = fire_on()
     c.now += INTERVAL - 1
     tick(k, b)
     assert sent(b) == []
@@ -80,7 +80,7 @@ def test_asks_after_an_hour_and_then_every_hour():
     [RULE, "❯ erste Zeile", "  zweite Zeile", RULE, "  ? for shortcuts"],
 ])
 def test_never_types_while_busy_asked_or_over_a_draft(text):
-    b, c, k = setup(text)
+    b, c, k = fire_on(text)
     c.now += INTERVAL
     tick(k, b)
     assert sent(b) == []
@@ -90,7 +90,7 @@ def test_never_types_while_busy_asked_or_over_a_draft(text):
 
 
 def test_never_types_into_a_shell():
-    b, c, k = setup()
+    b, c, k = fire_on()
     b.sessions["S1"].job = b.sessions["S1"].cmd = "zsh"
     c.now += INTERVAL
     tick(k, b)
@@ -109,7 +109,7 @@ def test_codex_and_agy_prompts():
 
 
 def test_ends_when_the_agent_says_everything_is_done():
-    b, c, k = setup()
+    b, c, k = fire_on()
     c.now += INTERVAL
     tick(k, b)
     question = ["❯ Ist hier alles fertig? … antworte nur mit", "  „ALLES FERTIG“."]
@@ -125,7 +125,7 @@ def test_ends_when_the_agent_says_everything_is_done():
 
 
 def test_the_phrase_counts_only_after_a_question():
-    b, c, k = setup(box("⏺ ALLES FERTIG"))
+    b, c, k = fire_on(box("⏺ ALLES FERTIG"))
     c.now += INTERVAL
     tick(k, b)
     assert k.on("S1")
@@ -141,7 +141,7 @@ def test_what_counts_as_finished(line, yes):
 
 
 def test_a_closed_tab_is_forgotten_but_an_unreachable_iterm_is_not():
-    b, c, k = setup()
+    b, c, k = fire_on()
     b.fail_calls = True
     with pytest.raises(Exception):
         tick(k, b)
@@ -154,7 +154,7 @@ def test_a_closed_tab_is_forgotten_but_an_unreachable_iterm_is_not():
 
 def test_survives_a_restart_of_the_helper(tmp_path):
     p = tmp_path / "keep.json"
-    b, c, k = setup(path=p)
+    b, c, k = fire_on(path=p)
     assert stat.S_IMODE(p.stat().st_mode) == 0o600
     c.now += INTERVAL
     again = Keeper(p, clock=c, submit_delay=0)
@@ -212,7 +212,7 @@ def test_without_a_daemon_the_request_is_not_offered():
 ])
 def test_faint_markers_still_count(line, text):
     """The faint text is left out for the draft check only, never for the status."""
-    b, c, k = setup(text)
+    b, c, k = fire_on(text)
     b.sessions["S1"].faint = (line,)
     c.now += INTERVAL
     tick(k, b)
@@ -221,7 +221,7 @@ def test_faint_markers_still_count(line, text):
 
 @pytest.mark.parametrize("after", ["dialog", "dialog without footer", "shell", "switched off", "user typed"])
 def test_no_enter_when_the_session_changed_after_the_paste(after):
-    b, c, k = setup()
+    b, c, k = fire_on()
 
     def change(s, text):
         terminal(s, text)
@@ -240,7 +240,7 @@ def test_no_enter_when_the_session_changed_after_the_paste(after):
 
 
 def test_a_question_wrapped_over_many_lines_is_still_submitted():
-    b, c, k = setup()
+    b, c, k = fire_on()
 
     def narrow(s, text):
         if text.startswith("\x1b["):
@@ -254,7 +254,7 @@ def test_a_question_wrapped_over_many_lines_is_still_submitted():
 
 
 def test_an_agent_that_ended_since_the_listing_is_not_typed_into():
-    b, c, k = setup()
+    b, c, k = fire_on()
     look = b.prompt_text
 
     async def ends(sid):

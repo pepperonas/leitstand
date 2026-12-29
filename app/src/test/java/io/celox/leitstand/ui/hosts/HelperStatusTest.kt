@@ -69,7 +69,7 @@ class HelperStatusTest {
         banner(HelperInfo(HelperState.Outdated, null, canUpdate = false))
         compose.onNodeWithTag(HELPER_UPDATE_TAG).assertDoesNotExist()
         compose.onNodeWithTag(HELPER_COMMAND_TAG).assertExists()
-        compose.onNodeWithText("git pull && mac/install.sh", substring = true).assertExists()
+        compose.onNodeWithText(HELPER_MANUAL_COMMAND, substring = true).assertExists()
     }
 
     @Test fun currentShowsNothingOnTheCard() {

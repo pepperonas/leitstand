@@ -367,6 +367,7 @@ def test_claude_reading_store_holds_no_secret(tmp_path, monkeypatch):
 
 
 def test_claude_429_carries_when_to_ask_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(usage.sys, "platform", "darwin")    # there, the token is in the keychain
     (tmp_path / ".claude").mkdir()
 
     def fetch(token):

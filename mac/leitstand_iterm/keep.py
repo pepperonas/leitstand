@@ -73,10 +73,24 @@ class Keeper:
             return
         self._save()
 
+    async def sync(self, backend: Any) -> None:
+        """Under tmux an id only counts for the server it was chosen under: a new one starts at %0 again."""
+        ident = getattr(backend, "server_id", None)
+        if ident is None or not self._sessions:
+            return
+        server = await ident()
+        for sid, e in list(self._sessions.items()):
+            if "server" not in e and server is not None:
+                e["server"] = server
+                self._save()
+            elif e.get("server") != server:
+                self.set(sid, False)
+
     async def tick(self, backend: Any) -> None:
         """One look at every session. Raises what listing the tabs raises (nothing is forgotten)."""
         if not self._sessions:
             return
+        await self.sync(backend)
         tabs = {t.id: t for t in await backend.list_tabs()}
         for sid in list(self._sessions):
             if sid not in tabs:
@@ -139,7 +153,8 @@ class Keeper:
         try:
             raw = json.loads(self._path.read_text())
             return {str(sid): {"due": float(e["due"]), "asked": e["asked"] is True,
-                               "lang": e["lang"] if e["lang"] in QUESTIONS else "en"}
+                               "lang": e["lang"] if e["lang"] in QUESTIONS else "en",
+                               **({"server": e["server"]} if isinstance(e.get("server"), str) else {})}
                     for sid, e in raw.items()}
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             return {}

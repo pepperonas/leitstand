@@ -74,8 +74,10 @@ class Daemon:
                  retry_max: float = 30.0, check_interval: float = 2.0,
                  allow_peer: Callable[[int | None], bool] | None = None,
                  keeper: Keeper | None = None, keep_interval: float = CHECK_EVERY,
-                 recaller: Recaller | None = None, recall_interval: float = LOOK_EVERY) -> None:
+                 recaller: Recaller | None = None, recall_interval: float = LOOK_EVERY,
+                 app: str = "iTerm2") -> None:
         self._connect = connect
+        self._app = app     # what it drives, for messages
         # Who may use the socket (see peer.py): by default only clients started by sshd.
         self._allow_peer = allow_peer if allow_peer is not None else default_policy()
         self._keeper = keeper if keeper is not None else Keeper(None)
@@ -89,7 +91,7 @@ class Daemon:
         self._backend: Any = None
         self._ready = asyncio.Event()
         self._wake = asyncio.Event()
-        self._last_error = "connecting to iTerm2"
+        self._last_error = f"connecting to {app}"
         self._clients: set[asyncio.Task] = set()
         # One record of resized windows for all clients: two sessions on one window must
         # not take each other's size for the original.
@@ -100,7 +102,7 @@ class Daemon:
     # --- iTerm2 connection --------------------------------------------
     def _drop(self, backend: Any) -> None:
         if self._backend is backend and backend is not None:
-            _log("iTerm2 connection lost")
+            _log(f"{self._app} connection lost")
             close = getattr(backend, "close", None)
             if callable(close):
                 try:
@@ -123,13 +125,13 @@ class Daemon:
                 except ItermUnavailable as e:
                     self._last_error = str(e)
                 except Exception as e:  # noqa: BLE001
-                    self._last_error = f"cannot reach iTerm2: {type(e).__name__}"
+                    self._last_error = f"cannot reach {self._app}: {type(e).__name__}"
                 else:
                     self._backend = backend
                     self._ready.set()
                     delay = self.retry_min
                     logged = None
-                    _log("connected to iTerm2")
+                    _log(f"connected to {self._app}")
                     continue
                 if self._last_error != logged:  # same failure again: log it once
                     _log(f"{self._last_error} (retrying)")
@@ -210,6 +212,8 @@ class Daemon:
             rc = await server.run(reader)  # restores this client's windows when it ends
             if rc == EXIT_ITERM_UNAVAILABLE:
                 self._drop(backend)
+        except ConnectionError:
+            pass    # gone already, e.g. a `serve` that only looked whether anyone listens
         except Exception as e:  # noqa: BLE001 — one client must not take the daemon down
             _log(f"client failed: {type(e).__name__}")
         finally:

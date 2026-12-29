@@ -225,7 +225,8 @@ def agy_from_json(doc: dict, now: float) -> Provider:
 
 
 def agy_binary() -> str | None:
-    found = shutil.which("agy")
+    from .recap import search_path  # noqa: PLC0415
+    found = shutil.which("agy", path=search_path(str(Path.home())))
     if found:
         return found
     for p in (Path.home() / ".local/bin/agy", Path("/opt/homebrew/bin/agy"), Path("/usr/local/bin/agy")):

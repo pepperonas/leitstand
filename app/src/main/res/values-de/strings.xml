@@ -104,6 +104,7 @@
     <string name="iterm_status_done">fertig</string>
     <string name="iterm_status_background">läuft noch…</string>
     <string name="iterm_no_tabs">Keine Tabs offen.</string>
+    <string name="iterm_no_tabs_tmux">In tmux läuft noch nichts. Starte hier einen Agenten, oder gib am Rechner tmux ein und starte ihn dort. Agenten in gewöhnlichen Terminalfenstern lassen sich nicht anzeigen.</string>
     <string name="iterm_not_installed">Das Leitstand-Hilfsprogramm ist auf diesem Rechner nicht installiert. Dort ausführen: %1$s</string>
     <string name="iterm_not_running">iTerm2 läuft nicht oder ist nicht erreichbar. iTerm2 muss mit eingeschalteter Python-API laufen, und auf dem Mac muss der Leitstand-Hilfsdienst laufen. Dort einrichten bzw. neu starten: %1$s</string>
     <string name="iterm_not_running_reason">iTerm2 läuft nicht oder ist nicht erreichbar. iTerm2 muss mit eingeschalteter Python-API laufen, und auf dem Mac muss der Leitstand-Hilfsdienst laufen. Dort einrichten bzw. neu starten: %1$s\nMeldung des Mac: %2$s</string>
@@ -418,7 +419,7 @@
     <string name="agent_reply_tab_gone">Der Tab wurde geschlossen.</string>
     <string name="agent_reply_unreachable">Keine Verbindung zum Hilfsdienst. Öffne den Tab, sobald du wieder online bist.</string>
     <string name="agent_reply_failed">Der Hilfsdienst hat die Antwort nicht angenommen. Öffne den Tab und antworte dort.</string>
-    <string name="iterm_tmux_missing">tmux ist auf diesem Rechner nicht installiert. Installiere es dort (z. B. sudo apt install tmux) und zieh dann zum Aktualisieren.</string>
+    <string name="iterm_tmux_missing">tmux ist auf diesem Rechner nicht installiert. Installiere es dort, z. B. mit sudo apt install tmux (Fedora: sudo dnf install tmux, Arch: sudo pacman -S tmux), und zieh dann zum Aktualisieren.</string>
     <string name="changes_title">Änderungen</string>
     <string name="changes_open">Änderungen</string>
     <string name="changes_refresh">Aktualisieren</string>
@@ -618,7 +619,7 @@
     <string name="helper_updating">Update läuft …</string>
     <string name="helper_update_failed">Update fehlgeschlagen: %1$s</string>
     <string name="helper_update_failed_plain">Das Update ist nicht fertig geworden. Bitte noch einmal.</string>
-    <string name="helper_manual_hint">Dieser Hilfsdienst kann sich noch nicht selbst aktualisieren. Einmal am Rechner im Leitstand-Ordner ausführen:</string>
+    <string name="helper_manual_hint">Dieser Hilfsdienst kann sich noch nicht selbst aktualisieren. Einmal am Rechner ausführen:</string>
     <string name="helper_copy_command">Befehl kopieren</string>
     <string name="host_shell_cd">Shell auf %1$s öffnen</string>
     <string name="host_details_show">Details zeigen</string>

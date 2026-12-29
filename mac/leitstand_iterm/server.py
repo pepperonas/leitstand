@@ -366,6 +366,8 @@ class Server:
                 self._status_dirty.discard(sid)
 
     async def _snapshot(self) -> list[dict]:
+        if self._keeper is not None:
+            await self._keeper.sync(self.backend)
         tabs = []
         seen: set[str] = set()
         for t in await self.backend.list_tabs():
@@ -659,6 +661,7 @@ class Server:
             raise ProtocolError("bad_request", "'keep' needs the daemon", req["id"], req["req"])
         await self._known_session(req["id"])
         self._keeper.set(req["id"], req["on"], req["lang"])
+        await self._keeper.sync(self.backend)
         # The mark reaches the app through the next `tabs` message (poll loop).
         self._send({"op": "kept", "req": req["req"], "id": req["id"], "on": req["on"]})
 

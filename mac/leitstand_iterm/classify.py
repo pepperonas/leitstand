@@ -38,6 +38,10 @@ _ACTIVE_SPINNER = re.compile(
 _SUBLINE = re.compile(r"^\s*(?:⎿|[○●▸▹•]\s|\d+/\d+\s)")
 
 
+def executable(command_line: str) -> str:
+    return os.path.basename(command_line.split()[0].lstrip("-")) if command_line.split() else ""
+
+
 def tool(job_name: str | None, command_line: str | None) -> str:
     job = (job_name or "").strip()
     if job in TOOLS:
@@ -45,9 +49,13 @@ def tool(job_name: str | None, command_line: str | None) -> str:
     # Claude Code reports its version string as job name ("2.1.346"); the
     # executable (first token of the command line) names it.
     if command_line and command_line.split():
-        exe = os.path.basename(command_line.split()[0].lstrip("-"))
+        exe = executable(command_line)
         if exe in TOOLS:
             return exe
+        # Installed with npm, an agent is a script: "node /usr/local/bin/codex …".
+        words = command_line.split()
+        if exe in ("node", "bun") and len(words) > 1 and os.path.basename(words[1]) in TOOLS:
+            return os.path.basename(words[1])
     return "shell"
 
 

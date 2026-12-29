@@ -1,6 +1,9 @@
 """peer.py: only clients started by a root-owned system sshd may use the daemon."""
 import os
 import socket
+import sys
+
+import pytest
 
 from leitstand_iterm import peer
 
@@ -70,6 +73,7 @@ def test_the_kernel_reports_the_peer_pid():
         b.close()
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="the check for sshd is only used on macOS")
 def test_the_real_process_table_and_paths_are_readable():
     table = peer.process_table()
     assert os.getpid() in table

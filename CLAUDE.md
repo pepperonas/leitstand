@@ -122,6 +122,16 @@ fetching of missing objects, every configured filter overridden by name. List fi
 - Try changes against the real tabs read-only (`Recaller(None)` with `ItermBackend.connect`), more than once:
   what an agent holds open differs between working and idling.
 
+## Linux (`linux.py`, `tmux_backend.py`, `procs.py`, `mac/install.sh`)
+
+- `serve` starts the daemon itself; there is no systemd unit on purpose (reasons in `docs/superpowers/specs/2026-12-29-linux-design.md`).
+- After every change to the helper: `test-infra/linux/run.sh` (Docker, eight distributions; `VERBOSE=1 … run.sh debian:13` for
+  one). It found what macOS cannot show: tmux 3.4/3.5 escape control characters in `-F` output, ash drops typing before its
+  prompt, minimal systems have no `ps`, no pip and no locale.
+- Pane ids mean nothing across tmux servers: compare `server_id()` before trusting a stored id.
+- The helper must run on Python 3.9 without packages. `install.sh` is a release asset and is piped into `sh`: POSIX only,
+  everything in functions, `main "$@"` last. It must never contain a path of ours; the app shows `INSTALL_COMMAND`.
+
 ## Helper version and releases
 
 - A change under `mac/leitstand_iterm/` needs a new version in `pyproject.toml`, `__init__.py` and

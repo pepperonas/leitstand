@@ -33,7 +33,8 @@ def test_fixtures_cover_claude_and_agy_in_every_status():
     [
         ("2.1.346", "claude --dangerously-skip-permissions", "claude"),
         ("claude", "claude", "claude"),
-        ("node", "node /opt/homebrew/bin/claude --resume", "shell"),
+        ("node", "node /opt/homebrew/bin/claude --resume", "claude"),
+        ("node", "node server.js claude", "shell"),
         ("2.1.346", "/Users/m/.local/bin/claude", "claude"),
         ("zsh", "zsh -c codex", "shell"),
         ("vim", "vim claude agy codex", "shell"),

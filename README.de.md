@@ -15,7 +15,7 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.30.2-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![version](https://img.shields.io/badge/version-0.31.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
 [![unit tests](https://img.shields.io/badge/unit%20tests-1154-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-27.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-17.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
@@ -141,8 +141,8 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Zeile, in beide Richtungen: eine Farbe vom Mac zeigt das Handy, eine vom Handy zeigt iTerm2.
 - **Sitzungen nach einem Neustart zurückholen.** Ein macOS-Update beendet jeden Tab, aber nicht die
   Gespräche. Der Host zeigt dann „7 Sitzungen von vor dem Neustart“: auswählen, und jede kommt als Tab in
-  ihrem Ordner zurück, mit Claude Code, Codex oder Antigravity im alten Gespräch, wartend auf dich. Nur
-  Mac mit iTerm2. [Schritt für Schritt](#nach-einem-neustart-des-macs).
+  ihrem Ordner zurück, mit Claude Code, Codex oder Antigravity im alten Gespräch, wartend auf dich. Mac mit
+  iTerm2, Linux mit tmux. [Schritt für Schritt](#nach-einem-neustart).
 - **Stand und nächster Schritt.** Im ⋮-Menü einer Sitzung: wo sie steht, was zuletzt erledigt wurde,
   was offen ist und wie belastbar das ist, dazu ein bis drei Vorschläge für den nächsten Prompt, der
   sinnvollste zuerst und mit einem Tipp kopiert. Das schreibt ein KI-Programm auf deinem Rechner aus
@@ -226,8 +226,8 @@ Kanal ohne PTY und ohne offenen Port. Der Befehl reicht die Verbindung an einen 
 einen LaunchAgent in der grafischen Sitzung des Nutzers, der iTerm2 über dessen Python-API liest und
 steuert. Nur dort funktioniert die Anmeldung bei iTerm2; aus einer SSH-Sitzung heraus kann sie
 hängen oder auf eine Freigabe warten, die niemand anklicken kann. Der Hilfsdienst schickt
-höchstens zehn Bildschirme pro Sekunde und lässt die Fenstergröße unverändert. Auf Linux steuert `leitstand-iterm serve`
-tmux direkt im eigenen Prozess; ein Tab ist dort ein tmux-Bereich (Pane).
+höchstens zehn Bildschirme pro Sekunde und lässt die Fenstergröße unverändert. Auf Linux startet derselbe
+Befehl beim ersten Mal einen kleinen Hintergrundprozess, der tmux steuert; ein Tab ist dort ein tmux-Bereich (Pane).
 
 **Antworten aus der Benachrichtigung.** Wechselt ein Tab im Hintergrund auf „wartet“, holt die App
 die letzten 60 Zeilen des Tabs und erkennt darin die Frage und eine nummerierte Auswahl (so, wie
@@ -307,15 +307,16 @@ ausprobiert:
 - „Fire“ über eine volle Stunde,
 - Sitzungen nach einem echten Neustart zurückholen (das Erkennen der Gespräche lief an echten Sitzungen am
   Mac, das Fortsetzen mit Claude Code),
-- Linux-Server mit tmux (der Hilfsdienst ist gegen ein echtes tmux getestet, die Installation auf
-  Linux noch nicht).
+- Linux mit tmux von einem echten Handy aus. Der Hilfsdienst selbst ist auf acht Linux-Systemen in Containern
+  getestet, über eine echte SSH-Verbindung: installieren, Agent starten, Fire, Neustart, zurückholen,
+  aktualisieren, entfernen.
 
 Die Prüfschritte stehen in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
 
 Grenzen:
 
 - Der Mac muss wach sein, iTerm2 und der Hilfsdienst müssen laufen. Auf Linux braucht es `tmux`
-  und den Hilfsdienst, aber keinen Hintergrunddienst: Er läuft nur, solange die App verbunden ist.
+  und den Hilfsdienst; er startet von selbst, sobald sich die App verbindet.
 - Einen ausgeschalteten Rechner meldet die App nach 10 Sekunden. Ist er an, aber beschäftigt, wartet
   sie bis zu 40 Sekunden auf seine Antwort und sagt danach, dass er wohl stark ausgelastet ist.
 - Nach einem Neustart musst du dich einmal am Mac anmelden, erst dann laufen Hilfsdienst und iTerm2. Was
@@ -366,36 +367,40 @@ dass der LaunchAgent io.celox.leitstand-iterm läuft und das Log
 iTerm2 noch aus ist oder macOS eine Erlaubnis verlangt, sag mir, was ich anklicken muss.
 ```
 
-Von Hand geht es mit zwei Befehlen:
+Von Hand geht es mit einem Befehl:
 
 ```sh
-git clone https://github.com/pepperonas/leitstand.git ~/leitstand
-~/leitstand/mac/install.sh
+curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh
 ```
 
 Das Skript legt eine Python-Umgebung, den Befehl `leitstand-iterm` und den LaunchAgent
 `io.celox.leitstand-iterm` an. Updates kommen aus der App: Ist der Hilfsdienst älter als die App,
 bietet die Host-Karte „Aktualisieren“ an (ab Hilfsdienst 0.8.0); das installiert den Hilfsdienst
-aus dem Release der App, geprüft gegen seine SHA-256. Von Hand: `git -C ~/leitstand pull` und das
-Skript erneut ausführen; `~/leitstand/mac/install.sh --uninstall` entfernt alles wieder. Details:
+aus dem Release der App, geprüft gegen seine SHA-256. Von Hand: den Befehl erneut ausführen;
+mit `sh -s -- --uninstall` am Ende statt `sh` entfernt er alles wieder. Details:
 [`mac/README.md`](mac/README.md). Fragt macOS, ob Python iTerm2 steuern darf, einmal erlauben.
 In der App auf der Host-Karte das Tab-Symbol antippen („iTerm2-Tabs suchen“); ab dann öffnet die
 App die Brücke von selbst.
 
-**3b. Linux-Server mit tmux (statt 3).** Auf einem Linux-Server (und auf einem Mac ohne iTerm2)
-spiegelt Leitstand die Fenster deiner tmux-Sitzungen. Der Server braucht `python3` mit `venv` und
-`tmux` (Debian/Ubuntu: `apt install python3-venv tmux`), dann:
+**3b. Linux** (statt 3). Ein Server oder ein Linux-Rechner am Schreibtisch; auf einem Mac ohne iTerm2 geht es auch,
+siehe [`mac/README.md`](mac/README.md#linux--tmux). Drei Dinge braucht es: einen SSH-Server, `tmux` und `python3`.
 
 ```sh
-git clone https://github.com/pepperonas/leitstand.git ~/leitstand
-~/leitstand/mac/install.sh
+sudo apt install openssh-server tmux     # Debian, Ubuntu; Fedora: dnf, Arch: pacman -S openssh tmux
+curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh
 ```
 
-Auf Linux legt das Skript nur die Python-Umgebung und den Befehl `~/.local/bin/leitstand-iterm`
-an, keinen Hintergrunddienst. In der App heißt der Bereich auf der Host-Karte dann „tmux“. Neue
-Agenten starten in einem neuen tmux-Fenster deiner zuletzt benutzten Sitzung oder in einer neuen
-Sitzung `leitstand` (am Server mit `tmux attach -t leitstand` ansehen). Details:
-[`mac/README.md`](mac/README.md#linux--tmux).
+Die zweite Zeile braucht kein Root. Am Ende sagt sie, was noch fehlt und welche Adresse und welchen Benutzer
+du in der App einträgst. Danach auf der Host-Karte das Tab-Symbol antippen.
+
+**Leitstand zeigt, was in tmux läuft.** Starte einen Agenten aus der App, oder gib am Rechner `tmux` ein und starte
+ihn dort. Ein Agent in einem gewöhnlichen Terminalfenster lässt sich nicht anzeigen. Eine aus der App gestartete
+Sitzung siehst du am Rechner mit `tmux attach -t leitstand`.
+
+Der Hilfsdienst startet von selbst, wenn sich die App verbindet, und bleibt dann im Hintergrund (rund 25 MB), damit
+Fire und das Zurückholen von Sitzungen gehen; `~/.local/bin/leitstand-iterm stop` beendet ihn. Getestet auf
+Debian 12 und 13, Ubuntu 22.04 und 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed und Alpine. Nötig sind
+Python 3.9 und tmux 3.2 oder neuer.
 
 **4. Unterwegs (optional).** Leitstand braucht nur SSH zum Rechner. Ein Mesh-VPN wie Tailscale
 passt gut: Handy und Mac im selben Tailnet, als Host die Tailnet-Adresse des Macs. Derselbe
@@ -405,14 +410,15 @@ Schlüssel der App nur über das Tailnet annimmt, setz
 ein VPN gleichzeitig zu, und im Tailscale-Admin solltest du den Ablauf des Geräteschlüssels für den
 Mac abschalten.
 
-### Nach einem Neustart des Macs
+### Nach einem Neustart
 
-Vorher (einmalig): den Hilfsdienst 0.15.2 oder neuer installieren; die App bietet das Update am Host an. Er
+Vorher (einmalig): den Hilfsdienst 0.15.2 (Linux: 0.16.0) oder neuer installieren; die App bietet das Update am Host an. Er
 merkt sich alle 30 Sekunden, welche Sitzungen offen sind.
 
-1. Am Mac anmelden und iTerm2 öffnen, falls es nicht von selbst startet.
+1. Mac: anmelden und iTerm2 öffnen, falls es nicht von selbst startet. Linux: nichts tun, tmux muss nicht laufen.
 2. In der App zeigt der Host zum Beispiel „7 Sitzungen von vor dem Neustart“. Antippen.
-3. Sitzungen auswählen und auf „wiederherstellen“ tippen. Jede kommt als Tab zurück, alle in einem Fenster.
+3. Sitzungen auswählen und auf „wiederherstellen“ tippen. Jede kommt als Tab zurück, am Mac
+   alle in einem Fenster, unter Linux in ihrer tmux-Sitzung.
 4. Die Agenten warten in ihrem alten Gespräch. Wurde einer unterbrochen, schick ihm „mach weiter“.
 
 Bei einer normalen Shell kommt nur der Ordner zurück, und Fire bleibt aus, bis du es wieder einschaltest.
@@ -444,8 +450,8 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
   exportierbaren Schlüssel im Android Keystore. Sicherungen enthalten nie die Datenbank oder den
   Schlüsseltresor.
 - Der Hilfsdienst am Mac lauscht nur auf einem Unix-Socket (0600), nie auf einem Netzwerk-Port, und
-  bedient nur Verbindungen, die über SSH kommen. Auf Linux lauscht er gar nicht; er läuft nur als
-  Teil der SSH-Verbindung.
+  bedient nur Verbindungen, die über SSH kommen. Auf Linux darf jedes Programm deines Benutzers den
+  Socket benutzen; tmux selbst steht ihnen genauso offen.
 - „Stand und nächster Schritt“ und der KI-Knopf am Eingabefeld geben Text der Sitzung an ein KI-Programm, bei dem du auf dem
   Rechner angemeldet bist, und damit an dessen Anbieter; zuerst an das der Sitzung, sonst an ein anderes. Das geschieht nur,
   wenn du darauf tippst. Für die Zusammenfassung gehen deine Aufträge, die Antworten, die Namen der Befehle, der

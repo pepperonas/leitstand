@@ -208,6 +208,7 @@ class _App:
 
 
 def test_real_backend_sets_the_session_name():
+    pytest.importorskip("iterm2")
     async def t():
         s = _Session("S1")
         b = ItermBackend(object(), _App([s]))
@@ -219,6 +220,7 @@ def test_real_backend_sets_the_session_name():
 
 
 def test_real_backend_closes_without_asking():
+    pytest.importorskip("iterm2")
     async def t():
         s = _Session("S1")
         b = ItermBackend(object(), _App([s]))
@@ -318,6 +320,7 @@ class _IApp:
 
 
 def test_real_backend_moves_the_tab_within_its_window():
+    pytest.importorskip("iterm2")
     async def t():
         a, b_, c = _ITab("A"), _ITab("B"), _ITab("C")
         w = _IWindow([a, b_, c])
@@ -334,6 +337,7 @@ def test_real_backend_moves_the_tab_within_its_window():
 
 
 def test_real_backend_moves_a_tab_into_the_target_window():
+    pytest.importorskip("iterm2")
     async def t():
         a, b_ = _ITab("A"), _ITab("B")
         w1, w2 = _IWindow([a]), _IWindow([b_])
@@ -401,6 +405,7 @@ def test_the_shown_tab_color_is_read_from_the_profile():
 
 
 def test_real_backend_sets_and_clears_the_tab_color():
+    pytest.importorskip("iterm2")
     async def t():
         s = _Session("S1")
         changes = []

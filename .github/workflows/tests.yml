@@ -10,6 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  # The helper as a user gets it, on real systems: its tests, then the whole way over SSH.
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04", "rockylinux:9",
+                "fedora:latest", "opensuse/tumbleweed", "archlinux:latest", "alpine:latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: VERBOSE=1 test-infra/linux/run.sh "${{ matrix.image }}"
+
   unit-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20

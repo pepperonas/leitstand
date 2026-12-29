@@ -2,18 +2,21 @@
 
 The app asks for the release of its own version (`vX.Y.Z`). The wheel comes from that release on
 github.com/pepperonas/leitstand, is checked against the release's ``SHA256SUMS.txt`` and installed
-with the pip of the helper's own venv. Afterwards the daemon ends and launchd starts it again on the
-new code; on Linux the next connection runs it.
+with the pip of the helper's own venv, or unpacked where that has no pip (Linux). Afterwards the daemon ends;
+launchd starts it again on the new code, on Linux the app's next connection does.
 """
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import urllib.request
+import zipfile
 from pathlib import Path
 from typing import Callable
 
@@ -69,12 +72,45 @@ def _pip_install(path: Path) -> None:
         raise UpdateError(f"pip failed (exit {r.returncode})")
 
 
+def unpack(path: Path, site: Path) -> None:
+    """The helper is one package without dependencies: put it in place of the old one."""
+    new, old = site / ".leitstand_iterm.new", site / ".leitstand_iterm.old"
+    target = site / "leitstand_iterm"
+    try:
+        for d in (new, old):
+            shutil.rmtree(d, ignore_errors=True)
+        with zipfile.ZipFile(path) as z:
+            names = [n for n in z.namelist() if n.startswith("leitstand_iterm/")]
+            if "leitstand_iterm/__main__.py" not in names or any(".." in n.split("/") for n in names):
+                raise UpdateError("not a helper package")
+            z.extractall(new, names)
+        if target.exists():
+            target.rename(old)
+        try:
+            (new / "leitstand_iterm").rename(target)
+        except OSError:
+            if old.exists():
+                old.rename(target)
+            raise
+        for d in (new, old):
+            shutil.rmtree(d, ignore_errors=True)
+    except (OSError, zipfile.BadZipFile) as e:
+        raise UpdateError(f"unpacking failed ({type(e).__name__})") from None
+
+
+def install_wheel(path: Path) -> None:
+    if sys.platform == "darwin" or importlib.util.find_spec("pip") is not None:
+        _pip_install(path)
+    else:
+        unpack(path, Path(__file__).resolve().parent.parent)
+
+
 def _version_key(v: str) -> tuple[int, ...]:
     return tuple(int(x) for x in v.split("."))
 
 
 def update(tag: str, *, fetch: Callable[[str, int], bytes] = _fetch,
-           install: Callable[[Path], None] = _pip_install, current: str = __version__) -> str:
+           install: Callable[[Path], None] = install_wheel, current: str = __version__) -> str:
     """Installs the helper of release ``tag``; returns the version now installed."""
     if not valid_tag(tag):
         raise UpdateError("not a release tag")

@@ -117,6 +117,7 @@
     <string name="iterm_status_done">done</string>
     <string name="iterm_status_background">still running…</string>
     <string name="iterm_no_tabs">No tabs open.</string>
+    <string name="iterm_no_tabs_tmux">Nothing runs in tmux yet. Start an agent here, or type tmux on the computer and start it there. Agents in ordinary terminal windows cannot be shown.</string>
     <string name="iterm_not_installed">The Leitstand helper is not installed on this computer. Run it there: %1$s</string>
     <string name="iterm_not_running">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s</string>
     <string name="iterm_not_running_reason">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s\nThe Mac says: %2$s</string>
@@ -432,7 +433,7 @@
     <string name="agent_reply_unreachable">No connection to the helper. Open the tab when you are back online.</string>
     <string name="agent_reply_failed">The helper did not take the answer. Open the tab and answer there.</string>
     <string name="iterm_section_title_tmux" translatable="false">tmux</string>
-    <string name="iterm_tmux_missing">tmux is not installed on this computer. Install it there (e.g. sudo apt install tmux), then pull to refresh.</string>
+    <string name="iterm_tmux_missing">tmux is not installed on this computer. Install it there, e.g. sudo apt install tmux (Fedora: sudo dnf install tmux, Arch: sudo pacman -S tmux), then pull to refresh.</string>
     <string name="changes_title">Changes</string>
     <string name="changes_open">Changes</string>
     <string name="changes_refresh">Refresh</string>
@@ -632,7 +633,7 @@
     <string name="helper_updating">Updating …</string>
     <string name="helper_update_failed">Update failed: %1$s</string>
     <string name="helper_update_failed_plain">The update did not finish. Try again.</string>
-    <string name="helper_manual_hint">This helper cannot update itself yet. Run once on the computer, in the Leitstand folder:</string>
+    <string name="helper_manual_hint">This helper cannot update itself yet. Run once on the computer:</string>
     <string name="helper_copy_command">Copy command</string>
     <string name="host_shell_cd">Open a shell on %1$s</string>
     <string name="host_details_show">show details</string>

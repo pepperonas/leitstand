@@ -320,7 +320,10 @@ import warnings
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)  # websockets' legacy API, inside iterm2
-    import iterm2 as real_iterm2
+    try:
+        import iterm2 as real_iterm2
+    except ImportError:         # only installed on macOS
+        real_iterm2 = None
 
 
 class _Session:
@@ -372,6 +375,8 @@ def _module(created):
             w = _Window("win-session", profile=profile_customizations)
             created.append(w)
             return w
+    if real_iterm2 is None:
+        pytest.skip("needs the iterm2 library")
     return SimpleNamespace(Window=Window, LocalWriteOnlyProfile=real_iterm2.LocalWriteOnlyProfile,
                            InitialWorkingDirectory=real_iterm2.InitialWorkingDirectory)
 

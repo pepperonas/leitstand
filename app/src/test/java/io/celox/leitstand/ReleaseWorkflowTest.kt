@@ -73,5 +73,8 @@ class ReleaseWorkflowTest {
         val files = workflow.substringAfter("files: |")
         assertTrue(files.contains("leitstand_iterm-*-py3-none-any.whl"))
         assertTrue(files.contains("SHA256SUMS.txt"))
+        // The app tells people to fetch the installer from the newest release.
+        assertTrue(files.contains("install.sh"))
+        assertTrue(io.celox.leitstand.ui.iterm.INSTALL_COMMAND.contains("/releases/latest/download/install.sh"))
     }
 }

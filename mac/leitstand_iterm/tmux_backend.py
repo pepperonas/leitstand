@@ -19,16 +19,19 @@ import re
 import hashlib
 import os
 import shutil
+import stat
+import sys
 import unicodedata
 from typing import Any, Callable, Sequence
 
-from . import protocol
+from . import procs, protocol
 from .iterm_api import ItermUnavailable, Screen, TabGone, TabInfo
 from .protocol import Color, Line, Style
 
 CALL_TIMEOUT = 5.0          # seconds per tmux command
 WATCH_INTERVAL = 0.25       # seconds between captures of a watched pane
 SEND_CHUNK = 1024           # bytes per send-keys call (2 hex digits + NUL each in argv)
+SHELL_WAIT = 3.0            # seconds a new shell gets to show its prompt
 NEW_SESSION = "leitstand"   # created (detached) when the user has no tmux session at all
 COLOR_OPTION = "@leitstand-color"  # window user option holding the tab colour set from the phone
 ORIG_OPTION = "@leitstand-orig"  # window user option holding the size before our first resize
@@ -59,11 +62,14 @@ def _pid_alive(pid_str: str) -> bool:
         return False
 
 _HEX = re.compile(r"#[0-9a-f]{6}")
-_SEP = "\x1f"  # field separator for -F formats; tmux refuses control characters in names
+# Field separator for -F formats. A printable one: tmux 3.4 and 3.5 write control characters as "\\037".
+# A name that contains it only drops its own row.
+_SEP = "␟"
 
 _LIST_FIELDS = ("pane_id", "session_name", "window_id", "pane_width", "pane_height",
                 "pane_pid", "pane_current_command", "pane_current_path", "pane_title",
-                "window_name", "automatic-rename", "host", "host_short", "@leitstand-color")
+                "window_name", "automatic-rename", "host", "host_short", "@leitstand-color",
+                "pane_tty")
 _LIST_FORMAT = _SEP.join("#{%s}" % f for f in _LIST_FIELDS)
 
 _GONE_MARKERS = ("can't find", "no server running", "error connecting to", "no such",
@@ -235,6 +241,40 @@ def parse_lines(raw: Sequence[str]) -> tuple[list[Line], list[str]]:
     return lines, text
 
 
+_TOKEN = re.compile(r"\x1b\[([0-?]*)[ -/]*([@-~])|\x1b\].*?(?:\x07|\x1b\\)|\x1b[ -/]*.|[\x0e\x0f]", re.S)
+
+
+def _faint_after(params: str, faint: bool) -> bool:
+    codes = [p.split(":")[0] for p in params.split(";")]
+    k = 0
+    while k < len(codes):
+        c = codes[k]
+        if c in ("", "0", "22"):
+            faint = False
+        elif c == "2":
+            faint = True
+        elif c in ("38", "48", "58") and k + 1 < len(codes) and ":" not in params.split(";")[k]:
+            k += {"5": 2, "2": 4}.get(codes[k + 1], len(codes))     # its numbers are no codes
+        k += 1
+    return faint
+
+
+def without_faint(raw: Sequence[str]) -> list[str]:
+    """Captured lines with faint text blanked (placeholders and suggestions in a prompt)."""
+    out, faint = [], False
+    for line in raw:
+        parts, pos = [], 0
+        for m in _TOKEN.finditer(line):
+            text = line[pos:m.start()]
+            parts += [" " * len(text) if faint else text, m[0]]
+            if m[2] == "m":
+                faint = _faint_after(m[1] or "", faint)
+            pos = m.end()
+        parts.append(" " * len(line[pos:]) if faint else line[pos:])
+        out.append("".join(parts))
+    return out
+
+
 # --- the backend -------------------------------------------------------------
 
 def _split_output(out: str) -> list[str]:
@@ -267,7 +307,8 @@ class TmuxBackend:
         return True  # each call reports its own failure
 
     def argv(self, *args: str) -> list[str]:
-        return [self.tmux, *self.socket_args, *args]
+        # -u: without a UTF-8 locale (a bare SSH command has none) tmux answers "_" for every umlaut.
+        return [self.tmux, "-u", *self.socket_args, *args]
 
     async def _run(self, *args: str, sid: str | None = None) -> str:
         """Runs one tmux command. A missing pane/window/server is ``TabGone`` when ``sid``
@@ -292,13 +333,20 @@ class TmuxBackend:
             msg = err.decode("utf-8", "replace").lower()
             if sid is not None and any(m in msg for m in _GONE_MARKERS):
                 raise TabGone(sid)
-            if sid is None and any(m in msg for m in ("no server running", "error connecting to")):
+            if sid is None and any(m in msg for m in ("no server running", "error connecting to", "server exited", "lost server")):
                 raise _NoServer()
             raise TmuxError(f"tmux {args[0]} failed")
         return out.decode("utf-8", "replace")
 
     async def version(self) -> str:
         return (await self._run("-V")).strip()
+
+    async def server_id(self) -> str | None:
+        """Names the running tmux server; None without one. Pane ids only hold under the same one."""
+        try:
+            return (await self._run("display-message", "-p", "#{pid}:#{start_time}")).strip() or None
+        except _NoServer:
+            return None
 
     async def _panes(self) -> list[dict[str, str]]:
         try:
@@ -312,8 +360,10 @@ class TmuxBackend:
                 rows.append(dict(zip(_LIST_FIELDS, parts)))
         return rows
 
-    async def _foreground_commands(self) -> dict[str, str]:
-        """pid → command line of the foreground process of that pid's terminal (one ``ps``)."""
+    async def _foreground_commands(self, pids: list[str]) -> dict[str, str]:
+        """pid → command line of the foreground process of that pid's terminal."""
+        if sys.platform.startswith("linux"):
+            return await asyncio.to_thread(procs.linux_foreground, pids)
         try:
             proc = await asyncio.create_subprocess_exec(
                 "ps", "-A", "-o", "pid=,tpgid=,args=", stdin=asyncio.subprocess.DEVNULL,
@@ -358,7 +408,7 @@ class TmuxBackend:
 
     async def list_tabs(self) -> list[TabInfo]:
         panes = await self._panes()
-        commands = await self._foreground_commands() if panes else {}
+        commands = await self._foreground_commands([p["pane_pid"] for p in panes]) if panes else {}
         sessions: list[str] = []
         per_session: dict[str, int] = {}
         out: list[TabInfo] = []
@@ -373,9 +423,19 @@ class TmuxBackend:
                 job_name=p["pane_current_command"] or None,
                 command_line=commands.get(p["pane_pid"]),
                 cols=int(p["pane_width"] or 0), rows=int(p["pane_height"] or 0),
-                color=p["@leitstand-color"] if _HEX.fullmatch(p["@leitstand-color"]) else None))
+                color=p["@leitstand-color"] if _HEX.fullmatch(p["@leitstand-color"]) else None,
+                group=sess))
             per_session[sess] += 1
         return out
+
+    async def terminals(self) -> dict[str, tuple[str | None, str | None]]:
+        return {p["pane_id"]: (p["pane_tty"] or None,
+                               p["window_name"] if p["automatic-rename"] != "1" and p["window_name"] else None)
+                for p in await self._panes()}
+
+    async def prompt_text(self, sid: str) -> tuple[list[str], list[str]]:
+        raw = _split_output(await self._run("capture-pane", "-p", "-e", "-N", "-t", sid, sid=sid))
+        return parse_lines(raw)[1], parse_lines(without_faint(raw))[1]
 
     async def screen(self, sid: str) -> Screen:
         # One call: the capture, then the cursor and size. display-message answers an unknown
@@ -495,6 +555,21 @@ class TmuxBackend:
         except TabGone:
             return  # window gone, nothing to restore
 
+    async def restore_orphans(self) -> None:
+        """Windows still small for a phone although whoever shrank them is gone (killed, or the machine slept)."""
+        try:
+            out = await self._run("list-windows", "-a", "-F",
+                                  _SEP.join(("#{window_id}", "#{%s}" % ORIG_OPTION, "#{%s}" % OWNERS_OPTION)))
+        except _NoServer:
+            return
+        for line in _split_output(out):
+            key, _, rest = line.partition(_SEP)
+            orig, _, owners = rest.partition(_SEP)
+            parts = orig.split(" ")
+            if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit() \
+                    and not any(_pid_alive(p) for p in owners.split()):
+                await self.set_frame(key, (int(parts[0]), int(parts[1]), None if parts[2] == "-" else parts[2]))
+
     async def set_grid_size(self, sid: str, cols: int, rows: int) -> None:
         """Resizes the pane's window (tmux sets its ``window-size`` to manual). A split pane
         gets its share of that size, not exactly ``cols`` × ``rows``."""
@@ -516,13 +591,21 @@ class TmuxBackend:
                 best = key
         return best[1] if best else None
 
-    async def new_tab(self, cwd: str, text: str) -> str:
+    async def _session_id(self, name: str) -> str | None:
+        try:
+            out = await self._run("list-sessions", "-F", "#{session_id} #{session_name}")
+        except _NoServer:
+            return None
+        return next((sid for sid, _, n in (l.partition(" ") for l in _split_output(out)) if n == name), None)
+
+    async def new_tab(self, cwd: str, text: str, group: str | None = None) -> str:
         """A new window in the most recently active session, or a new detached session
-        ``leitstand`` when there is none. The folder is the start directory (``-c``), never typed."""
+        ``leitstand`` when there is none. ``group``: in the session of that name, created if missing.
+        The folder is the start directory (``-c``), never typed."""
         start = _escape_format(cwd)
-        session = await self._target_session()
+        session = await self._session_id(group) if group else await self._target_session()
         if session is None:
-            out = await self._run("new-session", "-d", "-s", NEW_SESSION, "-c", start,
+            out = await self._run("new-session", "-d", "-s", _escape_format(group or NEW_SESSION), "-c", start,
                                   "-P", "-F", "#{pane_id}")
         else:
             out = await self._run("new-window", "-t", f"{session}:", "-c", start,
@@ -531,9 +614,21 @@ class TmuxBackend:
         if not sid.startswith("%"):
             raise TmuxError("tmux did not name the new pane")
         if text:
+            await self._shell_ready(sid)
             # Typed like the iTerm2 path; the final newline is Enter (a carriage return).
             await self.send_text(sid, text[:-1] + "\r" if text.endswith("\n") else text)
         return sid
+
+    async def _shell_ready(self, sid: str) -> None:
+        """Until the new shell shows something: some throw away what was typed before their prompt (ash on
+        Alpine). One that stays silent is typed into after ``SHELL_WAIT`` anyway."""
+        loop = asyncio.get_running_loop()
+        until = loop.time() + SHELL_WAIT
+        while loop.time() < until:
+            if (await self._run("capture-pane", "-p", "-t", sid, sid=sid)).strip():
+                await asyncio.sleep(0.15)     # ash first asks the terminal where the cursor is
+                return
+            await asyncio.sleep(0.05)
 
     async def rename_session(self, sid: str, name: str) -> None:
         """Renames the pane's tmux window (that also turns its automatic-rename off, so the
@@ -568,6 +663,21 @@ class _NoServer(Exception):
 
 
 def default_socket_args() -> list[str]:
-    """``LEITSTAND_TMUX_SOCKET`` (a path) selects a tmux server other than the default one."""
+    """``LEITSTAND_TMUX_SOCKET`` (a path) selects a tmux server other than the default one. Otherwise the user's:
+    some set ``TMUX_TMPDIR`` in their shell, which a bare SSH command does not see."""
     path = os.environ.get("LEITSTAND_TMUX_SOCKET")
-    return ["-S", path] if path else []
+    if path:
+        return ["-S", path]
+    uid = os.getuid()
+    usual = f"/tmp/tmux-{uid}/default"
+    if os.environ.get("TMUX_TMPDIR") or _is_socket(usual):
+        return []
+    other = f"{os.environ.get('XDG_RUNTIME_DIR') or f'/run/user/{uid}'}/tmux-{uid}/default"
+    return ["-S", other] if _is_socket(other) else []
+
+
+def _is_socket(path: str) -> bool:
+    try:
+        return stat.S_ISSOCK(os.stat(path).st_mode)
+    except OSError:
+        return False

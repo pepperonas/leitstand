@@ -166,7 +166,7 @@ class ItermTabsSectionTest {
         compose.setContent {
             ItermTabsSection(BridgeState.Unavailable(UnavailableReason.NotInstalled), host = "mac", onOpenTab = {}, onRetry = { retried++ })
         }
-        compose.onNodeWithText("~/claude/leitstand/mac/install.sh", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(INSTALL_COMMAND, substring = true).assertIsDisplayed()
         compose.onNodeWithTag(ITERM_COPY_INSTALL_TAG).performClick()
         val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         assertEquals(INSTALL_COMMAND, cm.primaryClip?.getItemAt(0)?.text?.toString())
@@ -181,7 +181,7 @@ class ItermTabsSectionTest {
         }
         compose.onNodeWithText("iTerm2 läuft nicht", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Leitstand-Hilfsdienst", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("mac/install.sh", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(INSTALL_COMMAND, substring = true).assertIsDisplayed()
         compose.onNodeWithText("Erneut versuchen").assertIsDisplayed()
     }
 
@@ -198,7 +198,7 @@ class ItermTabsSectionTest {
     fun itermNotRunningEnglishMentionsTheDaemonAndInstallScript() {
         val text = unavailableText(BridgeState.Unavailable(UnavailableReason.ItermNotRunning), "mac")
         val s = text.resolve(androidx.test.core.app.ApplicationProvider.getApplicationContext())
-        assertTrue(s, s.contains("helper daemon") && s.contains("Python API") && s.contains("mac/install.sh"))
+        assertTrue(s, s.contains("helper daemon") && s.contains("Python API") && s.contains(INSTALL_COMMAND))
     }
 
     @Test @Config(qualifiers = "de")

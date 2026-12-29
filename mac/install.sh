@@ -1,16 +1,17 @@
 #!/bin/sh
-# Install leitstand-iterm for the current user. Idempotent: run it again to
-# update. Touches only ~/.local/share/leitstand/venv, ~/.local/bin/leitstand-iterm
-# and (macOS only) the LaunchAgent ~/Library/LaunchAgents/io.celox.leitstand-iterm.plist.
+# Install the Leitstand helper for the current user, on a Mac or on Linux. No root needed.
 #
-#   mac/install.sh               install or update, (re)start the daemon (macOS)
-#   mac/install.sh --uninstall   stop the daemon, remove launcher, LaunchAgent and venv
+#   curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh
+#   mac/install.sh               the same from a clone of the repository (installs that code)
+#   … --uninstall                stop the helper and remove it
 #
-# On Linux (any system that is not macOS) there is no daemon: `serve` drives tmux in its
-# own process, so only the venv and the launcher are installed.
+# Run it again to update. It touches only ~/.local/share/leitstand, ~/.local/bin/leitstand-iterm and,
+# on macOS, the LaunchAgent ~/Library/LaunchAgents/io.celox.leitstand-iterm.plist.
+#
+# macOS: a LaunchAgent holds the connection to iTerm2. Linux: the helper drives tmux and needs only python3
+# and tmux; it starts in the background when the app connects.
 set -eu
 
-HERE=$(cd "$(dirname "$0")" && pwd)
 DATA="$HOME/.local/share/leitstand"
 VENV="$DATA/venv"
 BIN="$HOME/.local/bin"
@@ -21,6 +22,12 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/leitstand-iterm.log"
 DOMAIN="gui/$(id -u)"
 OS=$(uname -s)
+RELEASE=${LEITSTAND_RELEASE_URL:-https://github.com/pepperonas/leitstand/releases/latest/download}
+
+die() {
+    echo "error: $*" >&2
+    exit 1
+}
 
 stop_agent() {
     # Not loaded is fine. bootout can return before launchd has forgotten the job, and a
@@ -33,73 +40,139 @@ stop_agent() {
     done
 }
 
-if [ $# -gt 1 ] || { [ $# -eq 1 ] && [ "$1" != "--uninstall" ]; }; then
-    echo "usage: $0 [--uninstall]" >&2
-    exit 2
-fi
-
-if [ "${1:-}" = "--uninstall" ] && [ "$OS" != Darwin ]; then
-    rm -f "$LAUNCHER" "$DATA/usage-history.json" "$DATA/claude-last.json"
-    rm -rf "$VENV"
-    rmdir "$DATA" 2>/dev/null || true
-    echo "uninstalled"
-    exit 0
-fi
-
-if [ "${1:-}" = "--uninstall" ]; then
-    stop_agent
-    rm -f "$PLIST" "$LAUNCHER"
-    rm -rf "$VENV"
-    rm -f "$DATA/iterm.sock" "$DATA/usage-history.json" "$DATA/claude-last.json"
-    rmdir "$DATA" 2>/dev/null || true
-    echo "uninstalled (log kept: $LOG)"
-    exit 0
-fi
-
-# Stop the KeepAlive LaunchAgent before rebuilding or upgrading the venv on macOS.
-if [ "$OS" = Darwin ]; then
-    stop_agent
-fi
-
-# A Homebrew Python upgrade leaves a venv with a dangling interpreter: rebuild it.
-if [ -x "$VENV/bin/python" ] && ! "$VENV/bin/python" -c 'import sys' >/dev/null 2>&1; then
-    echo "venv interpreter is broken, rebuilding $VENV"
-    rm -rf "$VENV"
-fi
-if [ ! -x "$VENV/bin/python" ]; then
-    mkdir -p "$DATA"
-    "$PYTHON" -m venv "$VENV"
-fi
-chmod 700 "$DATA"
-
-"$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$HERE"
-
-mkdir -p "$BIN"
-TMP="$LAUNCHER.tmp.$$"
-cat > "$TMP" <<LAUNCH
-#!/bin/sh
-exec "\$HOME/.local/share/leitstand/venv/bin/python" -m leitstand_iterm "\$@"
-LAUNCH
-chmod 755 "$TMP"
-mv -f "$TMP" "$LAUNCHER"
-
-if [ "$OS" != Darwin ]; then
-    # No LaunchAgent and no daemon: the app's `serve` runs the tmux backend in-process.
-    if command -v tmux >/dev/null 2>&1; then
-        TMUXV=$(tmux -V)
-    else
-        TMUXV="not found"
-        echo "warning: tmux is not installed; install it (e.g. apt install tmux) before using the app" >&2
+# How to install a package here ($1: Debian's name, $2: the others').
+hint() {
+    if command -v apt-get >/dev/null 2>&1; then echo "sudo apt install $1"
+    elif command -v dnf >/dev/null 2>&1; then echo "sudo dnf install $2"
+    elif command -v pacman >/dev/null 2>&1; then echo "sudo pacman -S $2"
+    elif command -v zypper >/dev/null 2>&1; then echo "sudo zypper install $2"
+    elif command -v apk >/dev/null 2>&1; then echo "sudo apk add $2"
+    else echo "install $2 with your package manager"
     fi
-    echo "installed: $LAUNCHER ($("$LAUNCHER" --version)), venv $VENV, tmux: $TMUXV"
-    exit 0
-fi
+}
 
-# The daemon runs in the GUI session (Aqua), where iTerm2's AppleScript
-# authentication works; the app's `serve` over SSH only talks to its socket.
-mkdir -p "$(dirname "$PLIST")" "$(dirname "$LOG")"
-TMP="$PLIST.tmp.$$"
-cat > "$TMP" <<PLISTEOF
+remove_state() {
+    rm -f "$DATA/iterm.sock" "$DATA/tmux.sock" "$DATA/tmux.lock" "$DATA/tmux.version" "$DATA/daemon.log" \
+        "$DATA/keep.json" "$DATA/recall.json" "$DATA/usage-history.json" "$DATA/claude-last.json"
+    rmdir "$DATA" 2>/dev/null || true
+}
+
+uninstall() {
+    if [ "$OS" = Darwin ]; then
+        stop_agent
+        rm -f "$PLIST"
+    elif [ -x "$LAUNCHER" ]; then
+        "$LAUNCHER" stop >/dev/null 2>&1 || true
+    fi
+    rm -f "$LAUNCHER"
+    rm -rf "$VENV"
+    remove_state
+    if [ "$OS" = Darwin ]; then echo "uninstalled (log kept: $LOG)"; else echo "uninstalled"; fi
+}
+
+# Fetches the helper of the newest release into $1, checked against the release's SHA256SUMS.txt.
+fetch() {
+    "$PYTHON" - "$RELEASE" "$1" <<'PY'
+import hashlib, re, sys, urllib.request
+base, folder = sys.argv[1:]
+def get(name):
+    with urllib.request.urlopen(base + "/" + name, timeout=60) as r:
+        return r.read()
+try:
+    rows = re.findall(r"(?m)^([0-9a-f]{64})\s+\*?(leitstand_iterm-\d+\.\d+\.\d+-py3-none-any\.whl)$",
+                      get("SHA256SUMS.txt").decode())
+    if len(rows) != 1:
+        sys.exit("the release has no single helper package")
+    digest, name = rows[0]
+    body = get(name)
+except OSError as e:
+    sys.exit("download failed: %s" % e)
+if hashlib.sha256(body).hexdigest() != digest:
+    sys.exit("the download does not match its checksum")
+with open(folder + "/" + name, "wb") as f:
+    f.write(body)
+PY
+}
+
+write_launcher() {
+    mkdir -p "$BIN"
+    TMP="$LAUNCHER.tmp.$$"
+    cat > "$TMP" <<'LAUNCH'
+#!/bin/sh
+exec "$HOME/.local/share/leitstand/venv/bin/python" -I -m leitstand_iterm "$@"
+LAUNCH
+    chmod 755 "$TMP"
+    mv -f "$TMP" "$LAUNCHER"
+}
+
+install_linux() {
+    # Without pip: Debian and Ubuntu ship it (and what `venv` needs for it) in extra packages.
+    if [ ! -x "$VENV/bin/python" ]; then
+        "$PYTHON" -m venv --without-pip "$VENV" || die "python3 could not create $VENV: $(hint python3-venv python3)"
+    fi
+    if [ -n "$SOURCE" ]; then
+        "$VENV/bin/python" -I - "$SOURCE" <<'PY'
+import shutil, sys, sysconfig
+from pathlib import Path
+site = Path(sysconfig.get_path("purelib"))
+shutil.rmtree(site / "leitstand_iterm", ignore_errors=True)
+shutil.copytree(Path(sys.argv[1]) / "leitstand_iterm", site / "leitstand_iterm",
+                ignore=shutil.ignore_patterns("__pycache__"))
+PY
+    else
+        "$VENV/bin/python" -I - "$WHEELS" <<'PY'
+import shutil, sys, sysconfig, zipfile
+from pathlib import Path
+site = Path(sysconfig.get_path("purelib"))
+wheel, = Path(sys.argv[1]).glob("*.whl")
+with zipfile.ZipFile(wheel) as z:
+    names = [n for n in z.namelist() if n.startswith("leitstand_iterm/") and ".." not in n.split("/")]
+    shutil.rmtree(site / "leitstand_iterm", ignore_errors=True)
+    z.extractall(site, names)
+PY
+    fi
+    # Left by an older helper that was installed with pip; it would name the wrong version.
+    rm -rf "$VENV"/lib/python*/site-packages/leitstand_iterm-*.dist-info
+    write_launcher
+    VERSION=$("$LAUNCHER" --version) || die "the helper does not start"
+    # The next connection of the app starts the new one.
+    "$LAUNCHER" stop || true
+
+    echo "Leitstand helper $VERSION is installed: $LAUNCHER"
+    if command -v tmux >/dev/null 2>&1; then
+        echo "  tmux: $(tmux -V)"
+    else
+        echo "  tmux is missing. Leitstand shows what runs in tmux: $(hint tmux tmux)"
+    fi
+    SSHD=openssh        # Arch, openSUSE, Alpine
+    if command -v dnf >/dev/null 2>&1; then SSHD=openssh-server; fi
+    if ! "$PYTHON" -c 'import socket; socket.create_connection(("127.0.0.1", 22), 2).close()' 2>/dev/null; then
+        echo "  Nothing answers on port 22. The app connects over SSH: $(hint openssh-server "$SSHD")"
+        echo "  (then start it, e.g. sudo systemctl enable --now ssh   or   sshd)"
+    fi
+    ADDR=$("$PYTHON" -c 'import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.connect(("192.0.2.1", 9))
+print(s.getsockname()[0])' 2>/dev/null) || ADDR=$(uname -n)
+    echo "In the app, add this computer: address $ADDR, user $(id -un)."
+    echo "Start your agents inside tmux (or from the app): only those can be shown."
+}
+
+install_mac() {
+    # Stop the KeepAlive LaunchAgent before rebuilding or upgrading the venv.
+    stop_agent
+    if [ ! -x "$VENV/bin/python" ]; then
+        "$PYTHON" -m venv "$VENV"
+    fi
+    if [ -n "$SOURCE" ]; then PACKAGE=$SOURCE; else PACKAGE=$(echo "$WHEELS"/*.whl); fi
+    "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$PACKAGE"
+    write_launcher
+
+    # The daemon runs in the GUI session (Aqua), where iTerm2's AppleScript
+    # authentication works; the app's `serve` over SSH only talks to its socket.
+    mkdir -p "$(dirname "$PLIST")" "$(dirname "$LOG")"
+    TMP="$PLIST.tmp.$$"
+    cat > "$TMP" <<PLISTEOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -128,18 +201,61 @@ cat > "$TMP" <<PLISTEOF
 </dict>
 </plist>
 PLISTEOF
-plutil -lint "$TMP" >/dev/null
-mv -f "$TMP" "$PLIST"
+    plutil -lint "$TMP" >/dev/null
+    mv -f "$TMP" "$PLIST"
 
-stop_agent
-i=0
-until launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null; do
-    i=$((i + 1))
-    if [ $i -ge 10 ]; then
-        launchctl bootstrap "$DOMAIN" "$PLIST"  # once more, with its error message
-        exit 1
+    i=0
+    until launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null; do
+        i=$((i + 1))
+        if [ $i -ge 10 ]; then
+            launchctl bootstrap "$DOMAIN" "$PLIST"  # once more, with its error message
+            exit 1
+        fi
+        sleep 0.5
+    done
+    echo "installed: $LAUNCHER ($("$LAUNCHER" --version)), daemon $LABEL (log: $LOG)"
+}
+
+# Everything in functions, called on the last line: a download cut short runs nothing.
+main() {
+    if [ $# -gt 1 ] || { [ $# -eq 1 ] && [ "$1" != "--uninstall" ]; }; then
+        echo "usage: install.sh [--uninstall]" >&2
+        exit 2
     fi
-    sleep 0.5
-done
+    if [ "${1:-}" = "--uninstall" ]; then
+        uninstall
+        exit 0
+    fi
+    case "$OS" in
+        Darwin | Linux) ;;
+        *) die "$OS is not supported (macOS and Linux are)" ;;
+    esac
+    [ "$(id -u)" != 0 ] || echo "note: installing for root. Agents of another user will not be shown; run this as that user." >&2
+    command -v "$PYTHON" >/dev/null 2>&1 || die "python3 is missing: $(hint python3 python3)"
+    "$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 9))' \
+        || die "Python 3.9 or newer is needed, this is $("$PYTHON" -V 2>&1). Name another one: PYTHON=python3.12 sh install.sh"
 
-echo "installed: $LAUNCHER ($("$LAUNCHER" --version)), daemon $LABEL (log: $LOG)"
+    # Beside the source: install that. Piped into sh, or alone: the newest release.
+    SOURCE=""
+    WHEELS=""
+    if [ -f "$0" ]; then
+        HERE=$(cd "$(dirname "$0")" && pwd)
+        if [ -f "$HERE/pyproject.toml" ] && [ -d "$HERE/leitstand_iterm" ]; then SOURCE=$HERE; fi
+    fi
+    if [ -z "$SOURCE" ]; then
+        WHEELS=$(mktemp -d)
+        trap 'rm -rf "$WHEELS"' EXIT
+        fetch "$WHEELS" || die "nothing was changed"
+    fi
+
+    mkdir -p "$DATA"
+    chmod 700 "$DATA"
+    # A Python upgrade can leave a venv with a dangling interpreter: rebuild it.
+    if [ -e "$VENV" ] && ! "$VENV/bin/python" -c 'import sys' >/dev/null 2>&1; then
+        echo "venv interpreter is broken, rebuilding $VENV"
+        rm -rf "$VENV"
+    fi
+    if [ "$OS" = Darwin ]; then install_mac; else install_linux; fi
+}
+
+main "$@"

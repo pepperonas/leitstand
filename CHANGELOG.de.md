@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.31.0] - 2026-12-29
+
+- **Linux kann jetzt so viel wie der Mac:** Fire und das Zurückholen von Sitzungen nach einem Neustart gehen auch mit tmux. Der Hilfsdienst läuft im Hintergrund weiter, wenn die App getrennt ist; er startet von selbst, ohne Root und ohne systemd. Zurückgeholte Sitzungen landen wieder in ihrer tmux-Sitzung.
+- **Ein Befehl installiert den Hilfsdienst**, am Mac und unter Linux. Linux braucht nur `python3` und `tmux`, und das Skript sagt, was fehlt und wie man es dort installiert. Die App zeigt und kopiert diesen Befehl.
+- **Behoben: keine Tabs mit tmux 3.4 und 3.5** (Ubuntu 24.04, Debian 13).
+- Behoben: Umlaute und Symbole erschienen auf Linux-Systemen ohne Spracheinstellung als `_`; mit npm installierte Agenten wurden nicht erkannt; ein Fenster konnte nach einem Verbindungsabbruch schmal bleiben.
+- Die App erklärt, dass unter Linux nur sichtbar ist, was in tmux läuft.
+- Ausprobiert auf Debian 12 und 13, Ubuntu 22.04 und 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed und Alpine (in Containern, über eine echte SSH-Verbindung). Braucht den Hilfsdienst 0.16.0.
+
 ## [0.30.2] - 2026-12-29
 
 - Eine zurückgeholte Sitzung behält auch die Einschränkungen, mit denen sie gestartet wurde, etwa „nur lesen“. Braucht den Hilfsdienst 0.15.2.

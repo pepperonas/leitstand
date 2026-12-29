@@ -83,7 +83,9 @@ jobs:
           # The helper ships with the release: the app updates it from here (checked against this file).
           python3 -m pip wheel ./mac --no-deps -w dist
           cp dist/leitstand_iterm-*-py3-none-any.whl .
-          sha256sum "leitstand-${{ steps.ver.outputs.name }}.apk" leitstand_iterm-*-py3-none-any.whl | tee SHA256SUMS.txt
+          # The one-line installer (the app shows its address: ItermTabsSection.INSTALL_COMMAND).
+          cp mac/install.sh install.sh
+          sha256sum "leitstand-${{ steps.ver.outputs.name }}.apk" leitstand_iterm-*-py3-none-any.whl install.sh | tee SHA256SUMS.txt
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs "leitstand-${{ steps.ver.outputs.name }}.apk" | tee -a "$GITHUB_STEP_SUMMARY" | tee certs.txt
           # Every release is signed with the same key — Android refuses an update signed
@@ -105,4 +107,5 @@ jobs:
           files: |
             leitstand-${{ steps.ver.outputs.name }}.apk
             leitstand_iterm-*-py3-none-any.whl
+            install.sh
             SHA256SUMS.txt

@@ -93,6 +93,12 @@ fun backendTitle(backend: Backend): Int = when (backend) {
     Backend.Tmux -> R.string.iterm_section_title_tmux
 }
 
+/** On Linux an agent in an ordinary terminal window cannot be shown: say what to do. */
+fun noTabsText(backend: Backend): Int = when (backend) {
+    Backend.Iterm2 -> R.string.iterm_no_tabs
+    Backend.Tmux -> R.string.iterm_no_tabs_tmux
+}
+
 /** Readable text for a bridge that ended; [host] names the machine in connect errors. */
 fun unavailableText(state: BridgeState.Unavailable, host: String): UiText = when (state.reason) {
     UnavailableReason.NotInstalled -> UiText(R.string.iterm_not_installed, INSTALL_COMMAND)
@@ -110,7 +116,8 @@ fun unavailableText(state: BridgeState.Unavailable, host: String): UiText = when
     }
 }
 
-const val INSTALL_COMMAND = "~/claude/leitstand/mac/install.sh"
+/** Installs or updates the helper on a Mac or on Linux: `mac/install.sh`, published with every release. */
+const val INSTALL_COMMAND = "curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh"
 const val ITERM_COPY_INSTALL_TAG = "iterm-copy-install"
 
 internal fun copyInstallCommand(context: Context) {
@@ -212,7 +219,7 @@ fun ItermTabsSection(
             }
             is BridgeState.Ready -> {
                 if (tabs.isNullOrEmpty()) {
-                    Message(stringResource(R.string.iterm_no_tabs))
+                    Message(stringResource(noTabsText(backend)))
                 } else {
                     tabs.forEach { t ->
                         key(t.id) {

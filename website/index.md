@@ -20,7 +20,7 @@ Files in the current release:
 
 - **Every tab at a glance** — See which iTerm2 tabs on Mac or tmux windows on Linux need a reply. Tap the CPU, RAM and disk bars for live charts. Tap the chart for network speeds, swap and peak usage.
 - **Mirror and answer** — A tab's screen on your phone, with keys for Enter, Esc, Tab, ⇧Tab, Ctrl+C and the arrows, and a field for long prompts you can dictate. When the shell or agent suggests a prompt, Tab copies it into the field to refine or send; in Claude Code, Enter sends it at once. Your own shortcuts sit at the front of the key bar: one tap sends “Run the tests” or /compact.
-- **Back after a restart** — A macOS update ends every tab. Leitstand remembers what was open: choose, and each session comes back in its folder, with Claude Code, Codex or Antigravity in its old conversation, waiting for you. Mac with iTerm2.
+- **Back after a restart** — A macOS update ends every tab. Leitstand remembers what was open: choose, and each session comes back in its folder, with Claude Code, Codex or Antigravity in its old conversation, waiting for you. iTerm2 or tmux.
 - **Where does it stand, and what next?** — One tap sums up a session in plain words: what is done, what is open and how solid it is, with up to three suggestions for the next prompt to copy. An AI CLI you are signed in to on your computer writes it.
 - **Open what the agent mentions** — “The pictures are in …/shots”: tap the line and see them as a grid, then swipe through. Files open in the viewer, links in the browser, and pasted images like [Image #20] in Claude Code open too. A list shows everything the session mentions.
 - **Answer without opening the app** — When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.
@@ -59,7 +59,7 @@ Counted from the source code, updated with every change:
 
 1. **Install the app** — Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.
 2. **Add a key and a host** — Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.
-3. **Connect iTerm2 or tmux** — The helper is optional for SSH. For tabs on Mac, enable the iTerm2 Python API under Settings → General → Magic. Linux requires tmux and python3-venv. **Terminal command · macOS or Linux** `git clone https://github.com/pepperonas/leitstand.git ~/leitstand && ~/leitstand/mac/install.sh` **Prompt for Claude Code or Codex · macOS** `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.`
+3. **Connect iTerm2 or tmux** — The helper is optional for SSH. For tabs on Mac, enable the iTerm2 Python API under Settings → General → Magic. Linux needs an SSH server, tmux and python3; Leitstand shows what runs in tmux. **Terminal command · macOS or Linux** `curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh` **Prompt for Claude Code or Codex · macOS** `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.`
 
 ## Verify
 

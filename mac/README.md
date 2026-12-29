@@ -138,21 +138,28 @@ messages (`restored`, `tabs`, errors, replies) always go out.
 
 ## Linux / tmux
 
-On Linux `leitstand-iterm serve` drives **tmux** in its own process: no daemon, no LaunchAgent,
-no iTerm2. `serve --tmux` does the same on any system, e.g. a Mac without iTerm2. All requests
-work as above.
-
-Install on the server (needs `python3` with `venv` and `tmux`; on Debian/Ubuntu
-`apt install python3-venv tmux`):
+On Linux the helper drives **tmux**. All requests work as above, Fire and restoring included. It needs an SSH
+server, `tmux` 3.2 and Python 3.9 or newer, nothing else (no pip, no `python3-venv`, no root):
 
 ```sh
-git clone https://github.com/pepperonas/leitstand.git ~/leitstand
-~/leitstand/mac/install.sh              # venv + launcher ~/.local/bin/leitstand-iterm, no daemon
-~/leitstand/mac/install.sh --uninstall  # removes launcher and venv
+curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
-The script warns if `tmux` is missing; `serve` then answers `error iterm_unavailable`
-("tmux is not installed") and exits 3. On Linux the `iterm2` package is not installed.
+From a clone, `mac/install.sh` does the same with that code. The script names what is missing (tmux, an SSH server)
+and the distribution's command for it.
+
+- **`serve` starts the daemon itself** (`linux.py`): it connects to `~/.local/share/leitstand/tmux.sock` (0600); if nobody
+  listens it starts `daemon --tmux` in the background (own session, log `daemon.log`), and one of another version is
+  replaced. No systemd unit: that would need lingering, brings its own PATH and locale, and is missing on Alpine, in
+  containers and older WSL. After a reboot the app's next connection starts it. `leitstand-iterm stop` ends it.
+- If no daemon can run, `serve` works in its own process, without `keep` and `recall`. So does `serve --tmux`, on any
+  system, e.g. a Mac without iTerm2, and a server chosen with `LEITSTAND_TMUX_SOCKET`.
+- **Every process of the user may connect**, unlike on macOS: tmux's own socket is just as open to them, so checking for
+  sshd would protect nothing. It also keeps Tailscale SSH and dropbear working.
+- **Another tmux server** is recognised by its pid and start time. Pane ids start at `%0` again there, so Fire is
+  dropped and what is missing is offered (`recall`); each session comes back in the tmux session of the same name.
+- Without tmux `serve` answers `error iterm_unavailable` ("tmux is not installed") and exits 3.
 
 How tmux maps onto the protocol:
 
@@ -180,8 +187,8 @@ Limits:
   `manual`, so an attached terminal shows it small too, as with iTerm2. A split pane gets its
   share, not exactly the phone's size. Restoring sets the recorded size again and puts the
   window's own `window-size` back (usually unset, so the window follows its clients again). The
-  original size is also stored on the window (`@leitstand-orig`), so two app connections that
-  resize the same window do not take the small size for the original.
+  original size is also stored on the window (`@leitstand-orig`), so a second process does not take the
+  small size for the original, and a daemon that was killed leaves no window small: the next one restores it.
 
 ## Project folders and starting agents
 
@@ -251,8 +258,8 @@ window answers `restore` with `error internal "restore incomplete"` and is retri
 built with and offers an update. `update` downloads `SHA256SUMS.txt` and the one
 `leitstand_iterm-<version>-py3-none-any.whl` it lists from
 `github.com/pepperonas/leitstand/releases/download/<tag>/` (HTTPS, at most 20 MB each), checks the
-SHA-256, installs the wheel with the pip of its own venv and answers `updated`. Then the daemon ends
-and launchd starts it again on the new code (on Linux the next connection runs it). Only tags of the
+SHA-256, installs the wheel with the pip of its own venv (without pip: unpacks it) and answers `updated`. Then the daemon ends
+and launchd starts it again on the new code (on Linux the next connection starts it). Only tags of the
 form `vX.Y.Z` are accepted, only one update runs at a time, and the connection keeps working while
 it runs. If that version is already installed, the answer comes at once and nothing restarts.
 
@@ -349,7 +356,8 @@ a busy tab into a pipe nobody reads, `test_daemon.py` covers the socket daemon a
 (also a proxy killed with SIGKILL), `test_auth.py` a hanging or stale AppleScript authentication,
 `test_launch.py` the path rules, the shell line (run through `/bin/sh` for awkward folder names)
 and the new tab, also for the real backend against a stand-in of the `iterm2` library.
-`test_tmux.py` covers the SGR parser and runs the tmux backend (and the `Server` on it) against
+`../test-infra/linux/run.sh` runs this suite and an end-to-end check over a real sshd in containers of several
+distributions (install, launch, Fire, restart, restore, update, uninstall). `test_tmux.py` covers the SGR parser and runs the tmux backend (and the `Server` on it) against
 a real tmux server on its own socket (`-L leitstand-test-<id>`, never the default one); those
 tests are skipped without tmux. `test_usage.py` reads the three tools from fixtures with the
 shapes the real ones answer, a fake keychain and a fake HTTP call, and checks that the token

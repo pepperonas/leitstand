@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.celox.leitstand.BuildConfig
 import io.celox.leitstand.R
 import io.celox.leitstand.iterm.HelperState
+import io.celox.leitstand.ui.iterm.INSTALL_COMMAND
 
 /** What the app knows about a host's helper: its [state], its [version], whether it can update itself. */
 data class HelperInfo(val state: HelperState, val version: String?, val canUpdate: Boolean)
@@ -46,8 +47,8 @@ const val HELPER_UPDATE_TAG = "helper-update"
 const val HELPER_COMMAND_TAG = "helper-command"
 const val HELPER_STATUS_TAG = "helper-status"
 
-/** The command for a helper that cannot update itself yet (≤ 0.7.0), run in the Leitstand folder. */
-const val HELPER_MANUAL_COMMAND = "git pull && mac/install.sh"
+/** The command for a helper that cannot update itself yet (≤ 0.7.0). */
+const val HELPER_MANUAL_COMMAND = INSTALL_COMMAND
 
 /**
  * On the host card: only while the helper is outdated (or an update runs or failed). A helper that

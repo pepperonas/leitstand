@@ -116,7 +116,7 @@ class AgentLaunchSheetTest {
     @Test fun anOldHelperExplainsTheUpdateAndLetsTheUserCopyIt() {
         dirs = { DirsResult.HelperTooOld }
         show()
-        compose.onNodeWithText("mac/install.sh", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(INSTALL_COMMAND, substring = true).assertIsDisplayed()
         compose.onNodeWithTag(ITERM_COPY_INSTALL_TAG).performClick()
         val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         assertEquals(INSTALL_COMMAND, cm.primaryClip?.getItemAt(0)?.text?.toString())

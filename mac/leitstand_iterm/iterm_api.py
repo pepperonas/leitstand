@@ -41,6 +41,7 @@ class TabInfo:
     cols: int
     rows: int
     color: str | None = None  # tab colour as "#rrggbb"; None: no colour set
+    group: str | None = None  # tmux: the name of its session
 
 
 @dataclass(frozen=True)

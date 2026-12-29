@@ -4,6 +4,15 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.31.0] - 2026-12-29
+
+- **Linux is as good as the Mac now:** Fire and bringing sessions back after a restart also work with tmux. The helper keeps running in the background after the app disconnects; it starts by itself, without root and without systemd. Restored sessions return to the tmux session they were in.
+- **One command installs the helper**, on a Mac and on Linux. Linux needs only `python3` and `tmux`, and the script says what is missing and how to install it there. The app shows and copies this command.
+- **Fixed: no tabs with tmux 3.4 and 3.5** (Ubuntu 24.04, Debian 13).
+- Fixed: umlauts and symbols came out as `_` on Linux systems without a language setting; agents installed with npm were not recognised; a window could stay narrow after the connection was cut.
+- The app explains that on Linux only what runs in tmux can be shown.
+- Tried on Debian 12 and 13, Ubuntu 22.04 and 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed and Alpine (in containers, over a real SSH connection). Needs the helper 0.16.0.
+
 ## [0.30.2] - 2026-12-29
 
 - A restored session also keeps limits it was started with, such as read-only. Needs the helper 0.15.2.

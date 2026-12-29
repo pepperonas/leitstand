@@ -1,12 +1,13 @@
 """Entry point.
 
-- ``leitstand-iterm serve``: what the app runs over SSH. On macOS a byte pipe to the daemon;
-  elsewhere (Linux) the tmux backend in this process.
+- ``leitstand-iterm serve``: what the app runs over SSH, a byte pipe to the daemon. On Linux it
+  starts the daemon if there is none (see ``linux.py``).
 - ``leitstand-iterm serve --tmux``: the tmux backend in this process, on any platform (a Mac
   without iTerm2).
 - ``leitstand-iterm serve --direct``: the old in-process mode (talks to iTerm2 itself;
   only reliable when started inside the user's GUI session).
 - ``leitstand-iterm daemon``: the LaunchAgent; holds the iTerm2 connection.
+- ``leitstand-iterm daemon --tmux``: the daemon on Linux; ``stop`` ends it.
 
 stdout carries only protocol messages. Anything else (including prints from the
 iterm2 library) goes to stderr, which never contains screen contents.
@@ -14,6 +15,8 @@ iterm2 library) goes to stderr, which never contains screen contents.
 from __future__ import annotations
 
 import asyncio
+import os
+import shutil
 import signal
 import sys
 
@@ -27,13 +30,63 @@ from .recall import Recaller
 from .server import EXIT_ITERM_UNAVAILABLE, EXIT_OK, Server
 from .tmux_backend import TmuxBackend, default_socket_args
 
-USAGE = "usage: leitstand-iterm serve [--direct | --tmux] | daemon | --version"
+USAGE = "usage: leitstand-iterm serve [--direct | --tmux] | daemon [--tmux] | stop | --version"
 READ_LIMIT = 4 * 1024 * 1024  # longest accepted request line
 SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
 
 
 async def _connect_tmux() -> TmuxBackend:
     return await TmuxBackend.connect(socket_args=default_socket_args())
+
+
+class _TmuxInDaemon(TmuxBackend):
+    """Looks for the user's tmux socket again before every command: tmux may start long after the daemon."""
+
+    def argv(self, *args: str) -> list[str]:
+        self.socket_args = default_socket_args()
+        return super().argv(*args)
+
+
+async def _connect_tmux_daemon() -> TmuxBackend:
+    backend = await _TmuxInDaemon.connect()
+    await backend.restore_orphans()
+    return backend
+
+
+async def _tmux_daemon() -> int:
+    from . import linux  # noqa: PLC0415 — fcntl; not needed elsewhere
+    path = linux.socket_path()
+    if linux.hold_lock(path) is None:
+        return 1    # another one is there already
+    state = path.parent
+    d = Daemon(_connect_tmux_daemon, keeper=Keeper(state / "keep.json"), recaller=Recaller(state / "recall.json"),
+               app="tmux", connect_wait=5.0,
+               # tmux's own socket is open to every process of the user; refusing them here protects nothing.
+               allow_peer=lambda pid: True)
+    loop = asyncio.get_running_loop()
+    for sig in SIGNALS:
+        loop.add_signal_handler(sig, d.shutdown)
+    linux.note_version(path)
+    try:
+        await d.serve(path)
+    except DaemonRunning:
+        return 1
+    return 0
+
+
+def _serve_linux() -> int:
+    from . import linux  # noqa: PLC0415
+    # Without tmux the answer is short; a socket chosen by hand is served in this process.
+    if shutil.which("tmux") is not None and not os.environ.get("LEITSTAND_TMUX_SOCKET"):
+        path = linux.socket_path()
+        try:
+            ready = linux.ensure_daemon(path)
+        except OSError:
+            ready = False
+        if ready:
+            return proxy(path)
+        print("leitstand-iterm: no daemon; working without Fire and restoring", file=sys.stderr)
+    return asyncio.run(_serve_direct(_connect_tmux))
 
 
 async def _pump_file_stdin(reader: asyncio.StreamReader) -> None:
@@ -120,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["serve"]:
         if sys.platform == "darwin":
             return proxy(socket_path())
-        return asyncio.run(_serve_direct(_connect_tmux))
+        return _serve_linux()
     if args == ["serve", "--tmux"]:
         return asyncio.run(_serve_direct(_connect_tmux))
     if args == ["serve", "--direct"]:
@@ -128,6 +181,12 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["daemon"]:
         sys.stdout = sys.stderr  # the daemon has no protocol stdout
         return asyncio.run(_daemon())
+    if args == ["daemon", "--tmux"]:
+        sys.stdout = sys.stderr
+        return asyncio.run(_tmux_daemon())
+    if args == ["stop"]:
+        from . import linux  # noqa: PLC0415
+        return 0 if linux.stop(linux.socket_path()) else 1
     print(USAGE, file=sys.stderr)
     return 2
 

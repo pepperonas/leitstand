@@ -228,7 +228,8 @@ def test_reconnects_after_iterm_went_away(sock_dir):
 
 def _proxy(path, **kw):
     env = dict(os.environ, LEITSTAND_ITERM_SOCKET=str(path), PYTHONPATH=str(MAC))
-    return subprocess.Popen([sys.executable, "-m", "leitstand_iterm", "serve"], env=env,
+    return subprocess.Popen([sys.executable, "-c", "import sys; from pathlib import Path; from leitstand_iterm.proxy import proxy; "
+                             "sys.exit(proxy(Path(sys.argv[1])))", str(path)], env=env,
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, **kw)
 
