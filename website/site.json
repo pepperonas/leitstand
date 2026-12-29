@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 22,
+ "asset_version": 23,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -1004,6 +1004,22 @@
      "es": "Lo habitual es que el ordenador esté ocupado, por ejemplo con una compilación grande. Si está apagado o fuera de alcance, Leitstand avisa a los 10 segundos. Si está encendido pero responde despacio, la app espera hasta 40 segundos y luego te lo dice.",
      "it": "Di solito il computer è occupato, per esempio con una build pesante. Se è spento o non raggiungibile, Leitstand lo segnala dopo 10 secondi. Se è acceso ma risponde lentamente, l'app aspetta fino a 40 secondi e poi te lo dice.",
      "fr": "Le plus souvent, l'ordinateur est occupé, par exemple par une grosse compilation. S'il est éteint ou injoignable, Leitstand le signale au bout de 10 secondes. S'il est allumé mais lent à répondre, l'app attend jusqu'à 40 secondes, puis vous le dit."
+    }
+   },
+   {
+    "q": {
+     "en": "How do I get my sessions back after a restart of the Mac?",
+     "de": "Wie hole ich meine Sitzungen nach einem Neustart des Macs zurück?",
+     "es": "¿Cómo recupero mis sesiones tras reiniciar el Mac?",
+     "it": "Come recupero le mie sessioni dopo un riavvio del Mac?",
+     "fr": "Comment retrouver mes sessions après un redémarrage du Mac ?"
+    },
+    "a": {
+     "en": "Sign in on the Mac and open iTerm2. In the app, the host then shows how many sessions were open before. Tap that row, choose, and tap restore. Each agent is back in its conversation and waits; if it was interrupted, tell it to continue. A plain shell only gets its folder back. This needs the helper 0.15.2 or newer, installed before the restart.",
+     "de": "Melde dich am Mac an und öffne iTerm2. In der App zeigt der Host dann, wie viele Sitzungen vorher offen waren. Tippe auf diese Zeile, wähle aus und tippe auf Wiederherstellen. Jeder Agent ist wieder in seinem Gespräch und wartet; wurde er unterbrochen, schick ihm „mach weiter“. Bei einer normalen Shell kommt nur der Ordner zurück. Dafür muss der Hilfsdienst 0.15.2 oder neuer schon vor dem Neustart installiert sein.",
+     "es": "Inicia sesión en el Mac y abre iTerm2. En la app, el equipo muestra entonces cuántas sesiones había abiertas. Toca esa fila, elige y toca restaurar. Cada agente vuelve a su conversación y espera; si se interrumpió, dile que continúe. Una shell normal solo recupera su carpeta. Hace falta el servicio auxiliar 0.15.2 o posterior, instalado antes del reinicio.",
+     "it": "Accedi al Mac e apri iTerm2. Nell'app, l'host mostra quante sessioni erano aperte prima. Tocca quella riga, scegli e tocca ripristina. Ogni agente è di nuovo nella sua conversazione e aspetta; se era stato interrotto, digli di continuare. Una shell normale ritrova solo la sua cartella. Serve il servizio di supporto 0.15.2 o successivo, installato prima del riavvio.",
+     "fr": "Ouvrez votre session sur le Mac, puis iTerm2. Dans l'app, l'hôte indique alors combien de sessions étaient ouvertes. Touchez cette ligne, choisissez, puis touchez restaurer. Chaque agent retrouve sa conversation et attend ; s'il a été interrompu, dites-lui de continuer. Un simple shell ne retrouve que son dossier. Il faut le service auxiliaire 0.15.2 ou plus récent, installé avant le redémarrage."
     }
    }
   ],

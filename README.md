@@ -138,6 +138,7 @@ SHA-256 is
 - **Sessions back after a restart.** A macOS update ends every tab, but not the conversations. The host
   then shows "7 sessions from before the restart": choose, and each comes back as a tab in its folder,
   with Claude Code, Codex or Antigravity in its old conversation, waiting for you. Mac with iTerm2 only.
+  [Step by step](#after-a-restart-of-the-mac).
 - **Summary and next step.** In the ⋮ menu of a session: where it stands, what was done lately, what is
   open and how solid that is, plus one to three suggestions for the next prompt, the most sensible
   first, copied with one tap. An AI CLI on your computer writes it from the session's log.
@@ -381,6 +382,18 @@ To accept the app's key only through the tailnet, put
 `from="100.64.0.0/10,fd7a:115c:a1e0::/48"` in front of its line in `authorized_keys`. Android
 allows one VPN at a time, and in the Tailscale admin you may want to disable key expiry for the
 Mac.
+
+### After a restart of the Mac
+
+Before it (once): install the helper 0.15.2 or newer; the app offers the update on the host. It notes the
+open sessions every 30 seconds.
+
+1. Sign in on the Mac and open iTerm2 if it does not start by itself.
+2. In the app, the host shows, for example, "7 sessions from before the restart". Tap it.
+3. Choose the sessions and tap "Restore". Each comes back as a tab, all in one window.
+4. Agents wait in their old conversation. If one was interrupted, send it "continue".
+
+A plain shell only gets its folder back, and Fire is off until you switch it on again.
 
 ## Permissions
 

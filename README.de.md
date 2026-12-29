@@ -142,7 +142,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Sitzungen nach einem Neustart zurückholen.** Ein macOS-Update beendet jeden Tab, aber nicht die
   Gespräche. Der Host zeigt dann „7 Sitzungen von vor dem Neustart“: auswählen, und jede kommt als Tab in
   ihrem Ordner zurück, mit Claude Code, Codex oder Antigravity im alten Gespräch, wartend auf dich. Nur
-  Mac mit iTerm2.
+  Mac mit iTerm2. [Schritt für Schritt](#nach-einem-neustart-des-macs).
 - **Stand und nächster Schritt.** Im ⋮-Menü einer Sitzung: wo sie steht, was zuletzt erledigt wurde,
   was offen ist und wie belastbar das ist, dazu ein bis drei Vorschläge für den nächsten Prompt, der
   sinnvollste zuerst und mit einem Tipp kopiert. Das schreibt ein KI-Programm auf deinem Rechner aus
@@ -404,6 +404,18 @@ Schlüssel der App nur über das Tailnet annimmt, setz
 `from="100.64.0.0/10,fd7a:115c:a1e0::/48"` vor seine Zeile in `authorized_keys`. Android lässt nur
 ein VPN gleichzeitig zu, und im Tailscale-Admin solltest du den Ablauf des Geräteschlüssels für den
 Mac abschalten.
+
+### Nach einem Neustart des Macs
+
+Vorher (einmalig): den Hilfsdienst 0.15.2 oder neuer installieren; die App bietet das Update am Host an. Er
+merkt sich alle 30 Sekunden, welche Sitzungen offen sind.
+
+1. Am Mac anmelden und iTerm2 öffnen, falls es nicht von selbst startet.
+2. In der App zeigt der Host zum Beispiel „7 Sitzungen von vor dem Neustart“. Antippen.
+3. Sitzungen auswählen und auf „wiederherstellen“ tippen. Jede kommt als Tab zurück, alle in einem Fenster.
+4. Die Agenten warten in ihrem alten Gespräch. Wurde einer unterbrochen, schick ihm „mach weiter“.
+
+Bei einer normalen Shell kommt nur der Ordner zurück, und Fire bleibt aus, bis du es wieder einschaltest.
 
 ## Berechtigungen
 

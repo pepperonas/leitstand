@@ -91,6 +91,8 @@ Counted from the source code, updated with every change:
 
 **The connection takes long. What is wrong?** Usually the computer is busy, for example with a large build. Leitstand reports a computer that is off or out of reach after 10 seconds. If it is on but slow to answer, the app waits up to 40 seconds and then says so.
 
+**How do I get my sessions back after a restart of the Mac?** Sign in on the Mac and open iTerm2. In the app, the host then shows how many sessions were open before. Tap that row, choose, and tap restore. Each agent is back in its conversation and waits; if it was interrupted, tell it to continue. A plain shell only gets its folder back. This needs the helper 0.15.2 or newer, installed before the restart.
+
 ## Limits
 
 - Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.
