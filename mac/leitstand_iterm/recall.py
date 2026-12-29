@@ -51,6 +51,7 @@ FLAGS = {
     "agy": ({"--dangerously-skip-permissions"}, {"--mode", "--model", "--effort"}),
 }
 # Their value is passed over, so that what follows still counts as a flag.
+_LIMITS = {"plan", "default", "read-only", "untrusted", "on-request"}     # values that hold an agent back
 _HARMLESS = {"-m", "--model", "--effort"}      # these grant nothing
 _SKIPPED = {"--resume", "-r", "--session-id", "--conversation"}
 
@@ -138,7 +139,7 @@ def real_args(pid: int) -> list[str] | None:
 def kept_flags(tool: str, argv: list[str]) -> list[str]:
     """The flags to start with again. Flags for more freedom only count when the whole command line is
     understood: next to an option unknown here (a limit on tools, a settings file, a value that looks odd),
-    only model and effort stay and the agent asks as usual. Text after the options is a prompt."""
+    only model, effort and what holds the agent back stay, and it asks as usual. Text after the options is a prompt."""
     alone, valued = FLAGS[tool]
     out: list[str] = []
     understood = True
@@ -170,7 +171,11 @@ def kept_flags(tool: str, argv: list[str]) -> list[str]:
             understood = False
     if understood:
         return out
-    return [w for n, w in enumerate(out) if w in _HARMLESS or (n and out[n - 1] in _HARMLESS)]
+    kept: list[str] = []
+    for name, value in zip(out, out[1:]):
+        if name in valued and (name in _HARMLESS or value in _LIMITS):
+            kept += [name, value]
+    return kept
 
 
 # --- which conversation is it? ----------------------------------------------

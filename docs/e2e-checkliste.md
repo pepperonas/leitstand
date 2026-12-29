@@ -309,7 +309,7 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 
 ## 7f-4. Sitzungen nach einem Neustart zurückholen (Mac + Handy)
 
-1. Hilfsdienst 0.15.0 oder neuer, mehrere Tabs mit Claude Code, Codex und Antigravity und eine Shell in
+1. Hilfsdienst 0.15.2 oder neuer, mehrere Tabs mit Claude Code, Codex und Antigravity und eine Shell in
    einem Projektordner. Eine Minute warten, dann den Mac neu starten und anmelden.
 2. In der App zeigt der Host „… Sitzungen von vor dem Neustart“. Antippen → Agenten angehakt, Shell nicht.
 3. „… wiederherstellen“ → je Eintrag ein Tab im richtigen Ordner, mit Namen, Farbe und altem Gespräch;

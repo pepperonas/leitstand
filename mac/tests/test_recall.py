@@ -325,11 +325,15 @@ def test_a_flag_that_is_only_mentioned_gives_no_rights():
 def test_next_to_an_unknown_option_the_agent_asks_as_usual():
     bypass = "--dangerously-skip-permissions"
     for rest in (["--disallowedTools", "Bash"], ["--settings=x.json"], ["go", "--disallowedTools", "Bash"],
-                 ["--permission-mode", "$(x)"], ["--permission-mode", "plan", "--permission-mode", "default"]):
+                 ["--permission-mode", "$(x)"], ["--permission-mode", "bypassPermissions", "--x"]):
         assert kept_flags("claude", ["claude", "--model", "opus", bypass, *rest]) == ["--model", "opus"], rest
         if rest[0] != "go":
             assert bypass not in kept_flags("claude", ["claude", *rest, bypass]), rest
     assert kept_flags("codex", ["codex", "--yolo", "-c", "sandbox=x"]) == []
+    # What held it back stays.
+    assert kept_flags("codex", ["codex", "-s", "read-only", "-a", "untrusted", "-c", "a=b"]) == ["-s", "read-only", "-a", "untrusted"]
+    assert kept_flags("codex", ["codex", "-s", "danger-full-access", "-a", "never", "-c", "a=b"]) == []
+    assert kept_flags("claude", ["claude", "--permission-mode", "plan", "--tools", "Read"]) == ["--permission-mode", "plan"]
 
 
 def test_a_folder_iterm_would_evaluate_is_never_opened(w):

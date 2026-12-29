@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.30.2] - 2026-12-29
+
+- A restored session also keeps limits it was started with, such as read-only. Needs the helper 0.15.2.
+
 ## [0.30.1] - 2026-12-29
 
 - Safer restoring: a session that was started with an option the helper does not know comes back with the agent's usual questions instead of without confirmations, and a folder whose name iTerm2 would evaluate is not opened. Needs the helper 0.15.1.

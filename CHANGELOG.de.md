@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.30.2] - 2026-12-29
+
+- Eine zurückgeholte Sitzung behält auch die Einschränkungen, mit denen sie gestartet wurde, etwa „nur lesen“. Braucht den Hilfsdienst 0.15.2.
+
 ## [0.30.1] - 2026-12-29
 
 - Sichereres Zurückholen: Eine Sitzung, die mit einer dem Hilfsdienst unbekannten Option gestartet wurde, kommt mit den üblichen Rückfragen des Agenten zurück statt ohne Rückfragen, und ein Ordner, dessen Namen iTerm2 auswerten würde, wird nicht geöffnet. Braucht den Hilfsdienst 0.15.1.
