@@ -68,6 +68,9 @@ mit Claude Code, Codex oder Antigravity öffnen.
     <td><img src="docs/screenshots/de-pictures.webp" alt="Ein Ordner mit Bildern aus einer Sitzung als Kacheln" width="160"></td>
     <td><img src="docs/screenshots/de-code.webp" alt="Eine TypeScript-Datei mit Zeilennummern und Syntaxfarben" width="160"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/de-recall.webp" alt="Fünf Sitzungen von vor dem Neustart des Macs, vier davon zum Wiederherstellen ausgewählt" width="160"></td>
+  </tr>
 </table>
 
 Die Bilder zeichnen die echten Bildschirme der App in einem Unit-Test (`ScreenshotTest`), mit

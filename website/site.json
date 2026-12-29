@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 21,
+ "asset_version": 22,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -719,6 +719,23 @@
      "es": "Qué está hecho, qué queda pendiente y una propuesta de prompt siguiente para copiar.",
      "it": "Cosa è fatto, cosa resta aperto e una proposta di prompt successivo da copiare.",
      "fr": "Ce qui est fait, ce qui reste ouvert et une proposition de prochain prompt à copier."
+    }
+   },
+   {
+    "id": "recall",
+    "t": {
+     "en": "Back after a restart",
+     "de": "Nach dem Neustart wieder da",
+     "es": "De vuelta tras un reinicio",
+     "it": "Di nuovo qui dopo un riavvio",
+     "fr": "De retour après un redémarrage"
+    },
+    "p": {
+     "en": "What was open before the Mac restarted: choose, and each session comes back with its conversation.",
+     "de": "Was vor dem Neustart des Macs offen war: auswählen, und jede Sitzung kommt mit ihrem Gespräch zurück.",
+     "es": "Lo que estaba abierto antes de reiniciar el Mac: elige, y cada sesión vuelve con su conversación.",
+     "it": "Ciò che era aperto prima del riavvio del Mac: scegli, e ogni sessione torna con la sua conversazione.",
+     "fr": "Ce qui était ouvert avant le redémarrage du Mac : choisissez, et chaque session revient avec sa conversation."
     }
    }
   ],

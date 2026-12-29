@@ -68,6 +68,9 @@ or Antigravity.
     <td><img src="docs/screenshots/en-pictures.webp" alt="A folder of pictures from a session as a grid" width="160"></td>
     <td><img src="docs/screenshots/en-code.webp" alt="A TypeScript file with line numbers and syntax colours" width="160"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/en-recall.webp" alt="Five sessions from before a restart of the Mac, four of them chosen to be restored" width="160"></td>
+  </tr>
 </table>
 
 The pictures are rendered by the app's own screens in a unit test (`ScreenshotTest`), with

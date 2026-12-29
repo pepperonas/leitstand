@@ -605,7 +605,7 @@ abstract class ScreenshotTest {
         ), 1_765_000_000)
         compose.setContent {
             LeitstandTheme(darkTheme = true) {
-                Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column {
                         RecallRow(lost, Modifier.padding(16.dp)) {}
                         RecallContent(lost, {}, {})

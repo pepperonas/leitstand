@@ -53,6 +53,7 @@ Counted from the source code, updated with every change:
 - **Markdown, rendered** — A README in the built-in viewer: headings, lists, code and tables, drawn by the app without a browser. ([image](https://leitstand.celox.io/assets/gallery/markdown.jpg))
 - **What the session mentions** — Folders, files and links are underlined in the text; the list shows them all, newest first. A tap opens one. ([image](https://leitstand.celox.io/assets/gallery/refs.jpg))
 - **Summary and next step** — What is done, what is open and a suggested next prompt to copy. ([image](https://leitstand.celox.io/assets/gallery/recap.jpg))
+- **Back after a restart** — What was open before the Mac restarted: choose, and each session comes back with its conversation. ([image](https://leitstand.celox.io/assets/gallery/recall.jpg))
 
 ## Install
 

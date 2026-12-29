@@ -110,6 +110,18 @@ fetching of missing objects, every configured filter overridden by name. List fi
 `--list`, not `--get-regexp` (that skips names that are no valid text), and never put a fixed name into
 `GIT_ALLOW_PROTOCOL` (it can be an alias). New git calls need the same and a test with a real repository.
 
+## Sessions after a restart (`mac/leitstand_iterm/recall.py`)
+
+- The daemon notes every 30 s which conversation each tab's agent is in, from the agents' own records
+  (Claude: `~/.claude/sessions/<pid>.json`, Codex: `logs_2.sqlite`, Antigravity: `presence/<id>.lock`, not the
+  database, which it closes while idle). Never guess: without a record the agent shows its own list.
+- Commands are built in the helper; the phone only names entries. Permission flags come from the process's real
+  argv (`real_args`, not `ps`, which cannot tell a flag from a prompt that mentions one). Next to an option
+  unknown to `kept_flags` only limits, model and effort stay. A new agent flag goes into `FLAGS` with a test.
+- A folder for `new_tab` must pass `paths.plain`: iTerm2 evaluates `\(…)` in it.
+- Try changes against the real tabs read-only (`Recaller(None)` with `ItermBackend.connect`), more than once:
+  what an agent holds open differs between working and idling.
+
 ## Helper version and releases
 
 - A change under `mac/leitstand_iterm/` needs a new version in `pyproject.toml`, `__init__.py` and
