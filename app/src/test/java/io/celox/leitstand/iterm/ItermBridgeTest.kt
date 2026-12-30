@@ -46,6 +46,9 @@ class ItermBridgeTest {
         override fun close() { if (channelClosedFirst == null) channelClosedFirst = cmd.isClosed; conn.close() }
     }
 
+    private fun windows(command: FakeCommandChannel) =
+        object : Connection by FakeConnection(FakeShellChannel(), command = command) { override val isWindows = true }
+
     @After fun tearDown() { runCatching { cmd.remote.close() }; scope.cancel() }
 
     private fun bridge(connect: suspend () -> Connection = { recording }, readyTimeoutMs: Long = ItermBridge.READY_TIMEOUT_MS) =
@@ -140,6 +143,26 @@ class ItermBridgeTest {
         cmd.stderr = "bash: leitstand-iterm: Permission denied"
         cmd.remoteExit(126)
         assertEquals(UnavailableReason.NotInstalled, (withTimeout(5_000) { b.state.first { it is BridgeState.Unavailable } } as BridgeState.Unavailable).reason)
+    }
+
+    /** cmd.exe and PowerShell answer an unknown command with 1, WSL without the helper with 127. */
+    @Test
+    fun windowsWithoutTheSetupIsSaidSo() = runBlocking {
+        for (code in listOf(1, 127)) {
+            val answer = FakeCommandChannel()
+            val b = bridge({ windows(answer) })
+            answer.remoteExit(code)
+            assertEquals(UnavailableReason.WindowsNotSetUp, (withTimeout(5_000) { b.state.first { it is BridgeState.Unavailable } } as BridgeState.Unavailable).reason)
+        }
+    }
+
+    @Test
+    fun aHelperThatFailsOnWindowsIsNotAMissingSetup() = runBlocking {
+        val b = bridge({ windows(cmd) })
+        remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
+        awaitRequest("list")
+        cmd.remoteExit(1)
+        assertEquals(UnavailableReason.Failed, (withTimeout(5_000) { b.state.first { it is BridgeState.Unavailable } } as BridgeState.Unavailable).reason)
     }
 
     @Test

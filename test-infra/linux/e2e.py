@@ -3,6 +3,7 @@ Fire, reboot (tmux and daemon end), bring everything back, update, uninstall."""
 import json
 import os
 import queue
+import shlex
 import signal
 import subprocess
 import sys
@@ -13,7 +14,9 @@ from pathlib import Path
 HOME = Path.home()
 DATA = HOME / ".local/share/leitstand"
 CONV = "00000001-1111-4222-8333-444444444444"
-SSH = ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "LogLevel=ERROR", "localhost"]
+SSH = ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "LogLevel=ERROR",
+       *shlex.split(os.environ.get("E2E_HOST", "localhost"))]      # on Windows: its SSH server, see ../windows
+WSL = "microsoft" in os.uname().release.lower()
 SERVE = '"$HOME/.local/bin/leitstand-iterm" serve'     # ItermBridge.COMMAND
 
 # Stands in for Claude Code as npm installs it: a script run by "node" that notes its conversation.
@@ -96,7 +99,7 @@ for name in ("hashlib", "json", "socket", "venv", "shutil", "zipfile", "re", "sy
 code, out = sh("cd ~/trap; cat /rel/install.sh | LEITSTAND_RELEASE_URL=file:///rel sh")
 assert not (HOME / "trapped").exists(), "loaded from the current folder: " + (HOME / "trapped").read_text()
 print("    " + out.strip().replace("\n", "\n    "))
-assert code == 0 and "is installed" in out and "In the app, add" in out and "missing" not in out
+assert code == 0 and "is installed" in out and ("install.ps1" if WSL else "In the app, add") in out and "missing" not in out
 step("installed from a release, as one line over SSH")
 
 (HOME / ".local/bin/node").symlink_to(os.path.realpath(sys.executable))

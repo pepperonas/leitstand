@@ -82,7 +82,7 @@ class ItermBridges(
     private fun track(hostId: Long, s: BridgeState) {
         when (s) {
             is BridgeState.Ready -> bridgeHosts.remember(hostId)
-            is BridgeState.Unavailable -> if (s.reason == UnavailableReason.NotInstalled) bridgeHosts.forget(hostId)
+            is BridgeState.Unavailable -> if (s.reason == UnavailableReason.NotInstalled || s.reason == UnavailableReason.WindowsNotSetUp) bridgeHosts.forget(hostId)
             BridgeState.Connecting -> Unit
         }
     }

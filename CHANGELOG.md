@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.32.0] - 2026-12-30
+
+- **Windows:** agents in WSL, the Linux inside Windows, can be watched and answered like those on a Mac or on Linux: tabs, mirror, starting agents, images, files, changes, Fire and bringing sessions back. One PowerShell command sets up Windows' SSH server, tmux and the helper, asks for your phone's key line and keeps the Linux running while no phone is connected. The key leads into the Linux only. What runs in PowerShell itself cannot be shown.
+- The app recognises a Windows computer that is not set up yet and shows the command for it.
+- Checked with every change on a real Windows (Server 2025, WSL 2, Ubuntu 24.04) through its SSH server; not yet with a real phone.
+
 ## [0.31.1] - 2026-12-30
 
 - **Restored sessions return to their old place:** the app opens the tabs you choose in the order they had before, between those that are open again already, with their name and colour. All in one window, as before.

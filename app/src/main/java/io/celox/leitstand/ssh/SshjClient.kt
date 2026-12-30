@@ -259,6 +259,8 @@ class SshjClient internal constructor(
 
 private class SshjConnection(private val client: SSHClient) : Connection {
     override val isConnected: Boolean get() = client.isConnected && client.isAuthenticated
+    // "OpenSSH_for_Windows_9.5"
+    override val isWindows: Boolean = client.transport.serverVersion.orEmpty().contains("for_Windows")
 
     override suspend fun exec(command: String, timeoutMs: Long): ExecResult = withContext(Dispatchers.IO) {
         val session = wrap { client.startSession() }

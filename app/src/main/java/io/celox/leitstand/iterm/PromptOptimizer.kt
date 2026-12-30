@@ -48,6 +48,8 @@ object PromptOptimizer {
     private const val AGY_LOCKED = """{"allowNonWorkspaceAccess":false,"permissions":{"allow":[],"deny":["command(*)",""" +
         """"read_file(*)","write_file(*)","read_url(*)","execute_url(*)","mcp(*)"]}}"""
 
+    /** An environment variable on Windows holds 32,767 characters. */
+    internal const val WINDOWS_MAX_COMMAND = 30_000
     private const val MAX_TRANSCRIPT_LINES = 160
     private const val MAX_TRANSCRIPT_CHARS = 12_000
     private val RULE_ONLY = Regex("""^\s*[─━═\-_=]{8,}\s*$""")
@@ -64,7 +66,7 @@ object PromptOptimizer {
     ): PromptOptimizeResult {
         if (context.draft.isBlank()) return PromptOptimizeResult.EmptyResult
         return try {
-            val cmd = buildCommand(context, now)
+            val cmd = if (connection.isWindows) buildShortCommand(context, now) else buildCommand(context, now)
             val res = connection.exec(cmd, TIMEOUT_MS)
             parseOutput(res.exitCode, res.stdout, originalDraft = context.draft)
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -178,6 +180,16 @@ object PromptOptimizer {
      * Single-line POSIX `sh -c '…'` command (safe across bash, zsh, fish, csh/tcsh login shells).
      * All variable strings travel strictly as Base64 (`[A-Za-z0-9+/=]`), eliminating shell injection.
      */
+    /** Windows passes the command on in an environment variable: with less of the session if it would not fit. */
+    internal fun buildShortCommand(context: PromptOptimizeContext, now: Long = System.currentTimeMillis()): String {
+        var lines = context.sessionLines.takeLast(MAX_TRANSCRIPT_LINES)
+        while (true) {
+            val cmd = buildCommand(context.copy(sessionLines = lines), now)
+            if (cmd.length <= WINDOWS_MAX_COMMAND || lines.isEmpty()) return cmd
+            lines = lines.drop((lines.size + 3) / 4)
+        }
+    }
+
     internal fun buildCommand(
         context: PromptOptimizeContext,
         now: Long = System.currentTimeMillis(),

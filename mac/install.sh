@@ -146,6 +146,13 @@ PY
     else
         echo "  tmux is missing. Leitstand shows what runs in tmux: $(hint tmux tmux)"
     fi
+    if grep -qi microsoft /proc/version 2>/dev/null; then       # Linux inside Windows: the phone comes in there
+        [ -n "${LEITSTAND_FROM_WINDOWS:-}" ] || {
+            echo "This is WSL. To let the phone in, run this on Windows, in PowerShell as administrator:"
+            echo "  irm https://github.com/pepperonas/leitstand/releases/latest/download/install.ps1 | iex"
+        }
+        return
+    fi
     SSHD=openssh        # Arch, openSUSE, Alpine
     if command -v dnf >/dev/null 2>&1; then SSHD=openssh-server; fi
     if ! "$PYTHON" -I -c 'import socket; socket.create_connection(("127.0.0.1", 22), 2).close()' 2>/dev/null; then

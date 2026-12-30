@@ -76,5 +76,9 @@ class ReleaseWorkflowTest {
         // The app tells people to fetch the installer from the newest release.
         assertTrue(files.contains("install.sh"))
         assertTrue(io.celox.leitstand.ui.iterm.INSTALL_COMMAND.contains("/releases/latest/download/install.sh"))
+        assertTrue(files.contains("install.ps1"))
+        assertTrue(io.celox.leitstand.ui.iterm.WINDOWS_INSTALL_COMMAND.contains("/releases/latest/download/install.ps1"))
+        // PowerShell 5.1 reads a piped script without a byte order mark: anything else would arrive garbled.
+        assertTrue(File(root, "mac/install.ps1").readBytes().all { it in 0..126 })
     }
 }

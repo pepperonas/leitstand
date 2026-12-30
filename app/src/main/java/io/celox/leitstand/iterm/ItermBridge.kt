@@ -153,6 +153,9 @@ enum class UnavailableReason {
     /** `leitstand-iterm` is not installed or not executable on the host (shell exit 127 / 126). */
     NotInstalled,
 
+    /** A Windows computer that `install.ps1` has not set up: cmd or PowerShell answered, or WSL without the helper. */
+    WindowsNotSetUp,
+
     /**
      * The helper runs but cannot reach iTerm2: iTerm2 not running, its Python API switched off, the
      * helper daemon (LaunchAgent) not running, or no tab list within [ItermBridge.READY_TIMEOUT_MS].
@@ -724,8 +727,10 @@ class ItermBridge(
         val reason = when {
             synchronized(lock) { itermUnavailable != null } || exit == EXIT_ITERM_UNAVAILABLE -> UnavailableReason.ItermNotRunning
             // The shell's "not found" (127) / "not executable" (126); the helper never uses these.
-            exit == 127 || exit == 126 -> UnavailableReason.NotInstalled
+            exit == 127 || exit == 126 -> if (conn.isWindows) UnavailableReason.WindowsNotSetUp else UnavailableReason.NotInstalled
             exit == null -> UnavailableReason.Unreachable
+            // cmd and PowerShell end with 1 when they cannot make sense of the command.
+            conn.isWindows && !synchronized(lock) { helloSeen } -> UnavailableReason.WindowsNotSetUp
             else -> UnavailableReason.Failed
         }
         fail(reason, null, synchronized(lock) { itermUnavailable })

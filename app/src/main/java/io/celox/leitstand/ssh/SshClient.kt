@@ -39,6 +39,9 @@ interface Connection : Closeable {
     suspend fun openFiles(): RemoteFiles
 
     val isConnected: Boolean
+
+    /** Windows' own SSH server answers (also when the login ends up in WSL behind it). */
+    val isWindows: Boolean get() = false
 }
 
 /** [exitCode] is null when the command ended by a signal or the server sent no status. */

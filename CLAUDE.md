@@ -132,6 +132,13 @@ fetching of missing objects, every configured filter overridden by name. List fi
 - The helper must run on Python 3.9 without packages. `install.sh` is a release asset and is piped into `sh`: POSIX only,
   everything in functions, `main "$@"` last. It must never contain a path of ours; the app shows `INSTALL_COMMAND`.
 
+## Windows (`mac/install.ps1`, `test-infra/windows/`)
+
+- Agents run in WSL; the phone's key is forced into it by a `command=` line. How and why: `mac/README.md`, "Windows (WSL)".
+- There is no Windows here to try things on: GitHub's runner has WSL 2. Push a tag `ci-windows-N` (it starts only
+  `windows.yml`), read the result, delete the tag. Logs can hold NUL characters: pipe them through `tr -d '\000'`.
+- `install.ps1` is piped into `iex`: ASCII only, Windows PowerShell 5.1, no double quotes in what is handed to `wsl.exe`.
+
 ## Helper version and releases
 
 - A change under `mac/leitstand_iterm/` needs a new version in `pyproject.toml`, `__init__.py` and

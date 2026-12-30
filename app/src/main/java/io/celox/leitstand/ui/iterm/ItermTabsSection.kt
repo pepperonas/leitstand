@@ -102,6 +102,7 @@ fun noTabsText(backend: Backend): Int = when (backend) {
 /** Readable text for a bridge that ended; [host] names the machine in connect errors. */
 fun unavailableText(state: BridgeState.Unavailable, host: String): UiText = when (state.reason) {
     UnavailableReason.NotInstalled -> UiText(R.string.iterm_not_installed, INSTALL_COMMAND)
+    UnavailableReason.WindowsNotSetUp -> UiText(R.string.iterm_windows_not_set_up, WINDOWS_INSTALL_COMMAND)
     UnavailableReason.ItermNotRunning -> when (val m = state.message) {
         null -> UiText(R.string.iterm_not_running, INSTALL_COMMAND)
         // A Linux helper without tmux says so in its own words.
@@ -118,11 +119,14 @@ fun unavailableText(state: BridgeState.Unavailable, host: String): UiText = when
 
 /** Installs or updates the helper on a Mac or on Linux: `mac/install.sh`, published with every release. */
 const val INSTALL_COMMAND = "curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh"
+
+/** Sets up a Windows computer (WSL, Windows' SSH server, the helper): `mac/install.ps1`, published with every release. */
+const val WINDOWS_INSTALL_COMMAND = "irm https://github.com/pepperonas/leitstand/releases/latest/download/install.ps1 | iex"
 const val ITERM_COPY_INSTALL_TAG = "iterm-copy-install"
 
-internal fun copyInstallCommand(context: Context) {
+internal fun copyInstallCommand(context: Context, command: String = INSTALL_COMMAND) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("Leitstand", INSTALL_COMMAND))
+    cm.setPrimaryClip(ClipData.newPlainText("Leitstand", command))
     if (Build.VERSION.SDK_INT < 33) {
         Toast.makeText(context, R.string.iterm_command_copied, Toast.LENGTH_SHORT).show()
     }
@@ -252,13 +256,17 @@ fun ItermTabsSection(
             }
             is BridgeState.Unavailable -> {
                 val context = LocalContext.current
-                val needsInstall = state.reason == UnavailableReason.NotInstalled || state.reason == UnavailableReason.ItermNotRunning
+                val command = when (state.reason) {
+                    UnavailableReason.NotInstalled, UnavailableReason.ItermNotRunning -> INSTALL_COMMAND
+                    UnavailableReason.WindowsNotSetUp -> WINDOWS_INSTALL_COMMAND
+                    else -> null
+                }
                 Message(unavailableText(state, host).resolve())
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = onRetry) { Text(stringResource(R.string.iterm_retry)) }
-                    if (needsInstall) {
+                    if (command != null) {
                         TextButton(
-                            onClick = { copyInstallCommand(context) },
+                            onClick = { copyInstallCommand(context, command) },
                             modifier = Modifier.testTag(ITERM_COPY_INSTALL_TAG),
                         ) {
                             Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))

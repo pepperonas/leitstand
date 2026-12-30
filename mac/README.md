@@ -146,7 +146,7 @@ curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/inst
 curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
-From a clone, `mac/install.sh` does the same with that code. The script names what is missing (tmux, an SSH server)
+On Windows see [below](#windows-wsl). From a clone, `mac/install.sh` does the same with that code. The script names what is missing (tmux, an SSH server)
 and the distribution's command for it.
 
 - **`serve` starts the daemon itself** (`linux.py`): it connects to `~/.local/share/leitstand/tmux.sock` (0600); if nobody
@@ -160,6 +160,26 @@ and the distribution's command for it.
 - **Another tmux server** is recognised by its pid and start time. Pane ids start at `%0` again there, so Fire is
   dropped and what is missing is offered (`recall`); each session comes back in the tmux session of the same name.
 - Without tmux `serve` answers `error iterm_unavailable` ("tmux is not installed") and exits 3.
+
+## Windows (WSL)
+
+`install.ps1` sets it up; the helper itself is the Linux one, inside WSL 2, and does not know about Windows.
+
+- **The way in:** the phone's line in the key file of Windows' SSH server has `restrict,pty,command="…"`. It runs
+  `C:\ProgramData\Leitstand\<SID>.cmd` (writable for administrators only), which passes `SSH_ORIGINAL_COMMAND` into
+  WSL and starts `~/.local/bin/leitstand-login` there: login shell, command or SFTP, as a Linux sshd would do. So the
+  app needs nothing special, and the key does not open a Windows shell.
+- `; exit $LASTEXITCODE` behind the command is for PowerShell as OpenSSH's default shell, which turns every exit code
+  into 1. For cmd it is only an argument.
+- **WSL ends a distribution** about 15 s after the last Windows program that uses it, whatever runs inside. The scheduled
+  task `Leitstand` (`sleep infinity`, started with Windows, without a sign-in) holds it. After `wsl --shutdown` the app's
+  next connection starts the task again.
+- `wsl.exe` takes quotes around a distribution's name literally, and PowerShell 5.1 and 7 hand quotes to programs
+  differently: keep both free of quotes.
+- Debian's SFTP package recommends an SSH server of its own, which would take port 22 of `localhost` away: hence
+  `--no-install-recommends`.
+- A command may have about 32,000 characters (it travels in an environment variable).
+- Tests: `.github/workflows/windows.yml` with `test-infra/windows/`, on a real Windows.
 
 How tmux maps onto the protocol:
 

@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.31.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1154-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-27.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.32.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1158-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-27.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-17.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -309,14 +309,16 @@ ausprobiert:
   Mac, das Fortsetzen mit Claude Code),
 - Linux mit tmux von einem echten Handy aus. Der Hilfsdienst selbst ist auf neun Linux-Systemen in Containern
   getestet, über eine echte SSH-Verbindung: installieren, Agent starten, Fire, Neustart, zurückholen,
-  aktualisieren, entfernen.
+  aktualisieren, entfernen,
+- Windows von einem echten Handy aus. Einrichten, Terminal, Dateien und derselbe Durchlauf wie unter Linux laufen
+  bei jeder Änderung auf einem echten Windows (Server 2025 mit WSL 2 und Ubuntu 24.04) über dessen SSH-Server.
 
 Die Prüfschritte stehen in [`docs/e2e-checkliste.md`](docs/e2e-checkliste.md).
 
 Grenzen:
 
 - Der Mac muss wach sein, iTerm2 und der Hilfsdienst müssen laufen. Auf Linux braucht es `tmux`
-  und den Hilfsdienst; er startet von selbst, sobald sich die App verbindet.
+  und den Hilfsdienst; er startet von selbst, sobald sich die App verbindet. Unter Windows dasselbe in WSL 2.
 - Einen ausgeschalteten Rechner meldet die App nach 10 Sekunden. Ist er an, aber beschäftigt, wartet
   sie bis zu 40 Sekunden auf seine Antwort und sagt danach, dass er wohl stark ausgelastet ist.
 - Nach einem Neustart musst du dich einmal am Mac anmelden, erst dann laufen Hilfsdienst und iTerm2. Was
@@ -335,7 +337,7 @@ Grenzen:
   nicht.
 - In der Spiegelansicht drückt Senden Enter: In einem Tab mit gewöhnlicher Shell würde ein Pfad
   als Befehl laufen.
-- Anhänge brauchen eine POSIX-Shell auf dem Rechner; Windows-Hosts gehen nicht.
+- Anhänge brauchen eine POSIX-Shell auf dem Rechner. Unter Windows ist das WSL, siehe [Einrichten](#einrichten), 3c.
 - Wer den SSH-Schlüssel hat, kann in jeden Tab tippen, dieselbe Vertrauensstufe wie eine Shell.
 - Der Dateibrowser liest und lädt hoch; Umbenennen, Löschen und Ordner anlegen gibt es nicht. Vorschau bis
   50 MB (Text und Markdown bis 2 MB); Bilder im Markdown lädt er nur vom Rechner, nicht aus dem
@@ -401,6 +403,25 @@ Der Hilfsdienst startet von selbst, wenn sich die App verbindet, und bleibt dann
 Fire und das Zurückholen von Sitzungen gehen; `~/.local/bin/leitstand-iterm stop` beendet ihn. Getestet auf
 Debian 12 und 13, Ubuntu 22.04 und 24.04, Fedora, Rocky Linux 9, openSUSE Tumbleweed, Arch und Alpine. Nötig sind
 Python 3.9 und tmux 3.2 oder neuer.
+
+**3c. Windows** (statt 1 und 3). Die Agenten laufen in WSL, dem Linux in Windows, und das Handy kommt über Windows'
+eigenen SSH-Server dorthin. In der App zuerst einen Schlüssel erzeugen und die öffentliche Zeile kopieren. Dann am
+Rechner die PowerShell **als Administrator** öffnen:
+
+```powershell
+irm https://github.com/pepperonas/leitstand/releases/latest/download/install.ps1 | iex
+```
+
+Der Befehl fragt nach der Schlüsselzeile und richtet alles ein: den SSH-Server von Windows, `tmux` und den
+Hilfsdienst in WSL und eine geplante Aufgabe „Leitstand“, ohne die Windows das Linux samt Agenten beendet, sobald
+niemand verbunden ist. Fehlt WSL noch, installiert er es; dann Windows neu starten, „Ubuntu“ einmal öffnen, einen
+Benutzer anlegen und den Befehl noch einmal ausführen. Am Ende stehen Adresse und Benutzer für die App da.
+
+- Claude Code, Codex und Antigravity müssen **in WSL** installiert und angemeldet sein und in `tmux` laufen. Was in der
+  PowerShell oder in einem gewöhnlichen Fenster läuft, sieht Leitstand nicht.
+- Der Schlüssel des Handys führt nur ins Linux, nicht in Windows selbst. Projekte unter `C:\` liegen dort in `/mnt/c`.
+- Noch ein Handy oder ein Update: denselben Befehl erneut ausführen. Entfernen: davor `$env:LEITSTAND_UNINSTALL=1`.
+- Nötig sind Windows 10 (ab 2004) oder 11 und WSL 2. Mit Docker Desktop allein geht es nicht, es braucht ein eigenes Linux.
 
 **4. Unterwegs (optional).** Leitstand braucht nur SSH zum Rechner. Ein Mesh-VPN wie Tailscale
 passt gut: Handy und Mac im selben Tailnet, als Host die Tailnet-Adresse des Macs. Derselbe

@@ -22,7 +22,7 @@ Everything below is also available without JavaScript: the page's HTML carries t
 
 1. Download the APK and allow your browser or file manager to install unknown apps once. Android 8 or later.
 2. Create a key in the app and add its public line to `~/.ssh/authorized_keys` on your machine. Add the host in Settings → Add host and confirm its fingerprint on the first connection.
-3. The helper is optional for SSH. For tabs on Mac, enable the iTerm2 Python API under Settings → General → Magic. Linux needs an SSH server, tmux and python3; Leitstand shows what runs in tmux. **Terminal command · macOS or Linux** `curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh` **Prompt for Claude Code or Codex · macOS** `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.`
+3. The helper is optional for SSH. For tabs on Mac, enable the iTerm2 Python API under Settings → General → Magic. Linux needs an SSH server, tmux and python3; Leitstand shows what runs in tmux. **Terminal command · macOS or Linux** `curl -fsSL https://github.com/pepperonas/leitstand/releases/latest/download/install.sh | sh` **PowerShell command · Windows, as administrator** `irm https://github.com/pepperonas/leitstand/releases/latest/download/install.ps1 | iex` **Prompt for Claude Code or Codex · macOS** `Install the Leitstand helper on this Mac: clone https://github.com/pepperonas/leitstand to ~/leitstand, read mac/README.md, run mac/install.sh and check that the LaunchAgent io.celox.leitstand-iterm is running.`
 
 ## Verify
 
@@ -49,11 +49,11 @@ Everything below is also available without JavaScript: the page's HTML carries t
 
 - Not on Google Play; distributed as a signed APK on this page and on GitHub Releases. Android 8 or later.
 - Needs your own machine reachable over SSH. Away from home that takes a way in, for example a mesh VPN such as Tailscale.
-- The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or a Linux server with tmux and the helper.
+- The tab list, the mirror and starting agents need either a Mac with iTerm2, its Python API switched on and the Leitstand helper running (the Mac has to be awake), or Linux with tmux and the helper, or Windows with the same inside WSL 2 (agents outside WSL cannot be shown).
 - The mirror preserves the desktop grid. Wide lines may require horizontal scrolling.
 - The history shows the last 1000 lines, without search (long-press lines to copy them).
-- Images need a POSIX shell on the remote machine; Windows hosts do not work. An image path is valid only on the machine where the SSH connection ends.
-- Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux and installing an update are covered by unit tests but have not all been tried on a real phone yet.
+- Images need a POSIX shell on the remote machine; on Windows that is WSL. An image path is valid only on the machine where the SSH connection ends.
+- Sending images, starting agents, the history view, answers from notifications, the changes view, widget, tile, app lock, tmux on Linux, Windows with WSL and installing an update are covered by unit tests but have not all been tried on a real phone yet.
 
 ## Optional
 

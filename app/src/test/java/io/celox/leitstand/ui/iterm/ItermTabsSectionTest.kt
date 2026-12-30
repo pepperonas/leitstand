@@ -174,6 +174,17 @@ class ItermTabsSectionTest {
         assertEquals(1, retried)
     }
 
+    @Test fun aWindowsComputerGetsItsOwnCommand() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        compose.setContent {
+            ItermTabsSection(BridgeState.Unavailable(UnavailableReason.WindowsNotSetUp), host = "pc", onOpenTab = {}, onRetry = {})
+        }
+        compose.onNodeWithText(WINDOWS_INSTALL_COMMAND, substring = true).assertIsDisplayed()
+        compose.onNodeWithTag(ITERM_COPY_INSTALL_TAG).performClick()
+        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        assertEquals(WINDOWS_INSTALL_COMMAND, cm.primaryClip?.getItemAt(0)?.text?.toString())
+    }
+
     @Test @Config(qualifiers = "de")
     fun itermNotRunningIsSaidPlainly() {
         compose.setContent {

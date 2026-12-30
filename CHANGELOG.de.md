@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.32.0] - 2026-12-30
+
+- **Windows:** Agenten in WSL, dem Linux in Windows, lassen sich beobachten und beantworten wie am Mac oder unter Linux: Tabs, Spiegel, Agenten starten, Bilder, Dateien, Änderungen, Fire und Sitzungen zurückholen. Ein PowerShell-Befehl richtet Windows' SSH-Server, tmux und den Hilfsdienst ein, fragt nach der Schlüsselzeile deines Handys und hält das Linux am Laufen, wenn kein Handy verbunden ist. Der Schlüssel führt nur ins Linux. Was in der PowerShell selbst läuft, lässt sich nicht anzeigen.
+- Die App erkennt einen Windows-Rechner, der noch nicht eingerichtet ist, und zeigt den Befehl dafür.
+- Bei jeder Änderung auf einem echten Windows geprüft (Server 2025, WSL 2, Ubuntu 24.04), über dessen SSH-Server; noch nicht mit einem echten Handy.
+
 ## [0.31.1] - 2026-12-30
 
 - **Zurückgeholte Sitzungen kommen an ihren alten Platz:** Die App öffnet die ausgewählten Tabs in der Reihenfolge von vorher, zwischen denen, die schon wieder offen sind, mit Namen und Farbe. Alle in einem Fenster, wie bisher.

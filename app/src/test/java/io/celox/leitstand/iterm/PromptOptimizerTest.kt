@@ -102,6 +102,17 @@ class PromptOptimizerTest {
         assertFalse("raw transcript must be base64-encoded", cmd.contains("reboot"))
     }
 
+    @Test fun onWindowsTheCommandFitsIntoAnEnvironmentVariable() {
+        val context = PromptOptimizeContext("fix it", Tool.Claude, "t", "/home/u", List(400) { "── zeile $it " + "ü€✓".repeat(25) })
+        assertTrue(PromptOptimizer.buildCommand(context).length > PromptOptimizer.WINDOWS_MAX_COMMAND)
+        val short = PromptOptimizer.buildShortCommand(context)
+        assertTrue("${short.length}", short.length <= PromptOptimizer.WINDOWS_MAX_COMMAND)
+        val sent = String(java.util.Base64.getDecoder().decode(Regex("([A-Za-z0-9+/=]{500,})").find(short)!!.groupValues[1]))
+        assertTrue("the end of the session stays", "zeile 399 " in sent)
+        val little = context.copy(sessionLines = listOf("one line"))
+        assertEquals(PromptOptimizer.buildCommand(little, 1L), PromptOptimizer.buildShortCommand(little, 1L))
+    }
+
     @Test fun parseOutputIgnoresLoginNoiseAndStripsPreambleFencesAndQuotes() {
         val noisy = """
             Last login: Sun Dec 20 23:00:00 on ttys001
