@@ -347,7 +347,8 @@ per limit in `~/.local/share/leitstand/usage-history.json` (0600; numbers and ti
 ## After a restart
 
 The daemon looks at the tabs every 30 s and notes folder, title, colour, tool and conversation in
-`~/.local/share/leitstand/recall.json` (600). When iTerm2 is a new one (the Mac restarted, iTerm2 was quit)
+`~/.local/share/leitstand/recall.json` (600), forced onto the disk each time, with the copy before it in
+`recall.before.json` in case a crash damages the first. When iTerm2 is a new one (the Mac restarted, iTerm2 was quit)
 and tabs are missing, it offers them, after `tabs` and only when the list changes:
 
     {"op":"lost","seen":1798560000,"items":[{"id":"…","tool":"claude","title":"…","cwd":"…","exact":true}]}

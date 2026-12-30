@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import ctypes
 import ctypes.util
+import fcntl
 import json
 import os
 import re
@@ -22,6 +23,7 @@ import shlex
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 import uuid
@@ -60,6 +62,14 @@ _SKIPPED = {"--resume", "-r", "--session-id", "--conversation"}
 
 def _log(msg: str) -> None:
     print(f"leitstand-iterm recall: {msg}", file=sys.stderr, flush=True)
+
+
+def _to_disk(fd: int) -> None:
+    """Waits until the file is really on the disk: a rename alone can survive a crash without the contents."""
+    try:
+        fcntl.fcntl(fd, fcntl.F_FULLFSYNC)      # macOS: fsync alone stops at the drive's cache
+    except (AttributeError, OSError):
+        os.fsync(fd)
 
 
 # --- processes ------------------------------------------------------------
@@ -328,6 +338,9 @@ class Recaller:
         self._server: str | None = None     # tmux: the server they were seen under
         self._saved: tuple | None = None
         self._saved_at = 0.0
+        self._writing = threading.Lock()
+        self._number = self._written = 0    # of the states handed over for writing, and of the last one written
+        self._sound = False                 # the state file is worth keeping as the copy before the next one
         self._open: dict[str, Entry] = {}   # iTerm2 session id → entry
         self._lost: list[Entry] = []
         self._seen = 0.0                    # the last look
@@ -368,7 +381,7 @@ class Recaller:
         self._server = server
         self._seen = now
         self._tidy(now)
-        self._save()
+        await self._save()
 
     def _describe(self, t: Any, tool: str, tty: str | None, name: str | None, procs: list[Proc]) -> Entry | None:
         old = self._open.get(t.id)
@@ -449,9 +462,9 @@ class Recaller:
                            "cwd": unicodedata.normalize("NFC", e.cwd),
                            "exact": e.tool == "shell" or e.conv is not None} for e in self._lost]}
 
-    def forget(self) -> None:
+    async def forget(self) -> None:
         self._lost = []
-        self._save()
+        await self._save()
 
     async def reopen(self, backend: Any, ids: list[str]) -> tuple[int, list[str]]:
         """Opens the named entries, in the order of the list. Returns how many, and which failed."""
@@ -485,7 +498,7 @@ class Recaller:
             await self._arrange(backend, new)
         finally:
             self._lost = [*todo, *failed, *self._lost]
-            self._save()
+            await self._save()
         return opened, [e.id for e in failed]
 
     async def _arrange(self, backend: Any, new: list[str]) -> None:
@@ -532,33 +545,61 @@ class Recaller:
         return sid
 
     # --- state file -----------------------------------------------------------
+    @property
+    def _before(self) -> Path:
+        return self._path.with_suffix(".before.json")
+
     def _load(self) -> None:
         if self._path is None:
             return
-        try:
-            raw = json.loads(self._path.read_text())
-            self._seen = float(raw["seen"])
-            self._server = raw.get("server") if isinstance(raw.get("server"), str) else None
-            self._open = {str(s): e for s, r in raw["open"].items() if (e := _entry(r)) is not None}
-            self._lost = [e for r in raw["lost"] if (e := _entry(r)) is not None]
-        except (OSError, ValueError, TypeError, KeyError, AttributeError):
-            pass
+        self._sound = self._read(self._path)
+        if self._sound or not (self._path.exists() or self._before.exists()):
+            return
+        if self._read(self._before):
+            _log("the state file cannot be read (a crash?): using the state before it")
+        else:
+            _log("the state file cannot be read: what was open before is not known")
 
-    def _save(self) -> None:
+    def _read(self, path: Path) -> bool:
+        try:
+            raw = json.loads(path.read_text())
+            seen = float(raw["seen"])
+            server = raw.get("server") if isinstance(raw.get("server"), str) else None
+            open_ = {str(s): e for s, r in raw["open"].items() if (e := _entry(r)) is not None}
+            lost = [e for r in raw["lost"] if (e := _entry(r)) is not None]
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return False
+        self._seen, self._server, self._open, self._lost = seen, server, open_, lost
+        return True
+
+    async def _save(self) -> None:
         if self._path is None:
             return
-        state = (dict(self._open), list(self._lost), self._server)
+        state, seen = (dict(self._open), list(self._lost), self._server), self._seen
         # Unchanged tabs are written now and then only: the time says when they were last there.
-        if state == self._saved and 0 <= self._seen - self._saved_at < SAVE_EVERY:
+        if state == self._saved and 0 <= seen - self._saved_at < SAVE_EVERY:
             return
-        tmp = self._path.with_suffix(".tmp")
+        text = json.dumps({"seen": seen, "server": self._server, "open": {s: asdict(e) for s, e in self._open.items()},
+                           "lost": [asdict(e) for e in self._lost]})
+        self._number += 1
         try:
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "w") as f:
-                json.dump({"seen": self._seen, "server": self._server, "open": {s: asdict(e) for s, e in self._open.items()},
-                           "lost": [asdict(e) for e in self._lost]}, f)
-            os.replace(tmp, self._path)
+            await asyncio.to_thread(self._write, self._number, text)    # a busy disk may take seconds
         except OSError as e:
             _log(f"state not saved ({type(e).__name__})")
             return
-        self._saved, self._saved_at = state, self._seen
+        self._saved, self._saved_at = state, seen
+
+    def _write(self, number: int, text: str) -> None:
+        tmp = self._path.with_suffix(".tmp")
+        with self._writing:
+            if number < self._written:
+                return
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write(text)
+                f.flush()
+                _to_disk(f.fileno())
+            if self._sound and self._path.exists():
+                os.replace(self._path, self._before)
+            os.replace(tmp, self._path)
+            self._sound, self._written = True, number

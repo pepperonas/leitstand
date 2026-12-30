@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.32.2] - 2026-12-31
+
+- **Bringing sessions back also works after the computer crashed.** The helper's note of what is open could be damaged by a crash; it was then dropped without a word and the app had nothing to offer. The note is now forced onto the disk every time, the one before it is kept as a fallback, and a damaged one is reported in the helper's log.
+- Needs the helper 0.16.2; the app offers the update.
+
 ## [0.32.1] - 2026-12-30
 
 - **The terminal reconnects by itself** when the connection breaks, for example because the phone changes between Wi-Fi and mobile data or the VPN rebuilds its tunnel. It tries for up to ten minutes, at once when the network changes or you open the app, and then again with "Reconnect". With "Resume tmux session" switched on for the host you are back in the same shell; without tmux it is a new one in the same terminal, and what ran in the old one may have ended.

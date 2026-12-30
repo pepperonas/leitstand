@@ -55,7 +55,7 @@ hint() {
 
 remove_state() {
     rm -f "$DATA/iterm.sock" "$DATA/tmux.sock" "$DATA/tmux.lock" "$DATA/tmux.version" "$DATA/daemon.log" \
-        "$DATA/keep.json" "$DATA/recall.json" "$DATA/usage-history.json" "$DATA/claude-last.json"
+        "$DATA/keep.json" "$DATA/recall.json" "$DATA/recall.before.json" "$DATA/usage-history.json" "$DATA/claude-last.json"
     rmdir "$DATA" 2>/dev/null || true
 }
 

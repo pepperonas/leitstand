@@ -497,6 +497,74 @@ def test_a_broken_or_forged_state_file_starts_nothing(tmp_path):
         assert Recaller(path, str(tmp_path)).message()["items"] == []
 
 
+def crashed(tmp_path, damage):
+    """Two looks, then the Mac crashes and leaves the state file in this condition."""
+    w = World(tmp_path, tmp_path / "recall.json")
+    w.agent("S1", A)
+    w.look()
+    w.agent("S2", B)
+    w.look()
+    damage(w.state)
+    w.r = w.recaller()
+    return w
+
+
+@pytest.mark.parametrize("damage", [
+    lambda p: p.write_bytes(b""), lambda p: p.write_bytes(b"\0" * p.stat().st_size),
+    lambda p: p.write_bytes(p.read_bytes()[:40]), lambda p: p.unlink()])
+def test_a_state_file_damaged_by_a_crash_falls_back_to_the_one_before(tmp_path, damage, capfd):
+    w = crashed(tmp_path, damage)
+    assert "the state before it" in capfd.readouterr().err
+    w.restart()
+    assert [i["exact"] for i in w.items()] == [True]
+
+
+def test_a_damaged_state_file_never_replaces_the_good_copy(tmp_path):
+    w = crashed(tmp_path, lambda p: p.write_bytes(b""))
+    w.look()                                    # saved again, once
+    w.state.write_bytes(b"")                    # and the next crash
+    w.r = w.recaller()
+    w.restart()
+    assert w.items()
+
+
+def test_a_state_that_cannot_be_read_is_reported(tmp_path, capfd):
+    path = tmp_path / "recall.json"
+    Recaller(path, str(tmp_path))
+    assert capfd.readouterr().err == ""         # the first start: nothing to report
+    path.write_text("")
+    Recaller(path, str(tmp_path))
+    assert "cannot be read" in capfd.readouterr().err
+
+
+def test_the_state_is_on_the_disk_before_it_takes_the_place_of_the_old_one(tmp_path, monkeypatch):
+    done = []
+    flush, move = recall._to_disk, os.replace
+    monkeypatch.setattr(recall, "_to_disk", lambda fd: (done.append(("disk", os.fstat(fd).st_size > 0)), flush(fd)))
+    monkeypatch.setattr(recall.os, "replace", lambda a, b: (done.append(("move", os.path.basename(b))), move(a, b)))
+    w = World(tmp_path, tmp_path / "recall.json")
+    w.agent("S1", A)
+    w.look()
+    assert done[:2] == [("disk", True), ("move", "recall.json")]
+
+
+def test_a_state_file_deleted_meanwhile_is_written_again(tmp_path):
+    w = World(tmp_path, tmp_path / "recall.json")
+    w.agent("S1", A)
+    w.look()
+    w.state.unlink()
+    w.agent("S2", B)
+    w.look()
+    assert len(json.loads(w.state.read_text())["open"]) == 2
+
+
+def test_an_older_state_never_overwrites_a_newer_one(tmp_path):
+    r = Recaller(tmp_path / "recall.json", str(tmp_path))
+    r._write(2, '{"n": 2}')
+    r._write(1, '{"n": 1}')
+    assert json.loads((tmp_path / "recall.json").read_text()) == {"n": 2}
+
+
 def test_unchanged_tabs_are_not_written_every_time(tmp_path):
     w = World(tmp_path, tmp_path / "recall.json")
     w.agent("S1", A)

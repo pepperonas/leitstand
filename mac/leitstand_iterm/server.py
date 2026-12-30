@@ -689,7 +689,7 @@ class Server:
 
     async def _op_forget(self, req: dict) -> None:
         self._need_recaller(req)
-        self._recaller.forget()
+        await self._recaller.forget()
         self._send({"op": "forgotten", "req": req["req"]})
         self._send_lost()
 

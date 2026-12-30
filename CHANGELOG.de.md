@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.32.2] - 2026-12-31
+
+- **Sitzungen lassen sich auch nach einem Absturz des Rechners zurückholen.** Die Notiz des Hilfsdienstes, was offen ist, konnte durch einen Absturz beschädigt werden; sie wurde dann stillschweigend verworfen, und die App hatte nichts anzubieten. Die Notiz wird jetzt jedes Mal auf die Platte erzwungen, die vorige bleibt als Ersatz liegen, und eine beschädigte steht im Protokoll des Hilfsdienstes.
+- Braucht den Hilfsdienst 0.16.2; die App bietet das Update an.
+
 ## [0.32.1] - 2026-12-30
 
 - **Das Terminal verbindet sich selbst neu**, wenn die Verbindung abbricht, zum Beispiel beim Wechsel zwischen WLAN und Mobilfunk oder wenn das VPN seinen Tunnel neu aufbaut. Es versucht es bis zu zehn Minuten lang, sofort bei einem Netzwechsel oder wenn du die App öffnest, danach über „Neu verbinden“. Ist beim Host „tmux-Sitzung fortsetzen“ an, bist du wieder in derselben Shell; ohne tmux ist es eine neue im selben Terminal, und was in der alten lief, kann beendet sein.
