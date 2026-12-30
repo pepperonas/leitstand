@@ -6,6 +6,7 @@ All notable changes to Leitstand. The format follows
 
 ## [0.32.0] - 2026-12-30
 
+- **Connection log** (Settings → Connection log): failed, lost and slow connections, each with network, VPN and DNS servers of that moment, whether every single DNS server answered, and the likely cause in plain words. It tells DNS trouble that breaks the connection from DNS trouble that only other apps notice. Changes of the network are noted too. Share it as text; it stays on the phone and out of the backup.
 - **Windows:** agents in WSL, the Linux inside Windows, can be watched and answered like those on a Mac or on Linux: tabs, mirror, starting agents, images, files, changes, Fire and bringing sessions back. One PowerShell command sets up Windows' SSH server, tmux and the helper, asks for your phone's key line and keeps the Linux running while no phone is connected. The key leads into the Linux only, without administrator's rights in Windows. What runs in PowerShell itself cannot be shown.
 - The app recognises a Windows computer that is not set up yet and shows the command for it.
 - Checked with every change on a real Windows (Server 2025, WSL 2, Ubuntu 24.04) through its SSH server; not yet with a real phone.

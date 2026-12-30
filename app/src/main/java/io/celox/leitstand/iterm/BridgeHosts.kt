@@ -7,6 +7,10 @@ import io.celox.leitstand.data.HostEntity
 import io.celox.leitstand.data.HostRepository
 import io.celox.leitstand.keys.KeyFactory
 import io.celox.leitstand.ssh.HostKeyDecision
+import io.celox.leitstand.netlog.ConnectionLog
+import io.celox.leitstand.netlog.LogCode
+import io.celox.leitstand.netlog.LogKind
+import io.celox.leitstand.netlog.LoggingSshClient
 import io.celox.leitstand.ssh.SshClient
 import io.celox.leitstand.ssh.Target
 import kotlinx.coroutines.CoroutineScope
@@ -66,23 +70,55 @@ class ItermBridges(
     private val onUsage: (Long, List<ProviderUsage>) -> Unit = { _, _ -> },
     /** Whether the app is in front (every bridge runs fast then, slowly otherwise). */
     private val live: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
+    private val log: ConnectionLog? = null,
 ) {
     /**
      * [onHostKey] as in [SshClient.connect]; the default refuses unknown keys, so a background
      * bridge never trusts a key without asking (pass the dialog's callback to ask).
      */
-    fun open(host: HostEntity, onHostKey: suspend (HostKeyDecision) -> Boolean = { false }): ItermBridge =
-        ItermBridge(host.id, {
+    fun open(host: HostEntity, onHostKey: suspend (HostKeyDecision) -> Boolean = { false }): ItermBridge {
+        val trace = BridgeTrace(host.hostname, log)
+        return ItermBridge(host.id, {
             val keyEntity = host.keyId?.let { id -> repo.keys.first().firstOrNull { it.id == id } }
                 ?: throw NoKeyException()
             val pair = withContext(Dispatchers.Default) { keys.loadKeyPair(keyEntity) }
-            client.connect(Target(host.hostname, host.port, host.username, pair), onHostKey)
-        }, scope, onState = { track(host.id, it) }, onUsage = { onUsage(host.id, it) }, uploader = uploader, live = live)
+            client.connect(Target(host.hostname, host.port, host.username, pair), onHostKey).also { trace.connected() }
+        }, scope, onState = { track(host.id, it); trace.on(it) }, onUsage = { onUsage(host.id, it) }, uploader = uploader, live = live)
+    }
 
     private fun track(hostId: Long, s: BridgeState) {
         when (s) {
             is BridgeState.Ready -> bridgeHosts.remember(hostId)
             is BridgeState.Unavailable -> if (s.reason == UnavailableReason.NotInstalled || s.reason == UnavailableReason.WindowsNotSetUp) bridgeHosts.forget(hostId)
+            BridgeState.Connecting -> Unit
+        }
+    }
+}
+
+/** Notes what goes wrong with a bridge once its SSH connection stands (before that the SSH client does). */
+internal class BridgeTrace(
+    private val host: String,
+    private val log: ConnectionLog?,
+    private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
+) {
+    private var since: Long? = null
+    private var ready = false
+
+    @Synchronized fun connected() { since = nowMs() }
+
+    @Synchronized
+    fun on(s: BridgeState) {
+        val ms = nowMs() - (since ?: return)
+        when (s) {
+            is BridgeState.Ready -> if (!ready) {
+                ready = true
+                if (ms > LoggingSshClient.SLOW_MS) log?.problem(LogKind.Slow, host, null, ms = ms)
+            }
+            is BridgeState.Unavailable -> log?.problem(
+                if (ready) LogKind.Lost else LogKind.Helper, host,
+                s.cause?.let(LogCode::of) ?: s.reason.name, s.message ?: s.cause?.let(LogCode::detail),
+                ms.takeUnless { ready },
+            )
             BridgeState.Connecting -> Unit
         }
     }

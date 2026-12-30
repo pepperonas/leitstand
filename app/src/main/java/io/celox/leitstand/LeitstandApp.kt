@@ -24,6 +24,8 @@ class LeitstandApp : Application() {
             container.imagePreparer.clearStale(staleCutoffMs)
             container.fileCache.clearStale(staleCutoffMs)
         }
+        // The log knows the network it starts with, and every change from then on.
+        runCatching { container.phoneNetwork.watch(container.connectionLog, container.processScope) }
         // Keeps the daily update check alive (unless switched off: then nothing is enqueued). Only
         // enqueues work; a WorkManager problem must never stop the app from starting.
         runCatching { UpdateScheduler.ensureScheduled(this) }

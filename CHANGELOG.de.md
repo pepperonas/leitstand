@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 
 ## [0.32.0] - 2026-12-30
 
+- **Verbindungsprotokoll** (Einstellungen → Verbindungsprotokoll): fehlgeschlagene, abgebrochene und langsame Verbindungen, jeweils mit Netz, VPN und DNS-Servern in diesem Moment, ob jeder einzelne DNS-Server geantwortet hat, und der wahrscheinlichen Ursache in Klartext. Es unterscheidet DNS-Fehler, an denen die Verbindung scheitert, von solchen, die nur andere Apps merken. Auch Netzwechsel stehen darin. Als Text teilbar; es bleibt auf dem Handy und fehlt in Sicherungen.
 - **Windows:** Agenten in WSL, dem Linux in Windows, lassen sich beobachten und beantworten wie am Mac oder unter Linux: Tabs, Spiegel, Agenten starten, Bilder, Dateien, Änderungen, Fire und Sitzungen zurückholen. Ein PowerShell-Befehl richtet Windows' SSH-Server, tmux und den Hilfsdienst ein, fragt nach der Schlüsselzeile deines Handys und hält das Linux am Laufen, wenn kein Handy verbunden ist. Der Schlüssel führt nur ins Linux, ohne Administratorrechte in Windows. Was in der PowerShell selbst läuft, lässt sich nicht anzeigen.
 - Die App erkennt einen Windows-Rechner, der noch nicht eingerichtet ist, und zeigt den Befehl dafür.
 - Bei jeder Änderung auf einem echten Windows geprüft (Server 2025, WSL 2, Ubuntu 24.04), über dessen SSH-Server; noch nicht mit einem echten Handy.

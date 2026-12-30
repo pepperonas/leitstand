@@ -48,6 +48,10 @@ import io.celox.leitstand.session.SessionService
 import io.celox.leitstand.session.TerminalBackendFactory
 import io.celox.leitstand.session.TermlibBackendFactory
 import io.celox.leitstand.ssh.HostKeyPolicy
+import io.celox.leitstand.netlog.ConnectionLog
+import io.celox.leitstand.netlog.DnsProbe
+import io.celox.leitstand.netlog.LoggingSshClient
+import io.celox.leitstand.netlog.PhoneNetwork
 import io.celox.leitstand.ssh.SshClient
 import io.celox.leitstand.ssh.SshjClient
 import io.celox.leitstand.update.AndroidInstallGateway
@@ -76,17 +80,30 @@ class AppContainer(context: Context) {
     /** Lives as long as the process: open shells must survive activities and ViewModels. */
     val processScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** The phone's networks and their DNS servers. */
+    val phoneNetwork: PhoneNetwork by lazy { PhoneNetwork(appContext) }
+
+    /** Connection problems with the network of that moment; outside the backup, never sent anywhere. */
+    val connectionLog: ConnectionLog by lazy {
+        ConnectionLog(
+            File(appContext.noBackupFilesDir, ConnectionLog.FILE),
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            phoneNetwork::state,
+            DnsProbe::check,
+        )
+    }
+
     /** Set before the first use of [sshClient] / [sessions] to run the UI against fakes. */
     @VisibleForTesting internal var sshClientOverride: SshClient? = null
     @VisibleForTesting internal var terminalBackendOverride: TerminalBackendFactory? = null
 
     val sshClient: SshClient by lazy {
-        sshClientOverride ?: SshjClient(HostKeyPolicy(hosts, System::currentTimeMillis))
+        LoggingSshClient(sshClientOverride ?: SshjClient(HostKeyPolicy(hosts, System::currentTimeMillis)), connectionLog)
     }
     val terminalBackends: TerminalBackendFactory get() = terminalBackendOverride ?: TermlibBackendFactory
 
     val sessions: SessionManager by lazy {
-        SessionManager(sshClient, processScope, terminalBackends, uploader = imageUploader)
+        SessionManager(sshClient, processScope, terminalBackends, uploader = imageUploader, log = connectionLog)
     }
 
     /** Prepares picked images in the app cache; the cache is cleared on every app start. */
@@ -127,7 +144,7 @@ class AppContainer(context: Context) {
         ItermBridges(sshClient, hosts, keys, bridgeHosts, processScope, imageUploader, onUsage = { hostId, providers ->
             usageCache.put(hostId, providers)
             UsageNotifications.check(appContext, notificationPrefs, providers)
-        }, live = appInFront)
+        }, live = appInFront, log = connectionLog)
     }
 
     private val registryLazy: Lazy<BridgeRegistry> = lazy {

@@ -3,6 +3,9 @@ package io.celox.leitstand.session
 import io.celox.leitstand.data.HostEntity
 import io.celox.leitstand.images.ImageUploader
 import io.celox.leitstand.ssh.HostKeyDecision
+import io.celox.leitstand.netlog.ConnectionLog
+import io.celox.leitstand.netlog.LogCode
+import io.celox.leitstand.netlog.LogKind
 import io.celox.leitstand.ssh.SshClient
 import io.celox.leitstand.ssh.Target
 import io.celox.leitstand.ssh.toSshError
@@ -17,6 +20,8 @@ import kotlinx.coroutines.flow.update
 import java.security.KeyPair
 import android.os.Handler
 import android.os.Looper
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import java.util.UUID
 
 /**
@@ -30,6 +35,7 @@ class SessionManager(
     /** Runs the emulator release on the main thread (at once if already there). */
     private val releaseOnMain: (Runnable) -> Unit = ::runOnMain,
     private val uploader: ImageUploader = ImageUploader(),
+    private val log: ConnectionLog? = null,
 ) {
     private val _sessions = MutableStateFlow<List<TerminalSession>>(emptyList())
 
@@ -71,6 +77,10 @@ class SessionManager(
             throw e
         }
         _sessions.update { it + session }
+        if (log != null) scope.launch {
+            val end = session.state.first { it is TerminalSession.State.Closed } as TerminalSession.State.Closed
+            end.error?.let { log.problem(LogKind.Lost, host.hostname, LogCode.of(it), LogCode.detail(it)) }
+        }
         return session
     }
 

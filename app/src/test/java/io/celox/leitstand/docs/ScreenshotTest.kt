@@ -111,6 +111,14 @@ import io.celox.leitstand.iterm.Run
 import io.celox.leitstand.iterm.Tool
 import io.celox.leitstand.keys.FakeKeyVault
 import io.celox.leitstand.keys.KeyFactory
+import io.celox.leitstand.netlog.ConnectionLog
+import io.celox.leitstand.netlog.DnsAnswer
+import io.celox.leitstand.netlog.DnsCheck
+import io.celox.leitstand.netlog.LogCode
+import io.celox.leitstand.netlog.LogKind
+import io.celox.leitstand.netlog.NetInfo
+import io.celox.leitstand.netlog.NetState
+import io.celox.leitstand.ui.netlog.ConnectionLogScreen
 import io.celox.leitstand.session.FakeBackendFactory
 import io.celox.leitstand.session.FakeCommandChannel
 import io.celox.leitstand.session.FakeConnection
@@ -879,6 +887,22 @@ abstract class ScreenshotTest {
         vm.toggle("f:src/checkout/total.ts")
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("  return money(Math.max(0, sum - discount(cart.coupon, sum)))")).fetchSemanticsNodes().isNotEmpty() }
         shot("changes")
+    }
+
+    @Test
+    fun connectionLog() {
+        val wifi = NetInfo(listOf("wifi"), "wlan0", listOf("192.168.1.2"))
+        val net = NetState(NetInfo(listOf("vpn"), "tun0", listOf("100.100.100.100")), listOf(wifi))
+        var dns = DnsCheck("example.com", DnsAnswer("system", 14), listOf(DnsAnswer("100.100.100.100", 12), DnsAnswer("192.168.1.2", 4)))
+        var time = 1_798_600_000_000L
+        val log = ConnectionLog(File(context.cacheDir, "log-$lang.json"), CoroutineScope(Dispatchers.Unconfined), { net }, { _, _ -> dns }, { time })
+        log.problem(LogKind.Slow, "100.64.0.9", null, ms = 21_400)
+        time += 780_000
+        dns = DnsCheck("example.com", DnsAnswer("system", null, "timeout"), listOf(DnsAnswer("100.100.100.100", null, "timeout"), DnsAnswer("192.168.1.2", null, "timeout")))
+        repeat(3) { log.problem(LogKind.Failed, "100.64.0.9", LogCode.TIMEOUT, "SocketTimeoutException: connect timed out", 10_000); time += 20_000 }
+        compose.setContent { LeitstandTheme(darkTheme = true) { ConnectionLogScreen(log) {} } }
+        shot("log")
+        log.clear()
     }
 
     @Test

@@ -174,6 +174,9 @@ and the distribution's command for it.
   script) stands in between and starts `wsl.exe` with a token in which the Administrators group and the special privileges are
   gone. It does not lower the integrity level: WSL 3.0.5 then hangs. Where Windows' user account control is off, the task below
   still has full rights, like every program there.
+  This keeps agents from changing Windows by accident or on a bad prompt. It is no wall against malware that already runs in the
+  same Windows account: Windows itself does not treat its account control as one. If you need that, let the phone log in to a
+  separate account without administrator's rights.
 - **The task starts the Linux, never the phone:** a Linux that a limited login starts lacks the Windows drives (`/mnt/c`).
 - **An SSH server that was in use before** keeps its settings; the script says so if it accepts passwords. One that was not in
   use gets `PasswordAuthentication no`.

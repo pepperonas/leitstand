@@ -16,9 +16,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
 [![version](https://img.shields.io/badge/version-0.32.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1158-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-27.5k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-17.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1171-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-28.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-18.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -432,6 +432,13 @@ Schlüssel der App nur über das Tailnet annimmt, setz
 ein VPN gleichzeitig zu, und im Tailscale-Admin solltest du den Ablauf des Geräteschlüssels für den
 Mac abschalten.
 
+### Wenn die Verbindung scheitert
+
+Einstellungen → **Verbindungsprotokoll** hält die letzten 300 fehlgeschlagenen, abgebrochenen und langsamen Verbindungen fest,
+mit Netz, VPN und DNS-Servern des Handys in diesem Moment und welche davon geantwortet haben. Ist der Rechner mit seiner
+IP-Adresse eingetragen (auch der von Tailscale), braucht er kein DNS; das Protokoll sagt es dazu. Der Teilen-Knopf verschickt es
+als Text, zum Beispiel an einen Agenten.
+
 ### Nach einem Neustart
 
 Vorher (einmalig): den Hilfsdienst 0.15.2 (Linux: 0.16.0) oder neuer installieren; die App bietet das Update am Host an. Er
@@ -468,6 +475,9 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
 - Netzverkehr: SSH zu den Hosts, die du anlegst, und, wenn eingeschaltet, die Update-Prüfung unter
   `leitstand.celox.io/latest.json` (ersatzweise die GitHub-API dieses Repos). Die Update-Anfrage
   enthält keine Kennung des Geräts.
+- Das Verbindungsprotokoll (Adressen, Netze, DNS-Server, Fehlertexte) bleibt auf dem Handy, außerhalb der Sicherung, bis du es
+  teilst oder löschst. Scheitert eine Verbindung oder wechselt das Netz, fragt die App die DNS-Server des Handys einmal nach dem
+  Namen des Rechners oder nach `example.com`, um zu sehen, welche antworten.
 - Private Schlüssel liegen in der App-Datenbank, versiegelt mit AES-256-GCM unter einem nicht
   exportierbaren Schlüssel im Android Keystore. Sicherungen enthalten nie die Datenbank oder den
   Schlüsseltresor.

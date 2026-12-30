@@ -59,6 +59,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onAddHost: (() -> Unit)? = null,
     onOpenKeys: (() -> Unit)? = null,
+    onOpenLog: (() -> Unit)? = null,
     controls: UpdateControls = LocalContext.current.container.updateControls,
     agentCommands: AgentCommands = LocalContext.current.container.agentCommands,
     notificationPrefs: NotificationPrefs = LocalContext.current.container.notificationPrefs,
@@ -127,6 +128,16 @@ fun SettingsScreen(
             SettingsCard(stringResource(R.string.settings_shortcuts)) { ShortcutsSection(shortcuts) }
             SettingsCard(stringResource(R.string.settings_appearance)) { AppearanceSection(backdropPrefs) }
             SettingsCard(stringResource(R.string.settings_notifications)) { NotificationsSection(notificationPrefs, onOpenFailed) }
+            if (onOpenLog != null) SettingsCard(stringResource(R.string.netlog_title)) {
+                Text(
+                    stringResource(R.string.netlog_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FilledTonalButton(onClick = onOpenLog, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.netlog_open))
+                }
+            }
             SettingsCard(stringResource(R.string.settings_security)) { SecuritySection(appLock) }
             SettingsCard(stringResource(R.string.settings_updates)) { UpdateSection(controls, onOpenFailed) }
             SettingsCard(stringResource(R.string.settings_about)) { AboutSection(onOpenFailed) }

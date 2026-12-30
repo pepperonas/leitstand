@@ -26,6 +26,7 @@ import io.celox.leitstand.ui.iterm.MirrorScreen
 import io.celox.leitstand.ui.iterm.MirrorViewModel
 import io.celox.leitstand.ui.keys.KeysScreen
 import io.celox.leitstand.ui.keys.KeysViewModel
+import io.celox.leitstand.ui.netlog.ConnectionLogScreen
 import io.celox.leitstand.ui.settings.SettingsScreen
 import io.celox.leitstand.ui.terminal.TerminalScreen
 import io.celox.leitstand.ui.terminal.TerminalViewModel
@@ -34,6 +35,7 @@ object Routes {
     const val HOSTS = "hosts"
     const val KEYS = "keys"
     const val SETTINGS = "settings"
+    const val LOG = "log"
     const val TERMINAL = "terminal/{sessionId}"
     fun terminal(sessionId: String) = "terminal/$sessionId"
     const val MIRROR = "iterm/{${MirrorViewModel.ARG_HOST}}/{${MirrorViewModel.ARG_TAB}}"
@@ -92,7 +94,11 @@ fun AppNav(
                         launchSingleTop = true
                     }
                 },
+                onOpenLog = { nav.navigate(Routes.LOG) { launchSingleTop = true } },
             )
+        }
+        composable(Routes.LOG) {
+            ConnectionLogScreen(container.connectionLog, onBack = { nav.popBackStack() })
         }
         composable(Routes.TERMINAL, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) {
             TerminalScreen(
@@ -146,7 +152,7 @@ fun AppNav(
         // Only the keys and settings screens give way: popping a session screen would cancel its
         // upload or drop its draft. Those screens offer „attach here“ themselves; the banner waits
         // on the host list.
-        if (shareSignal > 0 && nav.currentDestination?.route in setOf(Routes.KEYS, Routes.SETTINGS)) {
+        if (shareSignal > 0 && nav.currentDestination?.route in setOf(Routes.KEYS, Routes.SETTINGS, Routes.LOG)) {
             nav.popBackStack(Routes.HOSTS, inclusive = false)
         }
     }
