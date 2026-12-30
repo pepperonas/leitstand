@@ -304,13 +304,17 @@ class _IWindow:
 
     async def async_set_tabs(self, tabs):
         self.set.append([t.tab_id for t in tabs])
-        self.tabs = list(tabs)
+        self.now = list(tabs)       # the library learns it with the next refresh
 
 
 class _IApp:
     def __init__(self, sessions, windows):
         self.sessions = {s.session_id: s for s in sessions}
         self.windows = windows
+
+    async def async_refresh(self):
+        for w in self.windows:
+            w.tabs = getattr(w, "now", w.tabs)
 
     def get_session_by_id(self, sid):
         return self.sessions.get(sid)
@@ -333,6 +337,21 @@ def test_real_backend_moves_the_tab_within_its_window():
         assert w.set[-1] == ["A", "C", "B"]
         await be.move_tab("S1", "S1", before=True)  # same tab: nothing
         assert len(w.set) == 2
+    run(t())
+
+
+def test_moves_in_quick_succession_do_not_undo_each_other():
+    pytest.importorskip("iterm2")
+    async def t():
+        tabs = [_ITab(x) for x in "ABC"]
+        w = _IWindow(tabs)
+        sessions = [_Session(f"S{x.tab_id}") for x in tabs]
+        for s, x in zip(sessions, tabs):
+            s.tab = x
+        be = ItermBackend(object(), _IApp(sessions, [w]))
+        await be.move_tab("SC", "SA", before=True)
+        await be.move_tab("SB", "SC", before=True)
+        assert w.set[-1] == ["B", "C", "A"]
     run(t())
 
 

@@ -561,6 +561,8 @@ class ItermBackend:
             await self._call(tab.async_set_title(tab_title_literal(name)))
 
     async def move_tab(self, sid: str, to: str, before: bool) -> None:
+        # The whole order is sent below. Right after another move the library still has the one before.
+        await self._call(self._app.async_refresh())
         src, dst = self._session(sid).tab, self._session(to).tab
         if src is None or dst is None or src.tab_id == dst.tab_id:
             return
