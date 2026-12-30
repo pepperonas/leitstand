@@ -83,7 +83,7 @@ class HelperStatusTest {
             LeitstandTheme(darkTheme = true) { HelperBanner(7L, HelperInfo(HelperState.Outdated, "0.7.0", true), update) {} }
         }
         compose.onNodeWithTag(HELPER_UPDATE_TAG).assertIsNotEnabled()
-        compose.onNodeWithText("Updating …").assertExists()
+        compose.onNodeWithText("Updating…").assertExists()
         update = HelperUpdate.Failed("checksum does not match")
         compose.onNodeWithText("Update failed: checksum does not match").assertExists()
         compose.onNodeWithTag(HELPER_UPDATE_TAG).assertExists()
