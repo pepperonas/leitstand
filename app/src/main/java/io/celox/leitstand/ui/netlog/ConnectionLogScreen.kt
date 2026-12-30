@@ -152,7 +152,7 @@ private fun Small(text: String, color: Color) = Text(text, style = MaterialTheme
 
 @Composable
 private fun netText(n: NetInfo): String {
-    val names = mapOf("vpn" to "VPN", "wifi" to "WLAN".takeIf { java.util.Locale.getDefault().language == "de" }.orEmpty().ifEmpty { "Wi-Fi" }, "mobile" to "4G/5G", "ethernet" to "Ethernet")
+    val names = mapOf("vpn" to "VPN", "wifi" to stringResource(R.string.netlog_wifi), "mobile" to "4G/5G", "ethernet" to "Ethernet")
     return listOfNotNull(
         n.transports.joinToString(" + ") { names[it] ?: it }.ifEmpty { n.iface },
         if (n.privateDns) stringResource(R.string.netlog_private, n.privateDnsHost ?: stringResource(R.string.netlog_private_auto)) else null,

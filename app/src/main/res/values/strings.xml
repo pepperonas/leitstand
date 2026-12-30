@@ -769,4 +769,5 @@
     <string name="netlog_private">private DNS: %1$s</string>
     <string name="netlog_private_auto">automatic</string>
     <string name="netlog_no_internet">no internet</string>
+    <string name="netlog_wifi">Wi-Fi</string>
 </resources>
