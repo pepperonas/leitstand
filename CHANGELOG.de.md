@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.31.1] - 2026-12-30
+
+- **Zurückgeholte Sitzungen kommen an ihren alten Platz:** Die App öffnet die ausgewählten Tabs in der Reihenfolge von vorher, zwischen denen, die schon wieder offen sind, mit Namen und Farbe. Alle in einem Fenster, wie bisher.
+- Ein zweiter Absturz direkt nach dem Zurückholen kostet eine Sitzung nicht mehr ihr Gespräch: Der Hilfsdienst liest es aus dem Befehl, bis Claude Code, Codex oder Antigravity es selbst vermerkt hat.
+- Braucht den Hilfsdienst 0.16.1. Er merkt sich offene Sitzungen ab dem Moment, in dem er installiert ist; ein älterer merkt sich nichts oder keine Reihenfolge.
+
 ## [0.31.0] - 2026-12-29
 
 - **Linux kann jetzt so viel wie der Mac:** Fire und das Zurückholen von Sitzungen nach einem Neustart gehen auch mit tmux. Der Hilfsdienst läuft im Hintergrund weiter, wenn die App getrennt ist; er startet von selbst, ohne Root und ohne systemd. Zurückgeholte Sitzungen landen wieder in ihrer tmux-Sitzung.

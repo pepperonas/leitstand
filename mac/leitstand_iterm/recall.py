@@ -151,6 +151,25 @@ def kept_flags(tool: str, argv: list[str]) -> list[str]:
     return kept
 
 
+def conv_in_args(tool: str, argv: list[str]) -> str | None:
+    """The conversation the agent was started with. It counts until the agent has noted one itself: Claude
+    Code does not while it asks about the folder, Codex not while nobody has said anything."""
+    words = argv[1:argv.index("--")] if "--" in argv else argv[1:]
+    if tool == "codex":
+        at = next((i for i, w in enumerate(words) if not w.startswith("-") and w == "resume"), None)
+        rest = words[at + 1:] if at is not None else []
+        return next((w for w in rest if _UUID.fullmatch(w)), None)
+    if "--fork-session" in words:
+        return None
+    names = {"claude": ("--resume", "-r"), "agy": ("--conversation",)}[tool]
+    for i, word in enumerate(words):
+        name, eq, value = word.partition("=")
+        if name in names:
+            value = value if eq else "".join(words[i + 1:i + 2])
+            return value if _UUID.fullmatch(value) else None
+    return None
+
+
 # --- which conversation is it? ----------------------------------------------
 class Conversations:
     """Process → (conversation id, the folder it belongs to if known). Blocking; for a worker thread."""
@@ -258,6 +277,7 @@ class Entry:
     gone: float | None = None   # when it was first missing, while iTerm2 went on
     seen: float = 0.0           # lost: when it was last there
     group: str | None = None    # the tmux session it was in
+    was: tuple[int, int] | None = None      # its place before the last end of iTerm2, for sorting tabs back in
 
 
 def _entry(raw: Any) -> Entry | None:
@@ -266,7 +286,8 @@ def _entry(raw: Any) -> Entry | None:
         e = Entry(id=str(raw["id"]), tool=raw["tool"], title=str(raw["title"]), cwd=raw["cwd"],
                   pos=(int(raw["pos"][0]), int(raw["pos"][1])), name=raw.get("name"), color=raw.get("color"),
                   conv=raw.get("conv"), flags=tuple(raw.get("flags") or ()), pid=raw.get("pid"),
-                  gone=raw.get("gone"), seen=float(raw.get("seen") or 0.0), group=raw.get("group"))
+                  gone=raw.get("gone"), seen=float(raw.get("seen") or 0.0), group=raw.get("group"),
+                  was=(int(raw["was"][0]), int(raw["was"][1])) if raw.get("was") else None)
     except (KeyError, TypeError, ValueError, IndexError):
         return None
     ok = (e.tool in (*FLAGS, "shell") and isinstance(e.cwd, str)
@@ -353,24 +374,28 @@ class Recaller:
         old = self._open.get(t.id)
         same = old if old is not None and old.tool == tool else None
         cwd = t.cwd or (same.cwd if same else None)
-        conv, flags, pid = None, (), None
+        conv, flags, pid, named = None, (), None, None
         if tool != "shell":
             proc = agent_process(procs, tty, tool)
             if proc is not None:
                 pid = proc.pid
-                flags = tuple(kept_flags(tool, _own_args(tool, self._args(proc.pid) or [])))
+                argv = _own_args(tool, self._args(proc.pid) or [])
+                flags = tuple(kept_flags(tool, argv))
+                named = conv_in_args(tool, argv)
                 known = self._conv.of(tool, proc)
                 if known is not None:
                     conv, cwd = known[0], known[1] or cwd
             if conv is None and same is not None and pid in (None, same.pid):
                 conv, cwd, pid = same.conv, same.cwd, same.pid      # a look that failed forgets nothing
                 flags = flags or same.flags
+            if conv is None:
+                conv = named
         if not cwd or (tool == "shell" and os.path.realpath(cwd) == os.path.realpath(self._home)):
             return None     # a shell in the home folder is nothing to bring back
         return Entry(id=same.id if same else uuid.uuid4().hex[:12], tool=tool,
                      title=unicodedata.normalize("NFC", t.title), cwd=cwd, pos=(t.window, t.tab), name=name,
                      color=t.color, conv=conv, flags=flags, pid=pid,
-                     group=getattr(t, "group", None))
+                     group=getattr(t, "group", None), was=same.was if same else None)
 
     def _compare(self, found: dict[str, Entry], ids: bool = True) -> None:
         """First look under a new connection: what is missing went with the old iTerm2 (or tmux)."""
@@ -378,6 +403,13 @@ class Recaller:
 
         def alive(sid: str, e: Entry) -> bool:
             return (ids and sid in found and found[sid].tool == e.tool) or (e.conv is not None and e.conv in here)
+
+        # What is there already (resumed by hand, or never gone) keeps its old place as a landmark.
+        places = {e.conv: e.pos for e in self._open.values() if e.conv}
+        for sid, e in found.items():
+            before = self._open[sid].pos if ids and sid in self._open else places.get(e.conv)
+            if before is not None:
+                found[sid] = replace(e, was=before)
 
         # The same agents in the same tabs: only the connection was new (or this helper), so a tab
         # that was already being forgotten had been closed by hand.
@@ -430,6 +462,7 @@ class Recaller:
         todo = [e for e in self._lost if e.id in ids]
         self._lost = [e for e in self._lost if e.id not in ids]
         opened, failed = 0, []
+        new: list[str] = []
         try:
             while todo:
                 e = todo[0]
@@ -446,12 +479,41 @@ class Recaller:
                     opened += 1
                     if ident is not None:
                         self._server = await ident()    # opening the first one starts tmux
-                    self._open[sid] = replace(e, gone=None, pid=None)
+                    self._open[sid] = replace(e, gone=None, pid=None, was=e.pos)
+                    new.append(sid)
                 todo.pop(0)
+            await self._arrange(backend, new)
         finally:
             self._lost = [*todo, *failed, *self._lost]
             self._save()
         return opened, [e.id for e in failed]
+
+    async def _arrange(self, backend: Any, new: list[str]) -> None:
+        """Moves the tabs just opened to where they were, next to what is open from before. Other tabs stay."""
+        try:
+            order = [t.id for t in sorted(await backend.list_tabs(), key=lambda t: (t.window, t.tab))]
+            was = {sid: e.was for sid, e in self._open.items() if e.was is not None and e.gone is None and sid in order}
+            waiting = set(new)      # not in their place yet: no landmarks
+            for sid in sorted((s for s in new if s in was), key=lambda s: was[s]):
+                waiting.discard(sid)
+                others = [s for s in order if s != sid and s in was and s not in waiting and self._open[s].group == self._open[sid].group]
+                left = [s for s in others if was[s] <= was[sid]]
+                if left:
+                    to, before = max(left, key=lambda s: (was[s], order.index(s))), False
+                elif others:
+                    to, before = min(others, key=lambda s: (was[s], order.index(s))), True
+                else:
+                    continue
+                rest = [s for s in order if s != sid]
+                at = rest.index(to) + (not before)
+                rest.insert(at, sid)
+                if rest != order:
+                    await backend.move_tab(sid, to, before)
+                    order = rest
+        except ItermUnavailable:
+            raise
+        except Exception as err:  # noqa: BLE001 — they are open, that counts
+            _log(f"the tabs could not be sorted: {type(err).__name__}")
 
     async def _open_one(self, backend: Any, e: Entry) -> str:
         cwd = await asyncio.to_thread(os.path.realpath, e.cwd)

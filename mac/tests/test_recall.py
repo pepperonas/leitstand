@@ -249,6 +249,103 @@ def test_reopening_starts_the_agent_in_its_conversation(w):
     assert w.items() == []
 
 
+@pytest.mark.parametrize("tool,args", [
+    ("claude", f"claude --dangerously-skip-permissions --resume {A}"), ("codex", f"codex --yolo resume {A}"),
+    ("agy", f"agy --conversation {A}")])
+def test_a_second_crash_right_after_restoring_loses_nothing(w, tool, args):
+    """The agent has noted nothing yet: Claude Code waits at its question about the folder, Codex idles."""
+    w.agent("S1", A, tool=tool, args=args, color="#6fa1f1", name="lgp1")
+    w.look()
+    for _ in range(2):
+        w.restart()
+        assert [(i["title"], i["exact"]) for i in w.items()] == [("lgp1", True)]
+        assert w.reopen() == (1, [])
+        sid, typed = next(iter(w.b.sessions)), w.b.new_tabs[-1][1].strip()
+        assert typed == args
+        w.agent(sid, None, tool=tool, args=typed, cwd=w.folder("S1"), color="#6fa1f1", name="lgp1")
+        w.look(2)
+        assert (w.r._open[sid].conv, w.r._open[sid].color, w.r._open[sid].name) == (A, "#6fa1f1", "lgp1")
+
+
+def shown(w):
+    return [s.name or s.title for s in sorted(w.b.sessions.values(), key=lambda s: (w.b.window_order.index(s.window_key), s.tab))]
+
+
+def named(w, *names):
+    for n, name in enumerate(names):
+        w.agent(f"S{name}", f"0000000{n}-2222-4222-8333-444444444444", name=name)
+
+
+def test_tabs_come_back_in_their_old_order(w):
+    named(w, "a", "b", "c", "d", "e")
+    w.look()
+    w.b, w.procs = FakeBackend(), []
+    w.agent("X", None, name="new")                                        # opened by hand since
+    w.agent("Y", "00000003-2222-4222-8333-444444444444", name="d")        # and d went on by hand
+    w.look()
+    ids = {i["title"]: i["id"] for i in w.items()}
+    assert w.reopen(ids["c"], ids["e"]) == (2, [])
+    assert shown(w) == ["new", "c", "d", "e"]
+    assert w.reopen(ids["b"], ids["a"]) == (2, [])      # the rest later: it still finds its place
+    assert shown(w) == ["new", "a", "b", "c", "d", "e"]
+
+
+def test_the_order_survives_a_restart_of_the_helper(tmp_path):
+    w = World(tmp_path, state=tmp_path / "recall.json")
+    named(w, "a", "b", "c")
+    w.look()
+    w.restart()
+    ids = {i["title"]: i["id"] for i in w.items()}
+    w.reopen(ids["c"])
+    w.r = w.recaller()
+    w.reopen(ids["a"], ids["b"])
+    assert shown(w) == ["a", "b", "c"]
+
+
+def test_a_tab_that_cannot_be_moved_is_open_all_the_same(w):
+    named(w, "a", "b")
+    w.look()
+    w.restart()
+    ids = {i["title"]: i["id"] for i in w.items()}
+    w.reopen(ids["b"])
+
+    async def refuse(*_):
+        raise RuntimeError
+    w.b.move_tab = refuse
+    assert w.reopen(ids["a"]) == (1, []) and shown(w) == ["b", "a"]
+
+
+def test_tmux_windows_stay_in_their_session(w):
+    e = Entry(id="1", tool="shell", title="t", cwd="/x", pos=(0, 0))
+    w.b.add("S1"), w.b.add("S2")
+    w.r._open = {"S1": recall.replace(e, was=(0, 5), group="one"), "S2": recall.replace(e, was=(0, 1), group="two")}
+    asyncio.run(w.r._arrange(w.b, ["S2"]))
+    assert [w.b.sessions[s].tab for s in ("S1", "S2")] == [0, 1]
+    w.r._open["S2"] = recall.replace(w.r._open["S2"], group="one")
+    asyncio.run(w.r._arrange(w.b, ["S2"]))
+    assert [w.b.sessions[s].tab for s in ("S1", "S2")] == [1, 0]
+
+
+def test_the_conversation_named_on_the_command_line():
+    of = lambda tool, *words: recall.conv_in_args(tool, [tool, *words])
+    assert of("claude", "--model", "x", "--resume", A) == of("claude", "-r", A) == of("claude", f"--resume={A}") == A
+    assert of("codex", "--yolo", "resume", A) == of("codex", "resume", "--yolo", A) == A
+    assert of("agy", "--conversation", A, "--mode", "plan") == A
+    # A picker, a new branch of a conversation, a prompt that mentions one, another tool's way.
+    assert of("claude", "--resume") is of("claude", "--resume", "name") is of("claude", "--resume", A, "--fork-session") is None
+    assert of("claude", f"go on with --resume {A}") is of("claude", "--", "--resume", A) is of("claude", A) is None
+    assert of("codex", A) is of("codex", "fork", A) is of("codex", "--yolo", "please resume", A) is None
+
+
+def test_what_the_agent_noted_counts_more_than_its_command_line(w):
+    w.agent("S1", B, args=f"claude --resume {A}")       # /clear or /resume since
+    w.look()
+    assert w.r._open["S1"].conv == B
+    w.known.by_pid.clear()
+    w.look()
+    assert w.r._open["S1"].conv == B
+
+
 def test_only_the_chosen_ones_open_and_nothing_twice(w):
     w.agent("S1", A)
     w.agent("S2", B)

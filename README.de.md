@@ -15,7 +15,7 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.31.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![version](https://img.shields.io/badge/version-0.31.1-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
 [![unit tests](https://img.shields.io/badge/unit%20tests-1154-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-27.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-17.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
@@ -418,7 +418,7 @@ merkt sich alle 30 Sekunden, welche Sitzungen offen sind.
 1. Mac: anmelden und iTerm2 öffnen, falls es nicht von selbst startet. Linux: nichts tun, tmux muss nicht laufen.
 2. In der App zeigt der Host zum Beispiel „7 Sitzungen von vor dem Neustart“. Antippen.
 3. Sitzungen auswählen und auf „wiederherstellen“ tippen. Jede kommt als Tab zurück, am Mac
-   alle in einem Fenster, unter Linux in ihrer tmux-Sitzung.
+   alle in einem Fenster, unter Linux in ihrer tmux-Sitzung, mit Namen, Farbe und in der alten Reihenfolge.
 4. Die Agenten warten in ihrem alten Gespräch. Wurde einer unterbrochen, schick ihm „mach weiter“.
 
 Bei einer normalen Shell kommt nur der Ordner zurück, und Fire bleibt aus, bis du es wieder einschaltest.

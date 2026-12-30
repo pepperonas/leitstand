@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.31.1] - 2026-12-30
+
+- **Restored sessions return to their old place:** the app opens the tabs you choose in the order they had before, between those that are open again already, with their name and colour. All in one window, as before.
+- A second crash right after restoring no longer costs a session its conversation: the helper reads it from the command until Claude Code, Codex or Antigravity has noted it.
+- Needs the helper 0.16.1. It remembers what was open from the moment it is installed; an older one remembers nothing or no order.
+
 ## [0.31.0] - 2026-12-29
 
 - **Linux is as good as the Mac now:** Fire and bringing sessions back after a restart also work with tmux. The helper keeps running in the background after the app disconnects; it starts by itself, without root and without systemd. Restored sessions return to the tmux session they were in.
