@@ -419,7 +419,8 @@ Benutzer anlegen und den Befehl noch einmal ausführen. Am Ende stehen Adresse u
 
 - Claude Code, Codex und Antigravity müssen **in WSL** installiert und angemeldet sein und in `tmux` laufen. Was in der
   PowerShell oder in einem gewöhnlichen Fenster läuft, sieht Leitstand nicht.
-- Der Schlüssel des Handys führt nur ins Linux, nicht in Windows selbst. Projekte unter `C:\` liegen dort in `/mnt/c`.
+- Der Schlüssel des Handys führt nur ins Linux. Von dort lassen sich wie in jedem WSL Windows-Programme starten, aber
+  ohne Administratorrechte. Projekte unter `C:\` liegen dort in `/mnt/c`.
 - Noch ein Handy oder ein Update: denselben Befehl erneut ausführen. Entfernen: davor `$env:LEITSTAND_UNINSTALL=1`.
 - Nötig sind Windows 10 (ab 2004) oder 11 und WSL 2. Mit Docker Desktop allein geht es nicht, es braucht ein eigenes Linux.
 

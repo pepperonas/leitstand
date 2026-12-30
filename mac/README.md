@@ -169,6 +169,14 @@ and the distribution's command for it.
   `C:\ProgramData\Leitstand\<SID>.cmd` (writable for administrators only), which passes `SSH_ORIGINAL_COMMAND` into
   WSL and starts `~/.local/bin/leitstand-login` there: login shell, command or SFTP, as a Linux sshd would do. So the
   app needs nothing special, and the key does not open a Windows shell.
+- **No administrator's rights:** an administrator who comes in over SSH has them without being asked, and any program in WSL
+  can start Windows programs with them. So `limited.exe` (built by `install.ps1` with the compiler in Windows, source in the
+  script) stands in between and starts `wsl.exe` with a token in which the Administrators group and the special privileges are
+  gone. It does not lower the integrity level: WSL 3.0.5 then hangs. Where Windows' user account control is off, the task below
+  still has full rights, like every program there.
+- **The task starts the Linux, never the phone:** a Linux that a limited login starts lacks the Windows drives (`/mnt/c`).
+- **An SSH server that was in use before** keeps its settings; the script says so if it accepts passwords. One that was not in
+  use gets `PasswordAuthentication no`.
 - `; exit $LASTEXITCODE` behind the command is for PowerShell as OpenSSH's default shell, which turns every exit code
   into 1. For cmd it is only an argument.
 - **WSL ends a distribution** about 15 s after the last Windows program that uses it, whatever runs inside. The scheduled

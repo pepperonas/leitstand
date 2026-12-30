@@ -57,6 +57,10 @@ $p.Kill()
 Start-Sleep 3
 $r = Phone "$me `"pgrep -f ^waiting || echo ended`""
 Check "a lost connection ends the input of its command" ($there.Text -match "^\d+$" -and $r.Text -eq "ended") @{ Before = $there.Text; After = $r.Text }
+$r = Phone "$me `"cd /mnt/c/Windows/System32; ./whoami.exe /groups; ./whoami.exe /priv; ./net.exe session >/dev/null 2>&1 && echo ADMIN; echo end`""
+$groups = @($r.Text -split "`n" | Where-Object { $_ -match "S-1-5-32-544" })
+Check "what runs there has no administrator's rights in Windows" ($groups.Count -eq 1 -and $groups[0] -match "deny only" -and $r.Text -cnotmatch "ADMIN$|ADMIN\n|SeDebugPrivilege|SeImpersonatePrivilege|SeTakeOwnership" -and $r.Text -match "end$") $r.Text.Substring([Math]::Max(0, $r.Text.Length - 800))
+Check "the task that holds the Linux asks for no more either" ((Get-ScheduledTask Leitstand).Principal.RunLevel -eq "Limited") ""
 $t = Measure-Command { 1..5 | ForEach-Object { [void](Phone "$me true") } }
 Check "one command in under 1.5 s (is $([Math]::Round($t.TotalSeconds / 5, 2)) s)" ($t.TotalSeconds / 5 -lt 1.5) $t.TotalSeconds
 exit $script:bad

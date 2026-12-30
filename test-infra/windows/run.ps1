@@ -11,7 +11,16 @@ function Install([string]$program = "powershell", [string]$before = "") {
 }
 switch ($Part) {
     "check" {
+        # A folder another user made beforehand is refused.
+        [IO.Directory]::CreateDirectory("C:\ProgramData\Leitstand") | Out-Null
+        icacls C:\ProgramData\Leitstand /setowner "*S-1-5-32-545" | Out-Null
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "`$env:LEITSTAND_KEY='$key'; `$env:LEITSTAND_RELEASE_URL='file:///rel'; Get-Content -Raw rel/install.ps1 | iex" 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0 -or (Get-ChildItem C:\ProgramData\Leitstand)) { Fail "a folder of somebody else was used" }
+        Remove-Item C:\ProgramData\Leitstand
+        "  ok: a folder that somebody else made is not used"
+        Stop-Service sshd; Set-Service sshd -StartupType Manual        # there, but never used
         Install
+        if (-not (& "$env:SystemRoot\System32\OpenSSH\sshd.exe" -T -C "user=$env:USERNAME,host=x,addr=127.0.0.1" | Select-String "^passwordauthentication no")) { Fail "passwords are let in" }
         ./test-infra/windows/check.ps1; $rc = $LASTEXITCODE
         $before = @(Get-Content $keys).Count
         Install pwsh
@@ -50,6 +59,8 @@ switch ($Part) {
         wsl --shutdown; Start-Sleep 5
         ssh @phone 'cmp -s boot /proc/sys/kernel/random/boot_id && echo same || echo new'
         if ($LASTEXITCODE) { Fail "no way in after WSL was shut down" }
+        ssh @phone 'ls /mnt/c/Windows/explorer.exe'
+        if ($LASTEXITCODE) { Fail "the Windows drives are missing after a restart" }
         "" | ssh @phone '"$HOME/.local/bin/leitstand-iterm" serve' | Select-Object -First 1     # what the app does on connecting
         for ($i = 0; $i -lt 20 -and -not (wsl -e pgrep -f "sleep infinity"); $i++) { Start-Sleep 1 }
         if ($i -ge 20) { Get-ScheduledTaskInfo Leitstand; Fail "nothing holds the Linux after a shutdown of WSL" }

@@ -97,12 +97,19 @@ function Install-Leitstand {
         $old = Read-Keys $file
         $keep = @($old | Where-Object { -not $_.Contains($entry) })
         if ($keep.Count -ne $old.Count) { Write-Keys $file $keep }
+        Get-Process limited -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$folder\*" } | Stop-Process -Force
         Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
         if ($linux) {
             Run-Linux "" 'curl -fsSL "$1/install.sh" | sh -s -- --uninstall; rm -f ~/.local/bin/leitstand-login' $Release
         }
         Remove-Item -Force $entry -ErrorAction SilentlyContinue
-        if ((Test-Path $folder) -and -not (Get-ChildItem $folder)) { Remove-Item $folder }
+        if ((Test-Path $folder) -and -not (Get-ChildItem $folder -Filter *.cmd)) {
+            for ($i = 0; $i -lt 10 -and (Get-ChildItem $folder -Filter "limited.*"); $i++) {
+                Get-ChildItem $folder -Filter "limited.*" | Remove-Item -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 300
+            }
+            if (-not (Get-ChildItem -Force $folder)) { Remove-Item $folder }
+        }
         Say "Leitstand is removed. WSL and the Windows SSH server stay as they are."
         return
     }
@@ -180,36 +187,151 @@ function Install-Leitstand {
     if ("$home_" -notmatch '^/[A-Za-z0-9._/@+-]+$') { Stop-Here "the home folder '$home_' in $name cannot be used here." }
 
     # ---- the way in: only administrators may change what a login runs
-    [IO.Directory]::CreateDirectory($folder) | Out-Null
-    Run-Native { & icacls.exe $folder /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" /grant:r "*S-1-5-18:(OI)(CI)F" /grant:r "*S-1-5-32-545:(OI)(CI)RX" | Out-Null }
-    if ($LASTEXITCODE -ne 0) { Stop-Here "could not protect $folder" }
+    # Everybody may create folders in ProgramData: one that somebody else made (and still owns) is not used.
+    if (Test-Path $folder) {
+        $there = Get-Item -Force $folder
+        $owner = (Get-Acl $folder).GetOwner([Security.Principal.SecurityIdentifier]).Value
+        if (($there.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $owner -notin "S-1-5-32-544", "S-1-5-18") {
+            Stop-Here "$folder was not made by this script. Look at what is in it, delete it and run this again."
+        }
+    } else { [IO.Directory]::CreateDirectory($folder) | Out-Null; $made = $true }
+    $rights = New-Object Security.AccessControl.DirectorySecurity
+    $rights.SetSecurityDescriptorSddlForm("O:BAG:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)")
+    Set-Acl -Path $folder -AclObject $rights
+    if ($made -and (Get-ChildItem -Force $folder)) { Stop-Here "somebody else wrote to $folder. Delete it and run this again." }
+
+    # An administrator who comes in over SSH has full rights without being asked. The agents, and what they start
+    # in Windows, must not get them: this small program passes them on without.
+    $limited = Join-Path $folder "limited.exe"
+    $source = @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+static class Limited {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct StartupInfo { public int cb; public string a, b, c; public int d, e, f, g, h, i, j, flags; public short k, l; public IntPtr m, stdin, stdout, stderr; }
+    [StructLayout(LayoutKind.Sequential)] struct ProcessInfo { public IntPtr process, thread; public int pid, tid; }
+    [StructLayout(LayoutKind.Sequential)] struct JobLimits { public long a, b; public uint flags; public UIntPtr c, d; public uint e; public UIntPtr f; public uint g, h; public ulong i, j, k, l, m, n; public UIntPtr o, p, q, r; }
+    delegate bool Handler(uint type);
+    static readonly Handler Ignore = delegate(uint type) { return type < 2; };
+    [DllImport("advapi32", SetLastError = true)] static extern bool SaferCreateLevel(uint scope, uint level, uint open, out IntPtr handle, IntPtr reserved);
+    [DllImport("advapi32", SetLastError = true)] static extern bool SaferComputeTokenFromLevel(IntPtr level, IntPtr token, out IntPtr result, uint flags, IntPtr reserved);
+    [DllImport("advapi32", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool CreateProcessAsUser(IntPtr token, string app, string line, IntPtr pa, IntPtr ta, bool inherit, uint flags, IntPtr env, string dir, ref StartupInfo si, out ProcessInfo pi);
+    [DllImport("kernel32")] static extern IntPtr GetStdHandle(int which);
+    [DllImport("kernel32", SetLastError = true)] static extern bool SetHandleInformation(IntPtr h, uint mask, uint flags);
+    [DllImport("kernel32")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+    [DllImport("kernel32")] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
+    [DllImport("kernel32")] static extern uint ResumeThread(IntPtr h);
+    [DllImport("kernel32")] static extern bool TerminateProcess(IntPtr h, uint code);
+    [DllImport("kernel32")] static extern bool SetConsoleCtrlHandler(Handler h, bool add);
+    [DllImport("kernel32", SetLastError = true)] static extern IntPtr CreateJobObject(IntPtr a, IntPtr name);
+    [DllImport("kernel32", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr job, int what, ref JobLimits value, int size);
+    [DllImport("kernel32", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    static void Must(bool ok) { if (!ok) throw new Win32Exception(Marshal.GetLastWin32Error()); }
+    static IntPtr Std(int which) { IntPtr h = GetStdHandle(which); if (h != IntPtr.Zero && h != (IntPtr)(-1)) SetHandleInformation(h, 1, 1); return h; }
+    static string Run(string program, string args) {
+        System.Diagnostics.ProcessStartInfo i = new System.Diagnostics.ProcessStartInfo(program, args);
+        i.UseShellExecute = false; i.CreateNoWindow = true; i.RedirectStandardInput = i.RedirectStandardOutput = i.RedirectStandardError = true;
+        using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(i)) {
+            p.StandardInput.Close(); p.ErrorDataReceived += delegate { }; p.BeginErrorReadLine();
+            string text = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return text;
+        }
+    }
+    static bool Running(string wsl, string name) {
+        foreach (string l in Run(wsl, "-l -q --running").Split('\n')) if (l.Trim() == name) return true;
+        return false;
+    }
+    static int Main() {
+        try {
+            // The line as it was given, without the name of this program.
+            string line = Environment.CommandLine;
+            line = line.Substring((line[0] == '"' ? line.IndexOf('"', 1) : line.IndexOf(' ')) + 1).TrimStart();
+            string name = line.Substring(0, line.IndexOf(' ')); line = line.Substring(name.Length + 1);
+            string wsl = line.Substring(1, line.IndexOf('"', 1) - 1);
+            // A Linux that this login starts would lack the Windows drives (/mnt/c): the task starts it.
+            if (!Running(wsl, name)) {
+                Run(Environment.SystemDirectory + "\\schtasks.exe", "/run /tn Leitstand");
+                for (int i = 0; i < 60 && !Running(wsl, name); i++) System.Threading.Thread.Sleep(250);
+            }
+            IntPtr level, token;
+            Must(SaferCreateLevel(2, 0x20000, 1, out level, IntPtr.Zero));                 // as a normal user. Not with "medium integrity" too: WSL then hangs
+            Must(SaferComputeTokenFromLevel(level, IntPtr.Zero, out token, 0, IntPtr.Zero));
+            StartupInfo si = new StartupInfo(); si.cb = Marshal.SizeOf(typeof(StartupInfo));
+            si.flags = 0x100; si.stdin = Std(-10); si.stdout = Std(-11); si.stderr = Std(-12);
+            ProcessInfo pi;
+            SetConsoleCtrlHandler(Ignore, true);                                           // Ctrl+C belongs to the Linux side
+            Must(CreateProcessAsUser(token, null, line, IntPtr.Zero, IntPtr.Zero, true, 4, IntPtr.Zero, null, ref si, out pi));
+            // It ends together with this program (the connection is gone).
+            JobLimits limits = new JobLimits(); limits.flags = 0x2000;
+            IntPtr job = CreateJobObject(IntPtr.Zero, IntPtr.Zero);
+            if (!SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(typeof(JobLimits))) || !AssignProcessToJobObject(job, pi.process)) {
+                int e = Marshal.GetLastWin32Error(); TerminateProcess(pi.process, 1); throw new Win32Exception(e);
+            }
+            ResumeThread(pi.thread);
+            WaitForSingleObject(pi.process, 0xFFFFFFFF);
+            uint code; GetExitCodeProcess(pi.process, out code);
+            return (int)code;
+        } catch (Exception e) { Console.Error.WriteLine("Leitstand: " + e.Message); return 1; }
+    }
+}
+'@
+    $csc = Join-Path $env:SystemRoot "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    if (-not (Test-Path $csc)) { $csc = Join-Path $env:SystemRoot "Microsoft.NET\FrameworkArm64\v4.0.30319\csc.exe" }
+    if (-not (Test-Path $csc)) { Stop-Here "the C# compiler of the .NET Framework 4 is missing." }
+    $build = Join-Path $folder "limited.new"
+    Remove-Item -Force "$build.cs", "$build.exe" -ErrorAction SilentlyContinue
+    [IO.File]::WriteAllText("$build.cs", $source)
+    $out = Run-Native { & $csc /nologo /optimize+ /warn:0 "/out:$build.exe" "$build.cs" }
+    if ($LASTEXITCODE -ne 0) { Stop-Here "limited.exe could not be built: $out" }
+    Remove-Item -Force "$build.cs"
+    # In use while a phone is connected: a running program can be renamed, not overwritten.
+    Get-ChildItem $folder -Filter "limited.old*" | Remove-Item -Force -ErrorAction SilentlyContinue
+    if (Test-Path $limited) { Move-Item -Force $limited (Join-Path $folder "limited.old$([DateTime]::Now.Ticks)") }
+    Move-Item "$build.exe" $limited
+
+    Remove-Item -Force $entry -ErrorAction SilentlyContinue
     [IO.File]::WriteAllText($entry, (@(
         '@echo off'
         'set WSL_UTF8=1'
         'set WSLENV=SSH_ORIGINAL_COMMAND:TERM'
-        ('"{0}" -d {1} --cd ~ -e {2}/.local/bin/leitstand-login' -f $wsl, $name, $home_)
+        ('"{0}" {2} "{1}" -d {2} --cd ~ -e {3}/.local/bin/leitstand-login' -f $limited, $wsl, $name, $home_)
     ) -join "`r`n") + "`r`n")
 
     # ---- WSL ends a Linux 15 s after the last Windows program that uses it, with every agent in it. This holds it.
     $action = New-ScheduledTaskAction -Execute $wsl -Argument ('-d {0} --cd ~ -e sleep infinity' -f $name)
-    # Without a password and without a window; also before anybody signs in.
-    $principal = New-ScheduledTaskPrincipal -UserId $sid -LogonType S4U
+    # Without a password and without a window; also before anybody signs in. Limited: from inside the Linux,
+    # Windows programs can be started with the rights of any open WSL session, also this one.
+    $principal = New-ScheduledTaskPrincipal -UserId $sid -LogonType S4U -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries `
         -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -StartWhenAvailable
     Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
     Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings -Force `
         -Trigger (New-ScheduledTaskTrigger -AtStartup) -Description "Keeps the WSL Linux with your coding agents running (Leitstand)." | Out-Null
+    # The phone's login, a normal user, may start it.
+    $service = New-Object -ComObject Schedule.Service
+    $service.Connect()
+    $service.GetFolder("\").GetTask($task).SetSecurityDescriptor("D:(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;$sid)", 0)
     Start-ScheduledTask -TaskName $task
 
     # ---- Windows' SSH server
-    if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) {
+    $service = Get-Service sshd -ErrorAction SilentlyContinue
+    if (-not $service) {
         Say "Installing the Windows SSH server (Windows downloads it; that can take 15 minutes) ..."
         Add-WindowsCapability -Online -Name "OpenSSH.Server~~~~0.0.1.0" | Out-Null
+    }
+    if (-not $service -or ($service.Status -ne "Running" -and $service.StartType -ne "Automatic")) {
+        # Nobody relies on it yet: let keys in, not passwords.
         Start-Service sshd        # writes its configuration
-        # New here, so nobody relies on it yet: let keys in, not passwords.
         $config = Join-Path $env:ProgramData "ssh\sshd_config"
-        [IO.File]::WriteAllText($config, "# Leitstand: only keys (delete this line to allow passwords)`nPasswordAuthentication no`n" + [IO.File]::ReadAllText($config))
+        $text = [IO.File]::ReadAllText($config)
+        if ($text -notmatch "(?m)^# Leitstand: only keys") {
+            [IO.File]::WriteAllText($config, "# Leitstand: only keys (delete the next line to allow passwords)`nPasswordAuthentication no`n" + $text)
+        }
         Restart-Service sshd
+    } else {
+        $sshd = Join-Path $env:SystemRoot "System32\OpenSSH\sshd.exe"
+        $open = Run-Native { & $sshd -T -C "user=$env:USERNAME,host=localhost,addr=127.0.0.1" 2>$null } | Where-Object { $_ -match "^passwordauthentication yes" }
+        if ($open) { Say "Note: the SSH server was in use here before and also accepts passwords. Safer: 'PasswordAuthentication no' in $env:ProgramData\ssh\sshd_config" }
     }
     Set-Service sshd -StartupType Automatic
     Start-Service sshd

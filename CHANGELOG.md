@@ -6,7 +6,7 @@ All notable changes to Leitstand. The format follows
 
 ## [0.32.0] - 2026-12-30
 
-- **Windows:** agents in WSL, the Linux inside Windows, can be watched and answered like those on a Mac or on Linux: tabs, mirror, starting agents, images, files, changes, Fire and bringing sessions back. One PowerShell command sets up Windows' SSH server, tmux and the helper, asks for your phone's key line and keeps the Linux running while no phone is connected. The key leads into the Linux only. What runs in PowerShell itself cannot be shown.
+- **Windows:** agents in WSL, the Linux inside Windows, can be watched and answered like those on a Mac or on Linux: tabs, mirror, starting agents, images, files, changes, Fire and bringing sessions back. One PowerShell command sets up Windows' SSH server, tmux and the helper, asks for your phone's key line and keeps the Linux running while no phone is connected. The key leads into the Linux only, without administrator's rights in Windows. What runs in PowerShell itself cannot be shown.
 - The app recognises a Windows computer that is not set up yet and shows the command for it.
 - Checked with every change on a real Windows (Server 2025, WSL 2, Ubuntu 24.04) through its SSH server; not yet with a real phone.
 

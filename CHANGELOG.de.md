@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 
 ## [0.32.0] - 2026-12-30
 
-- **Windows:** Agenten in WSL, dem Linux in Windows, lassen sich beobachten und beantworten wie am Mac oder unter Linux: Tabs, Spiegel, Agenten starten, Bilder, Dateien, Änderungen, Fire und Sitzungen zurückholen. Ein PowerShell-Befehl richtet Windows' SSH-Server, tmux und den Hilfsdienst ein, fragt nach der Schlüsselzeile deines Handys und hält das Linux am Laufen, wenn kein Handy verbunden ist. Der Schlüssel führt nur ins Linux. Was in der PowerShell selbst läuft, lässt sich nicht anzeigen.
+- **Windows:** Agenten in WSL, dem Linux in Windows, lassen sich beobachten und beantworten wie am Mac oder unter Linux: Tabs, Spiegel, Agenten starten, Bilder, Dateien, Änderungen, Fire und Sitzungen zurückholen. Ein PowerShell-Befehl richtet Windows' SSH-Server, tmux und den Hilfsdienst ein, fragt nach der Schlüsselzeile deines Handys und hält das Linux am Laufen, wenn kein Handy verbunden ist. Der Schlüssel führt nur ins Linux, ohne Administratorrechte in Windows. Was in der PowerShell selbst läuft, lässt sich nicht anzeigen.
 - Die App erkennt einen Windows-Rechner, der noch nicht eingerichtet ist, und zeigt den Befehl dafür.
 - Bei jeder Änderung auf einem echten Windows geprüft (Server 2025, WSL 2, Ubuntu 24.04), über dessen SSH-Server; noch nicht mit einem echten Handy.
 

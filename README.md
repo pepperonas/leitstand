@@ -397,7 +397,8 @@ again. At the end it names the address and user for the app.
 
 - Claude Code, Codex and Antigravity have to be installed and signed in **inside WSL** and run in `tmux`. Leitstand cannot see
   what runs in PowerShell or in an ordinary window.
-- The phone's key leads into the Linux only, not into Windows itself. Projects on `C:\` are in `/mnt/c` there.
+- The phone's key leads into the Linux only. Windows programs can be started from there, as in any WSL, but without
+  administrator's rights. Projects on `C:\` are in `/mnt/c` there.
 - Another phone or an update: run the same command again. To remove it, set `$env:LEITSTAND_UNINSTALL=1` first.
 - Needs Windows 10 (2004 or newer) or 11 and WSL 2. Docker Desktop alone is not enough, it takes a Linux of your own.
 
