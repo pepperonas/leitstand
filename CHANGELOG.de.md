@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.32.3] - 2026-12-31
+
+- **Ein Wort je Sache.** Ein Agent „läuft“ jetzt überall: in der Liste (kein „läuft noch“ mehr, wenn die Runde vorbei ist, aber etwas Gestartetes weiterläuft), im Widget und in der Schnelleinstellungs-Kachel. Auch sonst gilt überall derselbe Begriff: Hilfsdienst, Sitzung, Hochladen, Hostschlüssel, „Erneut versuchen“, mit gleicher Zeichensetzung.
+
 ## [0.32.2] - 2026-12-31
 
 - **Das Zurückholen von Sitzungen hält auch einem Absturz des Rechners stand.** Die Notiz des Hilfsdienstes, was offen ist, wird jetzt jedes Mal auf die Platte erzwungen, die vorige bleibt als Ersatz liegen, und eine beschädigte steht im Protokoll des Hilfsdienstes, statt stillschweigend verworfen zu werden.

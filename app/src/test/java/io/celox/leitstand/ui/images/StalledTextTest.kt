@@ -18,5 +18,5 @@ class StalledTextTest {
         assertEquals("Upload made no progress and was stopped", text())
 
     @Test @Config(qualifiers = "de") fun germanIsTrueForBothLimits() =
-        assertEquals("Upload kam nicht voran und wurde abgebrochen", text())
+        assertEquals("Das Hochladen kam nicht voran und wurde abgebrochen", text())
 }

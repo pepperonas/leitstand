@@ -170,7 +170,7 @@ class ItermTabsSectionTest {
         compose.onNodeWithTag(ITERM_COPY_INSTALL_TAG).performClick()
         val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         assertEquals(INSTALL_COMMAND, cm.primaryClip?.getItemAt(0)?.text?.toString())
-        compose.onNodeWithText("Retry").performClick()
+        compose.onNodeWithText("Try again").performClick()
         assertEquals(1, retried)
     }
 
@@ -221,7 +221,7 @@ class ItermTabsSectionTest {
             )
         }
         compose.onNodeWithText("2 warten").assertIsDisplayed()
-        compose.onNodeWithText("läuft…").assertIsDisplayed()
+        compose.onNodeWithText("läuft").assertIsDisplayed()
         compose.onNodeWithText("fertig").assertIsDisplayed()
     }
 
@@ -229,11 +229,11 @@ class ItermTabsSectionTest {
     fun aFinishedTurnWithBackgroundWorkIsNotCalledDone() {
         var row by mutableStateOf(tab("A", 0, 0, Status.Done).copy(hint = "background"))
         compose.setContent { LeitstandTheme(darkTheme = true) { TabRow(row, onClick = {}) } }
-        compose.onNodeWithText("läuft noch…").assertIsDisplayed()
+        compose.onNodeWithText("läuft").assertIsDisplayed()
         compose.onNodeWithText("fertig").assertDoesNotExist()
         row = row.copy(hint = null)
         compose.onNodeWithText("fertig").assertIsDisplayed()
-        compose.onNodeWithText("läuft noch…").assertDoesNotExist()
+        compose.onNodeWithText("läuft").assertDoesNotExist()
     }
 
     @Test fun unreachableAndEmptyAndConnecting() {

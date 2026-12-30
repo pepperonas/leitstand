@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.32.3] - 2026-12-31
+
+- **One word per thing.** An agent now "is running" everywhere: in the list (no more "still running" for a session whose turn is over while something it started goes on), in the widget and in the quick settings tile. "Try again" is the same on every screen, and so is the punctuation. The German texts also use one word each for the helper, sessions, uploads and host keys.
+
 ## [0.32.2] - 2026-12-31
 
 - **Bringing sessions back holds after a crash of the computer.** The helper's note of what is open is now forced onto the disk every time, the one before it is kept as a fallback, and a damaged one is reported in the helper's log instead of being dropped without a word.

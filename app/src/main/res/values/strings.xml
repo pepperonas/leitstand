@@ -114,9 +114,8 @@
         <item quantity="other">%d waiting</item>
     </plurals>
     <string name="iterm_status_waiting">waiting</string>
-    <string name="iterm_status_running">running…</string>
+    <string name="iterm_status_running">running</string>
     <string name="iterm_status_done">done</string>
-    <string name="iterm_status_background">still running…</string>
     <string name="iterm_no_tabs">No tabs open.</string>
     <string name="iterm_no_tabs_tmux">Nothing runs in tmux yet. Start an agent here, or type tmux on the computer and start it there. Agents in ordinary terminal windows cannot be shown.</string>
     <string name="iterm_not_installed">The Leitstand helper is not installed on this computer. Run it there: %1$s</string>
@@ -125,7 +124,7 @@
     <string name="iterm_not_running_reason">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s\nThe Mac says: %2$s</string>
     <string name="iterm_unreachable">Computer not reachable. Is it awake and on the network?</string>
     <string name="iterm_failed">The connection to the helper failed.</string>
-    <string name="iterm_retry">Retry</string>
+    <string name="iterm_retry">Try again</string>
     <string name="iterm_copy_install">Copy command</string>
     <string name="iterm_command_copied">Command copied.</string>
     <string name="mirror_phone_format">Auto format</string>
@@ -195,7 +194,7 @@
     <string name="upload_cancel">Cancel upload</string>
     <string name="image_upload_failed_stalled">Upload made no progress and was stopped</string>
     <string name="image_upload_failed_connection">Upload failed: connection lost</string>
-    <string name="image_upload_failed_remote">Upload failed: the machine did not accept the file</string>
+    <string name="image_upload_failed_remote">Upload failed: the computer did not accept the file</string>
     <string name="image_upload_failed_local">The file could not be read on the phone</string>
     <string name="image_rejected_not_image">That is not an image</string>
     <string name="image_rejected_too_large">Too large to send (files up to 100 MB)</string>
@@ -283,7 +282,7 @@
     <string name="agent_other_folder">Other folder</string>
     <string name="agent_open_tab_only">Open tab only</string>
     <string name="agent_open_tab_only_hint">A shell in this folder</string>
-    <string name="agent_starting">Starting …</string>
+    <string name="agent_starting">Starting…</string>
     <string name="agent_warning_title">Agent without confirmations</string>
     <string name="agent_warning_text">The agent changes files and runs commands in this folder without asking you first. Only start it in projects where that is fine.</string>
     <string name="agent_warning_confirm">Understood, start</string>
@@ -388,7 +387,7 @@
     <string name="attach_voice">Voice recording</string>
     <string name="attachment_named">Attachment %1$d: %2$s</string>
     <string name="voice_title">Voice recording</string>
-    <string name="voice_recording">Recording …</string>
+    <string name="voice_recording">Recording…</string>
     <string name="voice_attach">Attach</string>
     <string name="voice_cancel">Cancel</string>
     <string name="voice_limit">Recordings stop after 10 minutes.</string>
@@ -481,7 +480,7 @@
     <string name="shortcut_example_commit_text">Commit the changes with a short, clear message.</string>
     <string name="changes_unsafe_config">This repository\'s settings name an unusual filter that could run a program while reading. For safety, Leitstand does not read it.</string>
     <string name="widget_label">Leitstand agents</string>
-    <string name="widget_description">How many agents are waiting for you or working.</string>
+    <string name="widget_description">How many agents are waiting for you or running.</string>
     <string name="status_offline">Not watching</string>
     <string name="status_offline_hint">Open Leitstand to see your agents</string>
     <string name="status_quiet">All quiet</string>
@@ -493,20 +492,20 @@
         <item quantity="other">%d agents are waiting for you</item>
     </plurals>
     <plurals name="status_running">
-        <item quantity="one">%d agent is working</item>
-        <item quantity="other">%d agents are working</item>
+        <item quantity="one">%d agent is running</item>
+        <item quantity="other">%d agents are running</item>
     </plurals>
     <plurals name="status_also_running">
-        <item quantity="one">%1$d more is working · %2$s</item>
-        <item quantity="other">%1$d more are working · %2$s</item>
+        <item quantity="one">%1$d more is running · %2$s</item>
+        <item quantity="other">%1$d more are running · %2$s</item>
     </plurals>
     <plurals name="status_short_waiting">
         <item quantity="one">%1$d waiting</item>
         <item quantity="other">%1$d waiting</item>
     </plurals>
     <plurals name="status_short_running">
-        <item quantity="one">%1$d working</item>
-        <item quantity="other">%1$d working</item>
+        <item quantity="one">%1$d running</item>
+        <item quantity="other">%1$d running</item>
     </plurals>
     <string name="changes_hunk_line">Line %1$d</string>
     <string name="changes_line_added">Line %1$d added: %2$s</string>
@@ -632,7 +631,7 @@
     <string name="helper_current">Helper %1$s · up to date</string>
     <string name="helper_not_connected">Helper: not connected</string>
     <string name="helper_update">Update</string>
-    <string name="helper_updating">Updating …</string>
+    <string name="helper_updating">Updating…</string>
     <string name="helper_update_failed">Update failed: %1$s</string>
     <string name="helper_update_failed_plain">The update did not finish. Try again.</string>
     <string name="helper_manual_hint">This helper cannot update itself yet. Run once on the computer:</string>

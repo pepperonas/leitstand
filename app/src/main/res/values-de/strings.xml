@@ -38,7 +38,7 @@
     <string name="error_host_key_rejected">Der Hostschlüssel wurde abgelehnt.</string>
     <string name="error_disconnected">Verbindung getrennt: %1$s</string>
     <string name="error_no_key">Dieser Host hat keinen SSH-Schlüssel. Bearbeite ihn und wähle einen.</string>
-    <string name="error_key_locked">Schlüssel ist gesperrt — Bildschirmsperre bestätigen und erneut versuchen.</string>
+    <string name="error_key_locked">Schlüssel ist gesperrt – Bildschirmsperre bestätigen und erneut versuchen.</string>
     <string name="error_key_invalidated">Der Schlüssel ist nicht mehr nutzbar, weil die Bildschirmsperre geändert wurde. Erzeuge einen neuen.</string>
 
     <string name="hostkey_unknown_title">Neuer Host</string>
@@ -46,7 +46,7 @@
     <string name="hostkey_type">Schlüsseltyp</string>
     <string name="hostkey_fingerprint">Fingerabdruck</string>
     <string name="hostkey_trust">Vertrauen</string>
-    <string name="hostkey_changed_title">Hostschlüssel geändert — Verbindung abgelehnt</string>
+    <string name="hostkey_changed_title">Hostschlüssel geändert – Verbindung abgelehnt</string>
     <string name="hostkey_mismatch_body">%1$s zeigt einen anderen Schlüssel als den, dem du vertraut hast. Jemand könnte die Verbindung abfangen, oder der Server wurde neu installiert.</string>
     <string name="hostkey_othertype_body">%1$s zeigt einen Schlüsseltyp, den er bisher nie benutzt hat. Das kann ein Angriff sein, der den Schlüsseltausch herabstuft; die Verbindung wurde abgelehnt.</string>
     <string name="hostkey_expected">Erwartet (vertraut)</string>
@@ -101,12 +101,11 @@
         <item quantity="other">%d warten</item>
     </plurals>
     <string name="iterm_status_waiting">wartet</string>
-    <string name="iterm_status_running">läuft…</string>
+    <string name="iterm_status_running">läuft</string>
     <string name="iterm_status_done">fertig</string>
-    <string name="iterm_status_background">läuft noch…</string>
     <string name="iterm_no_tabs">Keine Tabs offen.</string>
     <string name="iterm_no_tabs_tmux">In tmux läuft noch nichts. Starte hier einen Agenten, oder gib am Rechner tmux ein und starte ihn dort. Agenten in gewöhnlichen Terminalfenstern lassen sich nicht anzeigen.</string>
-    <string name="iterm_not_installed">Das Leitstand-Hilfsprogramm ist auf diesem Rechner nicht installiert. Dort ausführen: %1$s</string>
+    <string name="iterm_not_installed">Der Leitstand-Hilfsdienst ist auf diesem Rechner nicht installiert. Dort ausführen: %1$s</string>
     <string name="iterm_windows_not_set_up">Dieser Windows-Rechner ist noch nicht für Leitstand eingerichtet. Kopiere die öffentliche Zeile deines Schlüssels (Einstellungen → Schlüssel verwalten) und führe dort in der PowerShell, als Administrator gestartet, aus: %1$s</string>
     <string name="iterm_not_running">iTerm2 läuft nicht oder ist nicht erreichbar. iTerm2 muss mit eingeschalteter Python-API laufen, und auf dem Mac muss der Leitstand-Hilfsdienst laufen. Dort einrichten bzw. neu starten: %1$s</string>
     <string name="iterm_not_running_reason">iTerm2 läuft nicht oder ist nicht erreichbar. iTerm2 muss mit eingeschalteter Python-API laufen, und auf dem Mac muss der Leitstand-Hilfsdienst laufen. Dort einrichten bzw. neu starten: %1$s\nMeldung des Mac: %2$s</string>
@@ -171,7 +170,7 @@
     <string name="prompt_attach">Anhängen</string>
     <string name="prompt_optimize">Prompt mit KI optimieren</string>
     <string name="prompt_optimize_cancel">KI-Optimierung abbrechen</string>
-    <string name="prompt_optimized_done">Prompt anhand des Session-Kontexts optimiert</string>
+    <string name="prompt_optimized_done">Prompt anhand des Sitzungskontexts optimiert</string>
     <string name="prompt_optimize_undo">Rückgängig</string>
     <string name="prompt_optimize_no_cli">Kein KI-CLI (claude, codex oder agy) auf dem Host gefunden</string>
     <string name="prompt_optimize_failed">KI-Optimierung des Prompts fehlgeschlagen</string>
@@ -179,17 +178,17 @@
     <string name="attachment_remove">Anhang %1$d entfernen</string>
     <string name="attachment_preparing">Bilder werden vorbereitet</string>
     <string name="upload_progress">Anhang %1$d von %2$d</string>
-    <string name="upload_cancel">Upload abbrechen</string>
-    <string name="image_upload_failed_stalled">Upload kam nicht voran und wurde abgebrochen</string>
-    <string name="image_upload_failed_connection">Upload fehlgeschlagen: Verbindung verloren</string>
-    <string name="image_upload_failed_remote">Upload fehlgeschlagen: der Rechner hat die Datei nicht angenommen</string>
+    <string name="upload_cancel">Hochladen abbrechen</string>
+    <string name="image_upload_failed_stalled">Das Hochladen kam nicht voran und wurde abgebrochen</string>
+    <string name="image_upload_failed_connection">Hochladen fehlgeschlagen: Verbindung verloren</string>
+    <string name="image_upload_failed_remote">Hochladen fehlgeschlagen: der Rechner hat die Datei nicht angenommen</string>
     <string name="image_upload_failed_local">Die Datei konnte am Handy nicht gelesen werden</string>
     <string name="image_rejected_not_image">Das ist kein Bild</string>
     <string name="image_rejected_too_large">Zu groß zum Senden (Dateien bis 100 MB)</string>
     <string name="image_rejected_unreadable">Die Datei konnte nicht geöffnet werden</string>
     <plurals name="share_banner">
-        <item quantity="one">%d Bild: Session wählen</item>
-        <item quantity="other">%d Bilder: Session wählen</item>
+        <item quantity="one">%d Bild: Sitzung wählen</item>
+        <item quantity="other">%d Bilder: Sitzung wählen</item>
     </plurals>
     <plurals name="share_arrived">
         <item quantity="one">%d Bild geteilt</item>
@@ -199,7 +198,7 @@
     <string name="share_discard">Verwerfen</string>
     <string name="image_limit_reached">Höchstens 10 Anhänge je Prompt</string>
     <string name="image_prompt_enter_failed">Prompt eingefügt, Enter kam nicht an: im Tab Enter drücken</string>
-    <string name="image_upload_failed_unknown">Upload fehlgeschlagen</string>
+    <string name="image_upload_failed_unknown">Hochladen fehlgeschlagen</string>
 
     <!-- Updates: Benachrichtigungen -->
     <string name="update_channel_name">App-Updates</string>
@@ -231,7 +230,7 @@
     <string name="update_card_body">Leitstand lädt die neue Version, prüft ihre Prüfsumme und übergibt sie Android zur Installation. Hosts, Schlüssel und Einstellungen bleiben; offene Sitzungen werden beendet.</string>
     <string name="update_action_install">Installieren</string>
     <string name="update_action_allow">Erlauben</string>
-    <string name="update_action_retry">Noch einmal</string>
+    <string name="update_action_retry">Erneut versuchen</string>
     <string name="update_action_browser">Download-Seite</string>
     <string name="update_action_dismiss">Schließen</string>
     <string name="update_state_downloading">Lädt … %1$d %%</string>
@@ -288,7 +287,7 @@
     <string name="settings_agents_reset">Zurücksetzen</string>
     <string name="settings_agents_default">Vorgabe: %1$s</string>
     <string name="agent_launch_unclear">Start unklar: prüfe die Tab-Liste, bevor du es noch einmal versuchst.</string>
-    <string name="agent_truncated">Nur die ersten 500 Ordner — wähle einen engeren Basisordner.</string>
+    <string name="agent_truncated">Nur die ersten 500 Ordner – wähle einen engeren Basisordner.</string>
     <string name="agent_pick_mac_title">Rechner wählen</string>
     <string name="agent_no_host_yet">Lege zuerst einen Host mit dem Leitstand-Hilfsdienst an (einen Mac mit iTerm2 oder einen Linux-Server mit tmux).</string>
     <string name="agent_connecting_iterm">Verbinde mit %1$s …</string>
@@ -343,19 +342,19 @@
     <string name="files_hidden_show">Versteckte Dateien zeigen</string>
     <string name="files_hidden_hide">Versteckte Dateien ausblenden</string>
     <string name="files_empty">Dieser Ordner ist leer.</string>
-    <string name="files_connecting">Verbinde…</string>
+    <string name="files_connecting">Verbinde …</string>
     <string name="files_retry">Erneut versuchen</string>
     <string name="files_error_no_access">Kein Zugriff auf %1$s. macOS schützt Ordner wie Dokumente, Schreibtisch und Downloads vor entfernten Anmeldungen: Am Mac in den Systemeinstellungen → Allgemein → Teilen → Entfernte Anmeldung → ⓘ den vollständigen Festplattenzugriff für entfernte Benutzer erlauben.</string>
     <string name="files_error_not_found">%1$s gibt es nicht mehr.</string>
     <string name="files_error_sftp">Dieser Host bietet kein SFTP an. Sein SSH-Server braucht das sftp-Subsystem.</string>
     <string name="files_error_other">Die Datei ließ sich nicht lesen: %1$s</string>
     <string name="files_no_key">Dieser Host hat keinen Schlüssel. Wähle in den Host-Einstellungen einen aus.</string>
-    <string name="files_loading">Lade… %1$s</string>
+    <string name="files_loading">Lade … %1$s</string>
     <string name="files_too_large">Zu groß für die Anzeige (%1$s). Du kannst sie teilen oder speichern.</string>
     <string name="files_no_preview">Für diese Art Datei gibt es keine Vorschau.</string>
     <string name="files_share">Teilen</string>
     <string name="files_save">Speichern</string>
-    <string name="files_open_with">Öffnen mit…</string>
+    <string name="files_open_with">Öffnen mit …</string>
     <string name="files_no_app">Keine App auf diesem Handy kann diese Datei öffnen.</string>
     <string name="files_saved">Gespeichert: %1$s</string>
     <string name="files_save_failed">Die Datei ließ sich nicht speichern.</string>
@@ -467,7 +466,7 @@
     <string name="shortcut_example_commit_text">Committe die Änderungen mit einer kurzen, klaren Nachricht.</string>
     <string name="changes_unsafe_config">Die Einstellungen dieses Repositorys nennen einen ungewöhnlichen Filter, der beim Lesen ein Programm starten könnte. Zur Sicherheit liest Leitstand es nicht.</string>
     <string name="widget_label">Leitstand-Agenten</string>
-    <string name="widget_description">Wie viele Agenten auf dich warten oder arbeiten.</string>
+    <string name="widget_description">Wie viele Agenten auf dich warten oder laufen.</string>
     <string name="status_offline">Nicht verbunden</string>
     <string name="status_offline_hint">Leitstand öffnen, um deine Agenten zu sehen</string>
     <string name="status_quiet">Alles ruhig</string>
@@ -479,20 +478,20 @@
         <item quantity="other">%d Agenten warten auf dich</item>
     </plurals>
     <plurals name="status_running">
-        <item quantity="one">%d Agent arbeitet</item>
-        <item quantity="other">%d Agenten arbeiten</item>
+        <item quantity="one">%d Agent läuft</item>
+        <item quantity="other">%d Agenten laufen</item>
     </plurals>
     <plurals name="status_also_running">
-        <item quantity="one">%1$d weiterer arbeitet · %2$s</item>
-        <item quantity="other">%1$d weitere arbeiten · %2$s</item>
+        <item quantity="one">%1$d weiterer läuft · %2$s</item>
+        <item quantity="other">%1$d weitere laufen · %2$s</item>
     </plurals>
     <plurals name="status_short_waiting">
         <item quantity="one">%1$d wartet</item>
         <item quantity="other">%1$d warten</item>
     </plurals>
     <plurals name="status_short_running">
-        <item quantity="one">%1$d arbeitet</item>
-        <item quantity="other">%1$d arbeiten</item>
+        <item quantity="one">%1$d läuft</item>
+        <item quantity="other">%1$d laufen</item>
     </plurals>
     <string name="changes_hunk_line">Zeile %1$d</string>
     <string name="changes_line_added">Zeile %1$d hinzugefügt: %2$s</string>
@@ -535,7 +534,7 @@
     <string name="recap_copied">Kopiert</string>
     <string name="recap_by">Geschrieben von %1$s auf dem Rechner.</string>
     <string name="recap_screen_only">Nur nach dem, was der Bildschirm zeigt; das Protokoll der Sitzung war nicht zu finden.</string>
-    <string name="recap_too_old">Dafür braucht der Rechner einen neueren Helfer. Tippe in der Hostliste bei diesem Rechner auf „Aktualisieren“.</string>
+    <string name="recap_too_old">Dafür braucht der Rechner einen neueren Hilfsdienst. Tippe in der Hostliste bei diesem Rechner auf „Aktualisieren“.</string>
     <string name="recap_busy">Es wird gerade schon eine Zusammenfassung geschrieben. Versuch es gleich noch einmal.</string>
     <string name="recap_failed">Die Zusammenfassung hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="mirror_more">Mehr</string>
@@ -585,7 +584,7 @@
     <string name="quota_hide">Anleitung schließen</string>
     <string name="quota_open">Limits und Verlauf anzeigen</string>
     <string name="quota_close">Übersicht anzeigen</string>
-    <string name="quota_explain" formatted="false">Die Farbfläche in jeder Session zeigt den freien Anteil. Der graue Rest ist verbraucht. Die Empfehlung gilt nur für die genannte Modellgruppe. Bei alten oder je nach Modell unterschiedlichen Werten bleibt die Fläche neutral.\n\nJe länger der Balken, desto mehr ist frei. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt die Woche. Die Prozentwerte sagen nichts über die Anzahl möglicher Anfragen aus.\n\nFür jede Modellgruppe zählt der kleinste freie Anteil, auch bei gemeinsamen Limits. Inaktive Limits und kostenpflichtige Extras zählen nicht mit. Gelb bedeutet höchstens 20 % frei, Rot höchstens 5 %.\n\nTippe auf eine Karte für Reset-Zeiten, Verlauf und Schätzungen. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben bei Vergleich und Prognose außen vor. Ein Strich steht für einen fehlenden Wert.\n\nGrau bedeutet, dass alle gemeldeten Modellgruppen ausgeschöpft sind. Du kannst die Session weiterhin öffnen. Steht ein Modellname neben „0 % frei“, betrifft das Limit diese Gruppe. „Zuletzt 0 % frei“ ist eine ältere Messung.\n\nDie Empfehlung berücksichtigt, wie lange der freie Anteil bis zum Reset reicht. Fehlt ein verlässlicher Trend, zählt nur die aktuelle Reserve. Die Wochenprognose nutzt bis zu 24 Stunden Verlauf seit dem letzten Reset.</string>
+    <string name="quota_explain" formatted="false">Die Farbfläche in jeder Sitzung zeigt den freien Anteil. Der graue Rest ist verbraucht. Die Empfehlung gilt nur für die genannte Modellgruppe. Bei alten oder je nach Modell unterschiedlichen Werten bleibt die Fläche neutral.\n\nJe länger der Balken, desto mehr ist frei. Sind für fünf Stunden noch 70 % und für die Woche 20 % frei, zählt die Woche. Die Prozentwerte sagen nichts über die Anzahl möglicher Anfragen aus.\n\nFür jede Modellgruppe zählt der kleinste freie Anteil, auch bei gemeinsamen Limits. Inaktive Limits und kostenpflichtige Extras zählen nicht mit. Gelb bedeutet höchstens 20 % frei, Rot höchstens 5 %.\n\nTippe auf eine Karte für Reset-Zeiten, Verlauf und Schätzungen. Zwischengespeicherte oder über 15 Minuten alte Werte bleiben bei Vergleich und Prognose außen vor. Ein Strich steht für einen fehlenden Wert.\n\nGrau bedeutet, dass alle gemeldeten Modellgruppen ausgeschöpft sind. Du kannst die Sitzung weiterhin öffnen. Steht ein Modellname neben „0 % frei“, betrifft das Limit diese Gruppe. „Zuletzt 0 % frei“ ist eine ältere Messung.\n\nDie Empfehlung berücksichtigt, wie lange der freie Anteil bis zum Reset reicht. Fehlt ein verlässlicher Trend, zählt nur die aktuelle Reserve. Die Wochenprognose nutzt bis zu 24 Stunden Verlauf seit dem letzten Reset.</string>
     <string name="usage_open">Kontingente anzeigen</string>
     <string name="usage_title">Kontingente · %1$s</string>
     <string name="usage_none">Auf diesem Rechner wurde kein KI-Werkzeug mit Limits gefunden.</string>
@@ -640,11 +639,11 @@
     <string name="cmd_context">Kontext anzeigen</string>
     <string name="cmd_compact">Kontext kürzen</string>
     <string name="cmd_diff">Änderungen anzeigen</string>
-    <string name="cmd_resume">Session fortsetzen</string>
+    <string name="cmd_resume">Sitzung fortsetzen</string>
     <string name="cmd_bindings">Tastenbelegung ändern</string>
     <string name="cmd_help">Tastenkürzel anzeigen</string>
     <string name="cmd_native">Befehle im Terminal anzeigen</string>
-    <string name="control_changed">Eingabe fehlgeschlagen oder Session geändert. Prüfe das Terminal.</string>
+    <string name="control_changed">Eingabe fehlgeschlagen oder Sitzung geändert. Prüfe das Terminal.</string>
     <string name="control_no_change">Keine Änderung erkannt. Prüfe die Tastenbelegung.</string>
     <string name="control_keys">Tasten</string>
     <string name="control_answer">Separate Antwort</string>
@@ -656,7 +655,7 @@
     <string name="control_preview">Bei leerer Eingabe verwenden. Prüfe das Ergebnis im Terminal, bevor du Enter drückst.</string>
     <string name="hist_use">Zum Entwurf</string>
     <string name="hist_question">Fragen</string>
-    <string name="hist_quota">Quota-Limits</string>
+    <string name="hist_quota">Kontingente</string>
     <string name="hist_error">Fehler</string>
     <string name="hist_prompt">Prompts</string>
     <string name="claude_billing">Claude-Abrechnung öffnen</string>
@@ -673,7 +672,7 @@
     <string name="tab_color_gray">Grau</string>
     <string name="quota_as_of">Stand %1$s</string>
     <string name="subscription_short">Abo prüfen</string>
-    <string name="subscription_session">Claude Code kann das Abo in einer Session nicht nutzen. Prüfe Konto und Abrechnung.</string>
+    <string name="subscription_session">Claude Code kann das Abo in einer Sitzung nicht nutzen. Prüfe Konto und Abrechnung.</string>
     <string name="quota_under_minute">weniger als 1 Min.</string>
     <string name="codex_usage_open">Codex-Nutzung öffnen</string>
     <string name="advice_only">Aktuell einschätzbar · %1$s</string>
@@ -694,12 +693,12 @@
     <string name="files_sort_date_desc">Datum (neueste zuerst)</string>
     <string name="files_sort_date_asc">Datum (älteste zuerst)</string>
     <string name="files_search">Dateien durchsuchen</string>
-    <string name="files_search_hint">Dateien durchsuchen…</string>
+    <string name="files_search_hint">Dateien durchsuchen …</string>
     <string name="files_search_clear">Suche leeren</string>
     <string name="files_search_close">Suche schließen</string>
     <string name="files_search_empty">Keine Treffer für „%1$s“.</string>
     <string name="files_search_subfolders">Auch in Unterordnern suchen</string>
-    <string name="files_searching_subfolders">Durchsuche Unterordner…</string>
+    <string name="files_searching_subfolders">Durchsuche Unterordner …</string>
     <plurals name="files_subfolder_results">
         <item quantity="one">%1$d Treffer in Unterordnern</item>
         <item quantity="other">%1$d Treffer in Unterordnern</item>
@@ -745,7 +744,7 @@
     <string name="netlog_hint_busy">Der Rechner war erreichbar, antwortete aber langsam: vermutlich stark ausgelastet.</string>
     <string name="netlog_hint_refused">Der Rechner ist an, aber an diesem Port lauscht kein SSH-Server.</string>
     <string name="netlog_hint_away">Keine Antwort: Der Rechner ist aus, schläft oder ist aus diesem Netz nicht erreichbar.</string>
-    <string name="netlog_hint_key">Das Netz ist in Ordnung; der Schlüssel wurde abgelehnt oder der Rechner hat einen neuen Host-Schlüssel.</string>
+    <string name="netlog_hint_key">Das Netz ist in Ordnung; der Schlüssel wurde abgelehnt oder der Rechner hat einen neuen Hostschlüssel.</string>
     <string name="netlog_net">Netz</string>
     <string name="netlog_below">Unter dem VPN</string>
     <string name="netlog_none">keins</string>

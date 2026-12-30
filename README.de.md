@@ -15,8 +15,8 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.32.2-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1188-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.32.3-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1191-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-28.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-18.4k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
@@ -126,7 +126,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Karmin-/Orange-Magma mit aufsteigender Glut (≤ 20 % frei). Mit „Animationen entfernen“ oder im
   Energiesparmodus steht das Bild still; unter Einstellungen → Darstellung lässt sich die
   Hintergrund-Animation komplett deaktivieren.
-  Eine Zeile nennt nur, was ihre Session aufhält, immer in derselben Form: ein farbiger Punkt und eine Zeile. Rot **Aufgebraucht · wieder ab 04:58** (oder **· Stand veraltet** bei altem Stand), gelb **Gemini Models aufgebraucht · Rest frei**, wenn nur einzelne Modelle leer sind. Die Session bleibt in jedem Fall bedienbar.
+  Eine Zeile nennt nur, was ihre Sitzung aufhält, immer in derselben Form: ein farbiger Punkt und eine Zeile. Rot **Aufgebraucht · wieder ab 04:58** (oder **· Stand veraltet** bei altem Stand), gelb **Gemini Models aufgebraucht · Rest frei**, wenn nur einzelne Modelle leer sind. Die Sitzung bleibt in jedem Fall bedienbar.
 - **SSH-Terminal.** Ein vollständiges Terminal (termlib, libvterm) über sshj, mit Zusatztastenleiste
   (Ctrl-Einrasten, Esc, Tab, Pfeile) und optionalem `tmux`-Fortsetzen je Host. Offene Shells laufen
   weiter, wenn du das Handy drehst oder zur Hostliste zurückgehst, und verbinden sich nach einem Abbruch selbst neu.
@@ -156,7 +156,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Spiegelansicht.** Der Bildschirm des Tabs auf dem Handy, mit einer Tastenleiste (Enter, Esc,
   Tab, ⇧Tab, Strg+C, Pfeile), schnellem Tab-Wechsel über die Titelleiste und einem Feld für lange
   Prompts, die du mit dem Mikrofon der Tastatur diktieren kannst. Direkt unter der Büroklammer
-  optimiert ein KI-Knopf (`✨`) grobe oder diktierte Entwürfe anhand des gesamten Session-Verlaufs,
+  optimiert ein KI-Knopf (`✨`) grobe oder diktierte Entwürfe anhand des gesamten Sitzungsverlaufs,
   angehängter Dateien und des Git-/Projekt-Kontexts über ein auf dem Host angemeldetes CLI
   (`claude`, `codex` oder `agy`) – mit „Rückgängig“ per Fingertipp. Schlägt Shell oder Agent einen
   Prompt vor, hebt sich `Tab` hervor und kopiert den Vorschlag direkt ins Eingabefeld zum Ergänzen
@@ -189,7 +189,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Anhänge senden.** Das Büroklammer-Symbol im Terminal und in der Spiegelansicht bietet Bild,
   Datei (jeder Typ, bis 100 MB) und Sprachaufnahme (in der App aufgenommen, als `.m4a`). Bilder
   lassen sich auch aus einer anderen App an Leitstand teilen. Alles geht über die SSH-Verbindung der
-  Session, und der Agent bekommt die Pfade.
+  Sitzung, und der Agent bekommt die Pfade.
 - **Dateien.** Das Ordner-Symbol auf der Host-Karte öffnet die Dateien des Rechners über SFTP
   (dieselbe SSH-Verbindung). Ordner und Dateien lassen sich nach Name oder Änderungsdatum auf- und
   absteigend sortieren, sofort nach Namen filtern oder auch in Unterordnern durchsuchen. Markdown,
@@ -214,7 +214,7 @@ Oben steht die aktuell größte Reserve. „Jetzt bevorzugen“ berücksichtigt 
 - **Frage öffnen** sendet bei einer erkannten Codex-Rückfrage einmal ⇧←. Prüfe die Auswahl im Terminal, navigiere mit den Pfeilen und bestätige mit Enter. Unter **Tasten** findest du weitere Kombinationen und kannst die automatische Erkennung abschalten.
 - Die Slash-Palette ist vorübergehend deaktiviert. Befehle lassen sich weiterhin direkt eingeben.
 - **Verlauf** führt zu früheren Fragen, Fehlern und Prompts. Übernimm markierten Text in deinen Entwurf. Nur im Livebild kannst du eine offene Frage beantworten.
-- **Benachrichtigungen** öffnen bei erkannten Freigaben und eingeklappten Fragen die Session. Aktualisiere dafür auch den Hilfsdienst auf mindestens 0.10.0. Die Erkennung nutzt sichtbare Textmuster und kann bei abweichenden Terminalansichten ausbleiben.
+- **Benachrichtigungen** öffnen bei erkannten Freigaben und eingeklappten Fragen die Sitzung. Aktualisiere dafür auch den Hilfsdienst auf mindestens 0.10.0. Die Erkennung nutzt sichtbare Textmuster und kann bei abweichenden Terminalansichten ausbleiben.
 
 ## So funktioniert es
 

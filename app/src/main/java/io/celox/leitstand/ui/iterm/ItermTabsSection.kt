@@ -425,9 +425,9 @@ internal fun TabRow(
                     MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer,
                     shimmer = true,
                 )
-                // The turn is over, but a shell or agent it started still works.
+                // The turn is over, but a shell or agent it started still works: to the user it runs.
                 Status.Done -> if (tab.inBackground) StatusBadge(
-                    stringResource(R.string.iterm_status_background),
+                    stringResource(R.string.iterm_status_running),
                     MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer,
                     shimmer = true,
                 ) else StatusBadge(
