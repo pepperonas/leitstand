@@ -87,6 +87,7 @@
     <string name="terminal_send_image">Anhängen</string>
     <string name="terminal_disconnect">Trennen</string>
     <string name="terminal_missing">Diese Sitzung gibt es nicht mehr.</string>
+    <string name="terminal_reconnect">Neu verbinden</string>
     <string name="terminal_closed_title">Sitzung beendet</string>
     <string name="terminal_closed_remote">Die entfernte Shell wurde beendet.</string>
     <string name="host_disconnected">getrennt</string>

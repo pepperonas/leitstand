@@ -88,6 +88,33 @@ class BackgroundSupervisorTest {
         sup.onStart()
     }
 
+    /** Without the service Android would freeze the app before the connection is back. */
+    @Test
+    fun aSessionThatIsComingBackKeepsTheService() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val client = FakeSshClient()
+            val sessions = SessionManager(client, scope, FakeBackendFactory(), releaseOnMain = { it.run() },
+                keyOf = { testKeyPair() }, retry = RetryPlan(listOf(60_000L)))
+            val banners = java.util.concurrent.CopyOnWriteArrayList<ServiceBanner>()
+            BackgroundSupervisor(scope, sessions, { null }, onServiceState = { banners += it }, onAgentWaiting = { _, _ -> })
+            fun waitFor(what: String, cond: () -> Boolean) {
+                val end = System.currentTimeMillis() + 5_000
+                while (!cond()) { assertTrue(what, System.currentTimeMillis() < end); Thread.sleep(5) }
+            }
+            val s = kotlinx.coroutines.runBlocking { sessions.open(host, testKeyPair()) { true } }
+            waitFor("open") { banners.lastOrNull()?.openSshCount == 1 }
+            client.lastShell.remoteFail("abort")
+            waitFor("connecting") { s.state.value == TerminalSession.State.Connecting }
+            Thread.sleep(100)
+            assertEquals(1, banners.last().openSshCount)
+            sessions.close(s.id)
+            waitFor("service stops") { !banners.last().needed }
+        } finally {
+            scope.cancel()
+        }
+    }
+
     @Test
     fun runningAgentStaysSupervisedInBackgroundNotifiesOnWaitingAndClosesOnceDone() {
         val dispatcher = StandardTestDispatcher()

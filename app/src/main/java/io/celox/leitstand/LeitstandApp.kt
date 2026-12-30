@@ -38,6 +38,7 @@ class LeitstandApp : Application() {
                 container.appLock.onForeground()
                 container.backgroundSupervisor.onStart()
                 container.networkReconnect.onStart()
+                container.sessions.retryNow()
             }
             override fun onStop(owner: LifecycleOwner) {
                 container.appInFront.value = false

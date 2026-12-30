@@ -6,6 +6,8 @@ import io.celox.leitstand.ssh.HostKeyDecision
 import io.celox.leitstand.netlog.ConnectionLog
 import io.celox.leitstand.netlog.LogCode
 import io.celox.leitstand.netlog.LogKind
+import io.celox.leitstand.ssh.Connection
+import io.celox.leitstand.ssh.ShellChannel
 import io.celox.leitstand.ssh.SshClient
 import io.celox.leitstand.ssh.Target
 import io.celox.leitstand.ssh.toSshError
@@ -20,8 +22,6 @@ import kotlinx.coroutines.flow.update
 import java.security.KeyPair
 import android.os.Handler
 import android.os.Looper
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
 import java.util.UUID
 
 /**
@@ -36,6 +36,9 @@ class SessionManager(
     private val releaseOnMain: (Runnable) -> Unit = ::runOnMain,
     private val uploader: ImageUploader = ImageUploader(),
     private val log: ConnectionLog? = null,
+    /** The host's key, read anew for every reconnect so none stays in memory; null: broken sessions just end. */
+    private val keyOf: (suspend (HostEntity) -> KeyPair)? = null,
+    private val retry: RetryPlan = RetryPlan(),
 ) {
     private val _sessions = MutableStateFlow<List<TerminalSession>>(emptyList())
 
@@ -53,13 +56,8 @@ class SessionManager(
         tmux: Boolean = false,
         onHostKey: suspend (HostKeyDecision) -> Boolean,
     ): TerminalSession {
-        val connection = client.connect(Target(host.hostname, host.port, host.username, key), onHostKey)
-        val shell = try {
-            connection.openShell(TerminalSession.DEFAULT_COLS, TerminalSession.DEFAULT_ROWS, if (tmux) TMUX_COMMAND else null)
-        } catch (e: Throwable) {
-            closeOffMain(connection)
-            throw if (e is kotlinx.coroutines.CancellationException) e else e.toSshError(host.hostname)
-        }
+        val (shell, connection) =
+            connect(host, key, tmux, TerminalSession.DEFAULT_COLS, TerminalSession.DEFAULT_ROWS, onHostKey)
         val session = try {
             TerminalSession(
                 id = UUID.randomUUID().toString(),
@@ -71,23 +69,43 @@ class SessionManager(
                 backendFactory = backends,
                 releaseOnMain = releaseOnMain,
                 uploader = uploader,
+                // Nobody is asked here: a host key that is not trusted yet or changed ends the session.
+                reopen = keyOf?.let { load -> { cols, rows -> connect(host, load(host), tmux, cols, rows) { false } } },
+                retry = retry,
+                onLost = { log?.problem(LogKind.Lost, host.hostname, LogCode.of(it), LogCode.detail(it)) },
             )
         } catch (e: Throwable) {
             closeOffMain(shell, connection)
             throw e
         }
         _sessions.update { it + session }
-        if (log != null) scope.launch {
-            val end = session.state.first { it is TerminalSession.State.Closed } as TerminalSession.State.Closed
-            end.error?.let { log.problem(LogKind.Lost, host.hostname, LogCode.of(it), LogCode.detail(it)) }
-        }
         return session
     }
+
+    private suspend fun connect(
+        host: HostEntity,
+        key: KeyPair,
+        tmux: Boolean,
+        cols: Int,
+        rows: Int,
+        onHostKey: suspend (HostKeyDecision) -> Boolean,
+    ): Pair<ShellChannel, Connection> {
+        val connection = client.connect(Target(host.hostname, host.port, host.username, key), onHostKey)
+        return try {
+            connection.openShell(cols, rows, if (tmux) TMUX_COMMAND else null) to connection
+        } catch (e: Throwable) {
+            closeOffMain(connection)
+            throw if (e is kotlinx.coroutines.CancellationException) e else e.toSshError(host.hostname)
+        }
+    }
+
+    /** The network changed or the app came to the front: broken sessions try at once instead of waiting. */
+    fun retryNow() = _sessions.value.forEach { it.retryNow() }
 
     fun get(id: String): TerminalSession? = _sessions.value.firstOrNull { it.id == id }
 
     /** The newest open SSH connection of [hostId], if an interactive session is running. */
-    internal fun activeConnection(hostId: Long): io.celox.leitstand.ssh.Connection? =
+    internal fun activeConnection(hostId: Long): Connection? =
         _sessions.value.asReversed().firstNotNullOfOrNull { s ->
             if (s.hostId == hostId) s.activeConnection() else null
         }

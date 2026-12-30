@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.32.1] - 2026-12-30
+
+- **The terminal reconnects by itself** when the connection breaks, for example because the phone changes between Wi-Fi and mobile data or the VPN rebuilds its tunnel. It tries for up to ten minutes, at once when the network changes or you open the app, and then again with "Reconnect". With "Resume tmux session" switched on for the host you are back in the same shell; without tmux it is a new one in the same terminal, and what ran in the old one may have ended.
+- What you type while the connection is gone is not sent later. A changed host key or a refused key still ends the session.
+- The connection log notes every break, also those the app repairs by itself.
+
 ## [0.32.0] - 2026-12-30
 
 - **Connection log** (Settings → Connection log): failed, lost and slow connections, each with network, VPN and DNS servers of that moment, whether every single DNS server answered, and the likely cause in plain words. It tells DNS trouble that breaks the connection from DNS trouble that only other apps notice. Changes of the network are noted too. Share it as text; it stays on the phone and out of the backup.

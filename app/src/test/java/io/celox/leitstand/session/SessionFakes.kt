@@ -142,6 +142,7 @@ class FakeConnection(
     val commands = CopyOnWriteArrayList<String>()
     /** Optional command passed to [openShell] (e.g. tmux attach); null for a plain login shell. */
     @Volatile var shellCommand: String? = null
+    @Volatile var shellSize: Pair<Int, Int>? = null
     @Volatile var isClosed = false
     /** Thread that ran [close]; must never be the main thread (sshj writes DISCONNECT there). */
     @Volatile var closedOnThread: Thread? = null
@@ -149,6 +150,7 @@ class FakeConnection(
     override suspend fun exec(command: String, timeoutMs: Long) = ExecResult(0, "", "")
     override suspend fun openShell(cols: Int, rows: Int, command: String?): ShellChannel {
         shellCommand = command
+        shellSize = cols to rows
         if (failOpenShell) throw IOException("shell request refused")
         return shell
     }
@@ -167,8 +169,17 @@ class FakeSshClient : SshClient {
     var decision: HostKeyDecision? = null
     /** The next connections fail to open a shell (after the connection itself succeeded). */
     @Volatile var failOpenShell = false
+    /** The next connects throw these, one each, before any works again. */
+    val failures = java.util.concurrent.ConcurrentLinkedQueue<Exception>()
+    /** Every connect attempt, also the failed ones. */
+    val attempts = java.util.concurrent.atomic.AtomicInteger()
+    /** When set, a connect waits for it before it goes on. */
+    @Volatile var gate: CompletableDeferred<Unit>? = null
     override suspend fun connect(target: Target, onHostKey: suspend (HostKeyDecision) -> Boolean): Connection {
-        decision?.let { onHostKey(it) }
+        attempts.incrementAndGet()
+        gate?.await()
+        failures.poll()?.let { throw it }
+        decision?.let { if (!onHostKey(it)) throw io.celox.leitstand.ssh.SshError.HostKeyRejected(it) }
         return FakeConnection(FakeShellChannel(), failOpenShell).also { connections += it }
     }
     val lastShell: FakeShellChannel get() = connections.last().shell

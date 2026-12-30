@@ -18,10 +18,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * How a broken session tries to come back: before attempt n it waits [waitsMs]`[n]` (the last value
+ * repeats). [giveUpMs] after the break the session ends. A connection that broke within [stableMs]
+ * goes on counting where it was, so one that dies at once is not reopened in a tight loop.
+ */
+class RetryPlan(
+    private val waitsMs: List<Long> = listOf(300, 2_000, 4_000, 8_000, 15_000, 30_000),
+    val giveUpMs: Long = 10 * 60_000L,
+    val stableMs: Long = 30_000L,
+) {
+    fun waitMs(attempt: Int): Long = waitsMs[attempt.coerceIn(waitsMs.indices)]
+}
 
 /**
  * One open shell and the terminal buffer showing it. Lives in [SessionManager] (process scope),
@@ -32,13 +47,16 @@ import java.util.concurrent.atomic.AtomicReference
  * and a socket write there would be a NetworkOnMainThreadException. Closing the channel and the
  * connection writes too (sshj sends CHANNEL_CLOSE / DISCONNECT on the calling thread), so it
  * always runs on an IO thread, whoever closes.
+ *
+ * When the connection breaks (not when the shell ends) and [reopen] is given, the session becomes
+ * [State.Connecting] and opens a new shell into the same terminal; with tmux that is the old one.
  */
 class TerminalSession(
     val id: String,
     val hostId: Long,
     val title: String,
-    private val channel: ShellChannel,
-    private val connection: Connection? = null,
+    channel: ShellChannel,
+    connection: Connection? = null,
     private val scope: CoroutineScope,
     backendFactory: TerminalBackendFactory = TermlibBackendFactory,
     initialCols: Int = DEFAULT_COLS,
@@ -46,9 +64,14 @@ class TerminalSession(
     /** Runs the emulator release on the main thread (termlib's emulator is bound to it). */
     private val releaseOnMain: (Runnable) -> Unit = { it.run() },
     private val uploader: ImageUploader = ImageUploader(),
+    /** Connects again and opens a shell of this size (columns, rows); null: a broken session just ends. */
+    private val reopen: (suspend (Int, Int) -> Pair<ShellChannel, Connection>)? = null,
+    private val retry: RetryPlan = RetryPlan(),
+    /** Every break of a running connection, whether the session comes back or not. */
+    private val onLost: (SshError) -> Unit = {},
 ) : ImageSink {
     sealed interface State {
-        /** Reserved for reconnect (Phase 3); a new session starts in [Open] because it already has a shell. */
+        /** The connection broke and is being opened again. A new session starts in [Open]: it already has a shell. */
         data object Connecting : State
         data object Open : State
 
@@ -69,8 +92,21 @@ class TerminalSession(
     /** Parent of the reader/writer coroutines; a child of the manager's scope. */
     private val job = SupervisorJob(scope.coroutineContext[Job])
 
-    private val outgoing = Channel<Op>(Channel.UNLIMITED)
-    private val transportClosing = AtomicBoolean(false)
+    /** One connection of the session; input queued for a broken one is dropped with it. */
+    private class Link(val channel: ShellChannel, val connection: Connection?) {
+        val outgoing = Channel<Op>(Channel.UNLIMITED)
+        val ended = AtomicBoolean(false)
+        val transportClosing = AtomicBoolean(false)
+        val since = System.nanoTime()
+    }
+
+    @Volatile private var link = Link(channel, connection)
+    /** Ends the wait before the next attempt. */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val userClosed = AtomicBoolean(false)
+    /** Attempts since the last connection that held; touched by one retry loop at a time. */
+    @Volatile private var attempt = 0
+    @Volatile private var brokenSince = 0L
 
     // Emulator lifetime: freed once the manager dropped the session AND no screen renders it.
     private val holdLock = Any()
@@ -90,27 +126,29 @@ class TerminalSession(
     /** termlib's emulator for the `Terminal` composable; null with a test backend. */
     val emulator get() = backend.emulator
 
-    init {
+    init { run(link, again = false) }
+
+    private fun run(link: Link, again: Boolean) {
         val ctx = job + Dispatchers.IO
-        val reader = scope.launch(ctx) { readLoop() }
-        scope.launch(ctx) { writeLoop() }
+        val reader = scope.launch(ctx) { readLoop(link, again) }
+        scope.launch(ctx) { writeLoop(link) }
         scope.launch(ctx) {
-            channel.closed.first()
+            link.channel.closed.first()
             // Let trailing output bytes and any read exception arrive before reporting clean exit.
-            kotlinx.coroutines.withTimeoutOrNull(1_000) { reader.join() }
-            markClosed(null, byUser = false)
+            withTimeoutOrNull(1_000) { reader.join() }
+            linkEnded(link, null)
         }
     }
 
     /** Toggles the one-shot Ctrl latch used by the extra-keys bar. */
     fun toggleCtrl() {
-        if (_state.value is State.Closed) return
+        if (_state.value !is State.Open) return
         _ctrlLatched.value = !_ctrlLatched.value
     }
 
     /** Sends an encoded key from the extra-keys bar, consuming the Ctrl latch if active. */
     fun sendKey(keyCode: Int, shift: Boolean = false) {
-        if (_state.value is State.Closed) return
+        if (_state.value !is State.Open) return
         val ctrl = _ctrlLatched.value.also { if (it) _ctrlLatched.value = false }
         KeyEncoder.forKey(keyCode, ctrl = ctrl, alt = false, shift = shift)?.let(::write)
     }
@@ -125,15 +163,16 @@ class TerminalSession(
         write(applyCtrlLatch(bytes))
     }
 
-    /** Sends [bytes] to the shell. Never blocks; ignored after close. */
+    /** Sends [bytes] to the shell. Never blocks; ignored unless open: nothing typed while away arrives later. */
     fun write(bytes: ByteArray) {
-        if (_state.value is State.Closed) return
-        outgoing.trySend(Op.Data(bytes.copyOf()))
+        val link = link // before the state: a new link is set before the state says Open
+        if (_state.value !is State.Open) return
+        link.outgoing.trySend(Op.Data(bytes.copyOf()))
     }
 
     /** The session's open SSH connection while active; null once closed or in pure-fake tests. */
     internal fun activeConnection(): Connection? =
-        connection?.takeIf { _state.value !is State.Closed && it.isConnected }
+        link.connection?.takeIf { _state.value is State.Open && it.isConnected }
 
     /** Uploads over a second exec channel of this session's connection; the shell is not touched. */
     override suspend fun uploadImage(file: File, ext: UploadName, onProgress: (Long, Long) -> Unit): RemoteImage {
@@ -147,7 +186,7 @@ class TerminalSession(
         if (cols <= 0 || rows <= 0 || _state.value is State.Closed) return
         val new = cols to rows
         if (lastSize.getAndSet(new) == new) return
-        outgoing.trySend(Op.Resize(cols, rows))
+        link.outgoing.trySend(Op.Resize(cols, rows))
     }
 
     /**
@@ -156,7 +195,36 @@ class TerminalSession(
      * stays alive — see [detach]. Idempotent; safe to call on the main thread.
      */
     fun close() {
-        markClosed(null, byUser = true)
+        userClosed.set(true)
+        _state.update { if (it is State.Closed) it else State.Closed(null) }
+        wake.trySend(Unit)
+        closeTransport(link)
+        job.cancel()
+    }
+
+    /** Whether [reconnect] can bring the ended session back: its connection broke, the shell did not end. */
+    val canReconnect: Boolean
+        get() = reopen != null && !userClosed.get() && (_state.value as? State.Closed)?.error != null
+
+    /** The user asks for another try after the session gave up. */
+    fun reconnect() {
+        val prev = _state.value
+        if (!canReconnect || !_state.compareAndSet(prev, State.Connecting)) return
+        attempt = 0
+        brokenSince = System.nanoTime()
+        startRetrying((prev as State.Closed).error!!)
+    }
+
+    /**
+     * The network changed or the app came to the front: a session waiting for its next attempt tries at
+     * once, and one that gave up because of the network starts again.
+     */
+    fun retryNow() {
+        when (val s = _state.value) {
+            State.Connecting -> wake.trySend(Unit)
+            is State.Closed -> if (s.error?.let(::mayPass) == true) reconnect()
+            State.Open -> Unit
+        }
     }
 
     /**
@@ -182,47 +250,85 @@ class TerminalSession(
         if (due) releaseOnMain(Runnable { backend.close() })
     }
 
-    private suspend fun readLoop() {
+    private suspend fun readLoop(link: Link, again: Boolean) {
         val buf = ByteArray(8192)
         try {
+            if (again) show(RESET_SCREEN, RESET_SCREEN.size)
             while (true) {
-                val n = channel.output.read(buf)
+                val n = link.channel.output.read(buf)
                 if (n < 0) break
-                if (n > 0) {
-                    pasteTracker.feed(buf, n)
-                    backend.feed(buf, n)
+                if (n > 0) show(buf, n)
+            }
+            linkEnded(link, null)
+        } catch (e: Exception) {
+            linkEnded(link, e.toSshError())
+        }
+    }
+
+    private fun show(bytes: ByteArray, len: Int) {
+        pasteTracker.feed(bytes, len)
+        backend.feed(bytes, len)
+    }
+
+    private suspend fun writeLoop(link: Link) {
+        try {
+            for (op in link.outgoing) when (op) {
+                is Op.Data -> link.channel.input.write(op.bytes)
+                is Op.Resize -> link.channel.resize(op.cols, op.rows)
+            }
+        } catch (e: Exception) {
+            linkEnded(link, e.toSshError())
+        }
+    }
+
+    /** [link] is gone: null for the end of the shell, else why it broke. The first report counts. */
+    private fun linkEnded(link: Link, error: SshError?) {
+        if (!link.ended.compareAndSet(false, true)) return
+        val back = error != null && reopen != null && mayPass(error)
+        val next = if (back) State.Connecting else State.Closed(error)
+        val wasOpen = _state.compareAndSet(State.Open, next)
+        link.outgoing.close()
+        closeTransport(link)
+        if (!wasOpen) return // closed by the user
+        if (error != null) onLost(error)
+        _ctrlLatched.value = false
+        if (!back) return
+        val now = System.nanoTime()
+        if (brokenSince == 0L || now - link.since > retry.stableMs * 1_000_000) {
+            attempt = 0
+            brokenSince = now
+        }
+        startRetrying(error!!)
+    }
+
+    /**
+     * Runs in [scope], not in [job]: a user's close must not cancel a connect half way (its connection
+     * would leak). The loop sees the changed state and closes what it has just opened.
+     */
+    private fun startRetrying(first: SshError) {
+        while (wake.tryReceive().isSuccess) Unit
+        scope.launch(Dispatchers.IO) {
+            var error = first
+            while (_state.value is State.Connecting) {
+                withTimeoutOrNull(retry.waitMs(attempt++)) { wake.receive() }
+                if (_state.value !is State.Connecting) return@launch
+                val (cols, rows) = lastSize.get()
+                try {
+                    val (channel, connection) = reopen!!(cols, rows)
+                    val new = Link(channel, connection)
+                    link = new
+                    if (!_state.compareAndSet(State.Connecting, State.Open)) return@launch closeTransport(new)
+                    run(new, again = true)
+                    val size = lastSize.get()
+                    if (size != cols to rows) new.outgoing.trySend(Op.Resize(size.first, size.second))
+                    return@launch
+                } catch (e: Exception) {
+                    error = e.toSshError()
+                    val late = System.nanoTime() - brokenSince >= retry.giveUpMs * 1_000_000
+                    if (late || !mayPass(error)) _state.compareAndSet(State.Connecting, State.Closed(error))
                 }
             }
-            markClosed(null, byUser = false)
-        } catch (e: Exception) {
-            markClosed(e.toSshError(), byUser = false)
         }
-    }
-
-    private suspend fun writeLoop() {
-        try {
-            for (op in outgoing) when (op) {
-                is Op.Data -> channel.input.write(op.bytes)
-                is Op.Resize -> channel.resize(op.cols, op.rows)
-            }
-        } catch (e: Exception) {
-            markClosed(e.toSshError(), byUser = false)
-        }
-    }
-
-    /** First caller sets the state; channel and connection close either way (once, off-thread). */
-    private fun markClosed(error: SshError?, byUser: Boolean) {
-        while (true) {
-            val prev = _state.value
-            if (prev is State.Closed) {
-                if (!byUser) return
-                break
-            }
-            if (_state.compareAndSet(prev, State.Closed(error))) break
-        }
-        outgoing.close()
-        closeTransport()
-        if (byUser) job.cancel()
     }
 
     /**
@@ -231,11 +337,12 @@ class TerminalSession(
      * NetworkOnMainThreadException (swallowed) and leave socket, reader and remote shell up.
      * ATOMIC: runs even if the scope is already cancelled.
      */
-    private fun closeTransport() {
-        if (!transportClosing.compareAndSet(false, true)) return
+    private fun closeTransport(link: Link) {
+        link.outgoing.close()
+        if (!link.transportClosing.compareAndSet(false, true)) return
         scope.launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
-            runCatching { channel.close() }
-            runCatching { connection?.close() }
+            runCatching { link.channel.close() }
+            runCatching { link.connection?.close() }
         }
     }
 
@@ -250,6 +357,19 @@ class TerminalSession(
     companion object {
         const val DEFAULT_COLS = 80
         const val DEFAULT_ROWS = 24
+
+        /**
+         * Before the first output of a new shell: what the old program switched on goes off (second
+         * screen, cursor keys, mouse, bracketed paste, colours, scroll area), and the new shell starts
+         * below what is on the screen. Not `ESC c`, which would clear it, and not mode 1049, which
+         * would put the cursor to an old place.
+         */
+        internal val RESET_SCREEN =
+            "\u001b[?1047l\u001b[!p\u001b[?1;1000;1002;1003;1006;2004l\u001b[?25h\u001b[0m\u001b[999;1H\r\n".toByteArray()
+
+        /** Trouble of the network may pass; a refused key or a changed host key does not. */
+        internal fun mayPass(e: SshError) =
+            e is SshError.Disconnected || e is SshError.Timeout || e is SshError.Unreachable
 
         /** Turns the leading ASCII key byte (e.g. 'c', 'b', 'd', '[', ' ') into its Ctrl byte. */
         internal fun applyCtrlLatch(bytes: ByteArray): ByteArray {

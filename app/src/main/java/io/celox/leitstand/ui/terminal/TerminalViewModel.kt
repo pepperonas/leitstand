@@ -66,6 +66,9 @@ class TerminalViewModel(
     /** The user ends the session explicitly („Trennen“ / „Schließen“). */
     fun close() = sessions.close(sessionId)
 
+    /** Another try after the session gave up reconnecting by itself. */
+    fun reconnect() { session.value?.reconnect() }
+
     private val _upload = MutableStateFlow<UploadProgress?>(null)
     /** Non-null while images are uploading. */
     val upload: StateFlow<UploadProgress?> = _upload.asStateFlow()

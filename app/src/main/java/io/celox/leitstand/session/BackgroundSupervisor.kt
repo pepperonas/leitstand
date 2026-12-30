@@ -32,7 +32,7 @@ data class ServiceBanner(
 
 /**
  * Coordinates background lifetime without extra servers:
- * - While at least one SSH shell is [TerminalSession.State.Open], keeps [SessionService] up.
+ * - While at least one SSH shell is open or coming back after a break, keeps [SessionService] up.
  * - When the app goes to the background (`onStop`):
  *   - After [closeDelayMs] (30 s), always restores resized iTerm2 windows so the Mac is never left
  *     in phone format, and closes the bridges unless an agent is currently [Status.Running].
@@ -78,7 +78,7 @@ class BackgroundSupervisor(
         val openSessions: Flow<List<TerminalSession>> = sessions.sessions.flatMapLatest { list ->
             if (list.isEmpty()) flowOf(emptyList())
             else combine(list.map { s -> s.state.map { st -> s to st } }) { pairs ->
-                pairs.filter { it.second is TerminalSession.State.Open }.map { it.first }
+                pairs.filter { it.second !is TerminalSession.State.Closed }.map { it.first }
             }
         }
 

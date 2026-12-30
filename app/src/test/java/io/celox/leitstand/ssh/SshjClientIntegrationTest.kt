@@ -430,4 +430,37 @@ class SshjClientIntegrationTest {
             scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         }
     }
+
+    /** The server's process for the connection is killed, as a dropped network would: same tmux, same shell. */
+    @Test
+    fun aBrokenConnectionReturnsToTheSameTmuxSession() = runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
+        val backends = io.celox.leitstand.session.FakeBackendFactory()
+        val manager = io.celox.leitstand.session.SessionManager(
+            client, scope, backends, releaseOnMain = { it.run() }, keyOf = { authorizedKey() },
+        )
+        val entity = io.celox.leitstand.data.HostEntity(id = 1, label = "t", hostname = host, port = port, username = user, keyId = 1)
+        val probe = connectTrusting()
+        try {
+            val session = manager.open(entity, authorizedKey(), tmux = true) { true }
+            fun screen() = String(backends.created.single().fed)
+            suspend fun waitFor(what: String, cond: () -> Boolean) =
+                assertTrue("$what: ${screen().takeLast(500)}", withTimeoutOrNull(20_000) { while (!cond()) delay(50); true } ?: false)
+            val states = java.util.concurrent.CopyOnWriteArrayList<Any>()
+            scope.launch { session.state.collect { states += it } }
+            session.write("KEPT=42; echo ready-\$KEPT\r".toByteArray())
+            waitFor("first shell") { "ready-42" in screen() }
+
+            probe.exec("pkill -9 -f '[l]eitstand@pts'")
+            waitFor("break noticed") { io.celox.leitstand.session.TerminalSession.State.Connecting in states }
+            waitFor("open again") { session.state.value == io.celox.leitstand.session.TerminalSession.State.Open }
+            session.write("echo again-\$KEPT\r".toByteArray())
+            waitFor("same shell") { "again-42" in screen() }
+            manager.close(session.id)
+        } finally {
+            runCatching { probe.exec("tmux kill-session -t leitstand") }
+            probe.close()
+            scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        }
+    }
 }

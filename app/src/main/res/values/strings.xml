@@ -95,6 +95,7 @@
     <string name="terminal_send_image">Attach</string>
     <string name="terminal_disconnect">Disconnect</string>
     <string name="terminal_missing">This session no longer exists.</string>
+    <string name="terminal_reconnect">Reconnect</string>
     <string name="terminal_closed_title">Session ended</string>
     <string name="terminal_closed_remote">The remote shell has ended.</string>
     <string name="host_disconnected">disconnected</string>

@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.32.1] - 2026-12-30
+
+- **Das Terminal verbindet sich selbst neu**, wenn die Verbindung abbricht, zum Beispiel beim Wechsel zwischen WLAN und Mobilfunk oder wenn das VPN seinen Tunnel neu aufbaut. Es versucht es bis zu zehn Minuten lang, sofort bei einem Netzwechsel oder wenn du die App öffnest, danach über „Neu verbinden“. Ist beim Host „tmux-Sitzung fortsetzen“ an, bist du wieder in derselben Shell; ohne tmux ist es eine neue im selben Terminal, und was in der alten lief, kann beendet sein.
+- Was du während der Unterbrechung tippst, wird nicht nachträglich gesendet. Ein geänderter Host-Schlüssel oder ein abgelehnter Schlüssel beendet die Sitzung weiterhin.
+- Das Verbindungsprotokoll hält jeden Abbruch fest, auch die, die die App selbst behebt.
+
 ## [0.32.0] - 2026-12-30
 
 - **Verbindungsprotokoll** (Einstellungen → Verbindungsprotokoll): fehlgeschlagene, abgebrochene und langsame Verbindungen, jeweils mit Netz, VPN und DNS-Servern in diesem Moment, ob jeder einzelne DNS-Server geantwortet hat, und der wahrscheinlichen Ursache in Klartext. Es unterscheidet DNS-Fehler, an denen die Verbindung scheitert, von solchen, die nur andere Apps merken. Auch Netzwechsel stehen darin. Als Text teilbar; es bleibt auf dem Handy und fehlt in Sicherungen.

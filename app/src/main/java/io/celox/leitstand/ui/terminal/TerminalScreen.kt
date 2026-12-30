@@ -43,6 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -159,10 +160,14 @@ fun TerminalScreen(vm: TerminalViewModel, onBack: () -> Unit) {
                             }
                         }
                     }
+                    if (state is TerminalSession.State.Connecting) {
+                        ReconnectingLine(Modifier.align(Alignment.TopCenter))
+                    }
                     (state as? TerminalSession.State.Closed)?.let { closed ->
                         ClosedCard(
                             closedReasonText(closed.error, s.title).resolve(),
                             onClose = { vm.close(); onBack() },
+                            onReconnect = if (s.canReconnect) vm::reconnect else null,
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
@@ -198,8 +203,23 @@ private fun PreparingLine(onCancel: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** The connection broke and is being opened again; over the terminal, which keeps its size. */
 @Composable
-private fun ClosedCard(reason: String, onClose: () -> Unit, modifier: Modifier) {
+private fun ReconnectingLine(modifier: Modifier) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(
+                stringResource(R.string.mirror_reconnecting),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun ClosedCard(reason: String, onClose: () -> Unit, onReconnect: (() -> Unit)?, modifier: Modifier) {
     Card(
         modifier = modifier.padding(24.dp),
         shape = MaterialTheme.shapes.extraLarge,
@@ -210,7 +230,12 @@ private fun ClosedCard(reason: String, onClose: () -> Unit, modifier: Modifier) 
             Spacer(Modifier.height(8.dp))
             Text(reason, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onClose) { Text(stringResource(R.string.close)) }
+            if (onReconnect == null) {
+                Button(onClick = onClose) { Text(stringResource(R.string.close)) }
+            } else {
+                Button(onClick = onReconnect) { Text(stringResource(R.string.terminal_reconnect)) }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.close)) }
+            }
         }
     }
 }

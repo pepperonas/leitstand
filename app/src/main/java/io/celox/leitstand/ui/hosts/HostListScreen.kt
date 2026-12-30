@@ -610,6 +610,11 @@ private fun HostCard(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                        row.sessionState is TerminalSession.State.Connecting -> Text(
+                            stringResource(R.string.mirror_reconnecting),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                         connected -> Badge(
                             stringResource(R.string.host_connected),
                             MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer,

@@ -63,6 +63,7 @@ import io.celox.leitstand.update.UpdateInstaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Hand-wired dependencies (no DI framework), reached via `context.container`. */
@@ -103,7 +104,10 @@ class AppContainer(context: Context) {
     val terminalBackends: TerminalBackendFactory get() = terminalBackendOverride ?: TermlibBackendFactory
 
     val sessions: SessionManager by lazy {
-        SessionManager(sshClient, processScope, terminalBackends, uploader = imageUploader, log = connectionLog)
+        SessionManager(sshClient, processScope, terminalBackends, uploader = imageUploader, log = connectionLog, keyOf = { host ->
+            val key = this.hosts.keys.first().firstOrNull { it.id == host.keyId } ?: error("host ${host.id} has no key")
+            withContext(Dispatchers.Default) { keys.loadKeyPair(key) }
+        })
     }
 
     /** Prepares picked images in the app cache; the cache is cleared on every app start. */
@@ -283,10 +287,11 @@ class AppContainer(context: Context) {
     /** Keeps open SSH sessions and background running-agent checks alive via [SessionService]. */
     val backgroundSupervisor: BackgroundSupervisor by supervisorLazy
 
-    /** Reconnects unreachable bridges automatically when Wi-Fi / cellular / VPN changes in foreground. */
+    /** Reconnects unreachable bridges and broken terminals automatically when Wi-Fi / cellular / VPN changes in foreground. */
     val networkReconnect: NetworkReconnect by lazy {
         NetworkReconnect(appContext) {
             if (registryLazy.isInitialized()) bridgeRegistry.onNetworkChanged()
+            sessions.retryNow()
         }
     }
 
