@@ -10,6 +10,14 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def _own_home(monkeypatch, tmp_path_factory):
+    """No test may touch the state of the helper that runs on this computer: one that started a real daemon
+    here emptied its note of the open tabs."""
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _loop_for_python_3_9(monkeypatch):
     """There, a Lock or Event made outside a running loop (as some tests do) needs a current one."""
     if sys.version_info < (3, 10):

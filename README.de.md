@@ -139,7 +139,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   das. Langes Drücken auf einen Tab benennt ihn um, gibt ihm eine Farbe, schließt ihn oder schaltet **Fire** ein: Der Helfer fragt den Agenten stündlich, ob alles fertig ist, und lässt ihn sonst weitermachen, auch bei geschlossener App; der neue Name
   steht allein, ohne iTerm2s „(claude)“. Die Tab-Farben aus iTerm2 erscheinen als Rahmen der
   Zeile, in beide Richtungen: eine Farbe vom Mac zeigt das Handy, eine vom Handy zeigt iTerm2.
-- **Sitzungen nach einem Neustart zurückholen.** Ein macOS-Update beendet jeden Tab, aber nicht die
+- **Sitzungen nach einem Neustart zurückholen.** Ein macOS-Update oder ein Absturz beendet jeden Tab, aber nicht die
   Gespräche. Der Host zeigt dann „7 Sitzungen von vor dem Neustart“: auswählen, und jede kommt als Tab in
   ihrem Ordner zurück, mit Claude Code, Codex oder Antigravity im alten Gespräch, wartend auf dich. Mac mit
   iTerm2, Linux mit tmux. [Schritt für Schritt](#nach-einem-neustart).

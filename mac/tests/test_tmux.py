@@ -491,7 +491,8 @@ def _socket_path(name):
 # --- entry point ---------------------------------------------------------------------
 
 def test_serve_off_macos_runs_tmux_in_process(monkeypatch):
-    from leitstand_iterm import __main__ as entry
+    from leitstand_iterm import __main__ as entry, linux
+    monkeypatch.setattr(linux, "ensure_daemon", lambda path: False)
     seen = []
 
     async def fake_serve(connect=None):
@@ -504,6 +505,20 @@ def test_serve_off_macos_runs_tmux_in_process(monkeypatch):
     assert entry.main(["serve"]) == 0
     assert entry.main(["serve", "--tmux"]) == 0
     assert seen == [entry._connect_tmux, entry._connect_tmux]
+
+
+def test_the_tmux_daemon_keeps_its_notes_apart_from_iterm2s_on_a_mac(tmp_path):
+    from leitstand_iterm import __main__ as entry
+    assert entry._tmux_state(tmp_path, "linux") == (tmp_path / "keep.json", tmp_path / "recall.json")
+    assert entry._tmux_state(tmp_path, "darwin") == (tmp_path / "keep-tmux.json", tmp_path / "recall-tmux.json")
+
+
+def test_no_test_sees_the_real_home():
+    import pwd
+    from leitstand_iterm import daemon, linux
+    real = pwd.getpwuid(os.getuid()).pw_dir + "/.local"
+    assert not str(linux.socket_path()).startswith(real)
+    assert not str(daemon.socket_path()).startswith(real)
 
 
 def test_serve_on_macos_still_pipes_to_the_daemon(monkeypatch):

@@ -19,6 +19,7 @@ import os
 import shutil
 import signal
 import sys
+from pathlib import Path
 
 from . import __version__, protocol
 from .daemon import Daemon, DaemonRunning, socket_path
@@ -53,13 +54,20 @@ async def _connect_tmux_daemon() -> TmuxBackend:
     return backend
 
 
+def _tmux_state(folder: Path, platform: str = sys.platform) -> tuple[Path, Path]:
+    """Its two state files. On a Mac the plain names belong to the daemon for iTerm2: two writers of one
+    note would forget each other's tabs."""
+    mark = "-tmux" if platform == "darwin" else ""
+    return folder / f"keep{mark}.json", folder / f"recall{mark}.json"
+
+
 async def _tmux_daemon() -> int:
     from . import linux  # noqa: PLC0415 — fcntl; not needed elsewhere
     path = linux.socket_path()
     if linux.hold_lock(path) is None:
         return 1    # another one is there already
-    state = path.parent
-    d = Daemon(_connect_tmux_daemon, keeper=Keeper(state / "keep.json"), recaller=Recaller(state / "recall.json"),
+    keep, recall = _tmux_state(path.parent)
+    d = Daemon(_connect_tmux_daemon, keeper=Keeper(keep), recaller=Recaller(recall),
                app="tmux", connect_wait=5.0,
                # tmux's own socket is open to every process of the user; refusing them here protects nothing.
                allow_peer=lambda pid: True)

@@ -119,6 +119,8 @@ fetching of missing objects, every configured filter overridden by name. List fi
   argv (`real_args`, not `ps`, which cannot tell a flag from a prompt that mentions one). Next to an option
   unknown to `kept_flags` only limits, model and effort stay. A new agent flag goes into `FLAGS` with a test.
 - A folder for `new_tab` must pass `paths.plain`: iTerm2 evaluates `\(…)` in it.
+- One state file has one writer. A test once started a real `daemon --tmux` on this Mac; it emptied `recall.json` and
+  the sessions were not offered after a kernel panic (2026-12-31). `conftest.py` gives every test its own `HOME`: keep it.
 - Try changes against the real tabs read-only (`Recaller(None)` with `ItermBackend.connect`), more than once:
   what an agent holds open differs between working and idling.
 

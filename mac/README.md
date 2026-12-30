@@ -348,7 +348,8 @@ per limit in `~/.local/share/leitstand/usage-history.json` (0600; numbers and ti
 
 The daemon looks at the tabs every 30 s and notes folder, title, colour, tool and conversation in
 `~/.local/share/leitstand/recall.json` (600), forced onto the disk each time, with the copy before it in
-`recall.before.json` in case a crash damages the first. When iTerm2 is a new one (the Mac restarted, iTerm2 was quit)
+`recall.before.json` in case a crash damages the first. On a Mac the daemon for tmux has its own files
+(`recall-tmux.json`, `keep-tmux.json`): two writers of one note would forget each other's tabs. When iTerm2 is a new one (the Mac restarted, iTerm2 was quit)
 and tabs are missing, it offers them, after `tabs` and only when the list changes:
 
     {"op":"lost","seen":1798560000,"items":[{"id":"…","tool":"claude","title":"…","cwd":"…","exact":true}]}

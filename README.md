@@ -135,7 +135,7 @@ SHA-256 is
   each host keeps its fold state. Long-press a tab to rename it, give it a colour, close it or switch on **Fire**: once an hour the helper asks the agent whether everything is done and, if not, to go on, even while the app is closed; the new
   name stands alone, without iTerm2's " (claude)". iTerm2's tab colours show as the frame of each
   row, both ways: a colour set on the Mac appears on the phone and the other way round.
-- **Sessions back after a restart.** A macOS update ends every tab, but not the conversations. The host
+- **Sessions back after a restart.** A macOS update or a crash ends every tab, but not the conversations. The host
   then shows "7 sessions from before the restart": choose, and each comes back as a tab in its folder,
   with Claude Code, Codex or Antigravity in its old conversation, waiting for you. Mac with iTerm2, Linux with tmux.
   [Step by step](#after-a-restart).

@@ -6,7 +6,8 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 
 ## [0.32.2] - 2026-12-31
 
-- **Sitzungen lassen sich auch nach einem Absturz des Rechners zurückholen.** Die Notiz des Hilfsdienstes, was offen ist, konnte durch einen Absturz beschädigt werden; sie wurde dann stillschweigend verworfen, und die App hatte nichts anzubieten. Die Notiz wird jetzt jedes Mal auf die Platte erzwungen, die vorige bleibt als Ersatz liegen, und eine beschädigte steht im Protokoll des Hilfsdienstes.
+- **Das Zurückholen von Sitzungen hält auch einem Absturz des Rechners stand.** Die Notiz des Hilfsdienstes, was offen ist, wird jetzt jedes Mal auf die Platte erzwungen, die vorige bleibt als Ersatz liegen, und eine beschädigte steht im Protokoll des Hilfsdienstes, statt stillschweigend verworfen zu werden.
+- Auf einem Mac schreibt ein Hilfsdienst für tmux, der neben dem für iTerm2 läuft, nicht mehr in dieselbe Notiz. Er leerte sie nach drei Minuten, und nach einem Neustart hatte die App nichts anzubieten. Das konnte nur passieren, wo beide liefen, zum Beispiel durch die eigenen Tests des Hilfsdienstes; die rühren den installierten Hilfsdienst jetzt nicht mehr an.
 - Braucht den Hilfsdienst 0.16.2; die App bietet das Update an.
 
 ## [0.32.1] - 2026-12-30

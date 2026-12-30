@@ -6,7 +6,8 @@ All notable changes to Leitstand. The format follows
 
 ## [0.32.2] - 2026-12-31
 
-- **Bringing sessions back also works after the computer crashed.** The helper's note of what is open could be damaged by a crash; it was then dropped without a word and the app had nothing to offer. The note is now forced onto the disk every time, the one before it is kept as a fallback, and a damaged one is reported in the helper's log.
+- **Bringing sessions back holds after a crash of the computer.** The helper's note of what is open is now forced onto the disk every time, the one before it is kept as a fallback, and a damaged one is reported in the helper's log instead of being dropped without a word.
+- On a Mac, a helper for tmux started beside the one for iTerm2 no longer writes into the same note. It emptied it after three minutes, and after a restart the app had nothing to offer. This could only happen where both ran, for example through the helper's own tests; those no longer touch the installed helper.
 - Needs the helper 0.16.2; the app offers the update.
 
 ## [0.32.1] - 2026-12-30
