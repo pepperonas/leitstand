@@ -85,10 +85,18 @@ object DnsProbe {
     private const val TIMEOUT_MS = 2_500
     private const val PORT = 53
 
-    suspend fun check(net: NetState, host: String?): DnsCheck = coroutineScope {
+    /**
+     * The host's name goes to the phone's own resolver only (it honours private DNS and the VPN's rules);
+     * the single servers, asked in the clear, get [TEST_NAME].
+     */
+    suspend fun check(net: NetState, host: String?): DnsCheck = check(net, host, { lookup(it) }, { s, n -> ask(s, n) })
+
+    internal suspend fun check(
+        net: NetState, host: String?, lookup: suspend (String) -> DnsAnswer, ask: suspend (String, String) -> DnsAnswer,
+    ): DnsCheck = coroutineScope {
         val name = host?.takeUnless(::isIpAddress) ?: TEST_NAME
-        val lookup = async(Dispatchers.IO) { lookup(name) }
-        DnsCheck(name, lookup.await(), net.dnsServers.take(6).map { async(Dispatchers.IO) { ask(it, name) } }.awaitAll())
+        val system = async(Dispatchers.IO) { lookup(name) }
+        DnsCheck(name, system.await(), net.dnsServers.take(6).map { async(Dispatchers.IO) { ask(it, TEST_NAME) } }.awaitAll())
     }
 
     private suspend fun lookup(name: String): DnsAnswer {
@@ -102,7 +110,6 @@ object DnsProbe {
     internal suspend fun ask(server: String, name: String, port: Int = PORT, timeoutMs: Int = TIMEOUT_MS): DnsAnswer = try {
         runInterruptible {
             DatagramSocket().use { s ->
-                s.soTimeout = timeoutMs
                 s.connect(InetSocketAddress(InetAddress.getByName(server), port))
                 val id = Random.nextInt(0x10000)
                 val q = query(id, name)
@@ -110,7 +117,14 @@ object DnsProbe {
                 s.send(DatagramPacket(q, q.size))
                 val buf = ByteArray(1500)
                 val p = DatagramPacket(buf, buf.size)
-                do s.receive(p) while (p.length < 12 || buf.int16(0) != id)
+                // One limit for all of it: packets that are not the answer must not prolong the wait.
+                do {
+                    val left = timeoutMs - since(start)
+                    if (left <= 0) throw SocketTimeoutException()
+                    s.soTimeout = left.toInt()
+                    p.length = buf.size
+                    s.receive(p)
+                } while (p.length < 12 || buf.int16(0) != id)
                 // 0: found, 3: there is no such name. Both are answers; anything else is a refusal.
                 val code = buf[3].toInt() and 15
                 DnsAnswer(server, since(start), if (code == 0 || code == 3) null else "rcode $code")

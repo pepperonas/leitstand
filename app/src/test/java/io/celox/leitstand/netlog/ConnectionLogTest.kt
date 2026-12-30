@@ -212,6 +212,28 @@ class ConnectionLogTest {
         }
     }
 
+    @Test fun `the name of the computer goes to the phone's resolver only`() = runBlocking {
+        val asked = mutableListOf<Pair<String, String>>()
+        val d = DnsProbe.check(net!!, "mac.example.ts.net", { DnsAnswer("system", 1) }, { s, n -> synchronized(asked) { asked += s to n }; DnsAnswer(s, 1) })
+        assertEquals("mac.example.ts.net", d.name)
+        assertEquals(setOf("100.100.100.100" to "example.com", "192.168.178.105" to "example.com"), asked.toSet())
+    }
+
+    @Test fun `foreign packets do not prolong the wait for a DNS server`() {
+        DatagramSocket(0, InetAddress.getByName("127.0.0.1")).use { s ->
+            thread(isDaemon = true) {
+                runCatching {
+                    val p = DatagramPacket(ByteArray(500), 500); s.receive(p)
+                    val wrong = p.data.copyOf(12).also { it[0] = (it[0] + 1).toByte() }
+                    repeat(40) { s.send(DatagramPacket(wrong, 12, p.socketAddress)); Thread.sleep(100) }
+                }
+            }
+            val start = System.nanoTime()
+            assertEquals("timeout", runBlocking { DnsProbe.ask("127.0.0.1", "example.com", s.localPort, 500) }.error)
+            assertTrue((System.nanoTime() - start) / 1_000_000 < 2_000)
+        }
+    }
+
     @Test fun `the screen tells what it was, and the shared text has the DNS servers`() {
         val log = log()
         log.problem(LogKind.Failed, "100.64.0.9", LogCode.TIMEOUT)

@@ -16,7 +16,7 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
 [![version](https://img.shields.io/badge/version-0.32.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1171-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1173-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-28.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-18.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
@@ -476,8 +476,8 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
   `leitstand.celox.io/latest.json` (ersatzweise die GitHub-API dieses Repos). Die Update-Anfrage
   enthält keine Kennung des Geräts.
 - Das Verbindungsprotokoll (Adressen, Netze, DNS-Server, Fehlertexte) bleibt auf dem Handy, außerhalb der Sicherung, bis du es
-  teilst oder löschst. Scheitert eine Verbindung oder wechselt das Netz, fragt die App die DNS-Server des Handys einmal nach dem
-  Namen des Rechners oder nach `example.com`, um zu sehen, welche antworten.
+  teilst oder löschst. Scheitert eine Verbindung oder wechselt das Netz, lässt die App das Handy den Namen des Rechners
+  einmal auflösen und fragt jeden seiner DNS-Server nach `example.com`, um zu sehen, welche antworten.
 - Private Schlüssel liegen in der App-Datenbank, versiegelt mit AES-256-GCM unter einem nicht
   exportierbaren Schlüssel im Android Keystore. Sicherungen enthalten nie die Datenbank oder den
   Schlüsseltresor.
