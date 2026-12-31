@@ -757,4 +757,26 @@
     <string name="netlog_private_auto">automatisch</string>
     <string name="netlog_no_internet">kein Internet</string>
     <string name="netlog_wifi">WLAN</string>
+
+    <!-- Control: screen, lock and sound of the computer -->
+    <string name="control_cd">%1$s steuern</string>
+    <string name="control_connecting">Verbinde …</string>
+    <string name="control_offline">Nicht erreichbar. Neuer Versuch läuft …</string>
+    <string name="control_unlocked">Entsperrt</string>
+    <string name="control_unlocked_dark">Entsperrt, Bildschirm aus</string>
+    <string name="control_locked">Gesperrt</string>
+    <string name="control_locked_dark">Gesperrt, Bildschirm aus</string>
+    <string name="control_failed">Das hat nicht geklappt.</string>
+    <string name="control_volume">Lautstärke</string>
+    <string name="control_volume_elsewhere">nur am Ausgabegerät</string>
+    <string name="control_muted">stumm</string>
+    <string name="control_percent">%1$d %%</string>
+    <string name="control_mute">Stumm</string>
+    <string name="control_quieter">Leiser</string>
+    <string name="control_louder">Lauter</string>
+    <string name="control_display_off">Bildschirm aus</string>
+    <string name="control_display_on">Bildschirm an</string>
+    <string name="control_lock">Sperren</string>
+    <string name="control_unlock_hint">Entsperren geht nur am Mac selbst.</string>
+    <string name="control_edit">Rechner bearbeiten</string>
 </resources>

@@ -2,6 +2,9 @@ package io.celox.leitstand.docs
 
 import io.celox.leitstand.ui.iterm.RecapState
 import io.celox.leitstand.ui.iterm.RecapContent
+import io.celox.leitstand.iterm.ComputerState
+import io.celox.leitstand.iterm.ComputerUi
+import io.celox.leitstand.ui.hosts.ControlContent
 import io.celox.leitstand.iterm.RecapSuggestion
 import io.celox.leitstand.iterm.Recap
 import io.celox.leitstand.iterm.Frame
@@ -598,6 +601,19 @@ abstract class ScreenshotTest {
             }
         }
         shot("pictures")
+    }
+
+    @Test
+    fun control() {
+        val ui = ComputerUi(ComputerState(63, false, false, true))
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column(Modifier.padding(top = 24.dp)) { ControlContent("studio-mac", ui, {}, {}) }
+                }
+            }
+        }
+        shot("control")
     }
 
     @Test

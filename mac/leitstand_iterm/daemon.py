@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from . import protocol
+from .control import Control, control_path
 from .peer import default_policy, peer_pid
 from .iterm_api import ItermUnavailable
 from .keep import CHECK_EVERY, Keeper
@@ -75,9 +76,11 @@ class Daemon:
                  allow_peer: Callable[[int | None], bool] | None = None,
                  keeper: Keeper | None = None, keep_interval: float = CHECK_EVERY,
                  recaller: Recaller | None = None, recall_interval: float = LOOK_EVERY,
-                 app: str = "iTerm2") -> None:
+                 app: str = "iTerm2",
+                 control: Callable[[], Control] | None = None) -> None:
         self._connect = connect
         self._app = app     # what it drives, for messages
+        self._control = control     # screen, lock and sound, on a socket of its own; None: this computer cannot
         # Who may use the socket (see peer.py): by default only clients started by sshd.
         self._allow_peer = allow_peer if allow_peer is not None else default_policy()
         self._keeper = keeper if keeper is not None else Keeper(None)
@@ -210,7 +213,7 @@ class Daemon:
                 return
             server = Server(backend, out.send, backlog=out.backlog, registry=self._windows,
                             on_updated=self.shutdown, keeper=self._keeper,
-                            recaller=self._recaller, known=self._known)
+                            recaller=self._recaller, known=self._known, control=self._control is not None)
             rc = await server.run(reader)  # restores this client's windows when it ends
             if rc == EXIT_ITERM_UNAVAILABLE:
                 self._drop(backend)
@@ -225,15 +228,44 @@ class Daemon:
             except Exception:  # noqa: BLE001
                 writer.transport.abort()
 
+    async def _control_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        task = asyncio.current_task()
+        self._clients.add(task)
+        out = TransportOutput(writer.transport)
+        try:
+            sock = writer.get_extra_info("socket")
+            pid = peer_pid(sock) if sock is not None else None
+            if not await asyncio.to_thread(self._allow_peer, pid):
+                _log(f"refused a client that was not started over SSH (pid {pid})")
+                out.send(protocol.error("forbidden", "only SSH sessions may use this helper"))
+                return
+            await self._control().run(reader, out.send)
+        except ConnectionError:
+            pass
+        except Exception as e:  # noqa: BLE001 — one client must not take the daemon down
+            _log(f"control client failed: {type(e).__name__}")
+        finally:
+            self._clients.discard(task)
+            try:
+                await out.aclose()
+            except Exception:  # noqa: BLE001
+                writer.transport.abort()
+
     # --- lifecycle --------------------------------------------------------
     def shutdown(self) -> None:
         self._stop.set()
 
     async def serve(self, path: Path) -> None:
         prepare_socket(path)
+        side = control_path(path)
         old = os.umask(0o077)
+        controls = None
         try:
             server = await asyncio.start_unix_server(self._client, str(path), limit=READ_LIMIT)
+            if self._control is not None:
+                side.unlink(missing_ok=True)    # left over: whoever holds the main socket owns this one too
+                controls = await asyncio.start_unix_server(self._control_client, str(side), limit=4096)
+                os.chmod(side, 0o600)
         finally:
             os.umask(old)
         os.chmod(path, 0o600)
@@ -249,6 +281,9 @@ class Daemon:
             asking.cancel()
             noting.cancel()
             server.close()
+            if controls is not None:
+                controls.close()
+                side.unlink(missing_ok=True)
             await asyncio.sleep(0)  # let any just-accepted client callback register in self._clients
             # Every client restores its windows on cancellation (Server.run's finally).
             clients = list(self._clients)

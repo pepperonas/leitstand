@@ -908,6 +908,8 @@ class ItermBridge(
         const val CAP_MOVE = "move"
         const val CAP_COLOR = "color"
         const val CAP_KEEP = "keep"
+        /** Screen, lock and sound, on a channel of their own: [ComputerControl]. */
+        const val CAP_CONTROL = "control"
         const val CAP_RECALL = "recall"
         const val RECALL_BASE_MS = 15_000L
         const val RECALL_EACH_MS = 5_000L

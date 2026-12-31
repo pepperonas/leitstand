@@ -363,6 +363,20 @@ and tabs are missing, it offers them, after `tabs` and only when the list change
   know, the agent comes back with its usual questions. The phone names entries only. Each opens in a new tab, one per second.
 - An entry goes when its conversation is open again, on `forget`, or after 30 days.
 
+
+## Screen, lock and sound (macOS)
+
+`leitstand-iterm serve --control` is a byte pipe to the daemon's second socket, `~/.local/share/leitstand/control.sock` (600, the
+same rule who may connect). It does not need iTerm2. The daemon offers it with the cap `control`. JSON lines:
+
+- to the helper: `{"op":"volume","level":0-100,"n":1}`, `{"op":"mute","on":true,"n":2}`, `{"op":"display","on":false,"n":3}`,
+  `{"op":"lock","n":4}`. `n` counts up from 1.
+- from the helper, at first and whenever something changed: `{"op":"control","done":4,"volume":40,"muted":false,"locked":true,"display":false}`.
+  `done` is the last request that was carried out; `volume` and `muted` are null for an output with its own volume.
+  `{"op":"error","code":"failed","n":4}` when macOS refused.
+
+There is no request to unlock.
+
 ## Pasted pictures
 
 `image` finds the picture behind an `[Image #20]`. Claude Code keeps pasted pictures only in its own

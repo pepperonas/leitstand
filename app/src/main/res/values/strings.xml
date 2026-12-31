@@ -771,4 +771,26 @@
     <string name="netlog_private_auto">automatic</string>
     <string name="netlog_no_internet">no internet</string>
     <string name="netlog_wifi">Wi-Fi</string>
+
+    <!-- Control: screen, lock and sound of the computer -->
+    <string name="control_cd">Control %1$s</string>
+    <string name="control_connecting">Connecting…</string>
+    <string name="control_offline">Not reachable. Trying again…</string>
+    <string name="control_unlocked">Unlocked</string>
+    <string name="control_unlocked_dark">Unlocked, screen off</string>
+    <string name="control_locked">Locked</string>
+    <string name="control_locked_dark">Locked, screen off</string>
+    <string name="control_failed">That did not work.</string>
+    <string name="control_volume">Volume</string>
+    <string name="control_volume_elsewhere">only on the output device</string>
+    <string name="control_muted">muted</string>
+    <string name="control_percent">%1$d%%</string>
+    <string name="control_mute">Mute</string>
+    <string name="control_quieter">Quieter</string>
+    <string name="control_louder">Louder</string>
+    <string name="control_display_off">Screen off</string>
+    <string name="control_display_on">Screen on</string>
+    <string name="control_lock">Lock</string>
+    <string name="control_unlock_hint">Unlocking is only possible at the Mac itself.</string>
+    <string name="control_edit">Edit computer</string>
 </resources>

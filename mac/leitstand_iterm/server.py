@@ -151,7 +151,7 @@ class Server:
                  keeper: Any = None,
                  recaller: Any = None,
                  running_gap: float = RUNNING_GAP, slow_after: float = SLOW_AFTER,
-                 known: dict | None = None,
+                 known: dict | None = None, control: bool = False,
                  recap: Callable[..., Any] = recap_mod.create) -> None:
         self.backend = backend
         # `keep` needs a process that outlives the app's connection: only the daemon has a keeper.
@@ -189,6 +189,7 @@ class Server:
         self._live: bool | None = None
         self._pace_changed: asyncio.Event | None = None
         self.frame_interval = frame_interval
+        self._control = control     # the daemon also offers screen, lock and sound (control.py)
         self._running_gap = running_gap
         self._slow_after = slow_after
         # The last list any client got ("tabs"), shared by the clients of the daemon.
@@ -217,7 +218,8 @@ class Server:
             self._send(protocol.hello(await self.backend.version(),
                                       getattr(self.backend, "name", "iterm2"),
                                       (*(("keep",) if self._keeper is not None else ()),
-                                       *(("recall",) if self._recaller is not None else ()))))
+                                       *(("recall",) if self._recaller is not None else ()),
+                                       *(("control",) if self._control else ()))))
             reading = asyncio.ensure_future(self._read_loop(reader))
             done, _ = await asyncio.wait({reading, self._fatal},
                                          return_when=asyncio.FIRST_COMPLETED)

@@ -6,6 +6,7 @@
   without iTerm2).
 - ``leitstand-iterm serve --direct``: the old in-process mode (talks to iTerm2 itself;
   only reliable when started inside the user's GUI session).
+- ``leitstand-iterm serve --control``: a byte pipe to the daemon's second socket (screen, lock, sound; macOS).
 - ``leitstand-iterm daemon``: the LaunchAgent; holds the iTerm2 connection.
 - ``leitstand-iterm daemon --tmux``: the daemon on Linux; ``stop`` ends it.
 
@@ -22,6 +23,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, protocol
+from .control import Control, control_path
 from .daemon import Daemon, DaemonRunning, socket_path
 from .iterm_api import ItermBackend, ItermUnavailable
 from .keep import Keeper
@@ -31,7 +33,7 @@ from .recall import Recaller
 from .server import EXIT_ITERM_UNAVAILABLE, EXIT_OK, Server
 from .tmux_backend import TmuxBackend, default_socket_args
 
-USAGE = "usage: leitstand-iterm serve [--direct | --tmux] | daemon [--tmux] | stop | --version"
+USAGE = "usage: leitstand-iterm serve [--direct | --tmux | --control] | daemon [--tmux] | stop | --version"
 READ_LIMIT = 4 * 1024 * 1024  # longest accepted request line
 SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
 
@@ -162,7 +164,8 @@ async def _serve_direct(connect=None) -> int:
 async def _daemon() -> int:
     loop = asyncio.get_running_loop()
     state = socket_path().parent
-    d = Daemon(ItermBackend.connect, keeper=Keeper(state / "keep.json"), recaller=Recaller(state / "recall.json"))
+    d = Daemon(ItermBackend.connect, keeper=Keeper(state / "keep.json"), recaller=Recaller(state / "recall.json"),
+               control=Control if sys.platform == "darwin" else None)
     for sig in SIGNALS:
         loop.add_signal_handler(sig, d.shutdown)
     try:
@@ -182,6 +185,8 @@ def main(argv: list[str] | None = None) -> int:
         if sys.platform == "darwin":
             return proxy(socket_path())
         return _serve_linux()
+    if args == ["serve", "--control"]:
+        return proxy(control_path(socket_path()))
     if args == ["serve", "--tmux"]:
         return asyncio.run(_serve_direct(_connect_tmux))
     if args == ["serve", "--direct"]:

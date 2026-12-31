@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -64,6 +65,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -132,6 +134,8 @@ fun HostListScreen(
     val editing by vm.editing.collectAsStateWithLifecycle()
     val groups by vm.bridgeGroups.collectAsStateWithLifecycle()
     val caps by vm.bridgeCaps.collectAsStateWithLifecycle()
+    val controllable by vm.controllable.collectAsStateWithLifecycle()
+    var controlHost by rememberSaveable { mutableStateOf<Long?>(null) }
     val usage by vm.bridgeUsage.collectAsStateWithLifecycle()
     val helperInfos by vm.bridgeHelpers.collectAsStateWithLifecycle()
     val hiddenDetails by vm.hiddenDetails.collectAsStateWithLifecycle()
@@ -334,6 +338,7 @@ fun HostListScreen(
                                         detailsHidden = row.host.id in hiddenDetails,
                                         onToggleDetails = { vm.toggleDetails(row.host) },
                                         onEdit = { vm.startEdit(row.host) },
+                                        onControl = if (row.host.id in controllable) ({ controlHost = row.host.id }) else null,
                                         onFindTabs = if (hasGroup) null else ({ vm.findItermTabs(row.host) }),
                                         onToggleTelemetry = { vm.toggleTelemetry(row.host) },
                                         onOpenFiles = { onOpenFiles(row.host.id) },
@@ -379,6 +384,16 @@ fun HostListScreen(
                 }
             }
         }
+    }
+
+    controlHost?.let { id ->
+        val host = rows?.firstOrNull { it.host.id == id }?.host
+        if (host != null) {
+            val control = remember(id) { vm.control(host) }
+            DisposableEffect(id) { onDispose { vm.controlClosed(host) } }
+            ControlSheet(host.label.ifBlank { host.hostname }, control,
+                onEdit = { controlHost = null; vm.startEdit(host) }, onDismiss = { controlHost = null })
+        } else if (rows != null) LaunchedEffect(id) { controlHost = null }
     }
 
     recallHost?.let { id ->
@@ -547,6 +562,7 @@ private fun HostCard(
     telemetryExpanded: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
+    onControl: (() -> Unit)?,
     onFindTabs: (() -> Unit)?,
     onToggleTelemetry: () -> Unit,
     onOpenFiles: () -> Unit = {},
@@ -651,7 +667,10 @@ private fun HostCard(
                     if (onFindTabs != null) IconButton(onClick = onFindTabs) {
                         Icon(Icons.Filled.Tab, contentDescription = stringResource(R.string.iterm_find))
                     }
-                    IconButton(onClick = onEdit) {
+                    // Editing is rare: where the computer can be controlled, it moves into that sheet.
+                    if (onControl != null) IconButton(onClick = onControl, modifier = Modifier.testTag(hostControlTag(row.host.id))) {
+                        Icon(Icons.Filled.SettingsRemote, contentDescription = stringResource(R.string.control_cd, row.host.label.ifBlank { row.host.hostname }))
+                    } else IconButton(onClick = onEdit) {
                         Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.host_edit_cd, row.host.label))
                     }
                 }

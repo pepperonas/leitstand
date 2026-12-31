@@ -201,6 +201,28 @@ class HostsViewModelTest {
         assertEquals(2, channels.size)
     }
 
+    @Test fun aComputerThatCanBeControlledIsRememberedUntilItsHelperCannot() {
+        val prefs = io.celox.leitstand.data.HostPrefs(ApplicationProvider.getApplicationContext())
+        val host = HostEntity(id = 7, label = "mac", hostname = "mac.local", username = "m", keyId = null)
+        fun model(caps: String?): HostsViewModel {
+            val cmd = FakeCommandChannel()
+            val registry = BridgeRegistry({ h, _ -> ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = cmd) }, scope) })
+            registry.ensure(host)
+            if (caps != null) { cmd.remote.write(("""{"op":"hello","version":1,"iterm":"3","caps":[$caps]}""" + "\n").toByteArray()); cmd.remote.flush() }
+            return HostsViewModel(repo, keys, sessions, {}, registry, hostPrefs = prefs)
+        }
+        val first = model(""""dirs","control"""")
+        idleUntil("button") { first.controllable.value == setOf(7L) }
+        // The next start, iTerm2 silent: no hello, the button is there all the same.
+        assertEquals(setOf(7L), model(null).controllable.value)
+        val old = model(""""dirs"""")
+        idleUntil("no button") { old.controllable.value.isEmpty() }
+        assertEquals(emptySet<Long>(), prefs.controllable())
+        prefs.setControllable(7, true)
+        prefs.forget(7)
+        assertEquals(emptySet<Long>(), prefs.controllable())
+    }
+
     @Test fun generatedKeysNeverRequireUnlock() {
         // Without BiometricPrompt an auth-bound key would be unusable (see CLAUDE.md „Offen“).
         val vm = KeysViewModel(repo, keys)

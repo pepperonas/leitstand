@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.33.0] - 2026-12-31
+
+- **Den Mac von der Hostkarte aus steuern:** Bildschirm aus- und einschalten, sperren, lauter, leiser und stumm. Ein neuer Knopf öffnet ein Blatt, das zeigt, wie es am Mac wirklich steht: gesperrt oder nicht, Bildschirm an oder aus, wie laut. Das geht auch von unterwegs, und auch, wenn iTerm2 gerade nicht antwortet.
+- Der Stift ist in dieses Blatt umgezogen („Rechner bearbeiten“). Rechner ohne die neuen Funktionen (Linux, Windows, ältere Hilfsdienste) behalten den Stift auf der Karte.
+- Entsperren geht vom Handy aus nicht, mit Absicht: macOS hat dafür keinen Befehl, und die App müsste das Passwort des Mac kennen. „Bildschirm an“ weckt den Mac bis zur Anmeldung.
+- Braucht den Hilfsdienst 0.17.0 auf dem Mac; die App bietet das Update an.
+
 ## [0.32.4] - 2026-12-31
 
 - **iTerm2 antwortet öfter, wenn der Mac viel zu tun hat.** Der Hilfsdienst verlangt ihm viel weniger ab: eine Anfrage je Tab statt fünf, Farben nur alle fünf Sekunden, den Bildschirm eines arbeitenden Agenten höchstens alle 1,5 Sekunden. Die Liste von acht Tabs zu lesen dauerte vorher 103 ms, jetzt 6 ms. Bei gesperrtem Bildschirm lässt macOS iTerm2 wenig Rechenzeit, und es kam mit unseren Fragen nicht mehr nach.

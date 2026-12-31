@@ -16,6 +16,7 @@ import io.celox.leitstand.ui.images.imageErrorText
 import io.celox.leitstand.agents.AgentCommands
 import io.celox.leitstand.agents.LaunchPrefs
 import io.celox.leitstand.iterm.BridgeRegistry
+import io.celox.leitstand.iterm.ComputerControl
 import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.UnavailableReason
 import io.celox.leitstand.iterm.BridgeState
@@ -363,6 +364,7 @@ class HostsViewModel(
         _telemetry.update { it - host.id }
         _expandedTelemetry.update { it - host.id }
         _hiddenDetails.update { it - host.id }
+        _controllable.update { it - host.id }
         bridgeRegistry?.close(host.id)
         viewModelScope.launch { repo.delete(host.id) }
     }
@@ -438,6 +440,35 @@ class HostsViewModel(
 
     fun onScreenHidden() {
         setScreenActive(false)
+    }
+
+    private val _controllable = MutableStateFlow(hostPrefs?.controllable() ?: emptySet())
+    /** Computers with a "Control" button: screen, lock and sound. */
+    val controllable: StateFlow<Set<Long>> = _controllable.asStateFlow()
+
+    /** What the helpers say they can; before the first word of a helper what it said last time counts. */
+    private suspend fun rememberControllable() {
+        bridgeCaps.collect { all ->
+            for ((id, caps) in all) {
+                val can = ItermBridge.CAP_CONTROL in caps
+                if (caps.isEmpty() || can == (id in _controllable.value)) continue
+                hostPrefs?.setControllable(id, can)
+                _controllable.update { if (can) it + id else it - id }
+            }
+        }
+    }
+
+    init { viewModelScope.launch { rememberControllable() } }
+
+    /** For the sheet of [host]: over the connection that is there, or one of its own while iTerm2 is silent. */
+    fun control(host: HostEntity) = ComputerControl({
+        withContext(Dispatchers.Main) {
+            bridge(host.id)?.activeConnection() ?: sessions.activeConnection(host.id) ?: getOrOpenTelemetryConnection(host)
+        }
+    })
+
+    fun controlClosed(host: HostEntity) {
+        if (host.id !in _expandedTelemetry.value) closeDedicatedConnection(host.id)
     }
 
     private var telemetryWatchJob: Job? = null

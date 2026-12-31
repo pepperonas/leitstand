@@ -4,6 +4,13 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.33.0] - 2026-12-31
+
+- **Control the Mac from the host card:** switch its screen off and on, lock it, change the volume and mute it. One new button opens a sheet that shows how the Mac really is: locked or not, screen on or off, how loud. It works away from home, too, and also while iTerm2 does not answer.
+- The pencil has moved into that sheet ("Edit computer"). Computers without the new functions (Linux, Windows, older helpers) keep the pencil on the card.
+- Unlocking is not possible from the phone, on purpose: macOS has no command for it, and the app would have to hold the Mac's password. "Screen on" wakes the Mac up to its login screen.
+- Needs the helper 0.17.0 on the Mac; the app offers the update.
+
 ## [0.32.4] - 2026-12-31
 
 - **iTerm2 answers more often while the Mac is busy.** The helper asks far less of it: one request per tab instead of five, colours only every five seconds, and the screen of a working agent at most every 1.5 seconds. Reading the list of eight tabs took 103 ms before and takes 6 ms now. With the screen locked macOS leaves iTerm2 little processor time, and it could not keep up with our questions.

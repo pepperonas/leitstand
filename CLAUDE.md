@@ -131,6 +131,12 @@ fetching of missing objects, every configured filter overridden by name. List fi
   Python API times out and the app shows no tabs. Bundle variables (`_variables`), do not poll what hardly changes, and
   never shorten the timeouts: connecting again is dearer than waiting. Pinned in `mac/tests/test_load.py`.
 
+## Screen, lock and sound (`control.py`, `iterm/ComputerControl.kt`)
+
+- Its own socket and SSH channel: iTerm2 is silent exactly when the Mac is locked and busy. Never route it through the bridge.
+- Locking works only from the daemon (graphical session), not from a process sshd started. No unlocking, on purpose.
+- Trying it on this Mac: reading and setting the current volume is harmless; do not lock or darken the user's Mac unasked.
+
 ## Linux (`linux.py`, `tmux_backend.py`, `procs.py`, `mac/install.sh`)
 
 - `serve` starts the daemon itself; there is no systemd unit on purpose (reasons in `docs/superpowers/specs/2026-12-29-linux-design.md`).
