@@ -70,6 +70,49 @@ class HostResourcesAndFabTest {
         db.close()
     }
 
+    /** The card's button, the sheet, a tap that reaches the computer, and the pencil that moved into the sheet. */
+    @Test
+    fun theCardsControlButtonReachesTheComputer() {
+        val keyId = runBlocking {
+            repo.saveKey(SshKeyEntity(name = "k", type = "ssh-ed25519", publicKey = "ssh-ed25519 AAAA k",
+                encryptedPrivateKey = byteArrayOf(1), iv = byteArrayOf(2), requiresUserAuth = false, createdAt = 1L))
+        }
+        val host = HostEntity(label = "studio-mac", hostname = "mac.local", username = "dev", keyId = keyId)
+        val id = runBlocking { repo.save(host) }
+        val bridge = FakeCommandChannel()
+        val side = FakeCommandChannel()
+        val opened = mutableListOf<String>()
+        val reg = BridgeRegistry({ h, _ ->
+            ItermBridge(h.id, { FakeConnection(FakeShellChannel(), commandFactory = { c -> opened += c; if ("--control" in c) side else bridge }) }, io)
+        })
+        fun FakeCommandChannel.say(line: String) { remote.write((line + "\n").toByteArray()); remote.flush() }
+        reg.ensure(host.copy(id = id))
+        bridge.say("""{"op":"hello","version":1,"iterm":"3.7.4","caps":["control"]}""")
+        bridge.say("""{"op":"tabs","tabs":[]}""")
+        val vm = HostsViewModel(repo = repo, keys = KeyFactory(FakeKeyVault()),
+            sessions = SessionManager(FakeSshClient(), scope, FakeBackendFactory()),
+            bridgeRegistry = reg, bridgeHostIds = MutableStateFlow(setOf(id)))
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) { HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {}, onOpenFiles = {}) }
+        }
+        fun shown(tag: String) = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        // (the main looper runs only while the rule is idling)
+        fun wait(what: () -> Boolean) = compose.waitUntil(5_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); what() }
+        compose.waitUntil(5_000) { shown(hostControlTag(id)) }
+        compose.onNodeWithContentDescription("Edit studio-mac").assertDoesNotExist()
+        compose.onNodeWithTag(hostControlTag(id)).performClick()
+        wait { opened.any { "--control" in it } }
+        side.say("""{"op":"control","done":0,"volume":40,"muted":false,"locked":false,"display":true}""")
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("40%")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(CONTROL_LOCK_TAG).performClick()
+        wait { "\"lock\"" in String(side.sent) }
+        compose.onNodeWithTag(CONTROL_EDIT_TAG).performClick()
+        wait { side.isClosed && !shown(CONTROL_EDIT_TAG) }
+        assertEquals(id, vm.editing.value?.id)
+        reg.closeAll()
+        listOf(bridge, side).forEach { runCatching { it.remote.close() } }
+    }
+
     @Test
     fun fabStartsAgentAndTopMenuOpensAddHostAndTelemetryExpands() {
         val keyId = runBlocking {
