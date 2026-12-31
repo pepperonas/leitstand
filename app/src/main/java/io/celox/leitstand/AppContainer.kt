@@ -315,6 +315,7 @@ class AppContainer(context: Context) {
 
     /** Per host: non-secret terminal preferences such as resuming tmux on connect. */
     val hostPrefs: HostPrefs by lazy { HostPrefs(appContext) }
+    val macPasswords: io.celox.leitstand.keys.MacPasswords by lazy { io.celox.leitstand.keys.AndroidMacPasswords(appContext) }
 
     /** The update switch and what the last check found. */
     val updateStore: UpdateCheckStore by lazy { UpdateCheckStore(appContext) }

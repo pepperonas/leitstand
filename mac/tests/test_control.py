@@ -20,6 +20,7 @@ class FakeMac:
         self.volume, self.muted, self.locked, self.display = 40, False, False, True
         self.done, self.fail, self.lag = [], False, 0
         self._screen = (False, True)
+        self.can, self.answer = None, "ok"
 
     async def sound(self):
         return self.volume, self.muted
@@ -44,6 +45,20 @@ class FakeMac:
 
     async def set_display(self, on):
         self.done.append(("display", on)); self.display = on
+
+    async def can_unlock(self):
+        if self.can is None:
+            raise OSError("no such program")
+        return self.can
+
+    async def allow_unlock(self):
+        self.done.append(("setup",)); await asyncio.sleep(0.05); return True
+
+    async def unlock(self, text):
+        self.done.append(("unlock", text))
+        if self.answer == "ok":
+            self.locked = False
+        return self.answer
 
     async def lock(self):
         self.done.append(("lock",)); self.locked, self.display = True, False
@@ -114,7 +129,7 @@ def test_what_fails_says_so_and_the_next_command_still_works():
     run(t())
 
 
-@pytest.mark.parametrize("bad", ["nonsense", "[]", '{"op":"unlock","n":1}', '{"op":"volume","level":101,"n":1}',
+@pytest.mark.parametrize("bad", ["nonsense", "[]", '{"op":"unlock","n":1}', '{"op":"unlock","n":1,"text":""}', '{"op":"unlock","n":1,"text":"a\\nb"}', '{"op":"unlock","n":1,"text":7}', '{"op":"volume","level":101,"n":1}',
                                  '{"op":"volume","level":true,"n":1}', '{"op":"volume","level":"5\\" & x","n":1}',
                                  '{"op":"mute","on":1,"n":1}', '{"op":"lock"}', '{"op":"lock","n":-1}'])
 def test_bad_requests_do_nothing(bad):
@@ -195,3 +210,50 @@ def test_only_ssh_may_use_it_and_the_app_is_told_that_it_exists():
         await stop(d, task)
     with tempfile.TemporaryDirectory(dir="/tmp") as folder:
         run(t(Path(folder) / "i.sock"))
+
+
+def test_unlocking_and_what_the_app_is_told():
+    async def t():
+        mac = FakeMac()
+        mac.locked, mac.can = True, True
+        out = await talk(mac, {"op": "unlock", "text": "pä ss", "n": 1})
+        assert mac.done == [("unlock", "pä ss")]
+        assert out[-1]["done"] == 1 and out[-1]["locked"] is False and out[-1]["unlock"] is True
+        assert not [m for m in out if m["op"] == "error"]
+        assert "pä" not in json.dumps(out, ensure_ascii=False)
+        for answer, code in (("still_locked", "unlock_refused"), ("no_permission", "unlock_permission"), ("failed", "failed")):
+            mac = FakeMac()
+            mac.locked, mac.can, mac.answer = True, True, answer
+            out = await talk(mac, {"op": "unlock", "text": "x", "n": 1})
+            assert {"op": "error", "code": code, "n": 1} in out
+            assert len(mac.done) == 1       # never tried again by itself
+            assert out[-1]["locked"] is True and out[-1]["unlock"] is (answer != "no_permission")
+    run(t())
+
+
+def test_the_permission_is_asked_for_while_the_sheet_goes_on():
+    async def t():
+        mac = FakeMac()
+        mac.can = False
+        out = await talk(mac, {"op": "unlock_setup", "n": 1}, {"op": "volume", "level": 9, "n": 2}, wait=0.3)
+        assert sorted(mac.done) == [("setup",), ("volume", 9)]
+        assert next(m for m in out if m.get("volume") == 9)["unlock"] is False
+        assert out[-1]["unlock"] is True
+    run(t())
+
+
+def test_the_permission_is_looked_up_once_and_forgotten_when_it_is_gone(monkeypatch):
+    async def t():
+        monkeypatch.setattr(MacDriver, "_allowed", False)
+        asked, answers = [], ["no_permission", "ok", "no_permission", "ok"]
+
+        async def ask(what, text=None):
+            asked.append(what); return answers.pop(0)
+        assert await MacDriver(ask=ask).can_unlock() is False
+        assert await MacDriver(ask=ask).can_unlock() is True
+        assert await MacDriver(ask=ask).can_unlock() is True
+        assert asked == ["check", "check"]
+        assert await MacDriver(ask=ask).unlock("x") == "no_permission"
+        assert await MacDriver(ask=ask).can_unlock() is True
+        assert asked == ["check", "check", "unlock", "check"]
+    run(t())

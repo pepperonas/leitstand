@@ -375,7 +375,14 @@ same rule who may connect). It does not need iTerm2. The daemon offers it with t
   `done` is the last request that was carried out; `volume` and `muted` are null for an output with its own volume.
   `{"op":"error","code":"failed","n":4}` when macOS refused.
 
-There is no request to unlock.
+- `{"op":"unlock","text":"…","n":5}` types that password at the lock screen, once. Errors: `unlock_refused` (still locked),
+  `unlock_permission` (not allowed yet), `failed`. `{"op":"unlock_setup","n":6}` shows macOS's question for the permission.
+  States carry `"unlock":true|false` once it is known whether it is allowed.
+
+The typing is done by `~/.local/share/leitstand/Leitstand Unlock.app` (source: `unlock/main.swift`), so that the accessibility
+permission goes to it alone and not to Python. It gets the password over a socket in a private folder, never as an argument,
+and looks before every key that the screen is still locked. Nothing keeps, logs or repeats the password. Take the permission
+back under Privacy & Security → Accessibility; `install.sh --uninstall` removes the program.
 
 ## Pasted pictures
 

@@ -1,5 +1,8 @@
 # Screen, lock and sound of the Mac from the app
 
+> **Changed the same day (0.35.0):** unlocking was asked for, tried on a real Mac and built after all. The user chooses between
+> entering the password each time and keeping it encrypted on the phone. How: CLAUDE.md and mac/README.md.
+
 Asked for and approved on 2026-12-31.
 
 **Goal:** switch the screen off and on, lock the Mac, change the volume and mute it, from the host card.

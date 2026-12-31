@@ -3,6 +3,7 @@ package io.celox.leitstand.iterm
 import io.celox.leitstand.ssh.CommandChannel
 import io.celox.leitstand.ssh.Connection
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -11,22 +12,35 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the computer reports. [volume]/[muted] are null when its sound output keeps the volume to itself. */
-data class ComputerState(val volume: Int?, val muted: Boolean?, val locked: Boolean, val display: Boolean)
+data class ComputerState(val volume: Int?, val muted: Boolean?, val locked: Boolean, val display: Boolean,
+    /** May the app unlock it? null: the computer cannot, or has not said yet. */
+    val unlock: Boolean? = null)
 
 sealed interface ComputerCommand {
     data class Volume(val level: Int) : ComputerCommand
     data class Mute(val on: Boolean) : ComputerCommand
     data class Display(val on: Boolean) : ComputerCommand
     data object Lock : ComputerCommand
+
+    /** Not a data class: [text] is the computer's password and must not show in any text of this. */
+    class Unlock(val text: String) : ComputerCommand
+
+    /** Shows the question for the permission on the computer's own screen. */
+    data object UnlockSetup : ComputerCommand
 }
+
+/** [Refused]: typed, but still locked. [NotAllowed]: the permission on the computer is missing. [Lost]: no answer. */
+enum class UnlockResult { Done, Refused, NotAllowed, Failed, Lost }
 
 /** [state] is null until the computer has answered. [failed]: the last command did not work. */
 data class ComputerUi(val state: ComputerState? = null, val offline: Boolean = false, val failed: Boolean = false)
@@ -48,16 +62,41 @@ class ComputerControl(
     private var number = 0
     private val pending = LinkedHashMap<Int, ComputerCommand>()
     private var outgoing: Channel<String>? = null
+    private var unlocking: Pair<Int, CompletableDeferred<UnlockResult>>? = null
 
     fun send(command: ComputerCommand) {
+        put(command, null)
+    }
+
+    private fun put(command: ComputerCommand, answer: CompletableDeferred<UnlockResult>?): Boolean {
         synchronized(lock) {
-            val out = outgoing ?: return
-            if (reported == null) return
+            val out = outgoing ?: return false
+            if (reported == null) return false
             val n = ++number
-            if (out.trySend(encode(command, n)).isFailure) return
+            if (answer != null) unlocking = n to answer
+            if (out.trySend(encode(command, n)).isFailure) return false
             pending[n] = command
         }
         show { it.copy(failed = false) }
+        return true
+    }
+
+    /**
+     * Types [text] at the lock screen, once: nothing here tries it again. Waits for the computer first, because the
+     * phone's own unlock prompt may have cost us the connection.
+     */
+    suspend fun unlock(text: String): UnlockResult {
+        val state = withTimeoutOrNull(CONNECT_WAIT_MS) { ui.first { it.state != null }.state } ?: return UnlockResult.Lost
+        if (!state.locked) return UnlockResult.Done
+        val answer = CompletableDeferred<UnlockResult>()
+        if (!put(ComputerCommand.Unlock(text), answer)) return UnlockResult.Lost
+        return withTimeoutOrNull(UNLOCK_WAIT_MS) { answer.await() } ?: UnlockResult.Lost
+    }
+
+    /** Under [lock]. The answer to the unlock request [n] (null: whichever is open). */
+    private fun answer(n: Int?, result: UnlockResult) {
+        val (number, waiting) = unlocking ?: return
+        if (n == null || n == number) { unlocking = null; waiting.complete(result) }
     }
 
     suspend fun run() {
@@ -72,7 +111,7 @@ class ComputerControl(
             if (ch != null) try {
                 use(ch)
             } finally {
-                synchronized(lock) { outgoing = null; pending.clear(); reported = null }
+                synchronized(lock) { outgoing = null; pending.clear(); reported = null; answer(null, UnlockResult.Lost) }
                 withContext(NonCancellable + Dispatchers.IO) { runCatching { ch.close() } }
             }
             _ui.update { it.copy(state = null, offline = true) }
@@ -117,14 +156,26 @@ class ComputerControl(
                         volume = (o.opt("volume") as? Int)?.takeIf { it in 0..100 },
                         muted = o.opt("muted") as? Boolean,
                         locked = o.optBoolean("locked"), display = o.optBoolean("display", true),
+                        unlock = o.opt("unlock") as? Boolean,
                     )
+                    unlocking?.first?.let { if (it <= o.optInt("done")) answer(it, UnlockResult.Done) }
                     pending.keys.removeAll { it <= o.optInt("done") }
                 }
                 show { it.copy(offline = false) }
             }
-            "error" -> if (o.optString("code") == "failed") {
-                synchronized(lock) { pending.remove(o.optInt("n")) }
-                show { it.copy(failed = true) }
+            "error" -> {
+                val result = when (o.optString("code")) {
+                    "failed" -> UnlockResult.Failed
+                    "unlock_refused" -> UnlockResult.Refused
+                    "unlock_permission" -> UnlockResult.NotAllowed
+                    else -> return
+                }
+                val n = o.optInt("n")
+                val other = synchronized(lock) {
+                    pending.remove(n)
+                    (unlocking?.first != n).also { answer(n, result) }
+                }
+                show { it.copy(failed = other) }    // unlock() says itself what became of it
             }
         }
     }
@@ -137,6 +188,8 @@ class ComputerControl(
     companion object {
         const val COMMAND = "\"\$HOME/.local/bin/leitstand-iterm\" serve --control"
         const val RETRY_MS = 3_000L
+        const val CONNECT_WAIT_MS = 20_000L
+        const val UNLOCK_WAIT_MS = 70_000L     // longer than the helper waits for its program
 
         private suspend fun currentCoroutineIsActive() = kotlin.coroutines.coroutineContext.isActive
 
@@ -146,6 +199,8 @@ class ComputerControl(
                 is ComputerCommand.Mute -> put("op", "mute").put("on", c.on)
                 is ComputerCommand.Display -> put("op", "display").put("on", c.on)
                 ComputerCommand.Lock -> put("op", "lock")
+                is ComputerCommand.Unlock -> put("op", "unlock").put("text", c.text)
+                ComputerCommand.UnlockSetup -> put("op", "unlock_setup")
             }
         }.toString()
 
@@ -155,6 +210,7 @@ class ComputerControl(
             is ComputerCommand.Mute -> s.copy(muted = c.on)
             is ComputerCommand.Display -> s.copy(display = c.on)
             ComputerCommand.Lock -> s.copy(locked = true, display = false)
+            is ComputerCommand.Unlock, ComputerCommand.UnlockSetup -> s     // only what it reports counts
         }
     }
 }

@@ -57,6 +57,7 @@ remove_state() {
     rm -f "$DATA/iterm.sock" "$DATA/control.sock" "$DATA/tmux.sock" "$DATA/tmux.lock" "$DATA/tmux.version" "$DATA/daemon.log" \
         "$DATA/keep.json" "$DATA/recall.json" "$DATA/recall.before.json" "$DATA/keep-tmux.json" "$DATA/recall-tmux.json" \
         "$DATA/recall-tmux.before.json" "$DATA/usage-history.json" "$DATA/claude-last.json"
+    rm -rf "$DATA/Leitstand Unlock.app"
     rmdir "$DATA" 2>/dev/null || true
 }
 

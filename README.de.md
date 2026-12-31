@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.34.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1214-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-28.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-18.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.35.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1231-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-29.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-19.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -112,7 +112,10 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   zehn CPU-intensive Prozessgruppen. Empfang und Versand erscheinen nach zwei Messungen je
   Netzwerkschnittstelle. VPN und physische Verbindung können denselben Verkehr enthalten.
 - **Den Mac steuern.** Ein Knopf auf der Hostkarte öffnet ein Blatt: Bildschirm aus- und einschalten, sperren, lauter,
-  leiser, stumm, mit dem echten Zustand im Blick. Das geht auch, wenn iTerm2 nicht antwortet. Entsperren fehlt mit Absicht.
+  leiser, stumm, mit dem echten Zustand im Blick. Das geht auch, wenn iTerm2 nicht antwortet. Auch
+  entsperren kannst du ihn: das Passwort jedes Mal eingeben oder verschlüsselt auf dem Handy speichern, geschützt durch
+  Fingerabdruck oder Displaysperre. Einmal am Mac erlauben („Entsperren einrichten“ im Blatt, dann „Leitstand Unlock“ unter
+  Bedienungshilfen).
 - **Hilfsdienst-Updates aus der App.** Das Bearbeiten-Blatt zeigt die Version des Hilfsdienstes;
   ist er älter als die App, bietet die Host-Karte „Aktualisieren“ an. Das installiert den
   Hilfsdienst aus dem Release der App (geprüft gegen dessen SHA-256-Summen) und verbindet neu.

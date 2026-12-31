@@ -134,7 +134,11 @@ fetching of missing objects, every configured filter overridden by name. List fi
 ## Screen, lock and sound (`control.py`, `iterm/ComputerControl.kt`)
 
 - Its own socket and SSH channel: iTerm2 is silent exactly when the Mac is locked and busy. Never route it through the bridge.
-- Locking works only from the daemon (graphical session), not from a process sshd started. No unlocking, on purpose.
+- Locking works only from the daemon (graphical session), not from a process sshd started.
+- Unlocking (`unlock.py`, `mac/unlock/`): a small signed program of its own types the password, so the accessibility permission
+  does not go to Python. It is started through `open` (then macOS asks for its permission, not the helper's). Rebuild
+  `unlock.zip` only when `main.swift` must change: every new build loses the permission on every Mac. Nothing retries a password by
+  itself, nothing logs it, and it is never an argument. On the phone: `keys/MacPasswords.kt`, tied to host, user and address.
 - Trying it on this Mac: reading and setting the current volume is harmless; do not lock or darken the user's Mac unasked.
 
 ## Linux (`linux.py`, `tmux_backend.py`, `procs.py`, `mac/install.sh`)

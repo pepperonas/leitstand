@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leitstand-iterm"
-version = "0.17.0"
+version = "0.18.0"
 description = "Expose live iTerm2 or tmux tabs as JSON lines on stdin/stdout for the Leitstand app"
 requires-python = ">=3.9"
 # Tested with 2.33; iterm_api relies on how Connection.async_create authenticates.
@@ -19,6 +19,9 @@ leitstand-iterm = "leitstand_iterm.__main__:main"
 
 [tool.setuptools]
 packages = ["leitstand_iterm"]
+
+[tool.setuptools.package-data]
+leitstand_iterm = ["unlock.zip"]    # types the password at the lock screen; built by unlock/build.sh
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

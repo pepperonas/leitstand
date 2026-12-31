@@ -106,6 +106,8 @@ class HostsViewModel(
     private val cachedUsage: StateFlow<Map<Long, List<io.celox.leitstand.iterm.ProviderUsage>>> = MutableStateFlow(emptyMap()),
     /** Clears unsent prompt drafts when a tab is closed from the host list. */
     private val clearTabDraft: (Long, String) -> Unit = { _, _ -> },
+    /** Passwords kept for unlocking a Mac, if the user chose that. */
+    val macPasswords: io.celox.leitstand.keys.MacPasswords? = null,
 ) : ViewModel() {
 
     private val connectingHostId = MutableStateFlow<Long?>(null)
@@ -360,6 +362,7 @@ class HostsViewModel(
         forgetBridgeHost(host.id)
         launchPrefs?.forget(host.id)
         hostPrefs?.forget(host.id)
+        macPasswords?.forget(host.id)
         stopTelemetry(host.id)
         _telemetry.update { it - host.id }
         _expandedTelemetry.update { it - host.id }
@@ -750,6 +753,7 @@ class HostsViewModel(
                     c.sshClient,
                     c.usageCache.byHost,
                     c.promptDrafts::clear,
+                    c.macPasswords,
                 )
             }
         }

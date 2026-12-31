@@ -781,4 +781,26 @@
     <string name="control_lock">Sperren</string>
     <string name="control_unlock_hint">Entsperren geht nur am Mac selbst.</string>
     <string name="control_edit">Rechner bearbeiten</string>
+    <string name="unlock_title">%1$s entsperren</string>
+    <string name="unlock_password">Passwort des Rechners</string>
+    <string name="unlock_do">Entsperren</string>
+    <string name="unlock_busy">Entsperre …</string>
+    <string name="unlock_ask">Jedes Mal eingeben</string>
+    <string name="unlock_ask_hint">Nichts wird gespeichert.</string>
+    <string name="unlock_keep">Auf diesem Handy speichern</string>
+    <string name="unlock_keep_hint">Verschlüsselt. Vor jedem Entsperren fragt das Handy nach Fingerabdruck oder Displaysperre.</string>
+    <string name="unlock_keep_impossible">Dafür braucht das Handy eine Displaysperre oder einen Fingerabdruck.</string>
+    <string name="unlock_forget">Gespeichertes Passwort löschen</string>
+    <string name="unlock_save_title">Passwort speichern</string>
+    <string name="unlock_use_title">Rechner entsperren</string>
+    <string name="unlock_refused">Der Rechner ist noch gesperrt. Stimmt das Passwort?</string>
+    <string name="unlock_not_allowed">Am Rechner fehlt die Freigabe dafür.</string>
+    <string name="unlock_lost">Keine Antwort vom Rechner. Es wird nichts von selbst wiederholt.</string>
+    <string name="unlock_gone">Das gespeicherte Passwort lässt sich nicht mehr öffnen. Bitte neu eingeben.</string>
+    <string name="unlock_not_opened">Das gespeicherte Passwort ließ sich nicht öffnen.</string>
+    <string name="unlock_not_saved">Entsperrt, aber das Passwort wurde nicht gespeichert.</string>
+    <string name="unlock_setup">Entsperren einrichten</string>
+    <string name="unlock_setup_hint">Damit du den Rechner von hier entsperren kannst, musst du es dort einmal erlauben.</string>
+    <string name="unlock_setup_asked">Schalte am Rechner unter „Datenschutz &amp; Sicherheit“ → „Bedienungshilfen“ den Eintrag „Leitstand Unlock“ ein.</string>
+    <string name="unlock_setup_locked">Entsperren ist noch nicht eingerichtet. Das geht, sobald der Rechner entsperrt ist.</string>
 </resources>

@@ -795,4 +795,26 @@
     <string name="control_lock">Lock</string>
     <string name="control_unlock_hint">Unlocking is only possible at the Mac itself.</string>
     <string name="control_edit">Edit computer</string>
+    <string name="unlock_title">Unlock %1$s</string>
+    <string name="unlock_password">Password of the computer</string>
+    <string name="unlock_do">Unlock</string>
+    <string name="unlock_busy">Unlocking…</string>
+    <string name="unlock_ask">Enter it each time</string>
+    <string name="unlock_ask_hint">Nothing is saved.</string>
+    <string name="unlock_keep">Save on this phone</string>
+    <string name="unlock_keep_hint">Encrypted. Before every unlock the phone asks for your fingerprint or screen lock.</string>
+    <string name="unlock_keep_impossible">The phone needs a screen lock or a fingerprint for this.</string>
+    <string name="unlock_forget">Delete saved password</string>
+    <string name="unlock_save_title">Save password</string>
+    <string name="unlock_use_title">Unlock computer</string>
+    <string name="unlock_refused">The computer is still locked. Is the password right?</string>
+    <string name="unlock_not_allowed">The computer does not allow this yet.</string>
+    <string name="unlock_lost">No answer from the computer. Nothing is repeated by itself.</string>
+    <string name="unlock_gone">The saved password can no longer be opened. Please enter it again.</string>
+    <string name="unlock_not_opened">The saved password could not be opened.</string>
+    <string name="unlock_not_saved">Unlocked, but the password was not saved.</string>
+    <string name="unlock_setup">Set up unlocking</string>
+    <string name="unlock_setup_hint">To unlock the computer from here, allow it there once.</string>
+    <string name="unlock_setup_asked">On the computer, switch on “Leitstand Unlock” under “Privacy &amp; Security” → “Accessibility”.</string>
+    <string name="unlock_setup_locked">Unlocking is not set up yet. That works once the computer is unlocked.</string>
 </resources>

@@ -6,6 +6,7 @@ import io.celox.leitstand.session.FakeShellChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -104,6 +105,58 @@ class ComputerControlTest {
         assertEquals("", sent())
         runBlocking { withTimeout(5_000) { job.cancelAndJoin() } }
         assertTrue(channels.last().isClosed)
+    }
+
+    private fun unlock(text: String = "ge\"heim") = scope.async { control.unlock(text) }
+    private fun <T> kotlinx.coroutines.Deferred<T>.get(): T = runBlocking { withTimeout(5_000) { await() } }
+
+    @Test fun unlockingIsAnsweredByWhatTheComputerSays() {
+        scope.launch { control.run() }
+        val early = unlock()                        // before the computer has said anything: it waits
+        until { channels.size == 1 }
+        state(0, locked = true)
+        until { "unlock" in sent() }
+        assertEquals("ge\"heim", org.json.JSONObject(sent().lines()[0]).getString("text"))
+        assertTrue(control.ui.value.state!!.locked)  // not shown as open before it is
+        say("""{"op":"error","code":"unlock_refused","n":1}""")
+        assertEquals(UnlockResult.Refused, early.get())
+        state(1, locked = true)
+        assertTrue(!control.ui.value.failed)
+        val second = unlock()
+        until { sent().lines().size == 3 }
+        say("""{"op":"error","code":"unlock_permission","n":2}""")
+        assertEquals(UnlockResult.NotAllowed, second.get())
+        val third = unlock()
+        until { sent().lines().size == 4 }
+        state(3, locked = false)
+        assertEquals(UnlockResult.Done, third.get())
+        assertEquals(UnlockResult.Done, unlock().get())     // open already: nothing is typed
+        assertEquals(4, sent().lines().size)
+    }
+
+    @Test fun aLostConnectionEndsUnlockingAndNothingIsRepeated() {
+        scope.launch { control.run() }
+        until { channels.size == 1 }
+        state(0, locked = true)
+        ui { it.state != null }
+        val answer = unlock()
+        until { "unlock" in sent() }
+        channels.last().remote.close()
+        assertEquals(UnlockResult.Lost, answer.get())
+        until { channels.size == 2 }
+        state(0, locked = true)
+        ui { it.state != null }
+        delay20()
+        assertEquals("", sent())
+    }
+
+    @Test fun whetherItMayUnlockIsRead() {
+        scope.launch { control.run() }
+        until { channels.size == 1 }
+        state(0)
+        assertNull(ui { it.state != null }.state!!.unlock)
+        say("""{"op":"control","done":0,"volume":1,"muted":false,"locked":true,"display":true,"unlock":true}""")
+        ui { it.state?.unlock == true }
     }
 
     @Test fun louderUnmutesAndLockingDarkensTheScreen() {

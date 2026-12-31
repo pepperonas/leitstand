@@ -1,8 +1,8 @@
 """Screen, lock and sound of the Mac, for the app (``leitstand-iterm serve --control``).
 
 On a socket of its own: iTerm2 is silent exactly when the Mac is locked and busy, and this must work then. The daemon
-does it, not the process sshd starts: locking needs the user's graphical session. Unlocking is left out on purpose
-(docs/superpowers/specs/2026-12-31-computer-control-design.md).
+does it, not the process sshd starts: locking needs the user's graphical session. Unlocking types the password the app
+sends (unlock.py); it is kept nowhere here, and nothing tries it a second time: macOS slows down after wrong ones.
 
 Requests carry a number ``n``; every state names the last one done, so the app knows when what it shows is real.
 """
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from . import protocol
+from . import protocol, unlock
 
 CHECK_EVERY = 2.0       # seconds between two looks while the app shows the sheet
 SETTLE = 4.0            # a screen takes a moment to go off or to lock
@@ -81,8 +81,26 @@ def _screen() -> tuple[bool, bool]:
 
 
 class MacDriver:
-    def __init__(self, run: Callable[[list[str]], Awaitable[str]] = _run) -> None:
-        self._run = run
+    _allowed = False    # for the life of the daemon: asking means starting a program
+
+    def __init__(self, run: Callable[[list[str]], Awaitable[str]] = _run,
+                 ask: Callable[..., Awaitable[str]] = unlock.ask) -> None:
+        self._run, self._ask = run, ask
+
+    async def _unlocker(self, what: str, text: str | None = None) -> str:
+        result = await self._ask(what, text)
+        if result in ("ok", "no_permission"):
+            MacDriver._allowed = result == "ok"
+        return result
+
+    async def can_unlock(self) -> bool:
+        return MacDriver._allowed or await self._unlocker("check") == "ok"
+
+    async def allow_unlock(self) -> bool:
+        return await self._unlocker("setup") == "ok"
+
+    async def unlock(self, text: str) -> str:
+        return await self._unlocker("unlock", text)
 
     async def _osa(self, *lines: str) -> str:
         return await self._run(["/usr/bin/osascript", *(x for line in lines for x in ("-e", line))])
@@ -118,7 +136,10 @@ def _parse(raw: bytes) -> tuple[int, str, Any]:
         return req["n"], op, level
     if op in ("mute", "display") and type(on) is bool:
         return req["n"], op, on
-    if op == "lock":
+    text = req.get("text")
+    if op == "unlock" and type(text) is str and 0 < len(text) <= 256 and text.isprintable():
+        return req["n"], op, text
+    if op in ("lock", "unlock_setup"):
         return req["n"], op, None
     raise ValueError
 
@@ -131,10 +152,13 @@ class Control:
         self._every, self._settle, self._look = every, settle, look
         self._done = 0
         self._sent: dict | None = None
+        self._can: bool | None = None       # may we unlock? None: not known (yet)
+        self._asking: asyncio.Future | None = None
         self._busy = asyncio.Lock()     # a look must not fall between a command and its effect
 
     async def run(self, reader: asyncio.StreamReader, send: Callable[[dict], None]) -> None:
         looking = asyncio.ensure_future(self._watch(send))
+        self._asking = asyncio.ensure_future(self._ask(self._mac.can_unlock, send))
         try:
             while True:
                 try:
@@ -147,12 +171,21 @@ class Control:
                     await self._handle(raw, send)
         finally:
             looking.cancel()
+            self._asking.cancel()
 
     async def _watch(self, send: Callable[[dict], None]) -> None:
         while True:
             async with self._busy:
                 await self._report(send)
             await asyncio.sleep(self._every)
+
+    async def _ask(self, question: Callable[[], Awaitable[bool]], send: Callable[[dict], None]) -> None:
+        try:
+            self._can = await question()
+        except (OSError, ValueError, asyncio.TimeoutError):
+            return      # not known; the app then does not offer it
+        async with self._busy:
+            await self._report(send)
 
     async def _report(self, send: Callable[[dict], None]) -> None:
         try:
@@ -161,6 +194,8 @@ class Control:
             volume, muted = None, None
         locked, display = self._mac.screen()
         state = {"op": "control", "done": self._done, "volume": volume, "muted": muted, "locked": locked, "display": display}
+        if self._can is not None:
+            state["unlock"] = self._can
         if state != self._sent:
             self._sent = state
             send(state)
@@ -180,6 +215,18 @@ class Control:
                 elif op == "display":
                     await self._mac.set_display(value)
                     await self._until(lambda: self._mac.screen()[1] == value)
+                elif op == "unlock":
+                    result = await self._mac.unlock(value)
+                    if result == "no_permission":
+                        self._can = False
+                    if result not in ("ok", "not_locked"):
+                        send({"op": "error", "code": {"no_permission": "unlock_permission", "still_locked": "unlock_refused"}
+                              .get(result, "failed"), "n": n})
+                elif op == "unlock_setup":
+                    # Somebody has to walk to the Mac for this: the sheet goes on meanwhile.
+                    if self._asking is not None:
+                        self._asking.cancel()
+                    self._asking = asyncio.ensure_future(self._ask(self._mac.allow_unlock, send))
                 else:
                     await self._mac.lock()
                     await self._until(lambda: self._mac.screen()[0])
