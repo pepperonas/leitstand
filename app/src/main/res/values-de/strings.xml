@@ -107,6 +107,7 @@
     <string name="iterm_no_tabs_tmux">In tmux läuft noch nichts. Starte hier einen Agenten, oder gib am Rechner tmux ein und starte ihn dort. Agenten in gewöhnlichen Terminalfenstern lassen sich nicht anzeigen.</string>
     <string name="iterm_not_installed">Der Leitstand-Hilfsdienst ist auf diesem Rechner nicht installiert. Dort ausführen: %1$s</string>
     <string name="iterm_windows_not_set_up">Dieser Windows-Rechner ist noch nicht für Leitstand eingerichtet. Kopiere die öffentliche Zeile deines Schlüssels (Einstellungen → Schlüssel verwalten) und führe dort in der PowerShell, als Administrator gestartet, aus: %1$s</string>
+    <string name="iterm_busy">iTerm2 antwortet gerade nicht, vermutlich ist der Mac stark ausgelastet. Deine Sitzungen laufen weiter. Die App versucht es von selbst wieder.</string>
     <string name="iterm_not_running">iTerm2 läuft nicht oder ist nicht erreichbar. iTerm2 muss mit eingeschalteter Python-API laufen, und auf dem Mac muss der Leitstand-Hilfsdienst laufen. Dort einrichten bzw. neu starten: %1$s</string>
     <string name="iterm_not_running_reason">iTerm2 läuft nicht oder ist nicht erreichbar. iTerm2 muss mit eingeschalteter Python-API laufen, und auf dem Mac muss der Leitstand-Hilfsdienst laufen. Dort einrichten bzw. neu starten: %1$s\nMeldung des Mac: %2$s</string>
     <string name="iterm_unreachable">Rechner nicht erreichbar. Ist er wach und im Netz?</string>

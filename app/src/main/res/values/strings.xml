@@ -120,6 +120,7 @@
     <string name="iterm_no_tabs_tmux">Nothing runs in tmux yet. Start an agent here, or type tmux on the computer and start it there. Agents in ordinary terminal windows cannot be shown.</string>
     <string name="iterm_not_installed">The Leitstand helper is not installed on this computer. Run it there: %1$s</string>
     <string name="iterm_windows_not_set_up">This is a Windows computer that is not set up for Leitstand yet. Copy the public line of your key (Settings → Manage keys), then run this there in PowerShell, started as administrator: %1$s</string>
+    <string name="iterm_busy">iTerm2 is not answering right now, probably because the Mac is very busy. Your sessions keep running. The app tries again by itself.</string>
     <string name="iterm_not_running">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s</string>
     <string name="iterm_not_running_reason">iTerm2 cannot be reached. iTerm2 must be running with its Python API switched on, and the Leitstand helper daemon must be running on the Mac. Install or restart it there: %1$s\nThe Mac says: %2$s</string>
     <string name="iterm_unreachable">Computer not reachable. Is it awake and on the network?</string>

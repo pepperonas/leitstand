@@ -124,6 +124,13 @@ fetching of missing objects, every configured filter overridden by name. List fi
 - Try changes against the real tabs read-only (`Recaller(None)` with `ItermBackend.connect`), more than once:
   what an agent holds open differs between working and idling.
 
+## What the helper asks of iTerm2
+
+- iTerm2 turns every API answer into text for its script console (`GPBTextFormatForMessage`), so requests cost its main
+  thread time: about 7 ms per screen. Behind a locked screen macOS gives it priority 4 and it falls behind; then the
+  Python API times out and the app shows no tabs. Bundle variables (`_variables`), do not poll what hardly changes, and
+  never shorten the timeouts: connecting again is dearer than waiting. Pinned in `mac/tests/test_load.py`.
+
 ## Linux (`linux.py`, `tmux_backend.py`, `procs.py`, `mac/install.sh`)
 
 - `serve` starts the daemon itself; there is no systemd unit on purpose (reasons in `docs/superpowers/specs/2026-12-29-linux-design.md`).

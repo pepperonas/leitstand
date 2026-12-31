@@ -25,6 +25,7 @@ import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.iterm.ItermTab
 import io.celox.leitstand.iterm.Status
 import io.celox.leitstand.iterm.Tool
+import io.celox.leitstand.iterm.ItermBridge
 import io.celox.leitstand.iterm.UnavailableReason
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
@@ -203,6 +204,32 @@ class ItermTabsSectionTest {
                 host = "mac", onOpenTab = {}, onRetry = {})
         }
         compose.onNodeWithText("daemon not running", substring = true).assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "de")
+    fun aTerminalThatDoesNotAnswerIsNoCaseForTheInstaller() {
+        compose.setContent {
+            ItermTabsSection(BridgeState.Unavailable(UnavailableReason.ItermNotRunning,
+                message = "cannot reach the iTerm2 Python API: TimeoutError: "), host = "mac", onOpenTab = {}, onRetry = {})
+        }
+        compose.onNodeWithText("iTerm2 antwortet gerade nicht", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Deine Sitzungen laufen weiter", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Erneut versuchen").assertIsDisplayed()
+        compose.onNodeWithText("curl", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag(ITERM_COPY_INSTALL_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun onlySilenceCountsAsBusy() {
+        fun busy(m: String?, r: UnavailableReason = UnavailableReason.ItermNotRunning) = BridgeState.Unavailable(r, message = m).busy
+        assertTrue(busy("iTerm2 RPC timed out"))
+        assertTrue(busy(ItermBridge.NO_LIST_IN_TIME))
+        assertTrue(!busy(null))
+        assertTrue(!busy("daemon not running"))
+        assertTrue(!busy("cannot reach the iTerm2 Python API: ConnectionRefusedError: [Errno 61] Connection refused"))
+        // may be a permission that waits to be allowed on the Mac: the full text says more
+        assertTrue(!busy("authentication with iTerm2 timed out (no GUI session, or an Automation permission is waiting to be allowed)"))
+        assertTrue(!busy("iTerm2 RPC timed out", UnavailableReason.Failed))
     }
 
     @Test

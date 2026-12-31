@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.32.4] - 2026-12-31
+
+- **iTerm2 antwortet öfter, wenn der Mac viel zu tun hat.** Der Hilfsdienst verlangt ihm viel weniger ab: eine Anfrage je Tab statt fünf, Farben nur alle fünf Sekunden, den Bildschirm eines arbeitenden Agenten höchstens alle 1,5 Sekunden. Die Liste von acht Tabs zu lesen dauerte vorher 103 ms, jetzt 6 ms. Bei gesperrtem Bildschirm lässt macOS iTerm2 wenig Rechenzeit, und es kam mit unseren Fragen nicht mehr nach.
+- Der Hilfsdienst wartet länger auf eine langsame Antwort, statt die Verbindung zu trennen und neu aufzubauen, was alles noch schlimmer machte. Die App zeigt so lange die zuletzt bekannten Tabs.
+- Antwortet iTerm2 trotzdem nicht, sagt die App genau das, bietet dafür nicht mehr die Installation an und versucht es bei offener Liste von selbst wieder.
+- Braucht den Hilfsdienst 0.16.3; die App bietet das Update an.
+
 ## [0.32.3] - 2026-12-31
 
 - **Ein Wort je Sache.** Ein Agent „läuft“ jetzt überall: in der Liste (kein „läuft noch“ mehr, wenn die Runde vorbei ist, aber etwas Gestartetes weiterläuft), im Widget und in der Schnelleinstellungs-Kachel. Auch sonst gilt überall derselbe Begriff: Hilfsdienst, Sitzung, Hochladen, Hostschlüssel, „Erneut versuchen“, mit gleicher Zeichensetzung.

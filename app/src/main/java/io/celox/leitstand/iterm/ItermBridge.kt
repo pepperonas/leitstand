@@ -57,7 +57,15 @@ sealed interface BridgeState {
         val reason: UnavailableReason,
         val cause: Throwable? = null,
         val message: String? = null,
-    ) : BridgeState
+    ) : BridgeState {
+        /**
+         * The terminal runs but does not answer in time: a computer under heavy load, above all with its screen
+         * locked. Nothing to install or restart. A timed-out authentication is not meant: it can wait for a permission.
+         */
+        val busy: Boolean
+            get() = reason == UnavailableReason.ItermNotRunning && message != null &&
+                (message == ItermBridge.NO_LIST_IN_TIME || "TimeoutError" in message || "RPC timed out" in message)
+    }
 }
 
 /** One element of [ItermBridge.watch]: a screen, or — always last — why the watch ended. */
@@ -709,7 +717,7 @@ class ItermBridge(
         // A helper (or daemon) that hangs would leave the bridge in Connecting for ever.
         val readyTimer = work.launch {
             delay(readyTimeoutMs)
-            if (_state.value is BridgeState.Connecting) fail(UnavailableReason.ItermNotRunning, null)
+            if (_state.value is BridgeState.Connecting) fail(UnavailableReason.ItermNotRunning, null, NO_LIST_IN_TIME.takeIf { synchronized(lock) { helloSeen } })
         }
         val reader = work.launch {
             try {
@@ -883,6 +891,8 @@ class ItermBridge(
         /** Started through the user's login shell by sshd's exec. */
         const val COMMAND = "\"\$HOME/.local/bin/leitstand-iterm\" serve"
         const val EXIT_ITERM_UNAVAILABLE = 3
+        /** Our own message: the helper answered, but no tab list came within [READY_TIMEOUT_MS]. */
+        const val NO_LIST_IN_TIME = "no tab list in time"
         const val REWATCH_DELAY_MS = 500L
         /** Lines a [history] call asks for (the helper allows up to 2000). */
         const val HISTORY_LINES = 1000

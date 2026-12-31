@@ -169,6 +169,38 @@ class HostsViewModelTest {
         collector.cancel()
     }
 
+    @Test fun aComputerWhoseTerminalDoesNotAnswerIsTriedAgainWhileTheListIsOpen() {
+        val keyId = runBlocking {
+            repo.saveKey(SshKeyEntity(name = "k", type = "ssh-ed25519", publicKey = "ssh-ed25519 AAAA k",
+                encryptedPrivateKey = byteArrayOf(1), iv = byteArrayOf(2), requiresUserAuth = false, createdAt = 1L))
+        }
+        val hostId = runBlocking { repo.save(HostEntity(label = "mac", hostname = "mac.local", username = "m", keyId = keyId)) }
+        val channels = mutableListOf<FakeCommandChannel>()
+        var now = 1_000_000L
+        val registry = BridgeRegistry({ h, _ ->
+            val cmd = FakeCommandChannel().also { channels += it }
+            ItermBridge(h.id, { FakeConnection(FakeShellChannel(), command = cmd) }, scope)
+        }, clock = { now })
+        val vm = HostsViewModel(repo, keys, sessions, {}, registry, MutableStateFlow(setOf(hostId)))
+        fun pass(ms: Long) { now += ms; shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms)) }
+        fun failLast() {
+            idleUntil("bridge") { channels.isNotEmpty() && registry.bridge(hostId) != null }
+            channels.last().remote.write(("""{"op":"error","code":"iterm_unavailable","message":"cannot reach the iTerm2 Python API: TimeoutError: "}""" + "\n").toByteArray())
+            channels.last().remote.flush()
+            channels.last().remoteExit(3)
+            idleUntil("failed") { registry.bridge(hostId)?.state?.value is BridgeState.Unavailable }
+        }
+        vm.onScreenVisible()
+        failLast()
+        repeat(4) { pass(HostsViewModel.RETRY_LOOK_MS); shadowOf(Looper.getMainLooper()).idle() }
+        idleUntil("tried again") { channels.size == 2 }
+        failLast()
+        // Nobody looks: the computer is left alone.
+        vm.onScreenHidden()
+        repeat(20) { pass(HostsViewModel.RETRY_LOOK_MS) }
+        assertEquals(2, channels.size)
+    }
+
     @Test fun generatedKeysNeverRequireUnlock() {
         // Without BiometricPrompt an auth-bound key would be unusable (see CLAUDE.md „Offen“).
         val vm = KeysViewModel(repo, keys)

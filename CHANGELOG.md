@@ -4,6 +4,13 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.32.4] - 2026-12-31
+
+- **iTerm2 answers more often while the Mac is busy.** The helper asks far less of it: one request per tab instead of five, colours only every five seconds, and the screen of a working agent at most every 1.5 seconds. Reading the list of eight tabs took 103 ms before and takes 6 ms now. With the screen locked macOS leaves iTerm2 little processor time, and it could not keep up with our questions.
+- The helper waits longer for a slow answer instead of dropping the connection and building it up again, which made things worse. The app shows the last known tabs meanwhile.
+- If iTerm2 still does not answer, the app says just that, no longer offers the installer for it, and tries again by itself while the list is open.
+- Needs the helper 0.16.3; the app offers the update.
+
 ## [0.32.3] - 2026-12-31
 
 - **One word per thing.** An agent now "is running" everywhere: in the list (no more "still running" for a session whose turn is over while something it started goes on), in the widget and in the quick settings tile. "Try again" is the same on every screen, and so is the punctuation. The German texts also use one word each for the helper, sessions, uploads and host keys.

@@ -6,8 +6,10 @@ implementation (``ItermBackend``) wraps the ``iterm2`` Python library.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import plistlib
+import time
 import unicodedata
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
@@ -215,8 +217,13 @@ def convert_line(lc: Any) -> Line:
     return protocol.line(cells)
 
 
-AUTH_TIMEOUT = 10.0  # seconds for the AppleScript cookie request
-CALL_TIMEOUT = 10.0  # seconds per iTerm2 RPC before treating a silent socket as lost
+# Patient on purpose: behind a locked screen macOS leaves iTerm2 little processor time, and on a busy computer an
+# answer can take half a minute. Giving up means connecting again, which is more work for it. When iTerm2 really
+# ends, the connection closes and nobody waits.
+AUTH_TIMEOUT = 30.0     # seconds for the AppleScript cookie request
+CONNECT_TIMEOUT = 30.0  # seconds for each step of connecting
+CALL_TIMEOUT = 45.0     # seconds per iTerm2 RPC before treating a silent socket as lost
+COLOR_EVERY = 5.0       # seconds a tab's colour is taken from the last look
 _auth_state = {"fresh": False}
 
 
@@ -304,13 +311,16 @@ async def _create_connection(iterm2: Any, timeout: float, auth_timeout: float) -
 
 
 class ItermBackend:
-    def __init__(self, connection: Any, app: Any, iterm2_module: Any = None) -> None:
+    def __init__(self, connection: Any, app: Any, iterm2_module: Any = None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
         self._conn = connection
         self._app = app
         self._iterm2 = iterm2_module
+        self._clock = clock
+        self._colors: dict[str, tuple[float, bool, str | None]] = {}    # session → when, dark, colour
 
     @classmethod
-    async def connect(cls, timeout: float = 10.0, auth_timeout: float = AUTH_TIMEOUT,
+    async def connect(cls, timeout: float = CONNECT_TIMEOUT, auth_timeout: float = AUTH_TIMEOUT,
                       iterm2_module: Any = None) -> "ItermBackend":
         """Connects to iTerm2. The library's AppleScript authentication blocks, so it runs
         on a worker thread with ``auth_timeout``; a hang becomes ``ItermUnavailable``."""
@@ -386,19 +396,37 @@ class ItermBackend:
         out: list[TabInfo] = []
         for wi, w in enumerate(self._app.terminal_windows):
             for ti, t in enumerate(w.tabs):
-                title = await self._call(t.async_get_variable("title"))
                 for s in t.sessions:
-                    job = await self._call(s.async_get_variable("jobName"))
-                    cmd = await self._call(s.async_get_variable("commandLine"))
-                    cwd = await self._call(s.async_get_variable("path"))
+                    got = await self._variables(s.session_id, "tab.title", "jobName", "commandLine", "path")
+                    if got is None:
+                        continue    # closed while we were looking
+                    title, job, cmd, cwd = got
                     size = s.grid_size
-                    color = await self._tab_color(s.session_id, dark)
+                    color = await self._color(s.session_id, dark)
                     out.append(TabInfo(id=s.session_id, window=wi, window_key=w.window_id,
                                        tab=ti, title=title or "", cwd=cwd or None,
                                        job_name=job, command_line=cmd,
                                        cols=size.width if size else 0,
                                        rows=size.height if size else 0, color=color))
+        for sid in self._colors.keys() - {t.id for t in out}:
+            del self._colors[sid]
         return out
+
+    async def _variables(self, sid: str, *names: str) -> list[Any] | None:
+        """Several variables of a session in one request (iTerm2 turns every answer into text for its script
+        console, so each one costs it time); None when the session is gone."""
+        import iterm2  # noqa: PLC0415
+        r = (await self._call(iterm2.rpc.async_variable(self._app.connection, session_id=sid, gets=names))).variable_response
+        return [json.loads(v) for v in r.values] if r.status == 0 else None
+
+    async def _color(self, sid: str, dark: bool) -> str | None:
+        """The tab's colour, asked for again after COLOR_EVERY: it hardly ever changes."""
+        known, now = self._colors.get(sid), self._clock()
+        if known is not None and known[1] == dark and now - known[0] < COLOR_EVERY:
+            return known[2]
+        color = await self._tab_color(sid, dark)
+        self._colors[sid] = (now, dark, color)
+        return color
 
     async def terminals(self) -> dict[str, tuple[str | None, str | None]]:
         out: dict[str, tuple[str | None, str | None]] = {}
@@ -411,7 +439,7 @@ class ItermBackend:
         return out
 
     async def _tab_color(self, sid: str, dark: bool) -> str | None:
-        """Only the seven colour keys of the profile, not the whole profile (polled every second)."""
+        """Only the seven colour keys of the profile, not the whole profile."""
         import iterm2  # noqa: PLC0415
         try:
             r = await self._call(iterm2.rpc.async_get_profile(self._app.connection, sid, _COLOR_KEYS))
@@ -588,6 +616,7 @@ class ItermBackend:
             change.set_tab_color_light(c)
             change.set_tab_color_dark(c)
         await self._call(self._session(sid).async_set_profile_properties(change))
+        self._colors.pop(sid, None)
 
     async def close_session(self, sid: str) -> None:
         # force=True: no confirmation dialog on the Mac; the phone already asked.

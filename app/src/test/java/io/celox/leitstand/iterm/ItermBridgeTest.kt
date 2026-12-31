@@ -191,6 +191,7 @@ class ItermBridgeTest {
         remote("""{"op":"hello","version":1,"iterm":"3.7.4"}""")
         val st = withTimeout(5_000) { b.state.first { it is BridgeState.Unavailable } } as BridgeState.Unavailable
         assertEquals(UnavailableReason.ItermNotRunning, st.reason)
+        assertEquals(ItermBridge.NO_LIST_IN_TIME, st.message)
         withTimeout(5_000) { while (!cmd.isClosed) delay(10) }
     }
 

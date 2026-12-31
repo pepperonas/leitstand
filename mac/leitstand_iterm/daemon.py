@@ -96,6 +96,7 @@ class Daemon:
         # One record of resized windows for all clients: two sessions on one window must
         # not take each other's size for the original.
         self._windows = WindowRegistry()
+        self._known: dict = {}      # the last list of tabs, for a client that comes while iTerm2 is slow
         self._stop = asyncio.Event()
         self._ready_to_serve = False  # socket bound with its final permissions (tests)
 
@@ -110,6 +111,7 @@ class Daemon:
                 except Exception:  # noqa: BLE001
                     pass
             self._backend = None
+            self._known.clear()     # a new iTerm2 has other sessions
             self._ready.clear()
             self._wake.set()
 
@@ -208,7 +210,7 @@ class Daemon:
                 return
             server = Server(backend, out.send, backlog=out.backlog, registry=self._windows,
                             on_updated=self.shutdown, keeper=self._keeper,
-                            recaller=self._recaller)
+                            recaller=self._recaller, known=self._known)
             rc = await server.run(reader)  # restores this client's windows when it ends
             if rc == EXIT_ITERM_UNAVAILABLE:
                 self._drop(backend)

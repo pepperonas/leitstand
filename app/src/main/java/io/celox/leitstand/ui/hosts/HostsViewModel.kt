@@ -17,6 +17,7 @@ import io.celox.leitstand.agents.AgentCommands
 import io.celox.leitstand.agents.LaunchPrefs
 import io.celox.leitstand.iterm.BridgeRegistry
 import io.celox.leitstand.iterm.ItermBridge
+import io.celox.leitstand.iterm.UnavailableReason
 import io.celox.leitstand.iterm.BridgeState
 import io.celox.leitstand.keys.KeyFactory
 import io.celox.leitstand.session.SessionManager
@@ -50,6 +51,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -438,6 +441,24 @@ class HostsViewModel(
     }
 
     private var telemetryWatchJob: Job? = null
+    private var retryJob: Job? = null
+
+    /**
+     * While the list is open, a computer whose terminal did not answer is tried again by itself; how often is up to
+     * the backoff of [BridgeRegistry]. An unreachable computer is not: that comes back with the network.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private suspend fun retrySilentTerminals(reg: BridgeRegistry) {
+        fun silent(b: ItermBridge) = (b.state.value as? BridgeState.Unavailable)?.reason == UnavailableReason.ItermNotRunning
+        reg.bridges.flatMapLatest { map ->
+            if (map.isEmpty()) flowOf(emptySet()) else combine(map.values.map { it.state }) { map.filterValues(::silent).keys }
+        }.distinctUntilChanged().collectLatest { ids ->
+            while (ids.isNotEmpty()) {
+                delay(RETRY_LOOK_MS)
+                repo.hosts.first().filter { it.id in ids }.forEach { reg.ensure(it) }
+            }
+        }
+    }
 
     private fun setScreenActive(active: Boolean) {
         if (screenActive == active) return
@@ -445,9 +466,12 @@ class HostsViewModel(
         if (!active) {
             telemetryWatchJob?.cancel()
             telemetryWatchJob = null
+            retryJob?.cancel()
+            retryJob = null
             telemetryJobs.keys.toList().forEach(::stopTelemetry)
             return
         }
+        bridgeRegistry?.let { reg -> retryJob = viewModelScope.launch { retrySilentTerminals(reg) } }
         telemetryWatchJob = viewModelScope.launch {
             combine(repo.hosts, bridgeGroups, sessionInfos, _expandedTelemetry, _hiddenDetails) { hosts, groups, sess, expanded, hidden ->
                 hosts.filter { h -> h.id !in hidden }.filter { h ->
@@ -672,6 +696,8 @@ class HostsViewModel(
 
     companion object {
         const val REFRESH_SPINNER_MS = 10_000L
+        /** How often a terminal that did not answer is looked at again while the list is open. */
+        const val RETRY_LOOK_MS = 3_000L
 
         fun factory(c: AppContainer) = viewModelFactory {
             initializer {

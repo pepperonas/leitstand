@@ -100,7 +100,7 @@ fun noTabsText(backend: Backend): Int = when (backend) {
 }
 
 /** Readable text for a bridge that ended; [host] names the machine in connect errors. */
-fun unavailableText(state: BridgeState.Unavailable, host: String): UiText = when (state.reason) {
+fun unavailableText(state: BridgeState.Unavailable, host: String): UiText = if (state.busy) UiText(R.string.iterm_busy) else when (state.reason) {
     UnavailableReason.NotInstalled -> UiText(R.string.iterm_not_installed, INSTALL_COMMAND)
     UnavailableReason.WindowsNotSetUp -> UiText(R.string.iterm_windows_not_set_up, WINDOWS_INSTALL_COMMAND)
     UnavailableReason.ItermNotRunning -> when (val m = state.message) {
@@ -256,7 +256,7 @@ fun ItermTabsSection(
             }
             is BridgeState.Unavailable -> {
                 val context = LocalContext.current
-                val command = when (state.reason) {
+                val command = if (state.busy) null else when (state.reason) {
                     UnavailableReason.NotInstalled, UnavailableReason.ItermNotRunning -> INSTALL_COMMAND
                     UnavailableReason.WindowsNotSetUp -> WINDOWS_INSTALL_COMMAND
                     else -> null

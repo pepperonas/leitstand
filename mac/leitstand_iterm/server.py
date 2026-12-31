@@ -129,6 +129,11 @@ class WindowRegistry:
 # Tab polling while the app is in front, and while it only keeps watch in the background.
 LIVE_POLL = 0.5
 IDLE_POLL = 3.0
+# A working agent redraws its spinner many times a second. Reading its screen is the dearest request of all
+# (7 ms of iTerm2's processor time per tab), and it only tells whether the agent still works.
+RUNNING_GAP = 1.5
+SLOW_AFTER = 3.0    # a first list that takes longer is preceded by the last known one
+
 
 class Server:
     def __init__(self, backend: Backend, send: Callable[[dict], None], *,
@@ -145,6 +150,8 @@ class Server:
                  on_updated: Callable[[], None] | None = None,
                  keeper: Any = None,
                  recaller: Any = None,
+                 running_gap: float = RUNNING_GAP, slow_after: float = SLOW_AFTER,
+                 known: dict | None = None,
                  recap: Callable[..., Any] = recap_mod.create) -> None:
         self.backend = backend
         # `keep` needs a process that outlives the app's connection: only the daemon has a keeper.
@@ -182,11 +189,16 @@ class Server:
         self._live: bool | None = None
         self._pace_changed: asyncio.Event | None = None
         self.frame_interval = frame_interval
+        self._running_gap = running_gap
+        self._slow_after = slow_after
+        # The last list any client got ("tabs"), shared by the clients of the daemon.
+        self._known = known if known is not None else {}
         self._listing = False
         self._last_tabs: list[dict] | None = None
         self._watches: dict[str, _Watch] = {}
         self._status_cache: dict[str, tuple[str, str, str | None]] = {}
         self._status_age: dict[str, int] = {}
+        self._status_read: dict[str, float] = {}    # when the screen was read last
         self._status_dirty: set[str] = set()
         self._status_watchers: dict[str, asyncio.Task] = {}
         self._status_fallback: set[str] = set()
@@ -351,6 +363,7 @@ class Server:
             task.cancel()
         self._status_cache.pop(sid, None)
         self._status_age.pop(sid, None)
+        self._status_read.pop(sid, None)
         self._status_dirty.discard(sid)
         self._status_fallback.discard(sid)
 
@@ -381,14 +394,17 @@ class Server:
                 # Periodically re-verify "running" / "unknown" tabs even without a dirty flag so a
                 # finished agent can never stay stuck on "running".
                 stale_active = cached is not None and cached[1] in ("running", "unknown") and age >= 3
+                fresh = (cached is not None and cached[1] == "running"
+                         and time.monotonic() - self._status_read.get(t.id, 0.0) < self._running_gap)
                 if (cached is not None and cached[0] == tool
-                        and not stale_active
-                        and t.id not in self._status_dirty
-                        and t.id not in self._status_fallback):
+                        and (fresh or (not stale_active
+                                       and t.id not in self._status_dirty
+                                       and t.id not in self._status_fallback))):
                     status = cached[1]
                     self._status_age[t.id] = age
                 else:
                     self._status_dirty.discard(t.id)
+                    self._status_read[t.id] = time.monotonic()
                     try:
                         screen = (await self.backend.screen(t.id)).text
                         status = classify.status(tool, screen)
@@ -414,6 +430,8 @@ class Server:
         for sid in set(self._status_watchers) | set(self._status_cache):
             if sid not in seen:
                 self._drop_status(sid)
+        if self._listing:
+            self._known["tabs"] = tabs
         return tabs
 
     def _interval(self) -> float:
@@ -460,7 +478,14 @@ class Server:
 
     async def _op_list(self, req: dict) -> None:
         self._listing = True
-        tabs = await self._snapshot()
+        looking = asyncio.ensure_future(self._snapshot())
+        try:
+            done, _ = await asyncio.wait({looking}, timeout=self._slow_after)
+            if not done and self._known.get("tabs"):
+                self._send({"op": "tabs", "tabs": self._known["tabs"]})
+            tabs = await looking
+        finally:
+            looking.cancel()
         self._last_tabs = tabs
         self._send({"op": "tabs", "tabs": tabs})
         self._send_lost()
