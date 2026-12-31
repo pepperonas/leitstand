@@ -86,7 +86,7 @@
         </receiver>
 
         <!-- Shares and opens files fetched from a host (Files screen). Exposes only
-             cache/remote-files (res/xml/file_paths.xml); shareUris() refuses this authority, so a
+             cache/remote-files and cache/photos, where the camera app puts a photo (res/xml/file_paths.xml); shareUris() refuses this authority, so a
              share back into the app cannot upload anything from it. -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -87,9 +87,10 @@ class PromptEditorTest {
         assertEquals(emptyList<String>(), sent)
     }
 
-    @Test fun paperclipOpensTheMenuWithImageFileAndVoice() {
+    @Test fun paperclipOpensTheMenuWithPhotoImageFileAndVoice() {
         setEditor()
         compose.onNodeWithTag(PROMPT_ATTACH_TAG).assertIsEnabled().performClick()
+        compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_PHOTO_TAG).assertExists()
         compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_IMAGE_TAG).assertExists()
         compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_FILE_TAG).assertExists()
         compose.onNodeWithTag(io.celox.leitstand.ui.images.ATTACH_MENU_VOICE_TAG).assertExists()

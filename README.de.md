@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.33.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1206-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.34.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1214-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-28.8k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-18.8k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![test code](https://img.shields.io/badge/test%20code-18.9k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -188,7 +188,8 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Ordner und Unterordner am Mac navigieren (oder direkt einen neuen Projektordner anlegen) und
   Claude Code, Codex oder Antigravity in einem neuen iTerm2-Tab starten (mit ihren Rückfragen,
   oder ohne, wenn du das einschaltest), oder nur einen Tab öffnen.
-- **Anhänge senden.** Das Büroklammer-Symbol im Terminal und in der Spiegelansicht bietet Bild,
+- **Anhänge senden.** Das Büroklammer-Symbol im Terminal und in der Spiegelansicht bietet
+  „Foto aufnehmen“ (mit der Kamera-App des Handys; das Foto landet nicht in der Galerie), Bild,
   Datei (jeder Typ, bis 100 MB) und Sprachaufnahme (in der App aufgenommen, als `.m4a`). Bilder
   lassen sich auch aus einer anderen App an Leitstand teilen. Alles geht über die SSH-Verbindung der
   Sitzung, und der Agent bekommt die Pfade.

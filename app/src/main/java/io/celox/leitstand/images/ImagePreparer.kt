@@ -23,6 +23,10 @@ enum class AttachmentKind { Image, File, Audio }
 /** Cache subfolder the in-app voice recorder writes to. */
 const val RECORDINGS_DIR = "recordings"
 
+/** Cache subfolder a camera app writes a photo to (also in res/xml/file_paths.xml). */
+const val PHOTOS_DIR = "photos"
+private const val PHOTO_KEEP_MS = 60 * 60 * 1000L
+
 /**
  * Something ready to upload: a prepared image, or a picked file / voice recording copied as is.
  * [label] is the original name shown on the phone (null for images).
@@ -100,6 +104,9 @@ class ImagePreparer(
         } catch (t: Throwable) {
             source.delete(); result.delete(); keptPng.delete()
             throw t
+        } finally {
+            // A photo taken for this is consumed by its copy, usable or not.
+            ownSource(uri, photosDir)?.delete()
         }
     }
 
@@ -125,17 +132,21 @@ class ImagePreparer(
             throw t
         } finally {
             // A recording made in the app is consumed by its copy, kept or not.
-            recordingSource(uri)?.delete()
+            ownSource(uri, recordingsDir)?.delete()
         }
     }
 
     /** Where the in-app recorder writes; [prepareFile] deletes a recording from here once copied. */
     val recordingsDir: File get() = File(context.cacheDir, RECORDINGS_DIR)
 
-    private fun recordingSource(uri: Uri): File? {
+    /** Where the camera app writes; [prepare] deletes a photo from here once copied. */
+    val photosDir: File get() = File(context.cacheDir, PHOTOS_DIR)
+
+    /** The file behind [uri] if it lies directly in our own [folder]. */
+    private fun ownSource(uri: Uri, folder: File): File? {
         if (uri.scheme != "file") return null
         val f = File(uri.path ?: return null)
-        return f.takeIf { it.canonicalFile.parentFile == recordingsDir.canonicalFile }
+        return f.takeIf { it.canonicalFile.parentFile == folder.canonicalFile }
     }
 
     private fun displayName(uri: Uri): String? {
@@ -163,6 +174,8 @@ class ImagePreparer(
             if (it.absolutePath !in createdThisProcess && it.lastModified() < olderThanMs) it.deleteRecursively()
         }
         recordingsDir.listFiles()?.forEach { if (it.lastModified() < olderThanMs) it.delete() }
+        // Android may have ended the app behind the camera: its photo is about to be attached.
+        photosDir.listFiles()?.forEach { if (it.lastModified() < olderThanMs - PHOTO_KEEP_MS) it.delete() }
     }
 
     private suspend fun copy(uri: Uri, target: File, limit: Long = maxSourceBytes) {

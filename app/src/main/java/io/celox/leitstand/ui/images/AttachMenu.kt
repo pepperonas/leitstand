@@ -1,6 +1,7 @@
 package io.celox.leitstand.ui.images
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.MediaRecorder
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,13 +48,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import io.celox.leitstand.R
 import io.celox.leitstand.images.ImagePolicy
+import io.celox.leitstand.images.PHOTOS_DIR
 import io.celox.leitstand.images.RECORDINGS_DIR
 import kotlinx.coroutines.delay
 import java.io.File
 import java.util.UUID
 
+const val ATTACH_MENU_PHOTO_TAG = "attach-menu-photo"
 const val ATTACH_MENU_IMAGE_TAG = "attach-menu-image"
 const val ATTACH_MENU_FILE_TAG = "attach-menu-file"
 const val ATTACH_MENU_VOICE_TAG = "attach-menu-voice"
@@ -61,9 +67,9 @@ const val VOICE_DIALOG_TAG = "voice-dialog"
 const val VOICE_MAX_MS = 10 * 60 * 1000
 
 /**
- * The attach button of the terminal and the agent mirror: a menu with Image (photo picker), File
+ * The attach button of the terminal and the agent mirror: a menu with Take photo (the phone's camera app), Image (photo picker), File
  * (any type, Android's document picker) and Voice recording (recorded here, attached as `.m4a`).
- * Images go to [onImages], files and recordings to [onFiles] (a recording as a `file://` URI in the
+ * Photos and images go to [onImages], files and recordings to [onFiles] (a photo or recording as a `file://` URI in the
  * cache, which the preparer deletes once it has copied it).
  */
 @Composable
@@ -82,6 +88,16 @@ fun AttachButton(
         ActivityResultContracts.PickMultipleVisualMedia(ImagePolicy.MAX_ATTACHMENTS),
     ) { uris -> onImages(uris) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> onFiles(uris) }
+    // Saved: the camera needs memory, and Android may end this app behind it.
+    var photo by rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val file = photo?.let(::File)
+        photo = null
+        if (file != null) {
+            if (taken && file.length() > 0) onImages(listOf(Uri.fromFile(file))) else file.delete()
+        }
+    }
+    val noCamera = stringResource(R.string.photo_no_camera)
     val noPermission = stringResource(R.string.voice_no_permission)
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) recording = true else Toast.makeText(context, noPermission, Toast.LENGTH_LONG).show()
@@ -92,6 +108,17 @@ fun AttachButton(
             Icon(icon, contentDescription = contentDescription)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MenuItem(R.string.attach_photo, Icons.Filled.PhotoCamera, ATTACH_MENU_PHOTO_TAG) {
+                open = false
+                val file = File(File(context.cacheDir, PHOTOS_DIR).apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
+                photo = file.path
+                try {
+                    camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
+                } catch (_: ActivityNotFoundException) {
+                    photo = null
+                    Toast.makeText(context, noCamera, Toast.LENGTH_LONG).show()
+                }
+            }
             MenuItem(R.string.attach_image, Icons.Filled.Image, ATTACH_MENU_IMAGE_TAG) {
                 open = false
                 images.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))

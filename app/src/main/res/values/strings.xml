@@ -383,6 +383,8 @@
         <item quantity="other">%1$d lines</item>
     </plurals>
     <string name="files_close_cd">Close</string>
+    <string name="attach_photo">Take photo</string>
+    <string name="photo_no_camera">No camera app found.</string>
     <string name="attach_image">Image</string>
     <string name="attach_file">File</string>
     <string name="attach_voice">Voice recording</string>

@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.34.0] - 2026-12-31
+
+- **Ein Foto für den Agenten aufnehmen:** An der Büroklammer im Terminal und im Spiegel gibt es jetzt „Foto aufnehmen“. Das öffnet die Kamera-App des Handys, und das Foto hängt am Prompt wie jedes andere Bild. Es landet nicht in der Galerie, wird vor dem Senden verkleinert, und Orts- und Kameradaten bleiben weg. Leitstand braucht dafür keine Kamera-Berechtigung.
+
 ## [0.33.0] - 2026-12-31
 
 - **Den Mac von der Hostkarte aus steuern:** Bildschirm aus- und einschalten, sperren, lauter, leiser und stumm. Ein neuer Knopf öffnet ein Blatt, das zeigt, wie es am Mac wirklich steht: gesperrt oder nicht, Bildschirm an oder aus, wie laut. Das geht auch von unterwegs, und auch, wenn iTerm2 gerade nicht antwortet.

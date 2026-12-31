@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.34.0] - 2026-12-31
+
+- **Take a photo for the agent:** the paperclip in the terminal and the mirror now has "Take photo". It opens the phone's camera app, and the photo is attached to your prompt like any other image. It does not land in the gallery, is made smaller before it is sent, and place and camera data are left out. Leitstand needs no camera permission for it.
+
 ## [0.33.0] - 2026-12-31
 
 - **Control the Mac from the host card:** switch its screen off and on, lock it, change the volume and mute it. One new button opens a sheet that shows how the Mac really is: locked or not, screen on or off, how loud. It works away from home, too, and also while iTerm2 does not answer.

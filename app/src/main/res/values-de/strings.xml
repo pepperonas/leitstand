@@ -370,6 +370,8 @@
         <item quantity="other">%1$d Zeilen</item>
     </plurals>
     <string name="files_close_cd">Schließen</string>
+    <string name="attach_photo">Foto aufnehmen</string>
+    <string name="photo_no_camera">Keine Kamera-App gefunden.</string>
     <string name="attach_image">Bild</string>
     <string name="attach_file">Datei</string>
     <string name="attach_voice">Sprachaufnahme</string>

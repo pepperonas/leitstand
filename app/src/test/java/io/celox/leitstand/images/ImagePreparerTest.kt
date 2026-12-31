@@ -263,9 +263,38 @@ class ImagePreparerTest {
         assertFalse(rec.exists())
     }
 
+    @Test fun aPhotoIsDeletedOnceCopiedAlsoWhenItCannotBeUsed() {
+        val preparer = ImagePreparer(context)
+        val dir = preparer.photosDir.apply { mkdirs() }
+        val photo = File(dir, "a.jpg")
+        android.graphics.Bitmap.createBitmap(40, 30, android.graphics.Bitmap.Config.ARGB_8888).let { b ->
+            photo.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        }
+        val out = runBlocking { preparer.prepare(Uri.fromFile(photo)) }
+        assertEquals(AttachmentKind.Image, out.kind)
+        assertFalse(photo.exists())
+        val broken = File(dir, "b.jpg").apply { writeText("no picture") }
+        runCatching { runBlocking { preparer.prepare(Uri.fromFile(broken)) } }
+        assertFalse(broken.exists())
+    }
+
+    /** The camera needs memory, and Android may end the app behind it: the photo waits for the restarted app. */
+    @Test fun aFreshPhotoSurvivesARestartAndAnOldOneDoesNot() {
+        val preparer = ImagePreparer(context)
+        val dir = preparer.photosDir.apply { mkdirs() }
+        val now = System.currentTimeMillis()
+        val fresh = File(dir, "fresh.jpg").apply { writeText("x"); setLastModified(now - 60_000) }
+        val old = File(dir, "old.jpg").apply { writeText("x"); setLastModified(now - 2 * 60 * 60 * 1000) }
+        preparer.clearStale(now)
+        assertTrue(fresh.exists())
+        assertFalse(old.exists())
+        fresh.delete()
+    }
+
     @Test fun aFileOutsideTheRecordingsFolderIsNeverDeleted() {
         val other = File(context.cacheDir, "keep-me.txt").apply { writeText("x") }
         runBlocking { ImagePreparer(context).prepareFile(Uri.fromFile(other)) }
+        runCatching { runBlocking { ImagePreparer(context).prepare(Uri.fromFile(other)) } }
         assertTrue(other.exists())
         other.delete()
     }

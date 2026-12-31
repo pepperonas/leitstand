@@ -157,7 +157,8 @@ class ManifestTest {
 
     /**
      * The one provider shares files fetched by the Files screen: unexported, readable only through
-     * a per-intent grant, and limited to cache/remote-files — never the database or the vault.
+     * a per-intent grant, and limited to cache/remote-files and the photo a camera app is writing for us
+     * — never the database or the vault.
      */
     @Test
     fun fileProviderExposesOnlyFetchedFiles() {
@@ -169,7 +170,14 @@ class ManifestTest {
         assertTrue(provider.contains("""android:resource="@xml/file_paths""""))
         val paths = File(main, "res/xml/file_paths.xml").readText()
         val entries = Regex("""<([a-z-]+-path)\s+name="[^"]+"\s+path="([^"]*)"""").findAll(paths).map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(listOf("cache-path" to "${io.celox.leitstand.files.FileCache.DIR}/"), entries)
+        assertEquals(listOf("cache-path" to "${io.celox.leitstand.files.FileCache.DIR}/", "cache-path" to "${io.celox.leitstand.images.PHOTOS_DIR}/"), entries)
+    }
+
+    /** The phone's camera app takes the photo. Declaring the permission would make Android refuse even that until it is granted. */
+    @Test
+    fun noCameraPermission() {
+        assertTrue("permission.CAMERA" !in manifest)
+        assertTrue("permission.CAMERA" !in merged)
     }
 
     /** In the built APK too: our receivers stay unexported after merging. */
