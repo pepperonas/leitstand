@@ -325,6 +325,12 @@ class HostsViewModel(
             try {
                 val previous = if (v.form.id != 0L) rows.value?.firstOrNull { it.host.id == v.form.id }?.host else null
                 val entity = v.form.toEntity()
+                val hadBridge = previous != null && bridgeRegistry?.bridge(previous.id) != null
+                if (previous != null && io.celox.leitstand.keys.MacTarget(previous) != io.celox.leitstand.keys.MacTarget(entity)) {
+                    // Before the new address shows anywhere: nothing meant for it (a password least of all) may go to the old one.
+                    stopTelemetry(previous.id)
+                    bridgeRegistry?.close(previous.id)
+                }
                 val savedId = repo.save(entity)
                 val id = if (v.form.id != 0L) v.form.id else savedId
                 val savedEntity = entity.copy(id = id)
@@ -340,7 +346,7 @@ class HostsViewModel(
                     _telemetry.update { it - id }
                     driveKinds.remove(id)
                     val reg = bridgeRegistry
-                    if (reg != null && (reg.bridge(id) != null || id in bridgeHostIds.value)) {
+                    if (reg != null && (hadBridge || id in bridgeHostIds.value)) {
                         reg.close(id)
                         reg.ensure(savedEntity, force = true)
                     }
@@ -463,10 +469,13 @@ class HostsViewModel(
 
     init { viewModelScope.launch { rememberControllable() } }
 
-    /** For the sheet of [host]: over the connection that is there, or one of its own while iTerm2 is silent. */
+    /**
+     * For the sheet of [host]: over the connection that is there, or one of its own while iTerm2 is silent. Not over a
+     * terminal's: that one outlives a change of the address and may still lead to the old computer.
+     */
     fun control(host: HostEntity) = ComputerControl({
         withContext(Dispatchers.Main) {
-            bridge(host.id)?.activeConnection() ?: sessions.activeConnection(host.id) ?: getOrOpenTelemetryConnection(host)
+            bridge(host.id)?.activeConnection() ?: getOrOpenTelemetryConnection(host)
         }
     })
 

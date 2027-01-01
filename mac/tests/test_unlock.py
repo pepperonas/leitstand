@@ -16,6 +16,7 @@ from leitstand_iterm import unlock
 from test_server import run
 
 HERE = Path(__file__).parent.parent
+ANYONE = lambda pid, app: True  # noqa: E731 - the stand-ins are this Python
 INSIDE = unlock.NAME + "/Contents/"
 
 
@@ -55,7 +56,7 @@ def test_the_password_goes_through_a_private_socket_only(tmp_path):
                 seen["second"] = await r2.read()
                 w.write(b'{"result":"still_locked"}\n'); await w.drain(); w.close()
             seen["task"] = asyncio.ensure_future(program())
-        assert await unlock.ask("unlock", "geheim", folder=tmp_path, start=start) == "still_locked"
+        assert await unlock.ask("unlock", "geheim", folder=tmp_path, start=start, trusted=ANYONE) == "still_locked"
         assert seen["request"] == {"do": "unlock", "text": "geheim"} and seen["second"] == b""
         assert "geheim" not in " ".join(seen["args"]) and seen["mode"] == 0o700
         assert not os.path.exists(os.path.dirname(seen["args"][1]))
@@ -65,13 +66,40 @@ def test_the_password_goes_through_a_private_socket_only(tmp_path):
 @pytest.mark.parametrize("raw", [b"", b"nonsense\n", b"[]\n", b'{"result":"open sesame"}\n'])
 def test_a_program_that_answers_nonsense_has_failed(tmp_path, raw):
     async def t():
+        held = []       # asyncio itself keeps no task alive: unheld, Python may clear it away
+
         async def start(app, path):
             async def program():
                 r, w = await asyncio.open_unix_connection(path)
                 await r.readline(); w.write(raw); w.close()
-            asyncio.ensure_future(program())
-        assert await unlock.ask("check", folder=tmp_path, start=start) == "failed"
+            held.append(asyncio.ensure_future(program()))
+        assert await unlock.ask("check", folder=tmp_path, start=start, trusted=ANYONE) == "failed"
     run(t())
+
+
+def test_only_our_program_gets_the_password(tmp_path):
+    """Somebody else who finds the socket gets nothing and does not take the program's place."""
+    async def t():
+        held, seen = [], []
+        real = []
+
+        def trusted(pid, app):
+            assert pid == os.getpid() and app.name == unlock.NAME
+            return bool(real)
+
+        async def start(app, path):
+            async def both():
+                r, w = await asyncio.open_unix_connection(path)
+                seen.append(await r.read()); w.close()
+                real.append(1)
+                r, w = await asyncio.open_unix_connection(path)
+                seen.append(json.loads(await r.readline())["text"])
+                w.write(b'{"result":"ok"}\n'); await w.drain(); w.close()
+            held.append(asyncio.ensure_future(both()))
+        assert await unlock.ask("unlock", "geheim", folder=tmp_path, start=start, trusted=trusted) == "ok"
+        assert seen == [b"", "geheim"]
+    run(t())
+    assert unlock.is_ours(os.getpid(), tmp_path) is False and unlock.is_ours(None, tmp_path) is False
 
 
 def test_a_program_that_does_not_start_is_not_waited_for_forever(tmp_path):

@@ -389,9 +389,10 @@ fun HostListScreen(
     controlHost?.let { id ->
         val host = rows?.firstOrNull { it.host.id == id }?.host
         if (host != null) {
-            val control = remember(id) { vm.control(host) }
-            DisposableEffect(id) { onDispose { vm.controlClosed(host) } }
-            ControlSheet(host.label.ifBlank { host.hostname }, control, io.celox.leitstand.keys.MacTarget(host), vm.macPasswords,
+            val target = io.celox.leitstand.keys.MacTarget(host)
+            val control = remember(target) { vm.control(host) }
+            DisposableEffect(target) { onDispose { vm.controlClosed(host) } }
+            ControlSheet(host.label.ifBlank { host.hostname }, control, target, vm.macPasswords,
                 onEdit = { controlHost = null; vm.startEdit(host) }, onDismiss = { controlHost = null })
         } else if (rows != null) LaunchedEffect(id) { controlHost = null }
     }

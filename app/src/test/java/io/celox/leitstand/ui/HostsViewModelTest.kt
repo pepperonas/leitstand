@@ -134,6 +134,42 @@ class HostsViewModelTest {
         assertFalse(client.connections.first { it !== doomedConn }.isClosed)
     }
 
+    /** What is meant for the new address (the computer's password) must never go over a connection to the old one. */
+    @Test fun aChangedAddressLeavesNoWayToTheOldComputer() {
+        val keyId = runBlocking {
+            repo.saveKey(SshKeyEntity(name = "k", type = "ssh-ed25519", publicKey = "ssh-ed25519 AAAA k",
+                encryptedPrivateKey = byteArrayOf(1), iv = byteArrayOf(2), requiresUserAuth = false, createdAt = 1L))
+        }
+        val id = runBlocking { repo.save(HostEntity(label = "mac", hostname = "old.local", username = "m", keyId = keyId)) }
+        val host = runBlocking { repo.hosts.first().single() }
+        val terminal = runBlocking { sessions.open(host, testKeyPair()) { true } }
+        val ways = java.util.concurrent.CopyOnWriteArrayList<Pair<String, FakeConnection>>()
+        val registry = BridgeRegistry({ h, _ ->
+            ItermBridge(h.id, { FakeConnection(FakeShellChannel(), commandFactory = { FakeCommandChannel() }).also { ways += h.hostname to it } }, scope)
+        })
+        val vm = HostsViewModel(repo, keys, sessions, {}, registry, MutableStateFlow(setOf(id)))
+        val seen = scope.launch {
+            vm.rows.collect { rows ->
+                // From the moment the new address can be seen, the old way is closed.
+                if (rows?.singleOrNull()?.host?.hostname == "new.local")
+                    assertTrue(ways.filter { it.first == "old.local" }.all { it.second.isClosed || vm.bridge(id)?.activeConnection() !== it.second })
+            }
+        }
+        idleUntil("rows") { vm.rows.value?.size == 1 }
+        vm.onScreenVisible()
+        idleUntil("bridge") { vm.bridge(id)?.activeConnection() != null }
+        vm.startEdit(host)
+        vm.updateEdit(vm.editing.value!!.copy(hostname = "new.local"))
+        assertTrue(vm.saveEdit()!!.ok)
+        idleUntil("new bridge") { ways.any { it.first == "new.local" } && ways.first().second.isClosed }
+        val run = scope.launch { vm.control(host.copy(hostname = "new.local")).run() }
+        idleUntil("control") { ways.any { w -> w.second.commands.any { "--control" in it } } }
+        assertTrue(ways.filter { w -> w.second.commands.any { "--control" in it } }.all { it.first == "new.local" })
+        assertTrue(client.connections.none { c -> c.commands.any { "--control" in it } })     // nor over the open terminal
+        assertEquals(TerminalSession.State.Open, terminal.state.value)                          // which stays as it is
+        run.cancel(); seen.cancel(); registry.closeAll()
+    }
+
     @Test fun findItermTabsShowsTheGroupAndDeleteEndsTheBridge() {
         val keyId = runBlocking {
             repo.saveKey(SshKeyEntity(name = "k", type = "ssh-ed25519", publicKey = "ssh-ed25519 AAAA k",

@@ -14,6 +14,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
+from .peer import executable_path, peer_pid
+
 NAME = "Leitstand Unlock.app"
 START = 20.0        # a busy Mac takes its time to start a program
 ANSWER = {"check": 10.0, "unlock": 40.0, "setup": 200.0}
@@ -50,6 +52,12 @@ def install(folder: Path, packed: bytes) -> Path:
     return app
 
 
+def is_ours(pid: int | None, app: Path) -> bool:
+    """Is the process behind a connection the installed program? By the kernel's word, not its own."""
+    path = executable_path(pid) if pid else None
+    return path is not None and os.path.realpath(path) == os.path.realpath(app / "Contents/MacOS/leitstand-unlock")
+
+
 async def _open(app: Path, path: str) -> None:
     proc = await asyncio.create_subprocess_exec(
         "/usr/bin/open", "-g", "-n", str(app), "--args", path, stdin=asyncio.subprocess.DEVNULL,
@@ -59,7 +67,8 @@ async def _open(app: Path, path: str) -> None:
 
 
 async def ask(what: str, text: str | None = None, *, folder: Path | None = None,
-              start: Callable[[Path, str], Awaitable[None]] = _open, start_wait: float = START) -> str:
+              start: Callable[[Path, str], Awaitable[None]] = _open, start_wait: float = START,
+              trusted: Callable[[int | None, Path], bool] = is_ours) -> str:
     """One question to the program; one of RESULTS. OSError or TimeoutError when it does not answer."""
     if folder is None:
         folder = Path(os.path.expanduser("~/.local/share/leitstand"))
@@ -71,7 +80,8 @@ async def ask(what: str, text: str | None = None, *, folder: Path | None = None,
 
     async def talk(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
-            if not came.is_set():       # only the first one gets the request
+            # Only our program, and only once, gets the request.
+            if not came.is_set() and trusted(peer_pid(writer.get_extra_info("socket")), app):
                 came.set()
                 writer.write(json.dumps(request).encode() + b"\n")
                 await writer.drain()

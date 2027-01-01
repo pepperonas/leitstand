@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
-## [0.35.0] - 2026-12-31
+## [0.35.0] - 2027-01-01
 
 - **Den Mac entsperren:** Ist der Mac gesperrt, steht in seinem Steuerungs-Blatt „Entsperren“. Du hast die Wahl: das Passwort des Macs jedes Mal eingeben oder auf diesem Handy speichern. Ein gespeichertes Passwort ist verschlüsselt, verlangt vor jeder Benutzung Fingerabdruck oder Displaysperre, liegt in keinem Backup und lässt sich dort wieder löschen. Der Mac selbst speichert es nie.
 - Einmal einrichten: Hilfsdienst auf 0.18.0 aktualisieren, das Blatt bei entsperrtem Mac öffnen, „Entsperren einrichten“ antippen und am Mac unter Datenschutz & Sicherheit → Bedienungshilfen „Leitstand Unlock“ einschalten. Dieses kleine Programm tippt nur bei gesperrtem Bildschirm. Ein falsches Passwort wird nie von selbst noch einmal versucht.

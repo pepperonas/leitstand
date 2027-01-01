@@ -4,7 +4,7 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.35.0] - 2026-12-31
+## [0.35.0] - 2027-01-01
 
 - **Unlock the Mac:** while the Mac is locked, its control sheet offers "Unlock". You choose: enter the Mac's password each time, or save it on this phone. A saved password is encrypted, needs your fingerprint or screen lock before every use, is in no backup and can be deleted there again. The Mac itself never stores it.
 - Set it up once: update the helper to 0.18.0, open the control sheet while the Mac is unlocked, tap "Set up unlocking" and switch on "Leitstand Unlock" on the Mac under Privacy & Security → Accessibility. That small program types only while the screen is locked. A wrong password is never tried again by itself.
