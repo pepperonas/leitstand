@@ -9,6 +9,10 @@
         <exclude domain="database" path="leitstand.db-wal" />
         <exclude domain="database" path="leitstand.db-shm" />
         <exclude domain="database" path="leitstand.db-journal" />
+        <exclude domain="database" path="ledger.db" />
+        <exclude domain="database" path="ledger.db-wal" />
+        <exclude domain="database" path="ledger.db-shm" />
+        <exclude domain="database" path="ledger.db-journal" />
         <exclude domain="sharedpref" path="leitstand_vault.xml" />
         <exclude domain="file" path="vault/" />
     </cloud-backup>
@@ -17,6 +21,10 @@
         <exclude domain="database" path="leitstand.db-wal" />
         <exclude domain="database" path="leitstand.db-shm" />
         <exclude domain="database" path="leitstand.db-journal" />
+        <exclude domain="database" path="ledger.db" />
+        <exclude domain="database" path="ledger.db-wal" />
+        <exclude domain="database" path="ledger.db-shm" />
+        <exclude domain="database" path="ledger.db-journal" />
         <exclude domain="sharedpref" path="leitstand_vault.xml" />
         <exclude domain="file" path="vault/" />
     </device-transfer>

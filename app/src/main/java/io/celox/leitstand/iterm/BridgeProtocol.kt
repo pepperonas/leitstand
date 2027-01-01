@@ -151,6 +151,8 @@ sealed interface BridgeEvent {
     data class Recapped(val req: String, val id: String, val recap: Recap) : BridgeEvent
     /** Reply to [BridgeRequest.Update]: [version] is installed. */
     data class Updated(val req: String, val version: String) : BridgeEvent
+    /** Reply to [BridgeRequest.Ledger]: what was used day by day. */
+    data class Ledger(val req: String, val page: io.celox.leitstand.ledger.LedgerPage) : BridgeEvent
     /** Reply to [BridgeRequest.Usage]: the AI tools' limits on that machine. */
     data class Usage(val req: String, val providers: List<ProviderUsage>) : BridgeEvent
     /**
@@ -190,6 +192,8 @@ sealed interface BridgeRequest {
     data class SetColor(val id: String, val color: Int?, val req: String) : BridgeRequest
     /** Fire for session [id] [on] or off; the helper asks in [lang] (`de`, else English). Needs cap `keep`. */
     data class Keep(val id: String, val on: Boolean, val lang: String, val req: String) : BridgeRequest
+    /** What the agents used, as far as it changed after [since]. Needs cap `ledger`. */
+    data class Ledger(val since: Long, val req: String) : BridgeRequest
     /** The usage limits of Claude Code, Codex and Antigravity on the machine. */
     data class Usage(val req: String) : BridgeRequest
     /** Summarise session [id]; [tools] is the order in which the host's AI CLIs are tried. */
@@ -292,6 +296,7 @@ object BridgeProtocol {
                 "image" -> BridgeEvent.Image(o.str("req"), o.str("id"), o.str("path"))
                 "recap" -> BridgeEvent.Recapped(o.str("req"), o.str("id"), recap(o))
                 "updated" -> BridgeEvent.Updated(o.str("req"), o.str("version"))
+                "ledger" -> BridgeEvent.Ledger(o.str("req"), ledgerPage(o))
                 "usage" -> BridgeEvent.Usage(o.str("req"), UsageWire.providers(o.optJSONArray("providers")))
                 "lost" -> BridgeEvent.Lost(LostTabs(o.getJSONArray("items").objects().map(::lostTab), o.optLong("seen", 0)))
                 "recalled" -> BridgeEvent.Recalled(o.str("req"), o.int("opened"), o.int("failed"))
@@ -330,6 +335,7 @@ object BridgeProtocol {
                 .put("lang", req.lang).put("req", req.req)
             is BridgeRequest.Recall -> o.put("op", "recall").put("ids", JSONArray(req.ids)).put("req", req.req)
             is BridgeRequest.Forget -> o.put("op", "forget").put("req", req.req)
+            is BridgeRequest.Ledger -> o.put("op", "ledger").put("since", req.since).put("req", req.req)
             is BridgeRequest.Image -> o.put("op", "image").put("id", req.id).put("number", req.number).put("req", req.req)
             is BridgeRequest.Recap -> o.put("op", "recap").put("id", req.id).put("lang", req.lang)
                 .put("tools", JSONArray(req.tools.map { it.wire })).put("req", req.req)
@@ -371,6 +377,24 @@ object BridgeProtocol {
         keep = o.opt("keep") == true,
         color = TabColor.parse(o.opt("color") as? String),
     )
+
+    private val LEDGER_DAY = Regex("20\\d\\d-\\d\\d-\\d\\d")
+
+    /** A row: day, tool, model, project, nine numbers in the order of [io.celox.leitstand.ledger.DayUse], rev. */
+    private fun ledgerPage(o: JSONObject): io.celox.leitstand.ledger.LedgerPage {
+        val raw = o.getJSONArray("rows")
+        var rev: Long? = null
+        val rows = (0 until raw.length()).mapNotNull { i ->
+            val r = raw.optJSONArray(i)?.takeIf { it.length() == 14 } ?: return@mapNotNull null
+            rev = r.getLong(13)
+            val n = (4..12).map { r.getLong(it).coerceIn(0, 1_000_000_000_000_000) }
+            if (!LEDGER_DAY.matches(r.getString(0))) return@mapNotNull null
+            io.celox.leitstand.ledger.DayUse("", r.getString(0), r.getString(1).take(20), r.getString(2).take(100), r.getString(3).take(100),
+                n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8])
+        }
+        return io.celox.leitstand.ledger.LedgerPage(o.optString("machine"), o.getString("store"), rows, rev, o.optBoolean("more"),
+            o.optBoolean("scanning"), o.optInt("progress").coerceIn(0, 100))
+    }
 
     private fun lostTab(o: JSONObject) = LostTab(
         id = o.str("id"),

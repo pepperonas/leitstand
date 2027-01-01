@@ -154,7 +154,15 @@ class AppContainer(context: Context) {
     private val registryLazy: Lazy<BridgeRegistry> = lazy {
         BridgeRegistry({ host, onHostKey -> bridges.open(host, onHostKey) }).also {
             if (supervisorLazy.isInitialized()) backgroundSupervisor.attachRegistry(it)
+            processScope.launch { ledgerSync.watch(it.bridges) }
         }
+    }
+
+    /** What the agents used day by day, from every computer. */
+    val ledger: io.celox.leitstand.ledger.LedgerStore by lazy { io.celox.leitstand.ledger.LedgerStore(io.celox.leitstand.ledger.LedgerDatabase.open(appContext)) }
+    val ledgerSync: io.celox.leitstand.ledger.LedgerSync by lazy {
+        io.celox.leitstand.ledger.LedgerSync(ledger, processScope, { if (registryLazy.isInitialized()) bridgeRegistry.bridges.value else emptyMap() },
+            { id -> hosts.hosts.first().firstOrNull { it.id == id }?.let { h -> h.label.ifBlank { h.hostname } } ?: "" })
     }
 
     /** The one bridge per host shared by the start screen and the mirror view. */

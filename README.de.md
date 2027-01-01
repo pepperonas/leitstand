@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.35.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1232-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-29.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-19.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.36.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1259-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-30.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-19.6k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -70,6 +70,7 @@ mit Claude Code, Codex oder Antigravity öffnen.
   </tr>
   <tr>
     <td><img src="docs/screenshots/de-recall.webp" alt="Fünf Sitzungen von vor dem Neustart des Macs, vier davon zum Wiederherstellen ausgewählt" width="160"></td>
+    <td><img src="docs/screenshots/de-ledger.webp" alt="Verlauf: Kosten zu API-Preisen über 30 Tage, ein Balken je Tag, aufgeteilt nach Anbieter" width="160"></td>
   </tr>
 </table>
 
@@ -119,6 +120,11 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Hilfsdienst-Updates aus der App.** Das Bearbeiten-Blatt zeigt die Version des Hilfsdienstes;
   ist er älter als die App, bietet die Host-Karte „Aktualisieren“ an. Das installiert den
   Hilfsdienst aus dem Release der App (geprüft gegen dessen SHA-256-Summen) und verbindet neu.
+- **Verlauf des Verbrauchs.** Der Diagramm-Knopf über der Hostliste zeigt Tokens, Kosten zu API-Preisen und geänderte
+  Codezeilen, insgesamt und nach Anbieter, Modell und Projekt, von einer Woche bis zu allem. Der Hilfsdienst zählt aus den
+  Protokollen, die die Agenten ohnehin führen; aufs Handy kommen nur Summen und die Namen der Projektordner. Die Kosten sind
+  das, was die API nach den Preisseiten der Anbieter berechnet hätte, nicht das, was du mit einem Abo bezahlst. Ein Modell
+  ohne veröffentlichten Preis wird genannt, nicht geraten. Antigravity hält keine geänderten Zeilen fest.
 - **Freie Kontingente.** Tippe auf die Balken der Host-Karte. Oben siehst du, welches Werkzeug
   und welche Modellgruppe den größten freien Anteil im engsten Limit haben. Tippe auf eine
   Karte für Reset-Zeiten, Verlauf und Prognose. [So liest du die Werte](docs/kontingente.md).
@@ -498,6 +504,10 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
   du sie oder die Vorschau ihres Ordners öffnest; ein Weblink geht im Browser auf. Für `[Image #20]`
   kopiert der Hilfsdienst genau dieses Bild aus dem Protokoll von Claude Code nach
   `~/.cache/leitstand/images` auf dem Rechner (nur für dich lesbar) und löscht es nach zwei Tagen.
+- Für den Verlauf liest der Hilfsdienst die Protokolle von Claude Code, Codex und Antigravity und merkt sich Summen je Tag,
+  Modell und Projektordner in `~/.local/share/leitstand/ledger.db` (nur für dich lesbar), dazu Prüfwerte der schon gezählten
+  Einträge. Aufträge, Antworten und Code speichert er nicht. Das Handy hält die Summen in einer eigenen Datenbank, außerhalb
+  der Android-Sicherung.
 - Für die Kontingente fragt der Hilfsdienst (nicht das Handy) Anthropics Nutzungs-Endpunkt mit
   Claude Codes eigener Anmeldung aus dem Schlüsselbund, höchstens alle 5 Minuten und nur solange
   die App offen ist. Die Anmeldung bleibt auf dem Rechner; aufs Handy kommen nur Prozentwerte und

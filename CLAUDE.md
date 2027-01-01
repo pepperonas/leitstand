@@ -141,6 +141,15 @@ fetching of missing objects, every configured filter overridden by name. List fi
   itself, nothing logs it, and it is never an argument. On the phone: `keys/MacPasswords.kt`, tied to host, user and address.
 - Trying it on this Mac: reading and setting the current volume is harmless; do not lock or darken the user's Mac unasked.
 
+## History of use (`mac/leitstand_iterm/ledger.py`, `ledger/`, `ui/ledger/`)
+
+- Called `ledger` in the code: `history` is the screen history of a tab. The logs' pitfalls are in the comments of `ledger.py`; check a change
+  against Claude Code's own `cost-state` records (two of them are in `LedgerMathTest`).
+- `Prices.kt`: only from the providers' price pages, with `AS_OF`; a model that is not there has no price. Never fall back to a similar one.
+  A new model that costs more for long prompts also belongs into `_LONG` in `ledger.py`.
+- For one computer and one day one source counts (`LedgerStore.take`); adding two up would count twice.
+- The chart colours are checked as a set (`LedgerPalette`); they are not the logo colours.
+
 ## Linux (`linux.py`, `tmux_backend.py`, `procs.py`, `mac/install.sh`)
 
 - `serve` starts the daemon itself; there is no systemd unit on purpose (reasons in `docs/superpowers/specs/2026-12-29-linux-design.md`).

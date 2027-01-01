@@ -25,6 +25,7 @@ Files in the current release:
 - **Open what the agent mentions** — “The pictures are in …/shots”: tap the line and see them as a grid, then swipe through. Files open in the viewer, links in the browser, and pasted images like [Image #20] in Claude Code open too. A list shows everything the session mentions.
 - **Answer without opening the app** — When an agent waits, the notification shows its question and choices: tap “1 · Yes”, Enter or reply with text. Leitstand first checks that the tab still asks exactly that. A home-screen widget and a Quick Settings tile show how many agents wait or work.
 - **See how much is left** — The host card shows how much of Claude Code's, Codex's and Antigravity's limits is used, per tool for 5 hours and the week, green, amber from 80 %, red from 95 %. Tap for every limit, when it resets, the last 24 hours and a forecast, and get a notification before one runs out. The helper reads the numbers on the computer; Claude's sign-in stays there, only percentages reach the phone.
+- **What did it all add up to?** — The history shows tokens, cost at API prices and changed lines of code, in total and by provider, model and project, for a week up to everything. The helper counts from the logs your agents keep anyway; only sums and the names of project folders reach the phone. With a subscription you do not pay that cost, but you see what it is worth.
 - **What did the agent change?** — From the mirror, one button shows the tab's project: uncommitted changes and new files with line numbers, syntax colours and the changed words marked, and whether the branch is pushed, then the recent commits. Read only, over the same SSH connection, with git set up so a repository cannot start programs of its own.
 - **Start agents** — Browse freely through folders and subfolders on the Mac, create a new project folder if needed, and start Claude Code, Codex or Antigravity in a new iTerm2 tab. The commands are yours to change.
 - **Send images, files and voice** — Attach photos, any file or a voice recording made in the app to a prompt, or share images into Leitstand from another app. They travel over the session's SSH connection, and the agent gets their paths.
@@ -54,6 +55,7 @@ Counted from the source code, updated with every change:
 - **What the session mentions** — Folders, files and links are underlined in the text; the list shows them all, newest first. A tap opens one. ([image](https://leitstand.celox.io/assets/gallery/refs.jpg))
 - **Summary and next step** — What is done, what is open and a suggested next prompt to copy. ([image](https://leitstand.celox.io/assets/gallery/recap.jpg))
 - **Back after a restart** — What was open before the Mac restarted: choose, and each session comes back with its conversation. ([image](https://leitstand.celox.io/assets/gallery/recall.jpg))
+- **History of use** — Cost at API prices per day, split by provider. Tap a bar for its numbers. ([image](https://leitstand.celox.io/assets/gallery/ledger.jpg))
 
 ## Install
 

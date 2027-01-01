@@ -416,3 +416,22 @@ a real tmux server on its own socket (`-L leitstand-test-<id>`, never the defaul
 tests are skipped without tmux. `test_usage.py` reads the three tools from fixtures with the
 shapes the real ones answer, a fake keychain and a fake HTTP call, and checks that the token
 appears in no answer.
+
+## History of use
+
+`{"op":"ledger","since":0,"req":"r1"}` (cap `ledger`) asks for what the agents used, as far as it changed after the number `since`:
+
+`{"op":"ledger","req":"r1","machine":"…","store":"…","rows":[["2026-12-30","claude","claude-opus-5-6","shop",1,2,3,4,5,6,7,8,9,1204]],"more":false,"progress":100,"scanning":false}`
+
+- A row is one day, tool, model and project: input, cache read, cache written for 5 minutes and for 1 hour, output, requests, lines
+  added, changed and removed, and last its number. At most 500 come at once; with `more` ask again with the last number.
+  A row replaces the earlier one with the same first four fields.
+- `store` names this book: if it is another one than before, start at 0. `machine` is the same for this computer and user after a
+  new installation, too: a hash, from which the computer's own number cannot be read.
+- `@long` and `@fast` after a model mark requests that cost more. `?` is work outside a project folder.
+- While `scanning`, ask again every few seconds. Counting runs as its own process at the lowest priority, at most every ten
+  minutes when asked and once a day by itself, because the agents delete old logs.
+
+It reads `~/.claude/projects`, `~/.codex/sessions` and `~/.gemini/antigravity-cli/conversations` and keeps
+`~/.local/share/leitstand/ledger.db` (600). Each entry counts once, in its last version, also when a session was
+continued in another file. `install.sh --uninstall` removes the book.

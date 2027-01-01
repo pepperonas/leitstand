@@ -77,9 +77,11 @@ class Daemon:
                  keeper: Keeper | None = None, keep_interval: float = CHECK_EVERY,
                  recaller: Recaller | None = None, recall_interval: float = LOOK_EVERY,
                  app: str = "iTerm2",
-                 control: Callable[[], Control] | None = None) -> None:
+                 control: Callable[[], Control] | None = None,
+                 ledger: Any = None) -> None:
         self._connect = connect
         self._app = app     # what it drives, for messages
+        self._ledger = ledger       # counts what was used once a day, also while no app is connected
         self._control = control     # screen, lock and sound, on a socket of its own; None: this computer cannot
         # Who may use the socket (see peer.py): by default only clients started by sshd.
         self._allow_peer = allow_peer if allow_peer is not None else default_policy()
@@ -274,12 +276,16 @@ class Daemon:
         keeper = asyncio.ensure_future(self._keep_connected())
         asking = asyncio.ensure_future(self._keep_loop())
         noting = asyncio.ensure_future(self._recall_loop())
+        counting = asyncio.ensure_future(self._ledger.daily()) if self._ledger is not None else None
         try:
             await self._stop.wait()
         finally:
             keeper.cancel()
             asking.cancel()
             noting.cancel()
+            if counting is not None:
+                counting.cancel()
+                self._ledger.stop()
             server.close()
             if controls is not None:
                 controls.close()

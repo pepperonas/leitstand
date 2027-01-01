@@ -153,11 +153,15 @@ class HostResourcesAndFabTest {
         )
 
         var openedFiles: Long? = null
+        var ledger = 0
         compose.setContent {
             LeitstandTheme(darkTheme = true) {
-                HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {}, onOpenFiles = { openedFiles = it })
+                HostListScreen(vm = vm, onOpenKeys = {}, onOpenTerminal = {}, onOpenFiles = { openedFiles = it }, onOpenLedger = { ledger++ })
             }
         }
+
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("History")).performClick()
+        assertEquals(1, ledger)
 
         // 1. Compact live telemetry strip is visible; tapping expands the graphical telemetry deck.
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(hostTelemetryStripTag(hostId))).fetchSemanticsNodes().isNotEmpty() }

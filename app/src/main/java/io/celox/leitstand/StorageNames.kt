@@ -12,6 +12,9 @@ object StorageNames {
      */
     const val DATABASE = "leitstand.db"
 
+    /** What the agents used, per day and project. Nothing secret, but project names: only the user's own export takes it along. */
+    const val LEDGER = "ledger.db"
+
     /** Shared preferences of the key vault. */
     const val VAULT_PREFS = "leitstand_vault"
 

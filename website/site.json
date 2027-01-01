@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 25,
+ "asset_version": 26,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -414,6 +414,22 @@
    },
    {
     "t": {
+     "en": "What did it all add up to?",
+     "de": "Was ist da zusammengekommen?",
+     "es": "¿Cuánto suma todo?",
+     "it": "Quanto fa in tutto?",
+     "fr": "Combien cela fait-il en tout ?"
+    },
+    "p": {
+     "en": "The history shows tokens, cost at API prices and changed lines of code, in total and by provider, model and project, for a week up to everything. The helper counts from the logs your agents keep anyway; only sums and the names of project folders reach the phone. With a subscription you do not pay that cost, but you see what it is worth.",
+     "de": "Der Verlauf zeigt Tokens, Kosten zu API-Preisen und geänderte Codezeilen, insgesamt und nach Anbieter, Modell und Projekt, von einer Woche bis zu allem. Der Hilfsdienst zählt aus den Protokollen, die deine Agenten ohnehin führen; aufs Handy kommen nur Summen und die Namen der Projektordner. Mit einem Abo bezahlst du diese Kosten nicht, aber du siehst, was es wert ist.",
+     "es": "El historial muestra tokens, coste a precios de API y líneas de código cambiadas, en total y por proveedor, modelo y proyecto, desde una semana hasta todo. El ayudante cuenta a partir de los registros que tus agentes guardan de todos modos; al teléfono solo llegan sumas y los nombres de las carpetas de proyecto. Con una suscripción no pagas ese coste, pero ves cuánto vale.",
+     "it": "La cronologia mostra token, costo ai prezzi API e righe di codice modificate, in totale e per fornitore, modello e progetto, da una settimana a tutto. L'helper conta dai registri che i tuoi agenti tengono comunque; al telefono arrivano solo somme e i nomi delle cartelle dei progetti. Con un abbonamento non paghi quel costo, ma vedi quanto vale.",
+     "fr": "L'historique montre les tokens, le coût aux prix de l'API et les lignes de code modifiées, au total et par fournisseur, modèle et projet, d'une semaine à tout. L'assistant compte à partir des journaux que vos agents tiennent de toute façon ; le téléphone ne reçoit que des sommes et les noms des dossiers de projet. Avec un abonnement, vous ne payez pas ce coût, mais vous voyez ce que cela vaut."
+    }
+   },
+   {
+    "t": {
      "en": "What did the agent change?",
      "de": "Was hat der Agent geändert?",
      "es": "¿Qué ha cambiado el agente?",
@@ -736,6 +752,23 @@
      "es": "Lo que estaba abierto antes de reiniciar el Mac: elige, y cada sesión vuelve con su conversación.",
      "it": "Ciò che era aperto prima del riavvio del Mac: scegli, e ogni sessione torna con la sua conversazione.",
      "fr": "Ce qui était ouvert avant le redémarrage du Mac : choisissez, et chaque session revient avec sa conversation."
+    }
+   },
+   {
+    "id": "ledger",
+    "t": {
+     "en": "History of use",
+     "de": "Verlauf des Verbrauchs",
+     "es": "Historial de uso",
+     "it": "Cronologia dell'uso",
+     "fr": "Historique d'utilisation"
+    },
+    "p": {
+     "en": "Cost at API prices per day, split by provider. Tap a bar for its numbers.",
+     "de": "Kosten zu API-Preisen je Tag, aufgeteilt nach Anbieter. Tippe auf einen Balken für seine Zahlen.",
+     "es": "Coste a precios de API por día, por proveedor. Toca una barra para ver sus cifras.",
+     "it": "Costo ai prezzi API al giorno, per fornitore. Tocca una barra per vederne i numeri.",
+     "fr": "Coût aux prix de l'API par jour, par fournisseur. Touchez une barre pour ses chiffres."
     }
    }
   ],

@@ -4,6 +4,7 @@ import io.celox.leitstand.images.UploadName
 import io.celox.leitstand.images.ImageSink
 import io.celox.leitstand.images.ImageUploader
 import io.celox.leitstand.images.RemoteImage
+import io.celox.leitstand.ledger.LedgerAnswer
 import io.celox.leitstand.ssh.CommandChannel
 import io.celox.leitstand.ssh.Connection
 import io.celox.leitstand.ssh.SshError
@@ -223,6 +224,13 @@ class ItermBridge(
         _usage.value = e.providers
         onUsage(e.providers)
         return true
+    }
+
+    /** What the agents on this computer used, as far as it changed after [since]. */
+    suspend fun ledger(since: Long, timeoutMs: Long = LEDGER_TIMEOUT_MS): LedgerAnswer = when (val r = request(CAP_LEDGER, timeoutMs) { BridgeRequest.Ledger(since, it) }) {
+        Reply.TooOld -> LedgerAnswer.TooOld
+        is Reply.Answer -> (r.event as? BridgeEvent.Ledger)?.let { LedgerAnswer.Page(it.page) } ?: LedgerAnswer.None
+        else -> LedgerAnswer.None
     }
 
     private val _lost = MutableStateFlow(LostTabs())
@@ -806,6 +814,7 @@ class ItermBridge(
             is BridgeEvent.Forgotten -> resolveReply(e.req, e)
             is BridgeEvent.Usage -> resolveReply(e.req, e)
             is BridgeEvent.Image -> resolveReply(e.req, e)
+            is BridgeEvent.Ledger -> resolveReply(e.req, e)
             is BridgeEvent.Recapped -> resolveReply(e.req, e)
             is BridgeEvent.Updated -> resolveReply(e.req, e)
             // A reply to a dirs/launch request concerns only that request.
@@ -916,6 +925,7 @@ class ItermBridge(
         const val CAP_USAGE = "usage"
         const val CAP_RECAP = "recap"
         const val CAP_IMAGE = "image"
+        const val CAP_LEDGER = "ledger"
         const val IMAGE_TIMEOUT_MS = 30_000L
         /** Longer than the helper needs when all three CLIs run into its 90 s limit. */
         const val RECAP_TIMEOUT_MS = 290_000L
@@ -930,6 +940,7 @@ class ItermBridge(
         const val CAP_PACE = "pace"
         /** Claude's endpoint and `agy usage` may take a while (the helper allows 10 s and 20 s). */
         const val USAGE_TIMEOUT_MS = 40_000L
+        private const val LEDGER_TIMEOUT_MS = 30_000L
 
         /** A name that is empty once cleaned ([TabName.clean]); never sent. */
         const val CODE_BAD_REQUEST = "bad_request"

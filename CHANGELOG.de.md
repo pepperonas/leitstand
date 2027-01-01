@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.36.0] - 2027-01-01
+
+- **Verlauf:** Der Diagramm-Knopf über der Hostliste zeigt, was deine Agenten verbraucht haben: Kosten zu API-Preisen, Tokens, Anfragen und Codezeilen, für 7, 30 oder 90 Tage, ein Jahr oder alles. Zuerst insgesamt, dann nach Anbieter, Modell und Projekt. Tippe auf einen Balken für seinen Tag, auf einen Anbieter, um nur ihn zu sehen. Mehrere Rechner werden zusammengezählt, und einer, der zweimal in der Liste steht, zählt einmal.
+- Gezählt wird auf dem Rechner, aus den Protokollen, die Claude Code, Codex und Antigravity ohnehin führen, zurück bis zum ältesten noch vorhandenen. Aufs Handy kommen nur Summen und der Name des Projektordners, nie der Inhalt. Dort bleiben sie, auch wenn der Rechner aus ist oder seine Protokolle gelöscht sind.
+- Die Kosten sind das, was die API berechnet hätte, nach den Preisseiten der Anbieter. Mit einem Abo bezahlst du sie nicht. Ein Modell ohne veröffentlichten Preis steht als solches da, statt geraten zu werden. Codezeilen sind das, was Claude Code und Codex mit ihren eigenen Werkzeugen ändern, nicht per Shell-Befehl; Antigravity hält keine fest.
+- Änderst du die Adresse eines Rechners, endet auch ein Update des Hilfsdienstes, das dort noch läuft. So geht nichts mit der alten Adresse weiter.
+- Braucht den Hilfsdienst 0.19.0; die App bietet das Update an. Das erste Zählen dauert bei 13 GB Protokollen etwa eine Minute und läuft mit niedrigster Priorität.
+
 ## [0.35.0] - 2027-01-01
 
 - **Den Mac entsperren:** Ist der Mac gesperrt, steht in seinem Steuerungs-Blatt „Entsperren“. Du hast die Wahl: das Passwort des Macs jedes Mal eingeben oder auf diesem Handy speichern. Ein gespeichertes Passwort ist verschlüsselt, verlangt vor jeder Benutzung Fingerabdruck oder Displaysperre, liegt in keinem Backup und lässt sich dort wieder löschen. Der Mac selbst speichert es nie.

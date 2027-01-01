@@ -4,6 +4,14 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.36.0] - 2027-01-01
+
+- **History:** the chart button above the host list shows what your agents used: cost at API prices, tokens, requests and lines of code, for 7, 30 or 90 days, a year or everything. In total first, then by provider, model and project; tap a bar for its day, a provider to see only that one. Several computers are added up, and one that is in the list twice counts once.
+- The helper counts on the computer, from the logs Claude Code, Codex and Antigravity keep anyway, back to the first one still there. Only sums reach the phone, with the name of the project folder, never what was written. They stay there when the computer is off or its logs are gone.
+- The cost is what the API would have charged, from the providers' own price pages; with a subscription you do not pay it. A model without a published price is shown as such instead of being guessed. Lines are what Claude Code and Codex change with their own tools, not through shell commands; Antigravity does not record any.
+- Changing a computer's address also stops a helper update that is still running there, so that nothing goes on with the old address.
+- Needs the helper 0.19.0; the app offers the update. The first count takes about a minute for 13 GB of logs and runs at the lowest priority.
+
 ## [0.35.0] - 2027-01-01
 
 - **Unlock the Mac:** while the Mac is locked, its control sheet offers "Unlock". You choose: enter the Mac's password each time, or save it on this phone. A saved password is encrypted, needs your fingerprint or screen lock before every use, is in no backup and can be deleted there again. The Mac itself never stores it.

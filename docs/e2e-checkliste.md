@@ -347,6 +347,15 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 - [ ] In der Linkvorschau auf Titel, Beschreibung und das 1200 × 630 Pixel große Motiv achten.
       Vorschau-Dienste können eine frühere Fassung zwischenspeichern.
 
+## 7i. Verlauf
+
+- [ ] Diagramm-Knopf über der Hostliste → beim ersten Mal zählt der Rechner (Prozent laufen), danach stehen Zahlen da.
+      Ein zweites Öffnen ist sofort da.
+- [ ] Zeitraum, Anbieter und Rechner wechseln; die Summe der Anbieter ergibt die Gesamtkosten.
+- [ ] Balken antippen und mit dem Finger darüberfahren → die Zahlen darüber folgen; der Bildschirm scrollt dabei nicht.
+- [ ] Denselben Mac unter zwei Einträgen verbinden → die Zahlen verdoppeln sich nicht.
+- [ ] Rechner ausschalten → der Verlauf bleibt stehen, mit dem Hinweis, dass der Rechner nicht geantwortet hat.
+
 ## 8. Handy (manuell, nicht automatisieren)
 
 Der Weg zum Mac über ein Overlay-Netz (z. B. Tailscale) wird auf einem echten Handy geprüft; nichts davon automatisiert installieren.

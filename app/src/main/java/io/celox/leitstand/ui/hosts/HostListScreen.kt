@@ -64,6 +64,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -126,6 +127,7 @@ fun HostListScreen(
     onOpenSettings: () -> Unit = {},
     onOpenMirror: (hostId: Long, tabId: String) -> Unit = { _, _ -> },
     onOpenFiles: (hostId: Long) -> Unit = {},
+    onOpenLedger: () -> Unit = {},
     addHostSignal: Int = 0,
 ) {
     val rows by vm.rows.collectAsStateWithLifecycle()
@@ -270,6 +272,9 @@ fun HostListScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    IconButton(onClick = onOpenLedger) {
+                        Icon(Icons.Filled.BarChart, contentDescription = stringResource(R.string.ledger_title))
+                    }
                     // Keys and "add host" live in the settings; the bar only leads there.
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))

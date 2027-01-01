@@ -64,6 +64,9 @@ it hands a file to the installer.
   on the Mac cannot read or type into your tabs through it. It lists and enters folders
   only inside the user's home, also through symlinks, and refuses folder names and commands with
   control or format characters.
+- **History of use.** The helper opens the agents' logs read-only and writes down sums, model names, names of project folders and
+  hashes of counted entries, nothing that was said. The phone excludes that database from Android's backup and treats
+  every number from the helper as untrusted input with bounds.
 - **Usage limits.** The helper reads Claude Code's sign-in from the keychain (Linux:
   `~/.claude/.credentials.json`) only to ask Anthropic's usage endpoint over HTTPS, keeps it in
   memory for that one request and never logs, stores or forwards it; the phone receives

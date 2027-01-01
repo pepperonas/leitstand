@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Union
 
 PROTOCOL_VERSION = 1
-CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace", "recap", "image"]  # requests beyond the original v1 set; older apps ignore the field
+CAPS = ["dirs", "launch", "mkdir", "rename", "close", "move", "color", "usage", "update", "pace", "recap", "image", "ledger"]  # requests beyond the original v1 set; older apps ignore the field
 MAX_HISTORY_LINES = 2000
 MAX_COLS = 1000
 MAX_ROWS = 1000
@@ -209,6 +209,14 @@ def parse_request(raw: str) -> dict:
         if not isinstance(rid, str) or not rid:
             raise ProtocolError("bad_request", "'usage' needs a non-empty string 'req'")
         return {"op": op, "req": rid}
+    if op == "ledger":
+        rid = req.get("req")
+        if not isinstance(rid, str) or not rid:
+            raise ProtocolError("bad_request", "'ledger' needs a non-empty string 'req'")
+        since = req.get("since", 0)
+        if type(since) is not int or since < 0:
+            raise ProtocolError("bad_request", "'ledger' needs a number 'since'", req=rid)
+        return {"op": op, "since": since, "req": rid}
     if op == "keep":
         rid = req.get("req")
         if not isinstance(rid, str) or not rid:

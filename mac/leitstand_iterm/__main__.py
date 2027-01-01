@@ -22,7 +22,7 @@ import signal
 import sys
 from pathlib import Path
 
-from . import __version__, protocol
+from . import __version__, ledger, protocol
 from .control import Control, control_path
 from .daemon import Daemon, DaemonRunning, socket_path
 from .iterm_api import ItermBackend, ItermUnavailable
@@ -70,7 +70,7 @@ async def _tmux_daemon() -> int:
         return 1    # another one is there already
     keep, recall = _tmux_state(path.parent)
     d = Daemon(_connect_tmux_daemon, keeper=Keeper(keep), recaller=Recaller(recall),
-               app="tmux", connect_wait=5.0,
+               app="tmux", connect_wait=5.0, ledger=ledger.shared(),
                # tmux's own socket is open to every process of the user; refusing them here protects nothing.
                allow_peer=lambda pid: True)
     loop = asyncio.get_running_loop()
@@ -165,7 +165,7 @@ async def _daemon() -> int:
     loop = asyncio.get_running_loop()
     state = socket_path().parent
     d = Daemon(ItermBackend.connect, keeper=Keeper(state / "keep.json"), recaller=Recaller(state / "recall.json"),
-               control=Control if sys.platform == "darwin" else None)
+               control=Control if sys.platform == "darwin" else None, ledger=ledger.shared())
     for sig in SIGNALS:
         loop.add_signal_handler(sig, d.shutdown)
     try:
@@ -197,6 +197,13 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["daemon", "--tmux"]:
         sys.stdout = sys.stderr
         return asyncio.run(_tmux_daemon())
+    if args == ["ledger-scan"]:     # started by the daemon; reads gigabytes, so it lets everybody else go first
+        try:
+            os.nice(19)
+        except OSError:
+            pass     # already at the bottom: macOS refuses to go further
+        ledger.scan(os.path.expanduser("~"))
+        return 0
     if args == ["stop"]:
         from . import linux  # noqa: PLC0415
         return 0 if linux.stop(linux.socket_path()) else 1

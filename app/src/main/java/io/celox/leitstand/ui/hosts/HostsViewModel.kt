@@ -328,6 +328,8 @@ class HostsViewModel(
                 val hadBridge = previous != null && bridgeRegistry?.bridge(previous.id) != null
                 if (previous != null && io.celox.leitstand.keys.MacTarget(previous) != io.celox.leitstand.keys.MacTarget(entity)) {
                     // Before the new address shows anywhere: nothing meant for it (a password least of all) may go to the old one.
+                    helperJobs.remove(previous.id)?.cancel()      // it would reopen the bridge, to the old one
+                    _helperUpdates.update { it - previous.id }
                     stopTelemetry(previous.id)
                     bridgeRegistry?.close(previous.id)
                 }
@@ -752,6 +754,7 @@ class HostsViewModel(
                         c.bridgeHosts.forget(id)
                         c.usageCache.forget(id)
                         c.promptDrafts.clearHost(id)
+                        c.processScope.launch { c.ledger.unlink(id) }     // what was counted stays
                     },
                     c.bridgeRegistry,
                     c.bridgeHosts.ids,

@@ -17,6 +17,8 @@ import io.celox.leitstand.files.OpenedFiles
 import io.celox.leitstand.ssh.RemoteEntry
 import io.celox.leitstand.ui.files.FilesScreen
 import io.celox.leitstand.ui.files.FilesViewModel
+import io.celox.leitstand.ui.ledger.LedgerContent
+import io.celox.leitstand.ui.ledger.sampleLedger
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -638,6 +640,18 @@ abstract class ScreenshotTest {
             }
         }
         shot("recall")
+    }
+
+    @Test
+    fun ledger() {
+        val today = java.time.LocalDate.parse("2026-12-30")
+        compose.setContent {
+            LeitstandTheme(darkTheme = true) {
+                LedgerContent(sampleLedger(today, 90), emptyList(), emptyMap(), emptyMap(), today, {}, {},
+                    kotlinx.coroutines.Dispatchers.Unconfined)
+            }
+        }
+        shot("ledger")
     }
 
     @Test

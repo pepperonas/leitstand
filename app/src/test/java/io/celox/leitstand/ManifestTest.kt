@@ -225,6 +225,10 @@ class ManifestTest {
             "database" to "${StorageNames.DATABASE}-shm",
             // Rollback journal: Room falls back from WAL to TRUNCATE on low-RAM devices.
             "database" to "${StorageNames.DATABASE}-journal",
+            "database" to StorageNames.LEDGER,
+            "database" to "${StorageNames.LEDGER}-wal",
+            "database" to "${StorageNames.LEDGER}-shm",
+            "database" to "${StorageNames.LEDGER}-journal",
             "sharedpref" to "${StorageNames.VAULT_PREFS}.xml",
             "file" to "${StorageNames.VAULT_DIR}/",
         )

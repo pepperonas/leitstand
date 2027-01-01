@@ -16,6 +16,7 @@ from . import __version__, classify, paths, protocol
 from . import pasted
 from . import recap as recap_mod
 from . import updater as updater_mod
+from . import ledger as ledger_mod
 from . import usage as usage_mod
 from .output import FRAME_BACKLOG_LIMIT
 from .iterm_api import Backend, ItermUnavailable, Screen, TabGone
@@ -146,6 +147,7 @@ class Server:
                  clock: Callable[[], float] = time.monotonic,
                  home: str | None = None,
                  usage: Any = None,
+                 ledger: Any = None,
                  updater: Callable[[str], str] | None = None,
                  on_updated: Callable[[], None] | None = None,
                  keeper: Any = None,
@@ -167,6 +169,7 @@ class Server:
         self.home = home if home is not None else paths.user_home()
         # Usage limits of the AI tools (`usage`); by default the process-wide collector.
         self._usage = usage
+        self._ledger = ledger   # what was used day by day; by default the process-wide one
         # `update`: installs the helper of a release; on_updated ends the daemon (launchd restarts it).
         self._updater = updater if updater is not None else updater_mod.update
         self._on_updated = on_updated
@@ -676,6 +679,10 @@ class Server:
         collector = self._usage if self._usage is not None else usage_mod.shared(self.home)
         providers = await collector.snapshot()
         self._send({"op": "usage", "req": req["req"], "providers": providers})
+
+    async def _op_ledger(self, req: dict) -> None:
+        ledger = self._ledger if self._ledger is not None else ledger_mod.shared()
+        self._send({"op": "ledger", "req": req["req"], **await ledger.page(req["since"])})
 
     async def _op_color(self, req: dict) -> None:
         await self._known_session(req["id"])

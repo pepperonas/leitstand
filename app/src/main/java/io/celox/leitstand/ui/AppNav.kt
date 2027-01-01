@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,6 +27,7 @@ import io.celox.leitstand.ui.iterm.MirrorScreen
 import io.celox.leitstand.ui.iterm.MirrorViewModel
 import io.celox.leitstand.ui.keys.KeysScreen
 import io.celox.leitstand.ui.keys.KeysViewModel
+import io.celox.leitstand.ui.ledger.LedgerScreen
 import io.celox.leitstand.ui.netlog.ConnectionLogScreen
 import io.celox.leitstand.ui.settings.SettingsScreen
 import io.celox.leitstand.ui.terminal.TerminalScreen
@@ -36,6 +38,7 @@ object Routes {
     const val KEYS = "keys"
     const val SETTINGS = "settings"
     const val LOG = "log"
+    const val LEDGER = "ledger"
     const val TERMINAL = "terminal/{sessionId}"
     fun terminal(sessionId: String) = "terminal/$sessionId"
     const val MIRROR = "iterm/{${MirrorViewModel.ARG_HOST}}/{${MirrorViewModel.ARG_TAB}}"
@@ -75,6 +78,7 @@ fun AppNav(
                 onOpenTerminal = { id -> nav.navigate(Routes.terminal(id)) { launchSingleTop = true } },
                 onOpenMirror = { hostId, tabId -> nav.navigate(Routes.mirror(hostId, tabId)) { launchSingleTop = true } },
                 onOpenFiles = { hostId -> nav.navigate(Routes.files(hostId)) { launchSingleTop = true } },
+                onOpenLedger = { nav.navigate(Routes.LEDGER) { launchSingleTop = true } },
                 addHostSignal = addHostSignal,
             )
         }
@@ -96,6 +100,10 @@ fun AppNav(
                 },
                 onOpenLog = { nav.navigate(Routes.LOG) { launchSingleTop = true } },
             )
+        }
+        composable(Routes.LEDGER) {
+            val hosts by container.hosts.hosts.collectAsStateWithLifecycle(emptyList())
+            LedgerScreen(container.ledger, container.ledgerSync, hosts.associate { it.id to it.label.ifBlank { it.hostname } }, onBack = { nav.popBackStack() })
         }
         composable(Routes.LOG) {
             ConnectionLogScreen(container.connectionLog, onBack = { nav.popBackStack() })
