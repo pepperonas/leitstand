@@ -108,6 +108,8 @@ class HostsViewModel(
     private val clearTabDraft: (Long, String) -> Unit = { _, _ -> },
     /** Passwords kept for unlocking a Mac, if the user chose that. */
     val macPasswords: io.celox.leitstand.keys.MacPasswords? = null,
+    /** A computer answered: a backup that is due can go there. */
+    private val onReachable: (Long) -> Unit = {},
 ) : ViewModel() {
 
     private val connectingHostId = MutableStateFlow<Long?>(null)
@@ -610,6 +612,7 @@ class HostsViewModel(
             val snap = HostResources.parse(res.stdout, prevLive?.latest?.linuxTicks)?.copy(drive = drive ?: DriveKind.Unknown)
             if (snap != null) {
                 _telemetry.update { it + (hostId to HostResources.advance(prevLive, snap)) }
+                if (prevLive == null) onReachable(hostId)
             } else if (expanded && prevLive == null && res.stdout.isNotBlank()) {
                 _telemetry.update { it + (hostId to HostTelemetryState.Error(null)) }
             }
@@ -755,6 +758,7 @@ class HostsViewModel(
                         c.usageCache.forget(id)
                         c.promptDrafts.clearHost(id)
                         c.processScope.launch { c.ledger.unlink(id) }     // what was counted stays
+                        c.backups.prefs.forget(id)
                     },
                     c.bridgeRegistry,
                     c.bridgeHosts.ids,
@@ -766,6 +770,7 @@ class HostsViewModel(
                     c.usageCache.byHost,
                     c.promptDrafts::clear,
                     c.macPasswords,
+                    c.backups::onReachable,
                 )
             }
         }

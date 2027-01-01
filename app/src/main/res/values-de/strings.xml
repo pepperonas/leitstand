@@ -863,4 +863,84 @@
     <string name="ledger_no_price">ohne Preis</string>
     <string name="ledger_unpriced">%1$s Tokens fehlen in den Kosten, denn dafür ist kein Preis veröffentlicht: %2$s</string>
     <string name="ledger_foot">Preise der Anbieter, Stand %1$s, in US-Dollar ohne Steuern.</string>
+
+    <string name="ledger_project_n">Projekt %1$s</string>
+    <string name="backup_title">Daten und Sicherung</string>
+    <string name="backup_intro">Nimm Verlauf und Einstellungen auf ein neues Handy mit oder lege eine Kopie auf deinem Rechner ab.</string>
+    <string name="backup_open">Sichern oder wiederherstellen</string>
+    <string name="backup_export">Exportieren</string>
+    <string name="backup_holds">In der Sicherung: Verlauf von %1$s, %2$s (Name, Adresse, Benutzer), %3$s und %4$s.</string>
+    <string name="backup_holds_not">Nie darin: Schlüssel, Passwörter, Hostschlüssel und was du und die Agenten in Sitzungen geschrieben habt.</string>
+    <string name="backup_omitted">Weggelassen, weil es nach einem Passwort oder Schlüssel aussieht: %1$s</string>
+    <string name="backup_named">Projektnamen mitnehmen</string>
+    <string name="backup_named_hint">Aus: Projekte sind nur nummeriert. Gilt auch für die Kopien auf deinen Rechnern.</string>
+    <string name="backup_save_file">Als Datei speichern</string>
+    <string name="backup_saved_file">Sicherung gespeichert.</string>
+    <string name="backup_write_failed">Die Datei ließ sich nicht schreiben.</string>
+    <string name="backup_auto">Automatisch sichern</string>
+    <string name="backup_auto_hint">Einmal am Tag, wenn die App mit dem Rechner verbunden ist. Die neuesten drei bleiben dort, nur für dich lesbar: ~/.local/share/leitstand/backup</string>
+    <string name="backup_auto_none">Lege zuerst einen Rechner an.</string>
+    <string name="backup_never">Noch nicht gesichert</string>
+    <string name="backup_running">Sichert gerade</string>
+    <string name="backup_last">Gesichert %1$s</string>
+    <string name="backup_just_now">gerade eben</string>
+    <string name="backup_now">Jetzt sichern</string>
+    <string name="backup_save_failed">Nicht gesichert: %1$s</string>
+    <string name="backup_no_key">Dieser Rechner hat noch keinen Schlüssel.</string>
+    <string name="backup_remote_failed">Der Rechner hat die Datei nicht angenommen.</string>
+    <string name="backup_import">Importieren</string>
+    <string name="backup_import_hint">Du siehst zuerst, was in der Sicherung ist. Ohne dein Häkchen ändert sich nichts.</string>
+    <string name="backup_from_file">Aus einer Datei</string>
+    <string name="backup_from_host">Von %1$s</string>
+    <string name="backup_new_phone">Neues Handy? Lege einen Rechner mit Schlüssel an und verbinde dich einmal. Dann hol dir die Sicherung von dort.</string>
+    <string name="backup_not_ours">Das ist keine Sicherung von Leitstand.</string>
+    <string name="backup_too_new">Diese Sicherung stammt aus einer neueren Version von Leitstand. Aktualisiere zuerst die App.</string>
+    <string name="backup_damaged">Die Sicherung ist beschädigt und lässt sich nicht lesen.</string>
+    <string name="backup_too_big">Die Datei ist zu groß für eine Sicherung.</string>
+    <string name="backup_read_failed">Die Datei ließ sich nicht lesen.</string>
+    <string name="backup_none_there">Auf diesem Rechner liegt keine Sicherung.</string>
+    <string name="backup_found">Aus %1$s</string>
+    <string name="backup_found_at">Aus %1$s, erstellt %2$s</string>
+    <string name="backup_usage">Verlauf</string>
+    <string name="backup_usage_new">%1$s mit neuen Zahlen</string>
+    <string name="backup_usage_old">Nichts Neues, alles schon da</string>
+    <string name="backup_belongs">Welcher Rechner ist „%1$s“?</string>
+    <string name="backup_belongs_new">Ein anderer</string>
+    <string name="backup_belongs_hint">Sonst könnte dieselbe Nutzung doppelt zählen.</string>
+    <string name="backup_known_hosts">%1$d der Rechner sind schon da.</string>
+    <string name="backup_commands">Startbefehle</string>
+    <string name="backup_commands_hint">Diese Befehle laufen auf deinen Rechnern. Hake nur an, was du kennst.</string>
+    <string name="backup_unattended">Agenten ohne Rückfragen starten</string>
+    <string name="backup_shortcuts">Kürzel</string>
+    <string name="backup_hosts">Rechner</string>
+    <string name="backup_take">Auswahl übernehmen</string>
+    <string name="backup_discard">Verwerfen</string>
+    <string name="backup_nothing">Alles aus dieser Sicherung ist schon da.</string>
+    <string name="backup_taken">Übernommen: %1$s, %2$s, %3$s, %4$s.</string>
+    <string name="backup_taken_keys">Die neuen Rechner brauchen noch einen Schlüssel: Tippe auf den Stift auf ihrer Karte.</string>
+    <string name="backup_other">Daten aus einem anderen Programm</string>
+    <string name="backup_other_hint">Eine KI kann den Export eines anderen Werkzeugs, etwa von token-tracker, in eine Sicherung für Leitstand umwandeln. Kopiere den Prompt, gib ihn deinem Agenten zusammen mit der Datei und importiere hier das Ergebnis.</string>
+    <string name="backup_copy_prompt">Prompt kopieren</string>
+    <string name="backup_copied">Prompt kopiert.</string>
+    <string name="backup_prompt">Wandle die Nutzungsdaten, die ich dir gebe, in eine Sicherungsdatei für die Android-App Leitstand um. Speichere sie als leitstand-import.json.\n\nFormat (JSON, UTF-8):\n%1$s\n\nRegeln:\n- Eine Zeile je Tag, Rechner, Werkzeug, Modell und Projekt; zähle alles zusammen, was dazugehört.\n- computer ist die Position in \"computers\", ab 0. Lass \"id\" weg.\n- day ist JJJJ-MM-TT in Ortszeit. tool ist claude, codex oder agy.\n- model ist der genaue Modellname des Anbieters. project ist der Name des Ordners oder \"?\", wenn er unbekannt ist.\n- input zählt ohne Tokens aus dem Cache. cacheRead, cacheWrite5m und cacheWrite1h sind auch Tokens; kennst du die Cache-Schreibvorgänge nur insgesamt, nimm cacheWrite5m.\n- Unbekannte Zahlen sind 0. Schätze nichts und füge keine Kosten hinzu.\n- Keine Passwörter, Schlüssel, Prompts oder Dateiinhalte in die Datei.\n\nPrüfe am Ende, ob die Summen je Werkzeug mit der Quelle übereinstimmen, und nenne mir beide Summen.</string>
+    <plurals name="backup_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tagen</item>
+    </plurals>
+    <plurals name="backup_days_n">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="backup_hosts_n">
+        <item quantity="one">%1$d Rechner</item>
+        <item quantity="other">%1$d Rechner</item>
+    </plurals>
+    <plurals name="backup_commands_n">
+        <item quantity="one">%1$d Startbefehl</item>
+        <item quantity="other">%1$d Startbefehle</item>
+    </plurals>
+    <plurals name="backup_shortcuts_n">
+        <item quantity="one">%1$d Kürzel</item>
+        <item quantity="other">%1$d Kürzel</item>
+    </plurals>
 </resources>

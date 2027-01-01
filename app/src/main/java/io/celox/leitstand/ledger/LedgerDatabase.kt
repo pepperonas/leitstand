@@ -52,6 +52,7 @@ interface LedgerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(rows: List<DayUse>)
     @Query("SELECT * FROM machines") fun machines(): Flow<List<Machine>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(machine: Machine)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun add(machine: Machine)
     @Query("SELECT * FROM links WHERE hostId = :hostId") suspend fun link(hostId: Long): HostLink?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(link: HostLink)
     @Query("DELETE FROM links WHERE hostId = :hostId") suspend fun unlink(hostId: Long)

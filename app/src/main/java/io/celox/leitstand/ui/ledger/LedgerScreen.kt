@@ -152,7 +152,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cards(r: LedgerReport
     if (r.models.isNotEmpty()) item("models") { RankCard(stringResource(R.string.ledger_models), r.models, r.total) { it } }
     if (r.projects.isNotEmpty()) item("projects") {
         val none = stringResource(R.string.ledger_no_project)
-        RankCard(stringResource(R.string.ledger_projects), r.projects, r.total) { if (it == "?") none else it }
+        RankCard(stringResource(R.string.ledger_projects), r.projects, r.total) { name ->
+            val number = HIDDEN_PROJECT.matchEntire(name)?.groupValues?.get(1)
+            if (name == "?") none else if (number != null) stringResource(R.string.ledger_project_n, number) else name
+        }
     }
     item("foot") { Footnote(r) }
 }
@@ -395,6 +398,9 @@ private fun RankCard(title: String, all: List<Named>, total: Totals, name: @Comp
     if (rest.isNotEmpty()) RankRow(stringResource(R.string.ledger_others, rest.size), rest.map { it.totals }.reduce { a, b -> a + b }, total, byCost, MaterialTheme.colorScheme.outline)
     if (all.size > SHOWN + 1) TextButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.ledger_fewer else R.string.ledger_show_all)) }
 }
+
+/** What a backup without project names calls them. */
+private val HIDDEN_PROJECT = Regex("Project (\\d{1,6})")
 
 private const val SHOWN = 5
 

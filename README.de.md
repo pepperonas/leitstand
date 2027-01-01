@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.36.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1260-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-30.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-19.6k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.37.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1280-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-31.1k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-20.1k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -125,6 +125,11 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   Protokollen, die die Agenten ohnehin führen; aufs Handy kommen nur Summen und die Namen der Projektordner. Die Kosten sind
   das, was die API nach den Preisseiten der Anbieter berechnet hätte, nicht das, was du mit einem Abo bezahlst. Ein Modell
   ohne veröffentlichten Preis wird genannt, nicht geraten. Antigravity hält keine geänderten Zeilen fest.
+- **Sicherung und neues Handy.** Einstellungen → „Daten und Sicherung“ exportiert Verlauf, Rechnerliste, Startbefehle und
+  Kürzel in eine Datei und liest sie wieder ein, mit Vorschau und Auswahl. Wenn du es einschaltest, geht einmal am Tag eine
+  Kopie auf die Rechner deiner Wahl. Nie darin: Schlüssel, Passwörter und was in Sitzungen geschrieben wurde; Projektnamen
+  nur, wenn du es erlaubst. Das [Dateiformat](docs/backup-format.md) ist offen, und ein fertiger Prompt lässt deine KI Daten
+  anderer Werkzeuge umwandeln.
 - **Freie Kontingente.** Tippe auf die Balken der Host-Karte. Oben siehst du, welches Werkzeug
   und welche Modellgruppe den größten freien Anteil im engsten Limit haben. Tippe auf eine
   Karte für Reset-Zeiten, Verlauf und Prognose. [So liest du die Werte](docs/kontingente.md).
@@ -508,6 +513,10 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
   Modell und Projektordner in `~/.local/share/leitstand/ledger.db` (nur für dich lesbar), dazu Prüfwerte der schon gezählten
   Einträge. Aufträge, Antworten und Code speichert er nicht. Das Handy hält die Summen in einer eigenen Datenbank, außerhalb
   der Android-Sicherung.
+- Eine Sicherung enthält nur eine feste Auswahl: Summen der Nutzung, Namen und Adressen deiner Rechner, Startbefehle und
+  Kürzel. Texte, die nach einem Passwort oder Schlüssel aussehen, bleiben draußen. Die Datei ist nicht verschlüsselt: Bewahre
+  sie so auf, dass nur du sie lesen kannst. Kopien auf deinen Rechnern (anfangs aus) gehen per SSH nach
+  `~/.local/share/leitstand/backup`, nur für dich lesbar.
 - Für die Kontingente fragt der Hilfsdienst (nicht das Handy) Anthropics Nutzungs-Endpunkt mit
   Claude Codes eigener Anmeldung aus dem Schlüsselbund, höchstens alle 5 Minuten und nur solange
   die App offen ist. Die Anmeldung bleibt auf dem Rechner; aufs Handy kommen nur Prozentwerte und

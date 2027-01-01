@@ -67,6 +67,10 @@ it hands a file to the installer.
 - **History of use.** The helper opens the agents' logs read-only and writes down sums, model names, names of project folders and
   hashes of counted entries, nothing that was said. The phone excludes that database from Android's backup and treats
   every number from the helper as untrusted input with bounds.
+- **Backup files.** Written from a fixed list of fields; keys, passwords and host keys are not among them, and free text that looks like
+  a secret is left out. Files are read as if a stranger had written them: size, depth, numbers and texts are bounded, and start
+  commands are shown and need a tick each. Automatic copies are off by default, go only to a computer whose host
+  key is known, and stop when its address changes.
 - **Usage limits.** The helper reads Claude Code's sign-in from the keychain (Linux:
   `~/.claude/.credentials.json`) only to ask Anthropic's usage endpoint over HTTPS, keeps it in
   memory for that one request and never logs, stores or forwards it; the phone receives

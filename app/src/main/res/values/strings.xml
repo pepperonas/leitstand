@@ -877,4 +877,85 @@
     <string name="ledger_no_price">no price</string>
     <string name="ledger_unpriced">%1$s tokens are not in the cost, there is no published price for: %2$s</string>
     <string name="ledger_foot">Prices of the providers as of %1$s, in US dollars, without tax.</string>
+
+    <string name="ledger_project_n">Project %1$s</string>
+    <string name="backup_plain" translatable="false">%1$s</string>
+    <string name="backup_title">Data and backup</string>
+    <string name="backup_intro">Take your history and settings to a new phone, or keep a copy on your computer.</string>
+    <string name="backup_open">Back up or restore</string>
+    <string name="backup_export">Export</string>
+    <string name="backup_holds">In the backup: history of %1$s, %2$s (name, address, user), %3$s and %4$s.</string>
+    <string name="backup_holds_not">Never in it: keys, passwords, host keys, and what you and the agents wrote in sessions.</string>
+    <string name="backup_omitted">Left out, because it looks like it holds a password or key: %1$s</string>
+    <string name="backup_named">Include project names</string>
+    <string name="backup_named_hint">Off: projects are only numbered. Also applies to the copies on your computers.</string>
+    <string name="backup_save_file">Save as a file</string>
+    <string name="backup_saved_file">Backup saved.</string>
+    <string name="backup_write_failed">The file could not be written.</string>
+    <string name="backup_auto">Save automatically</string>
+    <string name="backup_auto_hint">Once a day, when the app is connected to the computer. The newest three stay there, readable only by you: ~/.local/share/leitstand/backup</string>
+    <string name="backup_auto_none">Add a computer first.</string>
+    <string name="backup_never">Not saved yet</string>
+    <string name="backup_running">Saving…</string>
+    <string name="backup_last">Saved %1$s</string>
+    <string name="backup_just_now">just now</string>
+    <string name="backup_now">Save now</string>
+    <string name="backup_save_failed">Not saved: %1$s</string>
+    <string name="backup_no_key">This computer has no key yet.</string>
+    <string name="backup_remote_failed">the computer did not take the file.</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_import_hint">You see what is in the backup first. Nothing changes without your tick.</string>
+    <string name="backup_from_file">From a file</string>
+    <string name="backup_from_host">From %1$s</string>
+    <string name="backup_new_phone">New phone? Add one computer with its key and connect once; then take the backup from it.</string>
+    <string name="backup_not_ours">This is not a backup of Leitstand.</string>
+    <string name="backup_too_new">This backup comes from a newer version of Leitstand. Update the app first.</string>
+    <string name="backup_damaged">The backup is damaged and cannot be read.</string>
+    <string name="backup_too_big">The file is too big for a backup.</string>
+    <string name="backup_read_failed">The file could not be read.</string>
+    <string name="backup_none_there">There is no backup on this computer.</string>
+    <string name="backup_found">From %1$s</string>
+    <string name="backup_found_at">From %1$s, made %2$s</string>
+    <string name="backup_usage">History</string>
+    <string name="backup_usage_new">%1$s with new numbers</string>
+    <string name="backup_usage_old">Nothing new, you have it all</string>
+    <string name="backup_belongs">Which computer is “%1$s”?</string>
+    <string name="backup_belongs_new">Another one</string>
+    <string name="backup_belongs_hint">Without this the same use could count twice.</string>
+    <string name="backup_known_hosts">%1$d of the computers are here already.</string>
+    <string name="backup_commands">Start commands</string>
+    <string name="backup_commands_hint">These run on your computers. Tick one only if you know it.</string>
+    <string name="backup_unattended">Start agents without confirmations</string>
+    <string name="backup_shortcuts">Shortcuts</string>
+    <string name="backup_hosts">Computers</string>
+    <string name="backup_take">Import selection</string>
+    <string name="backup_discard">Discard</string>
+    <string name="backup_nothing">Everything in this backup is here already.</string>
+    <string name="backup_taken">Imported: %1$s, %2$s, %3$s, %4$s.</string>
+    <string name="backup_taken_keys">The new computers still need a key: tap the pencil on their card.</string>
+    <string name="backup_other">Data from another program</string>
+    <string name="backup_other_hint">An AI can turn an export of another tool, such as token-tracker, into a backup for Leitstand. Copy the prompt, give it to your agent together with the file, then import the result here.</string>
+    <string name="backup_copy_prompt">Copy prompt</string>
+    <string name="backup_copied">Prompt copied.</string>
+    <string name="backup_prompt">Turn the usage data I give you into a backup file for the Android app Leitstand. Save it as leitstand-import.json.\n\nFormat (JSON, UTF-8):\n%1$s\n\nRules:\n- One row per day, computer, tool, model and project; add up everything that belongs together.\n- computer is the position in \"computers\", starting at 0. Leave out \"id\".\n- day is YYYY-MM-DD in local time. tool is claude, codex or agy.\n- model is the exact model name of the provider. project is the name of the folder, or \"?\" if unknown.\n- input is without cached tokens. cacheRead, cacheWrite5m and cacheWrite1h are tokens, too; if you only know cache writes in total, use cacheWrite5m.\n- Unknown numbers are 0. Do not estimate anything and do not add costs.\n- Put no passwords, keys, prompts or file contents into the file.\n\nAt the end check that the sums per tool agree with the source, and tell me both sums.</string>
+    <plurals name="backup_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="backup_days_n">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="backup_hosts_n">
+        <item quantity="one">%1$d computer</item>
+        <item quantity="other">%1$d computers</item>
+    </plurals>
+    <plurals name="backup_commands_n">
+        <item quantity="one">%1$d start command</item>
+        <item quantity="other">%1$d start commands</item>
+    </plurals>
+    <plurals name="backup_shortcuts_n">
+        <item quantity="one">%1$d shortcut</item>
+        <item quantity="other">%1$d shortcuts</item>
+    </plurals>
 </resources>

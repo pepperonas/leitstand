@@ -11,7 +11,7 @@
  "license": "MIT",
  "tls": "wildcard",
  "year": 2026,
- "asset_version": 26,
+ "asset_version": 27,
  "theme_source": "Color.kt & scripts/art.py — a control room at night (cool cyan signal on deep slate, warm amber for waiting agents)",
  "theme": {
   "bg": "#0F1418",
@@ -426,6 +426,22 @@
      "es": "El historial muestra tokens, coste a precios de API y líneas de código cambiadas, en total y por proveedor, modelo y proyecto, desde una semana hasta todo. El ayudante cuenta a partir de los registros que tus agentes guardan de todos modos; al teléfono solo llegan sumas y los nombres de las carpetas de proyecto. Con una suscripción no pagas ese coste, pero ves cuánto vale.",
      "it": "La cronologia mostra token, costo ai prezzi API e righe di codice modificate, in totale e per fornitore, modello e progetto, da una settimana a tutto. L'helper conta dai registri che i tuoi agenti tengono comunque; al telefono arrivano solo somme e i nomi delle cartelle dei progetti. Con un abbonamento non paghi quel costo, ma vedi quanto vale.",
      "fr": "L'historique montre les tokens, le coût aux prix de l'API et les lignes de code modifiées, au total et par fournisseur, modèle et projet, d'une semaine à tout. L'assistant compte à partir des journaux que vos agents tiennent de toute façon ; le téléphone ne reçoit que des sommes et les noms des dossiers de projet. Avec un abonnement, vous ne payez pas ce coût, mais vous voyez ce que cela vaut."
+    }
+   },
+   {
+    "t": {
+     "en": "Your data moves with you",
+     "de": "Deine Daten ziehen mit um",
+     "es": "Tus datos se mudan contigo",
+     "it": "I tuoi dati vengono con te",
+     "fr": "Vos données vous suivent"
+    },
+    "p": {
+     "en": "Save history, computers, start commands and shortcuts to a file, or let a copy go to your own computer once a day. On a new phone you see what is in the backup and choose. Keys, passwords and what was said in sessions are never in it, and project names only if you allow them.",
+     "de": "Speichere Verlauf, Rechner, Startbefehle und Kürzel in eine Datei oder lass einmal am Tag eine Kopie auf deinen eigenen Rechner gehen. Auf dem neuen Handy siehst du, was in der Sicherung ist, und wählst aus. Schlüssel, Passwörter und was in Sitzungen gesagt wurde sind nie darin, Projektnamen nur, wenn du es erlaubst.",
+     "es": "Guarda historial, ordenadores, comandos de inicio y atajos en un archivo, o deja que una copia vaya a tu propio ordenador una vez al día. En un móvil nuevo ves lo que hay en la copia y eliges. Nunca contiene claves, contraseñas ni lo dicho en las sesiones, y nombres de proyectos solo si lo permites.",
+     "it": "Salva cronologia, computer, comandi di avvio e scorciatoie in un file, oppure lascia che una copia vada al tuo computer una volta al giorno. Su un nuovo telefono vedi cosa contiene il backup e scegli. Chiavi, password e ciò che è stato detto nelle sessioni non ci sono mai, i nomi dei progetti solo se lo permetti.",
+     "fr": "Enregistrez l'historique, les ordinateurs, les commandes de démarrage et les raccourcis dans un fichier, ou laissez une copie partir chaque jour vers votre propre ordinateur. Sur un nouveau téléphone, vous voyez ce que contient la sauvegarde et vous choisissez. Jamais de clés, de mots de passe ni de contenu de session, et les noms de projets seulement si vous l'autorisez."
     }
    },
    {
@@ -1053,6 +1069,22 @@
      "es": "Inicia sesión en el Mac y abre iTerm2. En la app, el equipo muestra entonces cuántas sesiones había abiertas. Toca esa fila, elige y toca restaurar. Cada agente vuelve a su conversación y espera; si se interrumpió, dile que continúe. Una shell normal solo recupera su carpeta. Hace falta el servicio auxiliar 0.15.2 o posterior, instalado antes del reinicio.",
      "it": "Accedi al Mac e apri iTerm2. Nell'app, l'host mostra quante sessioni erano aperte prima. Tocca quella riga, scegli e tocca ripristina. Ogni agente è di nuovo nella sua conversazione e aspetta; se era stato interrotto, digli di continuare. Una shell normale ritrova solo la sua cartella. Serve il servizio di supporto 0.15.2 o successivo, installato prima del riavvio.",
      "fr": "Ouvrez votre session sur le Mac, puis iTerm2. Dans l'app, l'hôte indique alors combien de sessions étaient ouvertes. Touchez cette ligne, choisissez, puis touchez restaurer. Chaque agent retrouve sa conversation et attend ; s'il a été interrompu, dites-lui de continuer. Un simple shell ne retrouve que son dossier. Il faut le service auxiliaire 0.15.2 ou plus récent, installé avant le redémarrage."
+    }
+   },
+   {
+    "q": {
+     "en": "How do I move to a new phone?",
+     "de": "Wie ziehe ich auf ein neues Handy um?",
+     "es": "¿Cómo paso a un móvil nuevo?",
+     "it": "Come passo a un nuovo telefono?",
+     "fr": "Comment passer à un nouveau téléphone ?"
+    },
+    "a": {
+     "en": "On the old phone open Settings → “Data and backup” and save a file, or switch on the automatic copy for one of your computers. On the new phone install Leitstand, create a key, add that computer and connect once. Then take the backup from the file or from the computer and choose what you want. Keys do not move: the new phone gets its own, and the computers in the backup need it, too.",
+     "de": "Öffne auf dem alten Handy Einstellungen → „Daten und Sicherung“ und speichere eine Datei, oder schalte die automatische Kopie für einen deiner Rechner ein. Installiere Leitstand auf dem neuen Handy, erzeuge einen Schlüssel, lege diesen Rechner an und verbinde dich einmal. Dann holst du die Sicherung aus der Datei oder vom Rechner und wählst aus. Schlüssel ziehen nicht mit um: Das neue Handy bekommt einen eigenen, den auch die Rechner aus der Sicherung brauchen.",
+     "es": "En el móvil antiguo abre Ajustes → «Datos y copia» y guarda un archivo, o activa la copia automática para uno de tus ordenadores. En el nuevo instala Leitstand, crea una clave, añade ese ordenador y conéctate una vez. Después toma la copia del archivo o del ordenador y elige. Las claves no se mudan: el móvil nuevo tiene la suya, y los ordenadores de la copia también la necesitan.",
+     "it": "Sul vecchio telefono apri Impostazioni → «Dati e backup» e salva un file, oppure attiva la copia automatica per uno dei tuoi computer. Sul nuovo installa Leitstand, crea una chiave, aggiungi quel computer e connettiti una volta. Poi prendi il backup dal file o dal computer e scegli. Le chiavi non si spostano: il nuovo telefono ha la sua, e serve anche ai computer del backup.",
+     "fr": "Sur l'ancien téléphone, ouvrez Réglages → « Données et sauvegarde » et enregistrez un fichier, ou activez la copie automatique vers un de vos ordinateurs. Sur le nouveau, installez Leitstand, créez une clé, ajoutez cet ordinateur et connectez-vous une fois. Prenez ensuite la sauvegarde dans le fichier ou sur l'ordinateur et choisissez. Les clés ne déménagent pas : le nouveau téléphone a la sienne, dont les ordinateurs de la sauvegarde ont aussi besoin."
     }
    }
   ],

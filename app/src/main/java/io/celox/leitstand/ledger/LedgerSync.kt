@@ -38,6 +38,8 @@ class LedgerSync(
     private val scope: CoroutineScope,
     private val bridges: () -> Map<Long, ItermBridge>,
     private val label: suspend (Long) -> String,
+    /** A computer's helper is ready (again). */
+    private val onReady: (Long) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     private val pollMs: Long = 2_000,
 ) {
@@ -51,7 +53,7 @@ class LedgerSync(
         all.flatMapLatest { map ->
             if (map.isEmpty()) flowOf(emptySet())
             else combine(map.map { (id, b) -> combine(b.state, b.caps) { s, _ -> if (s is BridgeState.Ready) id else null } }) { it.filterNotNull().toSet() }
-        }.distinctUntilChanged().collect { ready -> ready.forEach { refresh(it, FRESH_MS) } }
+        }.distinctUntilChanged().collect { ready -> ready.forEach { refresh(it, FRESH_MS); onReady(it) } }
     }
 
     /** All connected computers, unless they were read within [freshMs]. */

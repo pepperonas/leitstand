@@ -162,7 +162,13 @@ class AppContainer(context: Context) {
     val ledger: io.celox.leitstand.ledger.LedgerStore by lazy { io.celox.leitstand.ledger.LedgerStore(io.celox.leitstand.ledger.LedgerDatabase.open(appContext)) }
     val ledgerSync: io.celox.leitstand.ledger.LedgerSync by lazy {
         io.celox.leitstand.ledger.LedgerSync(ledger, processScope, { if (registryLazy.isInitialized()) bridgeRegistry.bridges.value else emptyMap() },
-            { id -> hosts.hosts.first().firstOrNull { it.id == id }?.let { h -> h.label.ifBlank { h.hostname } } ?: "" })
+            { id -> hosts.hosts.first().firstOrNull { it.id == id }?.let { h -> h.label.ifBlank { h.hostname } } ?: "" },
+            onReady = { backups.onReachable(it) })
+    }
+
+    val backups: io.celox.leitstand.backup.Backups by lazy {
+        io.celox.leitstand.backup.Backups(hosts, keys, sshClient, imageUploader, ledger, agentCommands, shortcuts, io.celox.leitstand.backup.BackupPrefs(appContext),
+            File(appContext.cacheDir, "backup"), BuildConfig.VERSION_NAME, processScope)
     }
 
     /** The one bridge per host shared by the start screen and the mirror view. */

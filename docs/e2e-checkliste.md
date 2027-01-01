@@ -356,6 +356,14 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 - [ ] Denselben Mac unter zwei Einträgen verbinden → die Zahlen verdoppeln sich nicht.
 - [ ] Rechner ausschalten → der Verlauf bleibt stehen, mit dem Hinweis, dass der Rechner nicht geantwortet hat.
 
+## 7j. Daten und Sicherung
+
+- [ ] Als Datei speichern, öffnen und ansehen: keine Schlüssel, keine Passwörter, Projekte nur nummeriert.
+- [ ] Automatisch sichern für einen Rechner einschalten → „Gesichert gerade eben“; die Datei liegt dort mit Rechten 600.
+- [ ] Zweites Handy oder Emulator: Rechner mit Schlüssel anlegen, einmal verbinden, „Von …“ → Auswahl → Verlauf und Rechner sind da.
+- [ ] Dieselbe Sicherung noch einmal → „Alles … ist schon da“.
+- [ ] Prompt kopieren und mit einem Export von token-tracker ausprobieren; die Summen vergleichen.
+
 ## 8. Handy (manuell, nicht automatisieren)
 
 Der Weg zum Mac über ein Overlay-Netz (z. B. Tailscale) wird auf einem echten Handy geprüft; nichts davon automatisiert installieren.

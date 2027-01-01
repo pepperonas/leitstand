@@ -60,6 +60,7 @@ fun SettingsScreen(
     onAddHost: (() -> Unit)? = null,
     onOpenKeys: (() -> Unit)? = null,
     onOpenLog: (() -> Unit)? = null,
+    onOpenBackup: (() -> Unit)? = null,
     controls: UpdateControls = LocalContext.current.container.updateControls,
     agentCommands: AgentCommands = LocalContext.current.container.agentCommands,
     notificationPrefs: NotificationPrefs = LocalContext.current.container.notificationPrefs,
@@ -128,6 +129,16 @@ fun SettingsScreen(
             SettingsCard(stringResource(R.string.settings_shortcuts)) { ShortcutsSection(shortcuts) }
             SettingsCard(stringResource(R.string.settings_appearance)) { AppearanceSection(backdropPrefs) }
             SettingsCard(stringResource(R.string.settings_notifications)) { NotificationsSection(notificationPrefs, onOpenFailed) }
+            if (onOpenBackup != null) SettingsCard(stringResource(R.string.backup_title)) {
+                Text(
+                    stringResource(R.string.backup_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FilledTonalButton(onClick = onOpenBackup, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.backup_open))
+                }
+            }
             if (onOpenLog != null) SettingsCard(stringResource(R.string.netlog_title)) {
                 Text(
                     stringResource(R.string.netlog_intro),

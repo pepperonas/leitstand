@@ -150,6 +150,12 @@ fetching of missing objects, every configured filter overridden by name. List fi
 - For one computer and one day one source counts (`LedgerStore.take`); adding two up would count twice.
 - The chart colours are checked as a set (`LedgerPalette`); they are not the logo colours.
 
+## Backup (`backup/`, `ui/backup/`)
+
+- `BackupData` is the whole list of what may leave the phone: a new field needs a reason, a line in `docs/backup-format.md` and a test. Free text
+  goes through `Secrets.suspicious`. What comes in is a stranger's: bounds in `BackupFile.read`, commands never ticked beforehand.
+- `LocalComputer` (tests) runs the real script; keep it POSIX, it also runs in ash and dash.
+
 ## Linux (`linux.py`, `tmux_backend.py`, `procs.py`, `mac/install.sh`)
 
 - `serve` starts the daemon itself; there is no systemd unit on purpose (reasons in `docs/superpowers/specs/2026-12-29-linux-design.md`).

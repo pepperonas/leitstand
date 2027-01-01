@@ -4,6 +4,13 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.37.0] - 2027-01-02
+
+- **Take your data to a new phone:** Settings → "Data and backup" saves the history, your computers (name, address, user), your start commands and shortcuts as a file, and reads it again. Before anything changes you see what is in it and choose. Nothing counts twice, and reading the same file again changes nothing.
+- **Save automatically**, if you want: switch it on per computer, and once a day a copy goes there over the connection the app uses anyway. The newest three stay, readable only by you. On a new phone add that computer with its key and fetch everything from there. If its address changes, the switch goes off.
+- Keys, passwords and host keys are never in a backup, nor what you and the agents wrote in sessions. Projects are numbered unless you allow their names. A start command or shortcut that looks like it holds a password is left out, and the app says so.
+- **Data from other programs:** a ready prompt lets your own AI turn the export of another tool, such as token-tracker, into a file Leitstand reads. The format is described in `docs/backup-format.md`.
+
 ## [0.36.0] - 2027-01-01
 
 - **History:** the chart button above the host list shows what your agents used: cost at API prices, tokens, requests and lines of code, for 7, 30 or 90 days, a year or everything. In total first, then by provider, model and project; tap a bar for its day, a provider to see only that one. Several computers are added up, and one that is in the list twice counts once.

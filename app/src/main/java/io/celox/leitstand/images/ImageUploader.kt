@@ -48,12 +48,20 @@ class ImageUploader(
         file: File,
         ext: UploadName,
         onProgress: (sent: Long, total: Long) -> Unit = { _, _ -> },
+    ): RemoteImage = send(conn, file, { RemoteImages.command(RemoteImages.fileName(clock(), random, ext), it) }, RemoteImages::parseResult, onProgress)
+
+    /** [upload] with another remote script: [command] gets the size, [parse] reads the script's answer. */
+    suspend fun send(
+        conn: Connection,
+        file: File,
+        command: (Long) -> String,
+        parse: (String) -> RemoteImage?,
+        onProgress: (sent: Long, total: Long) -> Unit = { _, _ -> },
     ): RemoteImage {
-        val name = RemoteImages.fileName(clock(), random, ext)
         val total = file.length()
         val input = try { openInput(file) } catch (e: IOException) { throw ImageUploadError.LocalFile(e) }
         val ch = try {
-            conn.openCommand(RemoteImages.command(name, total))
+            conn.openCommand(command(total))
         } catch (e: Throwable) {
             runCatching { input.close() }
             throw e
@@ -85,7 +93,7 @@ class ImageUploader(
                 }
                 answerDeadline.set(System.nanoTime() + answerNanos)
                 val out = runInterruptible { ch.stdout.readBytes().toString(Charsets.UTF_8) }
-                finish(ch, out, total, answerTimeoutMs)
+                finish(ch, out, total, answerTimeoutMs, parse)
             } catch (e: IOException) {
                 // Closing the channel on cancellation is what broke the write: stay a cancellation.
                 if (!isActive) throw CancellationException("upload cancelled", e)
@@ -145,11 +153,11 @@ class ImageUploader(
         lastProgress.set(System.nanoTime())
     }
 
-    private suspend fun finish(ch: CommandChannel, out: String, total: Long, waitMs: Long): RemoteImage {
+    private suspend fun finish(ch: CommandChannel, out: String, total: Long, waitMs: Long, parse: (String) -> RemoteImage?): RemoteImage {
         val exit = withTimeoutOrNull(waitMs) { ch.closed.first() }
         val stderr = ch.stderrTail().trim()
         if (exit != 0) throw ImageUploadError.RemoteFailed(exit, stderr)
-        val result = RemoteImages.parseResult(out) ?: throw ImageUploadError.RemoteFailed(exit, stderr)
+        val result = parse(out) ?: throw ImageUploadError.RemoteFailed(exit, stderr)
         if (result.bytes != total) throw ImageUploadError.SizeMismatch(total, result.bytes)
         return result
     }

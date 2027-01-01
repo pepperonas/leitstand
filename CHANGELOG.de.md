@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.37.0] - 2027-01-02
+
+- **Daten aufs neue Handy mitnehmen:** Einstellungen → „Daten und Sicherung“ speichert den Verlauf, deine Rechner (Name, Adresse, Benutzer), Startbefehle und Kürzel als Datei und liest sie wieder ein. Bevor sich etwas ändert, siehst du, was darin ist, und wählst aus. Nichts zählt doppelt, und dieselbe Datei noch einmal einzulesen ändert nichts.
+- **Automatisch sichern**, wenn du willst: Schalte es je Rechner ein, dann geht einmal am Tag eine Kopie dorthin, sobald die App mit ihm verbunden ist. Die neuesten drei bleiben, nur für dich lesbar. Auf einem neuen Handy legst du diesen Rechner mit Schlüssel an und holst dir alles von dort. Ändert sich seine Adresse, geht der Schalter aus.
+- Schlüssel, Passwörter und Hostschlüssel sind nie in einer Sicherung, auch nicht, was du und die Agenten in Sitzungen geschrieben habt. Projekte sind nur nummeriert, außer du erlaubst ihre Namen. Ein Startbefehl oder Kürzel, das nach einem Passwort aussieht, bleibt draußen, und die App sagt es dir.
+- **Daten aus anderen Programmen:** Mit einem fertigen Prompt wandelt deine eigene KI den Export eines anderen Werkzeugs, etwa von token-tracker, in eine Datei um, die Leitstand liest. Das Format steht in `docs/backup-format.md`.
+
 ## [0.36.0] - 2027-01-01
 
 - **Verlauf:** Der Diagramm-Knopf über der Hostliste zeigt, was deine Agenten verbraucht haben: Kosten zu API-Preisen, Tokens, Anfragen und Codezeilen, für 7, 30 oder 90 Tage, ein Jahr oder alles. Zuerst insgesamt, dann nach Anbieter, Modell und Projekt. Tippe auf einen Balken für seinen Tag, auf einen Anbieter, um nur ihn zu sehen. Mehrere Rechner werden zusammengezählt, und einer, der zweimal in der Liste steht, zählt einmal.

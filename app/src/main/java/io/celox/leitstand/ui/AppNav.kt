@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.celox.leitstand.container
+import io.celox.leitstand.ui.backup.BackupScreen
 import io.celox.leitstand.ui.changes.ChangesScreen
 import io.celox.leitstand.ui.changes.ChangesViewModel
 import io.celox.leitstand.ui.files.FilesScreen
@@ -39,6 +40,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val LOG = "log"
     const val LEDGER = "ledger"
+    const val BACKUP = "backup"
     const val TERMINAL = "terminal/{sessionId}"
     fun terminal(sessionId: String) = "terminal/$sessionId"
     const val MIRROR = "iterm/{${MirrorViewModel.ARG_HOST}}/{${MirrorViewModel.ARG_TAB}}"
@@ -99,7 +101,12 @@ fun AppNav(
                     }
                 },
                 onOpenLog = { nav.navigate(Routes.LOG) { launchSingleTop = true } },
+                onOpenBackup = { nav.navigate(Routes.BACKUP) { launchSingleTop = true } },
             )
+        }
+        composable(Routes.BACKUP) {
+            val hosts by container.hosts.hosts.collectAsStateWithLifecycle(emptyList())
+            BackupScreen(container.backups, hosts, onBack = { nav.popBackStack() })
         }
         composable(Routes.LEDGER) {
             val hosts by container.hosts.hosts.collectAsStateWithLifecycle(emptyList())
