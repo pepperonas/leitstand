@@ -56,11 +56,20 @@ class BackupFileTest {
         assertEquals("?", d.days.single().project)
     }
 
+    /** What is shown before the export is what is in it, also when two entries share a name. */
+    @Test fun aNameSharedWithAnOmittedEntryHidesNothing() {
+        val e = encode(full.copy(shortcuts = listOf(Shortcut("1", "Deploy", "deploy --password hunter2"), Shortcut("2", "Deploy", "deploy the site"), Shortcut("3", "claude", "API_KEY=abcd"))))
+        assertEquals(listOf("deploy the site"), e.shortcuts.map { it.text })
+        assertEquals(full.commands, e.commands)
+        val d = decode(e.json)
+        assertEquals(d.shortcuts.map { it.text } to d.commands, e.shortcuts.map { it.text } to e.commands)
+    }
+
     @Test fun ordinaryTextsAreNoSecrets() {
         for (t in listOf("claude --dangerously-skip-permissions --model claude-opus-5-6", "Lies docs/superpowers/specs/2026-12-29-linux-design.md und setze es um",
             "Prüfe Token-Verbrauch und Passwort-Dialog", "codex -c model_reasoning_effort=high", "https://example.com/a/b?c=d", "git show 2bf970a", "x --max-tokens 1000", "x -c max_output_tokens=32000", "git log --author alex", "claude -p --verbose")) assertFalse(t, Secrets.suspicious(t))
         for (t in listOf("https://alex:geheim@example.com", "Authorization: Bearer abcdefghijklmnop", "passwort: geheim", "ghp_" + "a1".repeat(18), "x 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-            "-----BEGIN OPENSSH PRIVATE KEY-----", "tool --token abcd", "x --openai-api-key abcd", "x --db-password=abcd", "OPENAI_KEY=abcd codex", "DB_PASS=abcd x",
+            "-----BEGIN OPENSSH PRIVATE KEY-----", "tool --token abcd", "x --password 12345678", "x --pass=123456", "DB_PASSWORD=123456", "x --token 123456", "x --api-key 1234", "x --openai-api-key abcd", "x --db-password=abcd", "OPENAI_KEY=abcd codex", "DB_PASS=abcd x",
             "curl -u alex:geheim https://x", "curl --user alex:geheim https://x", "mysql -pgeheim db", "x --auth-token \"abcd\"", "x --client-credentials abcd")) assertTrue(t, Secrets.suspicious(t))
     }
 

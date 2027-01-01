@@ -183,9 +183,9 @@ private fun ExportCard(backups: Backups, onSaid: (UiText) -> Unit) {
         holds?.let { (d, e) ->
             val days = d.days.distinctBy { it.day }.size
             Quiet(stringResource(R.string.backup_holds, pluralStringResource(R.plurals.backup_days, days, days), pluralStringResource(R.plurals.backup_hosts_n, e.hosts, e.hosts),
-                pluralStringResource(R.plurals.backup_commands_n, e.commands, e.commands), pluralStringResource(R.plurals.backup_shortcuts_n, e.shortcuts, e.shortcuts)))
+                pluralStringResource(R.plurals.backup_commands_n, e.commands.size, e.commands.size), pluralStringResource(R.plurals.backup_shortcuts_n, e.shortcuts.size, e.shortcuts.size)))
             // The very texts, because no filter knows every secret.
-            (d.commands.filterKeys { it.wire !in e.omitted }.map { stringResource(toolName(it.key)) to it.value } + d.shortcuts.filter { it.label !in e.omitted }.map { it.label to it.text }).forEach { (name, text) ->
+            (e.commands.map { stringResource(toolName(it.key)) to it.value } + e.shortcuts.map { it.label to it.text }).forEach { (name, text) ->
                 Column {
                     Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
