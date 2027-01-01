@@ -230,6 +230,7 @@ class ManifestTest {
             "database" to "${StorageNames.LEDGER}-shm",
             "database" to "${StorageNames.LEDGER}-journal",
             "sharedpref" to "${StorageNames.VAULT_PREFS}.xml",
+            "sharedpref" to "${StorageNames.BACKUP_PREFS}.xml",
             "file" to "${StorageNames.VAULT_DIR}/",
         )
         for ((domain, path) in expected) {

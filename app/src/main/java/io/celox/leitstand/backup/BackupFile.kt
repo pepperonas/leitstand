@@ -150,7 +150,10 @@ object Secrets {
     private val shapes = listOf(
         "-----BEGIN [A-Z ]*PRIVATE KEY-----", "\\bsk-[A-Za-z0-9_\\-]{20,}", "\\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})",
         "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b", "\\bAIza[0-9A-Za-z_\\-]{30,}", "\\bxox[abposr]-[A-Za-z0-9\\-]{10,}", "\\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}",
-        "\\beyJ[\\w\\-]{8,}\\.eyJ[\\w\\-]{8,}\\.[\\w\\-]{8,}", "(?i)--?(?:password|passphrase|pass|token|secret|api-key|auth)[ =]\\S{3,}",
+        "\\beyJ[\\w\\-]{8,}\\.eyJ[\\w\\-]{8,}\\.[\\w\\-]{8,}", // A flag or setting named after a secret, whatever stands around the word: --openai-api-key x, DB_PASS=x. Plain numbers are limits.
+        "(?i)(?:^|[\\s\"'])--?[\\w-]*(?:passw|passphrase|pass\\b|pwd|token|secret|credential|key\\b|auth(?!or))[\\w-]*[ =](?!\\d+(?:\\s|$))\\S{3,}",
+        "(?i)[\\w-]*(?:passw|pass\\b|pwd|token|secret|credential|key\\b|auth(?!or))[\\w-]*=(?!\\d+(?:\\s|$))\\S{3,}",
+        "(?:^|\\s)(?:-u|--user)[ =]?[^\\s:]+:\\S+", "\\b(?:mysql\\w*|mariadb\\w*|sshpass)\\b.*\\s-p\\s?\\S",
         "://[^/\\s:@]+:[^/\\s@]+@", "(?i)\\b(?:bearer|basic) [A-Za-z0-9._~+/\\-]{12,}",
         "(?i)(?:passw(?:or)?[dt]|kennwort|pwd|passphrase|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\"']?\\s*[:=]\\s*\\S{3,}",
     ).map(::Regex)

@@ -10,5 +10,6 @@
     <exclude domain="database" path="ledger.db-shm" />
     <exclude domain="database" path="ledger.db-journal" />
     <exclude domain="sharedpref" path="leitstand_vault.xml" />
+    <exclude domain="sharedpref" path="leitstand_backup.xml" />
     <exclude domain="file" path="vault/" />
 </full-backup-content>

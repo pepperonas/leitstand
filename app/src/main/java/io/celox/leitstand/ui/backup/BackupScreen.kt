@@ -184,6 +184,13 @@ private fun ExportCard(backups: Backups, onSaid: (UiText) -> Unit) {
             val days = d.days.distinctBy { it.day }.size
             Quiet(stringResource(R.string.backup_holds, pluralStringResource(R.plurals.backup_days, days, days), pluralStringResource(R.plurals.backup_hosts_n, e.hosts, e.hosts),
                 pluralStringResource(R.plurals.backup_commands_n, e.commands, e.commands), pluralStringResource(R.plurals.backup_shortcuts_n, e.shortcuts, e.shortcuts)))
+            // The very texts, because no filter knows every secret.
+            (d.commands.filterKeys { it.wire !in e.omitted }.map { stringResource(toolName(it.key)) to it.value } + d.shortcuts.filter { it.label !in e.omitted }.map { it.label to it.text }).forEach { (name, text) ->
+                Column {
+                    Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                }
+            }
             val names = e.omitted.map { o -> Tool.entries.firstOrNull { it.wire == o }?.let { stringResource(toolName(it)) } ?: o }
             if (names.isNotEmpty()) Text(stringResource(R.string.backup_omitted, names.joinToString(", ")), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
         }
@@ -280,7 +287,7 @@ private fun Tick(title: String, detail: String?, on: Boolean, mono: Boolean = fa
 @Composable
 private fun Head(text: String) = Text(text, Modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
 
-/** What is in a read backup, for the user to choose from. Commands start unticked: they run on the computers. */
+/** What is in a read backup, for the user to choose from. Commands and shortcuts start unticked: they act on the computers. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DraftCard(d: Draft, backups: Backups, onSaid: (UiText) -> Unit) {
@@ -292,7 +299,7 @@ private fun DraftCard(d: Draft, backups: Backups, onSaid: (UiText) -> Unit) {
     var hosts by remember(d) { mutableStateOf(d.newHosts.toSet()) }
     var commands by remember(d) { mutableStateOf(emptySet<Tool>()) }
     var unattended by remember(d) { mutableStateOf(false) }
-    var shortcuts by remember(d) { mutableStateOf(d.newShortcuts.map { it.id }.toSet()) }
+    var shortcuts by remember(d) { mutableStateOf(emptySet<String>()) }
     var belongs by remember(d) { mutableStateOf(emptyMap<String, String?>()) }
     var busy by remember(d) { mutableStateOf(false) }
     val strangers = d.data.machines.filter { it.machine.startsWith(BackupFile.NO_ID) && it.machine in d.news }
@@ -321,7 +328,8 @@ private fun DraftCard(d: Draft, backups: Backups, onSaid: (UiText) -> Unit) {
         if (d.knownHosts > 0 && !empty) Quiet(stringResource(R.string.backup_known_hosts, d.knownHosts))
         if (d.newShortcuts.isNotEmpty()) {
             Head(stringResource(R.string.backup_shortcuts))
-            d.newShortcuts.forEach { s -> Tick(s.label, s.text, s.id in shortcuts) { shortcuts = shortcuts.with(s.id, it) } }
+            Quiet(stringResource(R.string.backup_shortcuts_hint))
+            d.newShortcuts.forEach { s -> Tick(if (s.send) stringResource(R.string.backup_shortcut_sends, s.label) else s.label, s.text, s.id in shortcuts) { shortcuts = shortcuts.with(s.id, it) } }
         }
         if (d.newCommands.isNotEmpty() || asksUnattended) {
             Head(stringResource(R.string.backup_commands))

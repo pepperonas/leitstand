@@ -926,6 +926,8 @@
     <string name="backup_commands">Start commands</string>
     <string name="backup_commands_hint">These run on your computers. Tick one only if you know it.</string>
     <string name="backup_unattended">Start agents without confirmations</string>
+    <string name="backup_shortcuts_hint">They are typed into your sessions. Tick one only if you know it.</string>
+    <string name="backup_shortcut_sends">%1$s (sent at once)</string>
     <string name="backup_shortcuts">Shortcuts</string>
     <string name="backup_hosts">Computers</string>
     <string name="backup_take">Import selection</string>

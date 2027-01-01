@@ -911,6 +911,8 @@
     <string name="backup_commands">Startbefehle</string>
     <string name="backup_commands_hint">Diese Befehle laufen auf deinen Rechnern. Hake nur an, was du kennst.</string>
     <string name="backup_unattended">Agenten ohne Rückfragen starten</string>
+    <string name="backup_shortcuts_hint">Sie werden in deine Sitzungen getippt. Hake nur an, was du kennst.</string>
+    <string name="backup_shortcut_sends">%1$s (wird sofort gesendet)</string>
     <string name="backup_shortcuts">Kürzel</string>
     <string name="backup_hosts">Rechner</string>
     <string name="backup_take">Auswahl übernehmen</string>

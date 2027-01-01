@@ -42,11 +42,12 @@ Costs are not in the file; the app works them out.
 
 Private keys, passwords, host keys, and anything written in a session. The app builds the file from a fixed list of fields, so a new
 kind of data does not get in by itself. Names, addresses, start commands and shortcuts are text the user typed: an entry
-that looks like it holds a password or key is left out, and the app says which.
+that looks like it holds a password or key is left out, and the app says which. No filter knows every secret, so the app also shows the commands and shortcuts that are in the file.
 
 ## How it is read
 
-- Nothing changes before the user has seen what is in the file and chosen. Start commands are not ticked beforehand.
+- Nothing changes before the user has seen what is in the file and chosen. Start commands and shortcuts are
+  not ticked beforehand.
 - For a computer and a day, either the file or the phone counts, never both: the one that knows more. Reading a file twice, or an
   old one, changes nothing.
 - A computer is the same if address, port and user are. New ones arrive without a key.

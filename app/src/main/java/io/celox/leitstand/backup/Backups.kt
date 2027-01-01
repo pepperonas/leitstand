@@ -3,6 +3,7 @@ package io.celox.leitstand.backup
 import android.content.Context
 import android.os.Build
 import androidx.core.content.edit
+import io.celox.leitstand.StorageNames
 import io.celox.leitstand.agents.AgentCommands
 import io.celox.leitstand.agents.Shortcuts
 import io.celox.leitstand.data.HostEntity
@@ -37,9 +38,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
-/** Not secret: which computers get a backup, and when they last got one. */
+/** Which computers get a backup, and when they last got one. Kept out of Android's backup: another phone has to be told anew. */
 class BackupPrefs(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("leitstand_backup", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences(StorageNames.BACKUP_PREFS, Context.MODE_PRIVATE)
     private val _named = MutableStateFlow(prefs.getBoolean("named", false))
     private val _auto = MutableStateFlow(read("to_") { k -> prefs.getString(k, null) })
     private val _saved = MutableStateFlow(read("at_") { k -> prefs.getLong(k, 0).takeIf { it > 0 } })
