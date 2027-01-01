@@ -384,6 +384,7 @@ object BridgeProtocol {
     private fun ledgerPage(o: JSONObject): io.celox.leitstand.ledger.LedgerPage {
         val raw = o.getJSONArray("rows")
         var rev: Long? = null
+        if (raw.length() > 5_000) throw org.json.JSONException("too many rows")
         val rows = (0 until raw.length()).mapNotNull { i ->
             val r = raw.optJSONArray(i)?.takeIf { it.length() == 14 } ?: return@mapNotNull null
             rev = r.getLong(13)

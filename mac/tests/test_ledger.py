@@ -315,7 +315,14 @@ def test_the_scan_is_a_process_of_its_own(tmp_path, monkeypatch):
         assert led.path.exists() and led._scanned() > 1e9 and led.scan_if_due() is False
         assert led.scan_if_due(0) is True
         led.stop()
-    monkeypatch.setenv("PYTHONPATH", str(__import__("pathlib").Path(__file__).parents[1]))
+    # A folder with a module of the same name, as an agent could leave one, is not asked.
+    (tmp_path / "leitstand_iterm").mkdir()
+    (tmp_path / "leitstand_iterm" / "__init__.py").write_text("raise SystemExit(3)")
+    monkeypatch.chdir(tmp_path)
+    assert ledger.SCAN[:3] == ("-I", "-m", "leitstand_iterm")
+    # -I drops PYTHONPATH: run it from this source tree.
+    src = str(__import__("pathlib").Path(__file__).parents[1])
+    monkeypatch.setattr(ledger, "SCAN", ("-I", "-c", f"import sys; sys.path.insert(0, {src!r}); from leitstand_iterm.__main__ import main; main(['ledger-scan'])"))
     run(t())
     nice = []
     monkeypatch.setattr(__main__.os, "nice", nice.append)

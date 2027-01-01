@@ -112,6 +112,23 @@ class LedgerSyncTest {
         assertEquals(3L, days().single().output)
     }
 
+    @Test fun aComputerThatNeverComesToAnEndIsLeft() {
+        fun page(rev: Long?, n: Int = 1) = LedgerAnswer.Page(LedgerPage("m", "s", List(n) { row("2026-12-01", 1) }, rev, true, false, 0))
+        runBlocking {
+            var asked = 0
+            assertEquals(LedgerState.Failed, sync.read(1, "") { asked++; page(5) })
+            assertEquals("the same place twice", 2, asked)
+            assertEquals(LedgerState.Failed, sync.read(1, "") { page(null) })
+            asked = 0
+            assertEquals(LedgerState.Failed, sync.read(1, "") { page(it + 1, 50_000).also { asked++ } })
+            assertEquals(7, asked)
+            var now = 0L
+            val slow = LedgerSync(store, CoroutineScope(Dispatchers.Default), { emptyMap() }, { "" }, clock = { now })
+            assertEquals(LedgerState.Failed, slow.read(1, "") { now += 60_000; page(it + 1) })
+        }
+        assertTrue(days().isEmpty())
+    }
+
     @Test fun anOldHelperAndSilenceAreTold() {
         runBlocking {
             assertEquals(LedgerState.HelperTooOld, sync.read(1, "") { LedgerAnswer.TooOld })

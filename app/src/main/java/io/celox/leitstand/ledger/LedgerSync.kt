@@ -92,8 +92,11 @@ class LedgerSync(
                 }
                 if (!whole && (page.store != link!!.store || page.machine != link.machine)) { whole = true; rows.clear(); since = 0; continue }
                 rows += page.rows
-                since = page.rev ?: since
-                if (!page.more || page.rows.isEmpty()) break
+                // A computer that never comes to an end, or back to where it was, must not fill the phone.
+                val next = page.rev
+                if (page.more && (next == null || next <= since || rows.size > MAX_ROWS || clock() > until)) return LedgerState.Failed
+                since = next ?: since
+                if (!page.more) break
             }
             if (page.machine.isNotEmpty()) {
                 if (!store.take(page.machine, page.store, rows, whole)) { whole = true; continue }
@@ -109,6 +112,7 @@ class LedgerSync(
 
     companion object {
         const val FRESH_MS = 30 * 60 * 1000L
+        private const val MAX_ROWS = 300_000
         private const val MAX_MS = 15 * 60 * 1000L
     }
 }

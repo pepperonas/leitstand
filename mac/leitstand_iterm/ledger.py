@@ -473,6 +473,9 @@ def scan(home: str, path: Path | None = None, *, clock: Callable[[], float] = ti
         lock.close()
 
 
+SCAN = ("-I", "-m", "leitstand_iterm", "ledger-scan")
+
+
 class Ledger:
     """For the daemon: answers from the store and starts scans."""
 
@@ -484,8 +487,9 @@ class Ledger:
         self._tried = -SCAN_EVERY
 
     async def _spawn(self) -> None:
+        # -I: never a module that happens to lie in the folder the daemon was started from.
         proc = await asyncio.create_subprocess_exec(
-            sys.executable, "-m", "leitstand_iterm", "ledger-scan", stdin=asyncio.subprocess.DEVNULL,
+            sys.executable, *SCAN, stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.DEVNULL)     # what goes wrong belongs into the daemon's log
         try:
             await proc.wait()
