@@ -229,7 +229,7 @@
 
     <!-- Updates: settings card -->
     <string name="update_check_title">Check for updates automatically</string>
-    <string name="update_check_hint">Once a day when online, and when the app opens, Leitstand asks leitstand.celox.io (GitHub as fallback) for the latest version – no identifier, nothing about you or your hosts. Switched off, it never asks.</string>
+    <string name="update_check_hint">Once a day when online, and when the app opens, Leitstand asks leitstand.celox.io (GitHub as fallback) for the latest version, and for the models’ prices when you open the history – no identifier, nothing about you or your hosts. Switched off, it never asks.</string>
     <string name="update_status_available">Version %1$s is available.</string>
     <string name="update_status_current">Up to date (%1$s).</string>
     <string name="update_status_none">No check completed yet.</string>
@@ -876,7 +876,7 @@
     <string name="ledger_fewer">Show fewer</string>
     <string name="ledger_no_price">no price</string>
     <string name="ledger_unpriced">%1$s tokens are not in the cost, there is no published price for: %2$s</string>
-    <string name="ledger_foot">Prices of the providers as of %1$s, in US dollars, without tax.</string>
+    <string name="ledger_foot">Every day counts with the price that held on it. Prices of the providers, last checked on %1$s, in US dollars, without tax.</string>
 
     <string name="ledger_project_n">Project %1$s</string>
     <string name="backup_plain" translatable="false">%1$s</string>

@@ -216,7 +216,7 @@
 
     <!-- Updates: Karte in den Einstellungen -->
     <string name="update_check_title">Automatisch nach Updates suchen</string>
-    <string name="update_check_hint">Einmal am Tag mit Netz und beim Öffnen fragt Leitstand leitstand.celox.io (ersatzweise GitHub) nach der neuesten Version – ohne Kennung, ohne Angaben über dich oder deine Hosts. Ausgeschaltet fragt die App nie.</string>
+    <string name="update_check_hint">Einmal am Tag mit Netz und beim Öffnen fragt Leitstand leitstand.celox.io (ersatzweise GitHub) nach der neuesten Version und, wenn du den Verlauf öffnest, nach den Preisen der Modelle – ohne Kennung, ohne Angaben über dich oder deine Hosts. Ausgeschaltet fragt die App nie.</string>
     <string name="update_status_available">Version %1$s ist verfügbar.</string>
     <string name="update_status_current">Aktuell (%1$s).</string>
     <string name="update_status_none">Noch keine Prüfung abgeschlossen.</string>
@@ -862,7 +862,7 @@
     <string name="ledger_fewer">Weniger anzeigen</string>
     <string name="ledger_no_price">ohne Preis</string>
     <string name="ledger_unpriced">%1$s Tokens fehlen in den Kosten, denn dafür ist kein Preis veröffentlicht: %2$s</string>
-    <string name="ledger_foot">Preise der Anbieter, Stand %1$s, in US-Dollar ohne Steuern.</string>
+    <string name="ledger_foot">Jeder Tag zählt mit dem Preis, der an ihm galt. Preise der Anbieter, zuletzt geprüft am %1$s, in US-Dollar ohne Steuern.</string>
 
     <string name="ledger_project_n">Projekt %1$s</string>
     <string name="backup_title">Daten und Sicherung</string>

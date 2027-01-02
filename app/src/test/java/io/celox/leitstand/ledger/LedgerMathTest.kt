@@ -25,9 +25,18 @@ class LedgerMathTest {
         assertEquals(40.0, out("claude-opus-5-6@fast"))
         assertEquals(3.75, out("gemini-3.8-flash", "2026-12-31"))
         assertEquals(7.5, out("gemini-3.8-flash", "2027-01-01"))
+        // What it cost then, not what it costs now.
+        assertEquals(30.0, out("gpt-5.6-sol", "2026-08-23"))
+        assertEquals(20.0, out("gpt-5.6-sol", "2026-09-15"))
+        assertEquals(30.0, out("gpt-5.6-sol@long", "2026-09-15"))
+        assertEquals(30.0, out("gpt-5.6-sol", "2026-12-01"))
+        assertEquals(listOf(10.0, 20.0), listOf(out("gemini-4-carbon", "2026-11-30"), out("gemini-4-carbon", "2026-12-01")))
+        assertEquals(listOf(0.2, 0.1), listOf("2026-10-06", "2026-10-07").map { Prices.of("claude-sonnet-5-5", it)!!.cacheRead })
+        assertEquals(120.0, out("gpt-6.3-astra@long@fast"))
+        assertEquals("a surcharge that is no longer charged", 20.0, out("claude-opus-5-6@long"))
         assertEquals(15.0, out("claude-3-7-sonnet-20250219"))
         // Never guessed: unknown, a variant of a known one, a mark the model is not sold with.
-        for (m in listOf("gpt-reserve", "gemini-3.8-flash-n", "claude-opus-9", "claude-sonnet-5-5@fast", "claude-opus-5-6@long")) assertNull(m, out(m))
+        for (m in listOf("gpt-reserve", "gemini-3.8-flash-n", "claude-opus-9", "claude-sonnet-5-5@fast", "gemini-4-argon-trial")) assertNull(m, out(m))
         assertNull(Prices.cost(use("2026-12-30", model = "gpt-reserve")))
     }
 

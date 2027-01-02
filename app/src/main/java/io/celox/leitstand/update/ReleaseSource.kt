@@ -134,7 +134,7 @@ class ReleaseSource(
             null
         }
 
-        fun httpGet(url: String): String? {
+        fun httpGet(url: String, max: Int = MAX_BODY): String? {
             var conn: HttpURLConnection? = null
             return try {
                 conn = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -145,7 +145,7 @@ class ReleaseSource(
                     setRequestProperty("User-Agent", USER_AGENT)
                 }
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
-                conn.inputStream.use { String(readCapped(it, MAX_BODY), Charsets.UTF_8) }
+                conn.inputStream.use { String(readCapped(it, max), Charsets.UTF_8) }
             } catch (_: Exception) {
                 null
             } finally {

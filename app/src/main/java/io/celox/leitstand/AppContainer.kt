@@ -160,6 +160,9 @@ class AppContainer(context: Context) {
 
     /** What the agents used day by day, from every computer. */
     val ledger: io.celox.leitstand.ledger.LedgerStore by lazy { io.celox.leitstand.ledger.LedgerStore(io.celox.leitstand.ledger.LedgerDatabase.open(appContext)) }
+    val priceSync: io.celox.leitstand.ledger.PriceSync by lazy {
+        io.celox.leitstand.ledger.PriceSync(java.io.File(appContext.filesDir, "prices.json"), processScope, { updateStore.enabled })
+    }
     val ledgerSync: io.celox.leitstand.ledger.LedgerSync by lazy {
         io.celox.leitstand.ledger.LedgerSync(ledger, processScope, { if (registryLazy.isInitialized()) bridgeRegistry.bridges.value else emptyMap() },
             { id -> hosts.hosts.first().firstOrNull { it.id == id }?.let { h -> h.label.ifBlank { h.hostname } } ?: "" },

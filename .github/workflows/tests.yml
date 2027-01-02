@@ -23,6 +23,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: VERBOSE=1 test-infra/linux/run.sh "${{ matrix.image }}"
 
+  # The price service on the server: what it makes of the providers' pages.
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 website/server/tests/test_prices.py
+
   unit-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20

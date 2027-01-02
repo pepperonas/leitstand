@@ -110,7 +110,7 @@ fun AppNav(
         }
         composable(Routes.LEDGER) {
             val hosts by container.hosts.hosts.collectAsStateWithLifecycle(emptyList())
-            LedgerScreen(container.ledger, container.ledgerSync, hosts.associate { it.id to it.label.ifBlank { it.hostname } }, onBack = { nav.popBackStack() })
+            LedgerScreen(container.ledger, container.ledgerSync, container.priceSync, hosts.associate { it.id to it.label.ifBlank { it.hostname } }, onBack = { nav.popBackStack() })
         }
         composable(Routes.LOG) {
             ConnectionLogScreen(container.connectionLog, onBack = { nav.popBackStack() })

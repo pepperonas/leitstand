@@ -61,6 +61,8 @@ import io.celox.leitstand.ledger.LedgerSync
 import io.celox.leitstand.ledger.Machine
 import io.celox.leitstand.ledger.Named
 import io.celox.leitstand.ledger.Period
+import io.celox.leitstand.ledger.PriceBook
+import io.celox.leitstand.ledger.PriceSync
 import io.celox.leitstand.ledger.Prices
 import io.celox.leitstand.ledger.Totals
 import io.celox.leitstand.ledger.plus
@@ -78,17 +80,19 @@ const val LEDGER_TOTAL_TAG = "ledger-total"
 fun ledgerToolTag(tool: String) = "ledger-tool-$tool"
 
 @Composable
-fun LedgerScreen(store: LedgerStore, sync: LedgerSync, hostNames: Map<Long, String>, onBack: () -> Unit) {
+fun LedgerScreen(store: LedgerStore, sync: LedgerSync, prices: PriceSync, hostNames: Map<Long, String>, onBack: () -> Unit) {
     val days by store.days.collectAsStateWithLifecycle(null)
     val machines by store.machines.collectAsStateWithLifecycle(emptyList())
     val states by sync.states.collectAsStateWithLifecycle()
+    val book by Prices.book.collectAsStateWithLifecycle()
     var today by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(sync) {
         today = LocalDate.now()
         sync.refreshAll(60_000)
+        prices.refresh()
         onPauseOrDispose {}
     }
-    LedgerContent(days, machines, states.filterKeys { it in hostNames }, hostNames, today, onRefresh = { sync.refreshAll() }, onBack = onBack)
+    LedgerContent(days, machines, states.filterKeys { it in hostNames }, hostNames, today, onRefresh = { sync.refreshAll() }, onBack = onBack, book = book)
 }
 
 /** A report with the choice it answers: while the next one is worked out, the old numbers keep their own words. */
@@ -105,12 +109,14 @@ fun LedgerContent(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     compute: CoroutineDispatcher = Dispatchers.Default,
+    /** The prices in use: the report is worked out anew when they change. */
+    book: PriceBook = Prices.builtIn,
 ) {
     var period by rememberSaveable { mutableStateOf(Period.Month) }
     var tool by rememberSaveable { mutableStateOf<String?>(null) }
     var machine by rememberSaveable { mutableStateOf<String?>(null) }
     // Null until the records are read, then the report or nothing at all.
-    val read by produceState<Shown?>(null, days, today, period, tool, machine) {
+    val read by produceState<Shown?>(null, days, today, period, tool, machine, book) {
         val d = days ?: return@produceState
         value = Shown(withContext(compute) { LedgerMath.report(d, today, period, tool, machine) }, period, tool)
     }
@@ -137,13 +143,13 @@ fun LedgerContent(
                 states.forEach { (id, s) -> if (s !is LedgerState.Done) item("state-$id") { HostState(hostNames[id].orEmpty(), s) } }
                 if (report == null) item("empty") { Hint(stringResource(R.string.ledger_empty)) }
                 else if (report.total.requests == 0L && !report.total.hasLines) item("none") { Hint(stringResource(R.string.ledger_none)) }
-                else cards(report, done.period, done.tool) { tool = it }
+                else cards(report, done.period, done.tool, book.checked) { tool = it }
             }
         }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.cards(r: LedgerReport, period: Period, tool: String?, onTool: (String?) -> Unit) {
+private fun androidx.compose.foundation.lazy.LazyListScope.cards(r: LedgerReport, period: Period, tool: String?, checked: String, onTool: (String?) -> Unit) {
     item("total") { TotalCard(r, period) }
     item("cost") { CostCard(r) }
     if (tool == null && r.tools.size > 1) item("tools") { ToolsCard(r, onTool) }
@@ -157,7 +163,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cards(r: LedgerReport
             if (name == "?") none else if (number != null) stringResource(R.string.ledger_project_n, number) else name
         }
     }
-    item("foot") { Footnote(r) }
+    item("foot") { Footnote(r, checked) }
 }
 
 @Composable
@@ -417,7 +423,7 @@ private fun RankRow(name: String, t: Totals, total: Totals, byCost: Boolean, col
 }
 
 @Composable
-private fun Footnote(r: LedgerReport) = Col(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun Footnote(r: LedgerReport, checked: String) = Col(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     if (r.total.unpriced > 0) Small(stringResource(R.string.ledger_unpriced, LedgerFormat.count(r.total.unpriced), r.unpricedModels.joinToString(", ")))
-    Small(stringResource(R.string.ledger_foot, LedgerFormat.span(LocalDate.parse(Prices.AS_OF), LocalDate.parse(Prices.AS_OF)) + " " + Prices.AS_OF.take(4)))
+    Small(stringResource(R.string.ledger_foot, LocalDate.parse(checked).let { LedgerFormat.span(it, it) } + " " + checked.take(4)))
 }

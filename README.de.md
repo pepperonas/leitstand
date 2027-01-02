@@ -15,10 +15,10 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.37.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1281-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-31.1k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
-[![test code](https://img.shields.io/badge/test%20code-20.1k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
+[![version](https://img.shields.io/badge/version-0.38.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1286-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-31.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![test code](https://img.shields.io/badge/test%20code-20.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-informational">
@@ -123,7 +123,8 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
 - **Verlauf des Verbrauchs.** Der Diagramm-Knopf über der Hostliste zeigt Tokens, Kosten zu API-Preisen und geänderte
   Codezeilen, insgesamt und nach Anbieter, Modell und Projekt, von einer Woche bis zu allem. Der Hilfsdienst zählt aus den
   Protokollen, die die Agenten ohnehin führen; aufs Handy kommen nur Summen und die Namen der Projektordner. Die Kosten sind
-  das, was die API nach den Preisseiten der Anbieter berechnet hätte, nicht das, was du mit einem Abo bezahlst. Ein Modell
+  das, was die API nach den Preisseiten der Anbieter berechnet hätte, nicht das, was du mit einem Abo bezahlst. Jeder Tag
+  zählt mit dem Preis, der an ihm galt; Änderungen kommen von selbst. Ein Modell
   ohne veröffentlichten Preis wird genannt, nicht geraten. Antigravity hält keine geänderten Zeilen fest.
 - **Sicherung und neues Handy.** Einstellungen → „Daten und Sicherung“ exportiert Verlauf, Rechnerliste, Startbefehle und
   Kürzel in eine Datei und liest sie wieder ein, mit Vorschau und Auswahl. Wenn du es einschaltest, geht einmal am Tag eine
@@ -491,7 +492,8 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
   Firebase.
 - Netzverkehr: SSH zu den Hosts, die du anlegst, und, wenn eingeschaltet, die Update-Prüfung unter
   `leitstand.celox.io/latest.json` (ersatzweise die GitHub-API dieses Repos). Die Update-Anfrage
-  enthält keine Kennung des Geräts.
+  enthält keine Kennung des Geräts. Solange sie eingeschaltet ist, fragt auch
+  das Öffnen des Verlaufs höchstens einmal am Tag `leitstand.celox.io/prices.json` nach den Preisen der Modelle.
 - Das Verbindungsprotokoll (Adressen, Netze, DNS-Server, Fehlertexte) bleibt auf dem Handy, außerhalb der Sicherung, bis du es
   teilst oder löschst. Scheitert eine Verbindung oder wechselt das Netz, lässt die App das Handy den Namen des Rechners
   einmal auflösen und fragt jeden seiner DNS-Server nach `example.com`, um zu sehen, welche antworten.

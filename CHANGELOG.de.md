@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.38.0] - 2027-01-02
+
+- **Preise mit Datum:** Im Verlauf zählt jetzt jeder Tag mit dem Preis, der an ihm galt. Bisher kannte die App nur die aktuellen Preise, und Tage vor einer Änderung stimmten nicht: GPT-5.6 Sol kostete bis Ende November ein Drittel weniger, Gemini 4 Carbon die Hälfte.
+- **Preise bleiben von selbst aktuell:** Ein Dienst liest alle drei Stunden die offiziellen Preisseiten von Anthropic, OpenAI und Google und trägt jede Änderung mit ihrem Datum ein; Altes wird nie überschrieben. Die App holt neue Preise, wenn du den Verlauf öffnest, höchstens einmal am Tag und nur, solange die Update-Suche eingeschaltet ist. Für ein neues Modell oder einen geänderten Preis braucht es kein App-Update.
+- Mehr Modelle haben einen Preis, darunter Opus 5, 4.7 und 4.5, Fable 5 und 5.1 sowie Haiku 4.5. Unten im Verlauf steht, wann die Preise zuletzt geprüft wurden.
+
 ## [0.37.0] - 2027-01-02
 
 - **Daten aufs neue Handy mitnehmen:** Einstellungen → „Daten und Sicherung“ speichert den Verlauf, deine Rechner (Name, Adresse, Benutzer), Startbefehle und Kürzel als Datei und liest sie wieder ein. Bevor sich etwas ändert, siehst du, was darin ist, und wählst aus. Nichts zählt doppelt, und dieselbe Datei noch einmal einzulesen ändert nichts.

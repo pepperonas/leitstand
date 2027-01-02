@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the providers' price pages every three hours
+
+[Timer]
+OnCalendar=*-*-* 00/3:10:00
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target

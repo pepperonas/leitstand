@@ -145,7 +145,9 @@ fetching of missing objects, every configured filter overridden by name. List fi
 
 - Called `ledger` in the code: `history` is the screen history of a tab. The logs' pitfalls are in the comments of `ledger.py`; check a change
   against Claude Code's own `cost-state` records (two of them are in `LedgerMathTest`).
-- `Prices.kt`: only from the providers' price pages, with `AS_OF`; a model that is not there has no price. Never fall back to a similar one.
+- Prices live in one dated book, `app/src/main/resources/prices.json`; `website/server/leitstand-prices.py` keeps its public copy current (timer on the
+  VPS, `website/deploy.sh prices`), the app (`PriceSync`) and the token tracker read it. Only from the providers' price pages; no price, no guess. To
+  correct history: edit the file, raise `asOf`, deploy, and copy it to `lib/price-book.json` in token-tracker. Tests: `website/server/tests/test_prices.py`.
   A new model that costs more for long prompts also belongs into `_LONG` in `ledger.py`.
 - For one computer and one day one source counts (`LedgerStore.take`); adding two up would count twice.
 - The chart colours are checked as a set (`LedgerPalette`); they are not the logo colours.
@@ -183,7 +185,7 @@ fetching of missing objects, every configured filter overridden by name. List fi
   `ReadmeSyncTest` refuses private data in the docs (also a placeholder like a macOS home folder).
 - New app screenshots: `LEITSTAND_SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*Screenshot*'`,
   then `python3 scripts/art.py --screens`.
-- The product page is built from `website/site.json` and goes online only with `website/deploy.sh`.
+- The product page is built from `website/site.json` (the build overwrites `website/deploy.sh` and `website/README.md`: `git checkout` both afterwards) and goes online only with `website/deploy.sh`.
 
 ## Offen
 

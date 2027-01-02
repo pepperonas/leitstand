@@ -1,0 +1,21 @@
+[Unit]
+Description=Keep the dated price book of the AI models (leitstand.celox.io/prices.json)
+Wants=network-online.target
+After=network-online.target
+# A mail when a price page has not been readable for two days or a price stays unconfirmed (at most one a day).
+OnFailure=homestack-backup-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/leitstand-prices.py
+StateDirectory=leitstand-prices
+TimeoutStartSec=10min
+Nice=10
+ProtectSystem=strict
+ReadWritePaths=/var/www/leitstand.celox.io
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=512M

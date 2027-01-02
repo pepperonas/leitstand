@@ -4,6 +4,12 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.38.0] - 2027-01-02
+
+- **Prices with a date:** in the history every day now counts with the price that held on it. Until now the app only knew the current prices, so days before a change came out wrong: GPT-5.6 Sol cost a third less until the end of November, Gemini 4 Carbon half.
+- **Prices stay current by themselves:** a service reads the official price pages of Anthropic, OpenAI and Google every three hours and adds every change with its date; nothing old is overwritten. The app takes the new prices when you open the history, at most once a day and only while the update check is switched on. No app update is needed for a new model or a changed price.
+- More models have a price, among them Opus 5, 4.7 and 4.5, Fable 5 and 5.1, and Haiku 4.5. The foot of the history says when the prices were last checked.
+
 ## [0.37.0] - 2027-01-02
 
 - **Take your data to a new phone:** Settings → "Data and backup" saves the history, your computers (name, address, user), your start commands and shortcuts as a file, and reads it again. Before anything changes you see what is in it and choose. Nothing counts twice, and reading the same file again changes nothing.
