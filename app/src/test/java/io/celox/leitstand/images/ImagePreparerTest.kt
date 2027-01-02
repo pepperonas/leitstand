@@ -223,6 +223,15 @@ class ImagePreparerTest {
         assertTrue(dir.list().isNullOrEmpty())
     }
 
+    @Test fun removingMindsNeitherFoldersNorFilesThatAreGone() {
+        val preparer = ImagePreparer(context)
+        val folder = File(context.cacheDir, "gone-test/a").apply { mkdirs() }
+        File(folder, "b").writeText("x")
+        preparer.remove(folder.parentFile!!)
+        assertFalse(folder.parentFile!!.exists())
+        preparer.remove(folder)     // deleteRecursively() fails here when assertions are on
+    }
+
     @Test fun clearStaleRemovesOnlyOldFiles() {
         dir.mkdirs()
         // The app's own start-up cleanup (LeitstandApp, clearStale(startedAt)) may run on this

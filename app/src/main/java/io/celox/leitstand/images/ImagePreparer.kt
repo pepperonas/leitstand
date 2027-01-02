@@ -165,13 +165,19 @@ class ImagePreparer(
 
     fun clearAll() {
         createdThisProcess.clear()
-        dir.listFiles()?.forEach { it.deleteRecursively() }
+        dir.listFiles()?.forEach { remove(it) }
+    }
+
+    /** Unlike deleteRecursively() this does not mind a file that someone else removes at the same moment. */
+    internal fun remove(f: File) {
+        f.listFiles()?.forEach(::remove)
+        f.delete()
     }
 
     /** Removes files last modified before [olderThanMs] (epoch millis): leftovers of an earlier process. */
     fun clearStale(olderThanMs: Long) {
         dir.listFiles()?.forEach {
-            if (it.absolutePath !in createdThisProcess && it.lastModified() < olderThanMs) it.deleteRecursively()
+            if (it.absolutePath !in createdThisProcess && it.lastModified() < olderThanMs) remove(it)
         }
         recordingsDir.listFiles()?.forEach { if (it.lastModified() < olderThanMs) it.delete() }
         // Android may have ended the app behind the camera: its photo is about to be attached.
