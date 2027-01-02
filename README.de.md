@@ -324,6 +324,8 @@ ausprobiert:
 - die Code-Ansicht und `Enter` auf einem Vorschlag von Claude Code (die Tastenfolge lief an einer
   echten Claude-Code-Sitzung am Mac),
 - „Fire“ über eine volle Stunde,
+- Export, Import und automatische Sicherung (das Skript, das sie ablegt, läuft in den Tests echt mit),
+- der Verlauf (die Zählung wurde mit Claude Codes eigener Kostenaufstellung am Mac verglichen),
 - Sitzungen nach einem echten Neustart zurückholen (das Erkennen der Gespräche lief an echten Sitzungen am
   Mac, das Fortsetzen mit Claude Code),
 - Linux mit tmux von einem echten Handy aus. Der Hilfsdienst selbst ist auf neun Linux-Systemen in Containern
@@ -501,6 +503,11 @@ der Teilen-Dialog geben einzelne Dateien heraus. `ManifestTest` und `ReadmeSyncT
 - Private Schlüssel liegen in der App-Datenbank, versiegelt mit AES-256-GCM unter einem nicht
   exportierbaren Schlüssel im Android Keystore. Sicherungen enthalten nie die Datenbank oder den
   Schlüsseltresor.
+- Speicherst du das Passwort des Macs zum Entsperren auf dem Handy, liegt es verschlüsselt unter
+  einem benutzerauthentifizierten Schlüssel im Android Keystore (Fingerabdruck oder Displaysperre
+  vor jeder Nutzung), fehlt in jeder Sicherung, ist an Benutzer und Adresse dieses Hosts gebunden
+  und wird am Mac nie gespeichert. `Leitstand Unlock.app` tippt nur bei gesperrtem Bildschirm und
+  versucht ein falsches Passwort nie erneut.
 - Der Hilfsdienst am Mac lauscht nur auf einem Unix-Socket (0600), nie auf einem Netzwerk-Port, und
   bedient nur Verbindungen, die über SSH kommen. Auf Linux darf jedes Programm deines Benutzers den
   Socket benutzen; tmux selbst steht ihnen genauso offen.
@@ -565,17 +572,28 @@ Erzeugte Dateien:
 app/src/main/java/io/celox/leitstand/
   data/       Room-Datenbank: Hosts, Schlüssel, bekannte Hosts
   ssh/        SSH-Client (sshj), Host-Schlüssel, Trust on first use
-  keys/       Schlüsseltresor im Android Keystore
-  session/    Terminal-Sitzungen und ihre Lebensdauer
-  iterm/      das Protokoll der Brücke zum Hilfsdienst am Mac
+  keys/       Schlüsseltresor und verschlüsselte Mac-Passwörter im Android Keystore
+  session/    Terminal-Sitzungen, Neuverbinden und Lebensdauer
+  iterm/      das Protokoll der Brücke zum Hilfsdienst (iTerm2, tmux, Mac-Steuerung)
   agents/     Agenten-Befehle und -Start
   images/     Anhänge (Bilder, Dateien, Aufnahmen) vorbereiten und hochladen, Teilen-Intents
+  files/      SFTP-Dateibrowser und Betrachter
+  changes/    Nur-lesendes Git-Diff und Commits über SSH
+  code/       Syntaxfarben und Code-Ansicht
+  usage/      Kontingente, Verlauf und Prognosen
+  ledger/     Verlauf des Verbrauchs, datiertes Preisbuch und Abgleich
+  backup/     Export, Import und automatische Sicherung auf eigene Rechner
+  netlog/     Verbindungsprotokoll und DNS-Prüfungen
+  notify/     Benachrichtigungen im Hintergrund und direkte Antworten
+  status/     Startbildschirm-Widget und Schnelleinstellungs-Kachel
+  security/   optionale App-Sperre
   update/     Update-Prüfung, Download, Installation
-  ui/         Compose-Bildschirme: Hosts, Terminal, Spiegelansicht, Schlüssel, Einstellungen
-mac/          der Hilfsdienst am Mac (Python, iTerm2-API), install.sh
+  ui/         Compose-Bildschirme: Hosts, Terminal, Spiegel, Dateien, Verlauf, Sicherung, Schlüssel, Einstellungen
+mac/          der Hilfsdienst (Python, iTerm2 & tmux), install.sh, install.ps1, macOS-Entsperr-Hilfe
+website/      Produktseite (leitstand.celox.io) und datierter Preisdienst
 scripts/      art.py, update-badges.py, Release-Skripte
-test-infra/   der Test-sshd in Docker
-docs/         Entscheidungen, Prüfliste fürs Gerät, Bilder
+test-infra/   Test-sshd, Linux-Container und Windows-(WSL)-Prüfungen
+docs/         Entscheidungen, Sicherungsformat, Prüfliste fürs Gerät, Bilder
 ```
 
 ## Ein Release erstellen

@@ -76,8 +76,23 @@ it hands a file to the installer.
   memory for that one request and never logs, stores or forwards it; the phone receives
   percentages and times only. Codex and Antigravity are read locally (their session logs and
   `agy usage`).
-- **Linux helper.** On Linux (`leitstand-iterm serve`, tmux) nothing listens: the helper runs only
-  as the command of the SSH channel the app opened and ends with it.
+- **Mac control and unlock.** Screen, lock and volume run on their own Unix socket (`control.sock`,
+  mode 0600, the same sshd peer check) and SSH channel, independent of iTerm2. Unlocking delegates
+  typing to a separate signed helper (`Leitstand Unlock.app`) so macOS's Accessibility permission
+  never goes to Python: it receives the password over a private socket (never as an argument),
+  checks before every key that the screen is still locked, never stores or logs it, and never
+  retries a wrong password. On the phone, an optionally saved Mac password is encrypted under a
+  user-authenticated key in the Android Keystore (fingerprint or screen lock required before every
+  use), excluded from Android's and Leitstand's backups, and bound to that host's user and address.
+- **Linux helper.** On Linux (`leitstand-iterm serve`, tmux) the first connection starts a user
+  background daemon on `~/.local/share/leitstand/tmux.sock` (mode 0600, no root, no network port).
+  Every program of your user may connect to it, the same trust boundary as tmux's own socket.
+- **Windows (WSL).** The phone's SSH key is restricted (`restrict,pty,command=…`) into WSL only and
+  cannot open a Windows shell. A small wrapper (`limited.exe`) removes the Administrators group and
+  special privileges before starting `wsl.exe`, so agents inside WSL do not run with Windows
+  administrator rights.
+- **Connection log.** Stays on the phone and is excluded from Android's and Leitstand's backups;
+  it leaves the device only if you explicitly share it.
 - **Answers from notifications.** The answer buttons require an unlocked phone
   (`setAuthenticationRequired`), and the lock screen shows only the notification's title. Before
   typing, the app reads the tab again and sends only if it is still waiting with the same question
@@ -98,7 +113,9 @@ it hands a file to the installer.
   the app itself. Uploads land in `~/.leitstand/uploads/` (folder 700, files 600).
 - **Updates.** Only stable versions from `leitstand.celox.io/files/` or this repository's GitHub
   Releases, checked against size and SHA-256, then handed to Android's installer, which checks the
-  signature against the installed app. The request carries no device identifier.
+  signature against the installed app. While the update check is on, opening the history also asks
+  `leitstand.celox.io/prices.json` for updated model prices at most once a day. Neither request
+  carries a device identifier.
 - **No telemetry.** No analytics, no crash reporting, no account.
 - **Summary and prompt optimiser.** Both hand text of a session to an AI CLI on the computer. That text
   is untrusted (it may quote a web page or a repository), so the CLI runs without tools, from an empty

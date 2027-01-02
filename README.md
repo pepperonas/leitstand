@@ -474,6 +474,11 @@ over single files.
   the computer's name once, and asks each of its DNS servers for `example.com` to see which of them answer.
 - Private keys live in the app database, sealed with AES-256-GCM under a key in the Android
   Keystore that cannot be exported. Backups never contain the database or the key vault.
+- If you save the Mac's password for unlocking on the phone, it is encrypted under a
+  user-authenticated key in the Android Keystore (fingerprint or screen lock required before every
+  use), excluded from all backups, tied to that host's user and address, and never stored on the Mac
+  itself. `Leitstand Unlock.app` types only while the screen is locked and never retries a wrong
+  password.
 - The helper on the Mac listens on a Unix socket only (0600), never on a network port, and serves
   only connections that come in over SSH. On Linux every program of your user may use the socket;
   tmux itself is just as open to them.
@@ -535,17 +540,28 @@ Generated files:
 app/src/main/java/io/celox/leitstand/
   data/       Room database: hosts, keys, known hosts
   ssh/        SSH client (sshj), host keys, trust on first use
-  keys/       key vault in the Android Keystore
-  session/    terminal sessions and their lifetime
-  iterm/      the bridge protocol to the Mac helper
+  keys/       key vault and encrypted Mac passwords in the Android Keystore
+  session/    terminal sessions, reconnect and lifetime
+  iterm/      the bridge protocol to the helper (iTerm2, tmux, Mac control)
   agents/     agent commands and start
   images/     preparing and uploading attachments (images, files, recordings), share intents
+  files/      SFTP file browser and viewers
+  changes/    read-only git diff and commits over SSH
+  code/       syntax highlighting and code view
+  usage/      usage limits, history and forecasts
+  ledger/     history of use, dated price book and sync
+  backup/     export, import and automatic backup to your computers
+  netlog/     connection log and DNS checks
+  notify/     background notifications and direct replies
+  status/     home-screen widget and Quick Settings tile
+  security/   optional app lock
   update/     update check, download, install
-  ui/         Compose screens: hosts, terminal, mirror, keys, settings
-mac/          the helper on the Mac (Python, iTerm2 API), install.sh
+  ui/         Compose screens: hosts, terminal, mirror, files, ledger, backup, keys, settings
+mac/          the helper (Python, iTerm2 & tmux), install.sh, install.ps1, macOS unlock helper
+website/      product page (leitstand.celox.io) and dated price service
 scripts/      art.py, update-badges.py, release scripts
-test-infra/   the test sshd in Docker
-docs/         decisions, device checklist, images
+test-infra/   test sshd, Linux containers and Windows (WSL) checks
+docs/         decisions, backup format, device checklist, images
 ```
 
 ## Creating a release

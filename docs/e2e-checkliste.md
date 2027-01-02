@@ -355,6 +355,7 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 - [ ] Balken antippen und mit dem Finger darüberfahren → die Zahlen darüber folgen; der Bildschirm scrollt dabei nicht.
 - [ ] Denselben Mac unter zwei Einträgen verbinden → die Zahlen verdoppeln sich nicht.
 - [ ] Rechner ausschalten → der Verlauf bleibt stehen, mit dem Hinweis, dass der Rechner nicht geantwortet hat.
+- [ ] Eine Überschrift antippen → Karte klappt ein; App schließen und wieder öffnen → bleibt eingeklappt. Unten steht, wann die Preise zuletzt geprüft wurden.
 
 ## 7j. Daten und Sicherung
 
@@ -363,6 +364,13 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 - [ ] Zweites Handy oder Emulator: Rechner mit Schlüssel anlegen, einmal verbinden, „Von …“ → Auswahl → Verlauf und Rechner sind da.
 - [ ] Dieselbe Sicherung noch einmal → „Alles … ist schon da“.
 - [ ] Prompt kopieren und mit einem Export von token-tracker ausprobieren; die Summen vergleichen.
+
+## 7k. Mac steuern, entsperren und Foto aufnehmen
+
+- [ ] Hostkarte eines Macs (Hilfsdienst 0.17.0+) → Steuerungs-Knopf öffnet das Blatt mit aktuellem Zustand (gesperrt, Bildschirm, Lautstärke); „Rechner bearbeiten“ liegt darin.
+- [ ] Lautstärke ändern und stummschalten, Bildschirm aus/an und sperren prüfen; funktioniert auch, wenn iTerm2 gerade nicht antwortet.
+- [ ] Gesperrten Mac entsperren (Hilfsdienst 0.18.0+): „Entsperren einrichten“ → am Mac „Leitstand Unlock“ unter Bedienungshilfen erlauben; einmaliges Eingeben und verschlüsseltes Speichern hinter Fingerabdruck/Displaysperre prüfen, falsches Passwort wird nicht wiederholt.
+- [ ] Büroklammer im Terminal und im Spiegel → „Foto aufnehmen“ öffnet die Kamera-App ohne Kamera-Berechtigung; Foto hängt am Prompt und landet nicht in der Galerie.
 
 ## 8. Handy (manuell, nicht automatisieren)
 
