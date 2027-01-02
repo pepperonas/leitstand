@@ -809,11 +809,14 @@
     <string name="ledger_folded">Eingeklappt</string>
     <string name="ledger_unfolded">Aufgeklappt</string>
     <string name="ledger_title">Verlauf</string>
+    <string name="ledger_day">1 Tag</string>
     <string name="ledger_week">7 Tage</string>
     <string name="ledger_month">30 Tage</string>
     <string name="ledger_quarter">90 Tage</string>
-    <string name="ledger_year">Jahr</string>
+    <string name="ledger_half_year">180 Tage</string>
+    <string name="ledger_year">1 Jahr</string>
     <string name="ledger_all_time">Alles</string>
+    <string name="ledger_period_cd">Zeitraum: %1$s</string>
     <string name="ledger_all_tools">Alle Anbieter</string>
     <string name="ledger_all_machines">Alle Rechner</string>
     <string name="ledger_machine">Rechner</string>
@@ -829,6 +832,9 @@
     <string name="ledger_same">Genauso viel wie in den %1$d Tagen davor</string>
     <string name="ledger_more">%1$s mehr als in den %2$d Tagen davor</string>
     <string name="ledger_less">%1$s weniger als in den %2$d Tagen davor</string>
+    <string name="ledger_same_day">Genauso viel wie gestern</string>
+    <string name="ledger_more_day">%1$s mehr als gestern</string>
+    <string name="ledger_less_day">%1$s weniger als gestern</string>
     <string name="ledger_tokens">Tokens</string>
     <string name="ledger_tokens_n">%1$s Tokens</string>
     <string name="ledger_requests">Anfragen</string>
@@ -851,6 +857,9 @@
     <string name="ledger_added">Neu</string>
     <string name="ledger_changed">Geändert</string>
     <string name="ledger_removed">Gelöscht</string>
+    <string name="ledger_lines_by_provider">Nach Anbieter</string>
+    <string name="ledger_lines_not_recorded_short">Nicht erfasst</string>
+    <string name="ledger_lines_provider_cd">%1$s: %2$s neu, %3$s geändert, %4$s gelöscht</string>
     <string name="ledger_lines_hint">Gezählt wird, was die Agenten mit ihren eigenen Werkzeugen ändern, nicht per Shell-Befehl.</string>
     <string name="ledger_lines_hint_some">Gezählt wird, was die Agenten mit ihren eigenen Werkzeugen ändern, nicht per Shell-Befehl. Nicht jeder Anbieter hält Zeilen fest.</string>
     <string name="ledger_kinds">Tokenarten</string>

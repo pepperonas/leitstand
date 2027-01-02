@@ -823,11 +823,14 @@
     <string name="ledger_folded">Folded</string>
     <string name="ledger_unfolded">Unfolded</string>
     <string name="ledger_title">History</string>
+    <string name="ledger_day">1 day</string>
     <string name="ledger_week">7 days</string>
     <string name="ledger_month">30 days</string>
     <string name="ledger_quarter">90 days</string>
-    <string name="ledger_year">Year</string>
+    <string name="ledger_half_year">180 days</string>
+    <string name="ledger_year">1 year</string>
     <string name="ledger_all_time">All</string>
+    <string name="ledger_period_cd">Time range: %1$s</string>
     <string name="ledger_all_tools">All providers</string>
     <string name="ledger_all_machines">All computers</string>
     <string name="ledger_machine">Computer</string>
@@ -843,6 +846,9 @@
     <string name="ledger_same">The same as in the %1$d days before</string>
     <string name="ledger_more">%1$s more than in the %2$d days before</string>
     <string name="ledger_less">%1$s less than in the %2$d days before</string>
+    <string name="ledger_same_day">The same as yesterday</string>
+    <string name="ledger_more_day">%1$s more than yesterday</string>
+    <string name="ledger_less_day">%1$s less than yesterday</string>
     <string name="ledger_tokens">Tokens</string>
     <string name="ledger_tokens_n">%1$s tokens</string>
     <string name="ledger_requests">Requests</string>
@@ -865,6 +871,9 @@
     <string name="ledger_added">Added</string>
     <string name="ledger_changed">Changed</string>
     <string name="ledger_removed">Removed</string>
+    <string name="ledger_lines_by_provider">By provider</string>
+    <string name="ledger_lines_not_recorded_short">Not recorded</string>
+    <string name="ledger_lines_provider_cd">%1$s: %2$s added, %3$s changed, %4$s removed</string>
     <string name="ledger_lines_hint">Counts what the agents change with their own tools, not through shell commands.</string>
     <string name="ledger_lines_hint_some">Counts what the agents change with their own tools, not through shell commands. Not every provider records lines.</string>
     <string name="ledger_kinds">Kinds of tokens</string>

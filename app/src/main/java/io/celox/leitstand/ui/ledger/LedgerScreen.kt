@@ -4,25 +4,33 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column as Col
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -81,7 +90,10 @@ const val LEDGER_LIST_TAG = "ledger-list"
 const val LEDGER_COST_CHART_TAG = "ledger-cost-chart"
 const val LEDGER_LINES_CHART_TAG = "ledger-lines-chart"
 const val LEDGER_TOTAL_TAG = "ledger-total"
+const val LEDGER_PERIOD_BUTTON_TAG = "ledger-period"
+fun ledgerPeriodOptionTag(period: Period) = "ledger-period-${period.name}"
 fun ledgerToolTag(tool: String) = "ledger-tool-$tool"
+fun ledgerLinesToolTag(tool: String) = "ledger-lines-tool-$tool"
 fun ledgerSectionTag(section: LedgerSection) = "ledger-section-${section.name}"
 
 @Composable
@@ -144,7 +156,10 @@ fun LedgerContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (report != null || machine != null) item("filters") {
-                    Filters(period, { period = it }, tool, { tool = it }, report?.tools.orEmpty(), machine, { machine = it; tool = null }, machines)
+                    Filters(
+                        period, { period = it }, report?.let { LedgerFormat.span(it.from, it.to) },
+                        tool, { tool = it }, report?.tools.orEmpty(), machine, { machine = it; tool = null }, machines,
+                    )
                 }
                 states.forEach { (id, s) -> if (s !is LedgerState.Done) item("state-$id") { HostState(hostNames[id].orEmpty(), s) } }
                 if (report == null) item("empty") { Hint(stringResource(R.string.ledger_empty)) }
@@ -159,7 +174,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cards(r: LedgerReport
     item("total") { TotalCard(r, period) }
     item("cost") { CostCard(r, folds) }
     if (tool == null && r.tools.size > 1) item("tools") { ToolsCard(r, folds, onTool) }
-    item("lines") { LinesCard(r, folds, tool) }
+    item("lines") { LinesCard(r, folds, tool, onTool) }
     item("kinds") { KindsCard(r.total, folds) }
     if (r.models.isNotEmpty()) item("models") { RankCard(LedgerSection.Models, folds, stringResource(R.string.ledger_models), r.models, r.total) { it } }
     if (r.projects.isNotEmpty()) item("projects") {
@@ -180,11 +195,15 @@ private fun toolTint(name: String): Color = ledgerPalette().tool(name, MaterialT
 
 @Composable
 private fun Filters(
-    period: Period, onPeriod: (Period) -> Unit, tool: String?, onTool: (String?) -> Unit, tools: List<Named>,
+    period: Period, onPeriod: (Period) -> Unit, span: String?, tool: String?, onTool: (String?) -> Unit, tools: List<Named>,
     machine: String?, onMachine: (String?) -> Unit, machines: List<Machine>,
 ) {
     Col {
-        Chips(Period.entries.map { it to stringResource(periodName(it)) }, period, onPeriod)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PeriodDropdown(period, onPeriod)
+            Spacer(Modifier.weight(1f))
+            if (span != null) Text(span, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         if (tools.size > 1 || tool != null) {
             val names = (tools.map { it.name } + listOfNotNull(tool)).distinct()
             Chips(listOf<Pair<String?, String>>(null to stringResource(R.string.ledger_all_tools)) + names.map { it to toolTitle(it) }, tool, onTool)
@@ -196,10 +215,40 @@ private fun Filters(
     }
 }
 
+@Composable
+private fun PeriodDropdown(period: Period, onPeriod: (Period) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val label = stringResource(periodName(period))
+    val cd = stringResource(R.string.ledger_period_cd, label)
+    Box {
+        FilterChip(
+            selected = true,
+            onClick = { open = true },
+            label = { Text(label, maxLines = 1) },
+            leadingIcon = { Icon(Icons.Filled.DateRange, null, Modifier.size(18.dp)) },
+            trailingIcon = { Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(18.dp)) },
+            modifier = Modifier.testTag(LEDGER_PERIOD_BUTTON_TAG).semantics { contentDescription = cd },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Period.entries.forEach { p ->
+                val selected = p == period
+                DropdownMenuItem(
+                    text = { Text(stringResource(periodName(p)), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
+                    trailingIcon = if (selected) { { Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) } } else null,
+                    onClick = { open = false; onPeriod(p) },
+                    modifier = Modifier.testTag(ledgerPeriodOptionTag(p)),
+                )
+            }
+        }
+    }
+}
+
 private fun periodName(p: Period) = when (p) {
+    Period.Day -> R.string.ledger_day
     Period.Week -> R.string.ledger_week
     Period.Month -> R.string.ledger_month
     Period.Quarter -> R.string.ledger_quarter
+    Period.HalfYear -> R.string.ledger_half_year
     Period.Year -> R.string.ledger_year
     Period.All -> R.string.ledger_all_time
 }
@@ -278,7 +327,11 @@ private fun TotalCard(r: LedgerReport, period: Period) = Panel {
             if (period.days != null && before > 0) {
                 val change = t.cost / before - 1
                 Small(
-                    when {
+                    if (period == Period.Day) when {
+                        abs(change) < 0.005 -> stringResource(R.string.ledger_same_day)
+                        change > 0 -> stringResource(R.string.ledger_more_day, LedgerFormat.percent(change))
+                        else -> stringResource(R.string.ledger_less_day, LedgerFormat.percent(-change))
+                    } else when {
                         abs(change) < 0.005 -> stringResource(R.string.ledger_same, period.days.toInt())
                         change > 0 -> stringResource(R.string.ledger_more, LedgerFormat.percent(change), period.days.toInt())
                         else -> stringResource(R.string.ledger_less, LedgerFormat.percent(-change), period.days.toInt())
@@ -330,7 +383,8 @@ private fun CostCard(r: LedgerReport, folds: LedgerFolds) {
     fun text(t: Totals) = if (tokens) LedgerFormat.count(t.tokens) else LedgerFormat.money(t.cost)
     Section(LedgerSection.Cost, folds, stringResource(if (tokens) R.string.ledger_tokens_over_time else R.string.ledger_cost_over_time)) {
         Chips(listOf(false to stringResource(R.string.ledger_cost_short), true to stringResource(R.string.ledger_tokens)), tokens) { tokens = it }
-        val bucket = chosen?.let { r.buckets[it] }
+        val single = r.buckets.size == 1
+        val bucket = chosen?.let { r.buckets[it] } ?: if (single) r.buckets.firstOrNull() else null
         val headline = bucket?.let { LedgerFormat.span(it.start, it.end) + " · " + text(it.total) } ?: (LedgerFormat.span(r.from, r.to) + " · " + text(r.total))
         val parts = if (bucket == null) stringResource(R.string.ledger_tap)
         else names.filter { it in bucket.tools }.joinToString(" · ") { title.getValue(it) + " " + text(bucket.tools.getValue(it)) }.ifEmpty { stringResource(R.string.ledger_nothing_used) }
@@ -373,7 +427,7 @@ private fun ToolsCard(r: LedgerReport, folds: LedgerFolds, onTool: (String?) -> 
 }
 
 @Composable
-private fun LinesCard(r: LedgerReport, folds: LedgerFolds, tool: String?) = Section(LedgerSection.Lines, folds, stringResource(R.string.ledger_lines)) {
+private fun LinesCard(r: LedgerReport, folds: LedgerFolds, tool: String?, onTool: (String?) -> Unit) = Section(LedgerSection.Lines, folds, stringResource(R.string.ledger_lines)) {
     val t = r.total
     if (!t.hasLines) {
         Small(if (tool != null) stringResource(R.string.ledger_lines_none_tool, toolTitle(tool)) else stringResource(R.string.ledger_lines_none))
@@ -394,7 +448,87 @@ private fun LinesCard(r: LedgerReport, folds: LedgerFolds, tool: String?) = Sect
         stringResource(R.string.ledger_previous), stringResource(R.string.ledger_next), Modifier.testTag(LEDGER_LINES_CHART_TAG),
     )
     Legend(listOf(stringResource(R.string.ledger_added) to p.added, stringResource(R.string.ledger_changed) to changed, stringResource(R.string.ledger_removed) to p.removed))
+    if (tool == null && r.tools.isNotEmpty()) {
+        val byTool = if (chosen != null) {
+            val bucketTools = r.buckets[chosen].tools
+            r.tools.map { it.name to (bucketTools[it.name] ?: Totals()) }
+        } else {
+            r.tools.map { it.name to it.totals }
+        }
+        val recorded = r.tools.associate { it.name to it.totals.hasLines }
+        LinesByProvider(byTool, recorded, p, changed, onTool)
+    }
     Small(stringResource(if (tool == null && r.tools.any { !it.totals.hasLines }) R.string.ledger_lines_hint_some else R.string.ledger_lines_hint))
+}
+
+@Composable
+private fun LinesByProvider(
+    rows: List<Pair<String, Totals>>,
+    recorded: Map<String, Boolean>,
+    palette: LedgerPalette,
+    changedColor: Color,
+    onTool: (String?) -> Unit,
+) {
+    val maxVolume = rows.maxOfOrNull { it.second.added + it.second.changed + it.second.removed }?.toDouble() ?: 0.0
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    Col(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.ledger_lines_by_provider),
+                Modifier.weight(1.35f),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(stringResource(R.string.ledger_added), Modifier.weight(0.75f), textAlign = TextAlign.End, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = palette.added, maxLines = 1)
+            Text(stringResource(R.string.ledger_changed), Modifier.weight(0.75f), textAlign = TextAlign.End, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(stringResource(R.string.ledger_removed), Modifier.weight(0.75f), textAlign = TextAlign.End, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = palette.removed, maxLines = 1)
+        }
+        rows.forEach { (name, totals) ->
+            val label = toolTitle(name)
+            val cd = if (totals.hasLines) {
+                stringResource(R.string.ledger_lines_provider_cd, label, LedgerFormat.count(totals.added), LedgerFormat.count(totals.changed), LedgerFormat.count(totals.removed))
+            } else {
+                "$label: ${stringResource(R.string.ledger_lines_unknown)}"
+            }
+            Col(
+                Modifier.fillMaxWidth()
+                    .clickable { onTool(name) }
+                    .semantics(mergeDescendants = true) { contentDescription = cd }
+                    .padding(vertical = 4.dp)
+                    .testTag(ledgerLinesToolTag(name)),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.weight(1.35f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Swatch(toolTint(name))
+                        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (totals.hasLines) {
+                        Text("+${LedgerFormat.count(totals.added)}", Modifier.weight(0.75f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = palette.added, maxLines = 1)
+                        Text(LedgerFormat.count(totals.changed), Modifier.weight(0.75f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        Text("−${LedgerFormat.count(totals.removed)}", Modifier.weight(0.75f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = palette.removed, maxLines = 1)
+                    } else {
+                        Small(
+                            if (recorded[name] == true) "–" else stringResource(R.string.ledger_lines_not_recorded_short),
+                            Modifier.weight(2.25f),
+                            TextAlign.End,
+                        )
+                    }
+                }
+                if (totals.hasLines && maxVolume > 0) {
+                    ScaledShareBar(
+                        listOf(
+                            Segment(totals.added.toDouble(), palette.added),
+                            Segment(totals.changed.toDouble(), changedColor),
+                            Segment(totals.removed.toDouble(), palette.removed),
+                        ),
+                        maxVolume,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -356,6 +356,7 @@ Tippen und das Offenhalten der Verbindung. Ungeprüft ist der Weg über ein echt
 - [ ] Denselben Mac unter zwei Einträgen verbinden → die Zahlen verdoppeln sich nicht.
 - [ ] Rechner ausschalten → der Verlauf bleibt stehen, mit dem Hinweis, dass der Rechner nicht geantwortet hat.
 - [ ] Eine Überschrift antippen → Karte klappt ein; App schließen und wieder öffnen → bleibt eingeklappt. Unten steht, wann die Preise zuletzt geprüft wurden.
+- [ ] Zeitraum-Menü öffnen → 1 Tag (Vergleich mit gestern), 7, 30, 90, 180 Tage, 1 Jahr und Alles wechseln; unter „Codezeilen“ zeigt die Tabelle je Anbieter Neu, Geändert und Gelöscht mit proportionalem Balken.
 
 ## 7j. Daten und Sicherung
 

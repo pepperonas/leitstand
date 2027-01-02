@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.39.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1290-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-31.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.40.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1292-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-31.4k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-20.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -121,7 +121,9 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   ist er älter als die App, bietet die Host-Karte „Aktualisieren“ an. Das installiert den
   Hilfsdienst aus dem Release der App (geprüft gegen dessen SHA-256-Summen) und verbindet neu.
 - **Verlauf des Verbrauchs.** Der Diagramm-Knopf über der Hostliste zeigt Tokens, Kosten zu API-Preisen und geänderte
-  Codezeilen, insgesamt und nach Anbieter, Modell und Projekt, von einer Woche bis zu allem. Der Hilfsdienst zählt aus den
+  Codezeilen, insgesamt und nach Anbieter, Modell und Projekt – wählbar über ein kompaktes Zeitraum-Menü für 1 Tag, 7, 30,
+  90 oder 180 Tage, 1 Jahr oder alles. Codezeilen werden je Anbieter nach neu, geändert und gelöscht mit proportionalen
+  Balken aufgeschlüsselt. Der Hilfsdienst zählt aus den
   Protokollen, die die Agenten ohnehin führen; aufs Handy kommen nur Summen und die Namen der Projektordner. Die Kosten sind
   das, was die API nach den Preisseiten der Anbieter berechnet hätte, nicht das, was du mit einem Abo bezahlst. Jeder Tag
   zählt mit dem Preis, der an ihm galt; Änderungen kommen von selbst. Ein Modell

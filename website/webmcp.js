@@ -32,7 +32,7 @@
       "Live graphical host resources on every host card: CPU, RAM and disk gauges, live sparkline chart, load average, uptime, swap, network rates and top processes",
       "Control and unlock a Mac from the host card: switch screen off/on, lock, change volume and mute (even while iTerm2 is silent); unlock with password entered each time or stored encrypted behind fingerprint/screen lock",
       "Remaining quota by tool and model group, ranked by the tightest applicable limit. Tap for resets, history and forecasts. Cached and stale readings are excluded from the ranking.",
-      "History of use: tokens, cost at API prices and changed lines of code by provider, model and project, with dated auto-updating prices and foldable cards that remember their state",
+      "History of use: tokens, cost at API prices and changed lines of code (added, changed, removed per provider) for 1 day, 7, 30, 90 or 180 days, 1 year or all time, with dated auto-updating prices and foldable cards that remember their state",
       "Backup and moving to a new phone: export/import history, computers, start commands and shortcuts with preview, or save an automatic daily copy on your own computers (never keys, passwords or session content)",
       "Helper updates from the app: the host shows the helper's version and offers an update to the helper of the app's own release, checked against its SHA-256 sums",
       "Live in front, frugal behind: tabs every 0.5 s and resources every 1–2 s while you look, tabs every 3 s and no probes in the background",

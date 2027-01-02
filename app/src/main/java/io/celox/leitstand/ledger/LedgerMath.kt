@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
-enum class Period(val days: Long?) { Week(7), Month(30), Quarter(90), Year(365), All(null) }
+enum class Period(val days: Long?) { Day(1), Week(7), Month(30), Quarter(90), HalfYear(180), Year(365), All(null) }
 
 /** Sums of some rows. [cost] covers the priced ones; [unpriced] are the tokens of models without a price. */
 data class Totals(

@@ -203,6 +203,33 @@ fun PartBar(part: Double, whole: Double, color: Color, modifier: Modifier = Modi
     }
 }
 
+/** Stacked segments scaled to [maxWhole] on a shared track, so rows compare both total size and split. */
+@Composable
+fun ScaledShareBar(parts: List<Segment>, maxWhole: Double, modifier: Modifier = Modifier, height: Dp = 6.dp) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    Canvas(modifier.fillMaxWidth().height(height)) {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(track, cornerRadius = r)
+        val shown = parts.filter { it.value > 0 }
+        val sum = shown.sumOf { it.value }
+        if (maxWhole <= 0 || sum <= 0) return@Canvas
+        val gap = 2.dp.toPx()
+        val totalWidth = maxOf((sum / maxWhole).coerceIn(0.0, 1.0).toFloat() * size.width, size.height)
+        val usable = (totalWidth - gap * (shown.size - 1)).coerceAtLeast(size.height)
+        var x = 0f
+        shown.forEachIndexed { i, s ->
+            val w = maxOf((s.value / sum).toFloat() * usable, 2.dp.toPx())
+            val right = (x + w).coerceAtMost(size.width)
+            if (right > x) {
+                val leftR = if (i == 0) r else CornerRadius.Zero
+                val rightR = if (i == shown.lastIndex) r else CornerRadius.Zero
+                drawPath(Path().apply { addRoundRect(RoundRect(x, 0f, right, size.height, leftR, rightR, rightR, leftR)) }, s.color)
+            }
+            x = right + gap
+        }
+    }
+}
+
 @Composable
 fun Swatch(color: Color, modifier: Modifier = Modifier) = Box(modifier.size(10.dp).background(color, RoundedCornerShape(3.dp)))
 

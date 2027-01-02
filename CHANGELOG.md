@@ -4,6 +4,11 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.40.0] - 2027-01-02
+
+- **Daily view and period dropdown in the history:** choose 1 day, 7, 30, 90 or 180 days, 1 year or all time from a compact dropdown, with the exact date range next to it. For 1 day the total compares directly with yesterday and the cost chart shows each provider's share without an extra tap.
+- **Lines of code by provider:** the Lines of code card now lists each provider with aligned columns for added, changed and removed lines and a proportional bar underneath. Tapping a bar in the chart updates the provider breakdown for that day or week; tapping a provider filters to it.
+
 ## [0.39.0] - 2027-01-02
 
 - **Fold the cards of the history:** a tap on a title (cost over time, providers, lines of code, kinds of tokens, models, projects) folds the card, another one opens it. Everything is open at first, and the app remembers what you folded.

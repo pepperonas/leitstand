@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import io.celox.leitstand.ledger.DayUse
 import io.celox.leitstand.ledger.LedgerState
 import io.celox.leitstand.ledger.Machine
+import io.celox.leitstand.ledger.Period
 import io.celox.leitstand.ui.theme.LeitstandTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -75,12 +76,38 @@ class LedgerScreenTest {
         compose.onNodeWithTag(LEDGER_LIST_TAG).performScrollToNode(hasText("Projects")); shot("light-3")
     }
 
-    @Test fun aYearAndASingleDay() {
+    private fun pickPeriod(period: Period) {
+        compose.onNodeWithTag(LEDGER_PERIOD_BUTTON_TAG).performClick()
+        compose.onNodeWithTag(ledgerPeriodOptionTag(period)).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test fun periodDropdownSwitchesFromOneDayUpToOneYear() {
         show(days(400))
         val month = total()
-        compose.onNodeWithText("Jahr").performClick(); compose.waitUntil(5_000) { total() != month }; shot("year")
+        pickPeriod(Period.Day); compose.waitUntil(5_000) { total() != month }; shot("day")
+        compose.onNodeWithText("gestern", substring = true).assertExists()
+        val day = total()
+        pickPeriod(Period.HalfYear); compose.waitUntil(5_000) { total() != day }; shot("half-year")
+        val halfYear = total()
+        pickPeriod(Period.Year); compose.waitUntil(5_000) { total() != halfYear }; shot("year")
         val year = total()
-        compose.onNodeWithText("90 Tage").performClick(); compose.waitUntil(5_000) { total() != year }; shot("quarter")
+        pickPeriod(Period.Quarter); compose.waitUntil(5_000) { total() != year }; shot("quarter")
+    }
+
+    @Test fun linesAreBrokenDownByProviderAndFilterOnTap() {
+        show(days(60))
+        reach(ledgerLinesToolTag("agy"))
+        val claudeCd = compose.onNodeWithTag(ledgerLinesToolTag("claude")).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        val codexCd = compose.onNodeWithTag(ledgerLinesToolTag("codex")).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        val agyCd = compose.onNodeWithTag(ledgerLinesToolTag("agy")).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(claudeCd, claudeCd.contains("Claude Code") && claudeCd.contains("neu") && claudeCd.contains("geändert") && claudeCd.contains("gelöscht"))
+        assertTrue(codexCd, codexCd.contains("Codex") && codexCd.contains("neu") && codexCd.contains("geändert") && codexCd.contains("gelöscht"))
+        assertTrue(agyCd, agyCd.contains("Antigravity") && agyCd.contains("nicht erfasst"))
+        shot("lines-providers")
+        compose.onNodeWithTag(ledgerLinesToolTag("codex")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(ledgerLinesToolTag("claude")).assertDoesNotExist()
     }
 
     @Test fun oneDayOnly() { show(days(1)); shot("one") }

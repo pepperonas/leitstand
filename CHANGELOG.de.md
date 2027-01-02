@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.40.0] - 2027-01-02
+
+- **Tagesansicht und Zeitraum-Dropdown im Verlauf:** Wähle 1 Tag, 7, 30, 90 oder 180 Tage, 1 Jahr oder Alles über ein kompaktes Menü, mit der genauen Datumsspanne daneben. Bei 1 Tag vergleicht die Gesamtkarte direkt mit gestern, und das Kostendiagramm zeigt die Anteile je Anbieter ohne zusätzlichen Tipp.
+- **Codezeilen nach Anbieter:** Die Karte „Codezeilen“ schlüsselt jetzt jeden Anbieter in übersichtlichen Spalten nach neu, geändert und gelöscht auf – jeweils mit proportionalem Balken darunter. Ein Tipp auf einen Balken im Diagramm aktualisiert die Anbieter-Werte für diesen Tag oder diese Woche; ein Tipp auf einen Anbieter filtert darauf.
+
 ## [0.39.0] - 2027-01-02
 
 - **Karten im Verlauf einklappen:** Ein Tipp auf die Überschrift (Kosten im Verlauf, Anbieter, Codezeilen, Tokenarten, Modelle, Projekte) klappt die Karte ein, ein weiterer wieder auf. Anfangs ist alles aufgeklappt, und die App merkt sich, was du eingeklappt hast.

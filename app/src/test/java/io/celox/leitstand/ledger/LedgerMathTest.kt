@@ -74,9 +74,20 @@ class LedgerMathTest {
         assertEquals(100.0, r.models.single().totals.cost, 1e-9)
     }
 
+    @Test fun singleDayComparesWithYesterday() {
+        val rows = listOf(use("2026-12-30", out = 2_000_000), use("2026-12-29", out = 1_000_000), use("2026-12-28", out = 500_000))
+        val r = LedgerMath.report(rows, today, Period.Day)!!
+        assertEquals(today to today, r.from to r.to)
+        assertEquals(40.0, r.total.cost, 1e-9)
+        assertEquals(20.0, r.before!!.cost, 1e-9)
+        assertEquals(1, r.buckets.size)
+        assertEquals(today to today, r.buckets.single().start to r.buckets.single().end)
+        assertNull(LedgerMath.report(listOf(use("2026-12-30")), today, Period.Day)!!.before)
+    }
+
     @Test fun barsGetWiderAndLoseNothing() {
         val rows = (0L..500L).map { use(today.minusDays(it).toString()) }
-        for ((p, n) in listOf(Period.Week to 7, Period.Month to 30, Period.Quarter to 14, Period.Year to 13, Period.All to 17)) {
+        for ((p, n) in listOf(Period.Day to 1, Period.Week to 7, Period.Month to 30, Period.Quarter to 14, Period.HalfYear to 27, Period.Year to 13, Period.All to 17)) {
             val r = LedgerMath.report(rows, today, p)!!
             assertEquals(p.name, n, r.buckets.size)
             assertEquals(p.name, r.total.requests, r.buckets.sumOf { it.total.requests })
