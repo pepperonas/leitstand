@@ -138,7 +138,12 @@ class BackupsTest {
         dir.mkdirs(); val other = File(dir, "leitstand-other-20200101-000000.json").apply { writeText("x") }
         p.backups.setAuto(h, true)
         assertEquals(SaveState.Done, p.settle(h.id))
-        repeat(4) { p.now += 1_000; p.backups.saveNow(h.id); withTimeout(20_000) { p.prefs.saved.first { it[h.id] == p.now } } }
+        repeat(4) {
+            p.now += 1_000; p.backups.saveNow(h.id)
+            assertEquals("running from the tap on", SaveState.Running, p.backups.states.value[h.id])
+            assertEquals(SaveState.Done, p.settle(h.id))
+            assertEquals(p.now, p.prefs.saved.value[h.id])
+        }
         val own = dir.list()!!.filter { it.startsWith("leitstand-${p.prefs.phone}-") }.sorted()
         assertEquals(3, own.size)
         assertEquals(RemoteBackups.fileName(p.prefs.phone, java.time.Instant.ofEpochMilli(p.now)), own.last())

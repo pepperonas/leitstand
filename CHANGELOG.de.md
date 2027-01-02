@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 ## [0.39.0] - 2027-01-02
 
 - **Karten im Verlauf einklappen:** Ein Tipp auf die Überschrift (Kosten im Verlauf, Anbieter, Codezeilen, Tokenarten, Modelle, Projekte) klappt die Karte ein, ein weiterer wieder auf. Anfangs ist alles aufgeklappt, und die App merkt sich, was du eingeklappt hast.
+- „Jetzt sichern“ direkt nach einer anderen Sicherung geht nicht mehr gelegentlich ins Leere.
 
 ## [0.38.0] - 2027-01-02
 

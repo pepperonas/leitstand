@@ -7,6 +7,7 @@ All notable changes to Leitstand. The format follows
 ## [0.39.0] - 2027-01-02
 
 - **Fold the cards of the history:** a tap on a title (cost over time, providers, lines of code, kinds of tokens, models, projects) folds the card, another one opens it. Everything is open at first, and the app remembers what you folded.
+- "Save now" right after another save is no longer ignored now and then.
 
 ## [0.38.0] - 2027-01-02
 

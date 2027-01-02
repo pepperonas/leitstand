@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,7 +119,6 @@ class Backups(
     val states: StateFlow<Map<Long, SaveState>> = _states.asStateFlow()
     private val _draft = MutableStateFlow<Draft?>(null)
     val draft: StateFlow<Draft?> = _draft.asStateFlow()
-    private val busy: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     private val tried = ConcurrentHashMap<Long, Long>()
 
     suspend fun collect(named: Boolean = prefs.named.value): BackupData {
@@ -206,22 +206,21 @@ class Backups(
         saveNow(hostId)
     }
 
+    /** The state is also the lock: a save ends and lets the next one begin in the same step. */
     fun saveNow(hostId: Long) {
-        if (!busy.add(hostId)) return
+        if (_states.getAndUpdate { it + (hostId to SaveState.Running) }[hostId] == SaveState.Running) return
         tried[hostId] = clock()
         scope.launch {
-            _states.update { it + (hostId to SaveState.Running) }
-            val end = try {
-                save(hostId)
+            var end: SaveState? = null
+            try {
+                end = save(hostId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                SaveState.Failed(e)
+                end = SaveState.Failed(e)
             } finally {
-                busy.remove(hostId)
-                _states.update { if (it[hostId] == SaveState.Running) it - hostId else it }
+                _states.update { s -> end?.let { s + (hostId to it) } ?: (s - hostId) }
             }
-            _states.update { if (end == null) it - hostId else it + (hostId to end) }
         }
     }
 
