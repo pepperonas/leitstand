@@ -1,5 +1,6 @@
 package io.celox.leitstand.ui.ledger
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +82,7 @@ const val LEDGER_COST_CHART_TAG = "ledger-cost-chart"
 const val LEDGER_LINES_CHART_TAG = "ledger-lines-chart"
 const val LEDGER_TOTAL_TAG = "ledger-total"
 fun ledgerToolTag(tool: String) = "ledger-tool-$tool"
+fun ledgerSectionTag(section: LedgerSection) = "ledger-section-${section.name}"
 
 @Composable
 fun LedgerScreen(store: LedgerStore, sync: LedgerSync, prices: PriceSync, hostNames: Map<Long, String>, onBack: () -> Unit) {
@@ -111,6 +116,7 @@ fun LedgerContent(
     compute: CoroutineDispatcher = Dispatchers.Default,
     /** The prices in use: the report is worked out anew when they change. */
     book: PriceBook = Prices.builtIn,
+    folds: LedgerFolds = rememberLedgerFolds(),
 ) {
     var period by rememberSaveable { mutableStateOf(Period.Month) }
     var tool by rememberSaveable { mutableStateOf<String?>(null) }
@@ -143,22 +149,22 @@ fun LedgerContent(
                 states.forEach { (id, s) -> if (s !is LedgerState.Done) item("state-$id") { HostState(hostNames[id].orEmpty(), s) } }
                 if (report == null) item("empty") { Hint(stringResource(R.string.ledger_empty)) }
                 else if (report.total.requests == 0L && !report.total.hasLines) item("none") { Hint(stringResource(R.string.ledger_none)) }
-                else cards(report, done.period, done.tool, book.checked) { tool = it }
+                else cards(report, done.period, done.tool, book.checked, folds) { tool = it }
             }
         }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.cards(r: LedgerReport, period: Period, tool: String?, checked: String, onTool: (String?) -> Unit) {
+private fun androidx.compose.foundation.lazy.LazyListScope.cards(r: LedgerReport, period: Period, tool: String?, checked: String, folds: LedgerFolds, onTool: (String?) -> Unit) {
     item("total") { TotalCard(r, period) }
-    item("cost") { CostCard(r) }
-    if (tool == null && r.tools.size > 1) item("tools") { ToolsCard(r, onTool) }
-    item("lines") { LinesCard(r, tool) }
-    item("kinds") { KindsCard(r.total) }
-    if (r.models.isNotEmpty()) item("models") { RankCard(stringResource(R.string.ledger_models), r.models, r.total) { it } }
+    item("cost") { CostCard(r, folds) }
+    if (tool == null && r.tools.size > 1) item("tools") { ToolsCard(r, folds, onTool) }
+    item("lines") { LinesCard(r, folds, tool) }
+    item("kinds") { KindsCard(r.total, folds) }
+    if (r.models.isNotEmpty()) item("models") { RankCard(LedgerSection.Models, folds, stringResource(R.string.ledger_models), r.models, r.total) { it } }
     if (r.projects.isNotEmpty()) item("projects") {
         val none = stringResource(R.string.ledger_no_project)
-        RankCard(stringResource(R.string.ledger_projects), r.projects, r.total) { name ->
+        RankCard(LedgerSection.Projects, folds, stringResource(R.string.ledger_projects), r.projects, r.total) { name ->
             val number = HIDDEN_PROJECT.matchEntire(name)?.groupValues?.get(1)
             if (name == "?") none else if (number != null) stringResource(R.string.ledger_project_n, number) else name
         }
@@ -226,16 +232,34 @@ private fun HostState(name: String, s: LedgerState) {
 }
 
 @Composable
-private fun Panel(title: String?, content: @Composable ColumnScope.() -> Unit) {
+private fun Panel(content: @Composable ColumnScope.() -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = MaterialTheme.shapes.large,
     ) {
-        Col(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (title != null) Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            content()
-        }
+        content()
+    }
+}
+
+/** A card under a title; a tap on the title folds it. */
+@Composable
+private fun Section(section: LedgerSection, folds: LedgerFolds, title: String, content: @Composable ColumnScope.() -> Unit) = Panel {
+    val folded = section in folds.folded
+    val state = stringResource(if (folded) R.string.ledger_folded else R.string.ledger_unfolded)
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(onClickLabel = stringResource(if (folded) R.string.ledger_unfold else R.string.ledger_fold)) { folds.toggle(section) }
+            .semantics { heading(); stateDescription = state }
+            .testTag(ledgerSectionTag(section))
+            .heightIn(min = 52.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Icon(if (folded) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    AnimatedVisibility(!folded) {
+        Col(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -244,28 +268,30 @@ private fun Small(text: String, modifier: Modifier = Modifier, align: TextAlign?
     Text(text, modifier, textAlign = align, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun TotalCard(r: LedgerReport, period: Period) = Panel(null) {
-    val t = r.total
-    Col {
-        Small(stringResource(R.string.ledger_cost))
-        Text(LedgerFormat.money(t.cost), Modifier.testTag(LEDGER_TOTAL_TAG), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.SemiBold)
-        val before = r.before?.cost ?: 0.0
-        if (period.days != null && before > 0) {
-            val change = t.cost / before - 1
-            Small(
-                when {
-                    abs(change) < 0.005 -> stringResource(R.string.ledger_same, period.days.toInt())
-                    change > 0 -> stringResource(R.string.ledger_more, LedgerFormat.percent(change), period.days.toInt())
-                    else -> stringResource(R.string.ledger_less, LedgerFormat.percent(-change), period.days.toInt())
-                },
-            )
+private fun TotalCard(r: LedgerReport, period: Period) = Panel {
+    Col(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val t = r.total
+        Col {
+            Small(stringResource(R.string.ledger_cost))
+            Text(LedgerFormat.money(t.cost), Modifier.testTag(LEDGER_TOTAL_TAG), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.SemiBold)
+            val before = r.before?.cost ?: 0.0
+            if (period.days != null && before > 0) {
+                val change = t.cost / before - 1
+                Small(
+                    when {
+                        abs(change) < 0.005 -> stringResource(R.string.ledger_same, period.days.toInt())
+                        change > 0 -> stringResource(R.string.ledger_more, LedgerFormat.percent(change), period.days.toInt())
+                        else -> stringResource(R.string.ledger_less, LedgerFormat.percent(-change), period.days.toInt())
+                    },
+                )
+            }
+            Small(stringResource(R.string.ledger_cost_hint), Modifier.padding(top = 4.dp))
         }
-        Small(stringResource(R.string.ledger_cost_hint), Modifier.padding(top = 4.dp))
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Tile(stringResource(R.string.ledger_tokens), LedgerFormat.count(t.tokens), Modifier.weight(1f))
-        Tile(stringResource(R.string.ledger_requests), LedgerFormat.count(t.requests), Modifier.weight(1f))
-        Tile(stringResource(R.string.ledger_lines_written), if (t.hasLines) LedgerFormat.count(t.added + t.changed) else "–", Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(stringResource(R.string.ledger_tokens), LedgerFormat.count(t.tokens), Modifier.weight(1f))
+            Tile(stringResource(R.string.ledger_requests), LedgerFormat.count(t.requests), Modifier.weight(1f))
+            Tile(stringResource(R.string.ledger_lines_written), if (t.hasLines) LedgerFormat.count(t.added + t.changed) else "–", Modifier.weight(1f))
+        }
     }
 }
 
@@ -293,7 +319,7 @@ private fun labels(r: LedgerReport): Triple<String, String?, String> {
 }
 
 @Composable
-private fun CostCard(r: LedgerReport) {
+private fun CostCard(r: LedgerReport, folds: LedgerFolds) {
     var tokens by rememberSaveable { mutableStateOf(false) }
     var at by rememberSaveable(r.from.toString(), r.buckets.size) { mutableIntStateOf(-1) }
     val chosen = at.takeIf { it in r.buckets.indices }
@@ -302,7 +328,7 @@ private fun CostCard(r: LedgerReport) {
     val title = names.associateWith { toolTitle(it) }
     fun value(t: Totals) = if (tokens) t.tokens.toDouble() else t.cost
     fun text(t: Totals) = if (tokens) LedgerFormat.count(t.tokens) else LedgerFormat.money(t.cost)
-    Panel(stringResource(if (tokens) R.string.ledger_tokens_over_time else R.string.ledger_cost_over_time)) {
+    Section(LedgerSection.Cost, folds, stringResource(if (tokens) R.string.ledger_tokens_over_time else R.string.ledger_cost_over_time)) {
         Chips(listOf(false to stringResource(R.string.ledger_cost_short), true to stringResource(R.string.ledger_tokens)), tokens) { tokens = it }
         val bucket = chosen?.let { r.buckets[it] }
         val headline = bucket?.let { LedgerFormat.span(it.start, it.end) + " · " + text(it.total) } ?: (LedgerFormat.span(r.from, r.to) + " · " + text(r.total))
@@ -320,7 +346,7 @@ private fun CostCard(r: LedgerReport) {
 }
 
 @Composable
-private fun ToolsCard(r: LedgerReport, onTool: (String?) -> Unit) = Panel(stringResource(R.string.ledger_tools)) {
+private fun ToolsCard(r: LedgerReport, folds: LedgerFolds, onTool: (String?) -> Unit) = Section(LedgerSection.Tools, folds, stringResource(R.string.ledger_tools)) {
     val sum = r.tools.sumOf { it.totals.cost }
     val parts = r.tools.map { toolTitle(it.name) + " " + LedgerFormat.share(it.totals.cost, sum) }
     if (sum > 0) ShareBar(r.tools.map { Segment(it.totals.cost, toolTint(it.name)) }, parts.joinToString(", "))
@@ -347,11 +373,11 @@ private fun ToolsCard(r: LedgerReport, onTool: (String?) -> Unit) = Panel(string
 }
 
 @Composable
-private fun LinesCard(r: LedgerReport, tool: String?) = Panel(stringResource(R.string.ledger_lines)) {
+private fun LinesCard(r: LedgerReport, folds: LedgerFolds, tool: String?) = Section(LedgerSection.Lines, folds, stringResource(R.string.ledger_lines)) {
     val t = r.total
     if (!t.hasLines) {
         Small(if (tool != null) stringResource(R.string.ledger_lines_none_tool, toolTitle(tool)) else stringResource(R.string.ledger_lines_none))
-        return@Panel
+        return@Section
     }
     var at by rememberSaveable(r.from.toString(), r.buckets.size) { mutableIntStateOf(-1) }
     val chosen = at.takeIf { it in r.buckets.indices }
@@ -372,7 +398,7 @@ private fun LinesCard(r: LedgerReport, tool: String?) = Panel(stringResource(R.s
 }
 
 @Composable
-private fun KindsCard(t: Totals) = Panel(stringResource(R.string.ledger_kinds)) {
+private fun KindsCard(t: Totals, folds: LedgerFolds) = Section(LedgerSection.Kinds, folds, stringResource(R.string.ledger_kinds)) {
     // Steps of one hue: parts of one thing, not four things.
     val base = MaterialTheme.colorScheme.primary
     val surface = MaterialTheme.colorScheme.surfaceContainer
@@ -395,7 +421,9 @@ private fun KindsCard(t: Totals) = Panel(stringResource(R.string.ledger_kinds)) 
 }
 
 @Composable
-private fun RankCard(title: String, all: List<Named>, total: Totals, name: @Composable (String) -> String) = Panel(title) {
+private fun RankCard(
+    section: LedgerSection, folds: LedgerFolds, title: String, all: List<Named>, total: Totals, name: @Composable (String) -> String,
+) = Section(section, folds, title) {
     var open by rememberSaveable(title) { mutableStateOf(false) }
     val shown = if (open || all.size <= SHOWN + 1) all else all.take(SHOWN)
     val byCost = total.cost > 0

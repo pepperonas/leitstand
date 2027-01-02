@@ -15,9 +15,9 @@ schickst ihm Screenshots. Quelloffen, ohne Werbung, ohne Tracking, ohne Konto.
 </p>
 
 <!-- Erzeugt von scripts/update-badges.py. Diese vier nie von Hand ändern (ReadmeBadgesTest). -->
-[![version](https://img.shields.io/badge/version-0.38.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
-[![unit tests](https://img.shields.io/badge/unit%20tests-1287-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
-[![lines of code](https://img.shields.io/badge/lines%20of%20code-31.2k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
+[![version](https://img.shields.io/badge/version-0.39.0-2C6E6A?style=for-the-badge&logo=android&logoColor=white)](CHANGELOG.de.md)
+[![unit tests](https://img.shields.io/badge/unit%20tests-1290-2E9E5B?style=for-the-badge&logo=junit5&logoColor=white)](app/src/test)
+[![lines of code](https://img.shields.io/badge/lines%20of%20code-31.3k-4B6BDF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/main/java)
 [![test code](https://img.shields.io/badge/test%20code-20.2k-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](app/src/test)
 
 <p>
@@ -126,6 +126,7 @@ Wie du ihn prüfst, steht in [SECURITY.md](SECURITY.md).
   das, was die API nach den Preisseiten der Anbieter berechnet hätte, nicht das, was du mit einem Abo bezahlst. Jeder Tag
   zählt mit dem Preis, der an ihm galt; Änderungen kommen von selbst. Ein Modell
   ohne veröffentlichten Preis wird genannt, nicht geraten. Antigravity hält keine geänderten Zeilen fest.
+  Ein Tipp auf eine Überschrift klappt die Karte ein, und die App merkt es sich.
 - **Sicherung und neues Handy.** Einstellungen → „Daten und Sicherung“ exportiert Verlauf, Rechnerliste, Startbefehle und
   Kürzel in eine Datei und liest sie wieder ein, mit Vorschau und Auswahl. Wenn du es einschaltest, geht einmal am Tag eine
   Kopie auf die Rechner deiner Wahl. Nie darin: Schlüssel, Passwörter und was in Sitzungen geschrieben wurde; Projektnamen

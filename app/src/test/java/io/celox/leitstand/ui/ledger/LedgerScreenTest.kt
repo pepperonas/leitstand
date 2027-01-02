@@ -122,6 +122,42 @@ class LedgerScreenTest {
         shot("agy")
     }
 
+    private fun folds() = LedgerFolds(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+    private fun tapTitle(s: LedgerSection) { reach(ledgerSectionTag(s)); compose.onNodeWithTag(ledgerSectionTag(s)).performClick(); compose.waitForIdle() }
+
+    @Test fun everyCardIsOpenAtFirst() {
+        assertEquals(emptySet<LedgerSection>(), folds().folded)
+        show(days(60))
+        reach(LEDGER_COST_CHART_TAG); reach(ledgerToolTag("agy")); reach(LEDGER_LINES_CHART_TAG)
+        LedgerSection.entries.forEach {
+            reach(ledgerSectionTag(it))
+            assertEquals("Aufgeklappt", compose.onNodeWithTag(ledgerSectionTag(it)).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        }
+    }
+
+    @Test fun aTapOnATitleFoldsOnlyThatCardAndIsKept() {
+        show(days(60))
+        tapTitle(LedgerSection.Tools)
+        compose.onNodeWithTag(ledgerToolTag("agy")).assertDoesNotExist()
+        reach(LEDGER_LINES_CHART_TAG)
+        assertEquals(setOf(LedgerSection.Tools), folds().folded)
+        tapTitle(LedgerSection.Tools)
+        reach(ledgerToolTag("agy"))
+        assertEquals(emptySet<LedgerSection>(), folds().folded)
+    }
+
+    @Test fun whatWasFoldedIsStillFoldedTheNextTime() {
+        LedgerSection.entries.forEach { folds().toggle(it) }
+        show(days(60))
+        LedgerSection.entries.forEach {
+            reach(ledgerSectionTag(it))
+            assertEquals("Eingeklappt", compose.onNodeWithTag(ledgerSectionTag(it)).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        }
+        compose.onNodeWithTag(LEDGER_COST_CHART_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(LEDGER_LINES_CHART_TAG).assertDoesNotExist()
+        shot("folded")
+    }
+
     @Test fun nothingYetAndTheFirstCount() {
         show(emptyList(), states = mapOf(1L to LedgerState.Reading(40), 2L to LedgerState.HelperTooOld))
         compose.onNodeWithText("MacBook zählt gerade seine Protokolle: 40", substring = true).assertExists()

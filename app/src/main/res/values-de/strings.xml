@@ -804,6 +804,10 @@
     <string name="unlock_setup_asked">Schalte am Rechner unter „Datenschutz &amp; Sicherheit“ → „Bedienungshilfen“ den Eintrag „Leitstand Unlock“ ein.</string>
     <string name="unlock_setup_locked">Entsperren ist noch nicht eingerichtet. Das geht, sobald der Rechner entsperrt ist.</string>
 
+    <string name="ledger_fold">Einklappen</string>
+    <string name="ledger_unfold">Aufklappen</string>
+    <string name="ledger_folded">Eingeklappt</string>
+    <string name="ledger_unfolded">Aufgeklappt</string>
     <string name="ledger_title">Verlauf</string>
     <string name="ledger_week">7 Tage</string>
     <string name="ledger_month">30 Tage</string>

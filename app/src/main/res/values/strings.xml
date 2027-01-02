@@ -818,6 +818,10 @@
     <string name="unlock_setup_asked">On the computer, switch on “Leitstand Unlock” under “Privacy &amp; Security” → “Accessibility”.</string>
     <string name="unlock_setup_locked">Unlocking is not set up yet. That works once the computer is unlocked.</string>
 
+    <string name="ledger_fold">Fold</string>
+    <string name="ledger_unfold">Unfold</string>
+    <string name="ledger_folded">Folded</string>
+    <string name="ledger_unfolded">Unfolded</string>
     <string name="ledger_title">History</string>
     <string name="ledger_week">7 days</string>
     <string name="ledger_month">30 days</string>

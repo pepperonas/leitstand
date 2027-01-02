@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an Leitstand. Das Format folgt
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/). English: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.39.0] - 2027-01-02
+
+- **Karten im Verlauf einklappen:** Ein Tipp auf die Überschrift (Kosten im Verlauf, Anbieter, Codezeilen, Tokenarten, Modelle, Projekte) klappt die Karte ein, ein weiterer wieder auf. Anfangs ist alles aufgeklappt, und die App merkt sich, was du eingeklappt hast.
+
 ## [0.38.0] - 2027-01-02
 
 - **Preise mit Datum:** Im Verlauf zählt jetzt jeder Tag mit dem Preis, der an ihm galt. Bisher kannte die App nur die aktuellen Preise, und Tage vor einer Änderung stimmten nicht: GPT-5.6 Sol kostete bis Ende November ein Drittel weniger, Gemini 4 Carbon die Hälfte.

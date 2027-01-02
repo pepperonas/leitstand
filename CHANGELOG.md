@@ -4,6 +4,10 @@ All notable changes to Leitstand. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.39.0] - 2027-01-02
+
+- **Fold the cards of the history:** a tap on a title (cost over time, providers, lines of code, kinds of tokens, models, projects) folds the card, another one opens it. Everything is open at first, and the app remembers what you folded.
+
 ## [0.38.0] - 2027-01-02
 
 - **Prices with a date:** in the history every day now counts with the price that held on it. Until now the app only knew the current prices, so days before a change came out wrong: GPT-5.6 Sol cost a third less until the end of November, Gemini 4 Carbon half.
